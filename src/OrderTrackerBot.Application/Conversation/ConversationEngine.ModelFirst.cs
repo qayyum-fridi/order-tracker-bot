@@ -59,10 +59,14 @@ public partial class ConversationEngine
             return true;
 
         // Not sure enough, or two actions close in score: ask which one is meant, with taps, instead of running a guess (ConversationEngine.ActionChoice.cs).
-        if (final && actions.Count == 1 && await TryAskWhichActionAsync(seller, session, ctx, action, message, fromVoice, beforeRun, ct))
+        if (final && actions.Count == 1)
         {
-            RecordPipelineOutcome(pipeline, ConversationPipelineStage.Ambiguous);
-            return true;
+            if (await TryAskWhichActionAsync(seller, session, ctx, action, message, fromVoice, beforeRun, ct))
+            {
+                RecordPipelineOutcome(pipeline, ConversationPipelineStage.Ambiguous);
+                return true;
+            }
+            RecordModelDecision(action.Action, action.Score, "mf_run");
         }
 
         if (actions.Count == 1)
@@ -86,6 +90,16 @@ public partial class ConversationEngine
                 return true;
             }
             if (!final) return false;
+            if (action.Action == TurnAction.OutOfScope && image is null)
+            {
+                // No action of the model's list fits, but the catalog has far more commands: it may place the message; failing that, offer the closest actions the model scored.
+                if (await TryRunRoutedIntentAsync(seller, session, ctx, message, ct))
+                {
+                    RecordModelDecision(action.Action, action.Score, "mf_catalog");
+                    return true;
+                }
+                if (await TryAskWhichActionAsync(seller, session, ctx, action, message, fromVoice, null, ct, decline: true)) return true;
+            }
             RecordPipelineOutcome(pipeline, ConversationPipelineStage.RecordOutcome);
             await ReplyNotRunAsync(seller, action, ct);
             return true;
