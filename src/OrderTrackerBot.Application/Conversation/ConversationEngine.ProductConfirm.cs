@@ -197,11 +197,11 @@ public partial class ConversationEngine
             var sameName = await SameNameListingsAsync(seller, line.Name, line.UnitType, line.UnitQty, ct);
             var (_, ambiguous) = ProductVariants.MatchListing(sameName, line.Extras?.Size, line.Extras?.Color);
             if (!ambiguous) continue;
-            var options = sameName.Take(9).Select(p => new PendingVariantOption(Formatters.ProductMatchLabel(p), p.Size, p.Color)).ToList();
+            var options = sameName.Select(p => new PendingVariantOption(Formatters.ProductMatchLabel(p), p.Size, p.Color)).ToList();
             ctx.PendingVariantJson = JsonSerializer.Serialize(new PendingVariantChoice(i, options));
             ctx.PendingProductJson = JsonSerializer.Serialize(pending);
             await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("variants.002", line.Name),
-                options.Select((o, n) => new ChoiceOption(o.Label, (n + 1).ToString(System.Globalization.CultureInfo.InvariantCulture))).ToList(), ct);
+                options.Take(9).Select((o, n) => new ChoiceOption(o.Label, (n + 1).ToString(System.Globalization.CultureInfo.InvariantCulture))).ToList(), ct);
             return true;
         }
         return false;
