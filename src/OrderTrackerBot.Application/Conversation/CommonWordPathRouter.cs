@@ -75,6 +75,8 @@ public static class CommonWordPathRouter
     /// </summary>
     public static bool ShouldLeavePriceWait(string? text)
     {
+        // A phone number is never a price answer, even in a message that names a product ("Naya order: Ayesha, 2 piece suit, 0372…").
+        if (text is not null && Regex.IsMatch(text, @"(?<!\d)(?:\+?92|0)3\d{2}[-\s]?\d{7}(?!\d)|(?<!\d)\d{10,}(?!\d)")) return true;
         var areas = Detect(text);
         if (areas.Contains(IntendedPath.Catalog)) return false;
         if (!areas.Contains(IntendedPath.Order) && !areas.Contains(IntendedPath.Payment)) return false;

@@ -590,6 +590,21 @@ public partial class ConversationEngine
         _sender.SendTextMessageAsync(fromPhoneNumber,
             MessageTemplates.Get("engine.003", (issueCode is null ? "" : $"\n\nSupport ko batana ho to yeh code bataein: {issueCode}")), ct);
 
+    // Only amounts, one per line or comma: "80, 70, 120" / "Rs 80\nRs 70". Anything else is not a price list.
+    private static List<decimal>? TryReadAmountList(string message)
+    {
+        var parts = Regex.Split(message.Trim(), @"[,;\n]+").Select(p => p.Trim()).Where(p => p.Length > 0).ToList();
+        if (parts.Count < 2) return null;
+        var amounts = new List<decimal>();
+        foreach (var part in parts)
+        {
+            if (BareAmount.Match(part) is not { Success: true } m) return null;
+            if (!decimal.TryParse(m.Groups["n"].Value.Replace(",", ""), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var v) || v <= 0) return null;
+            amounts.Add(v);
+        }
+        return amounts;
+    }
+
     private async Task HandleIdleAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
         // Waiting for new products' prices, but the seller clearly asks for something else ("Kashif ka naya order likho"): park the price
@@ -660,6 +675,13 @@ public partial class ConversationEngine
             && decimal.TryParse(bare.Groups["n"].Value.Replace(",", ""), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var amount) && amount > 0)
         {
             await HandleNewProductsAsync(seller, ctx, new[] { new AiNewProduct { Name = waiting[0], Price = amount } }, message, ct);
+            return;
+        }
+
+        // Waiting for several new products' prices and the seller sends one amount per product in the same order ("80, 70, 120, 500, 600"): each price goes to its product.
+        if (ctx.PendingPriceProducts is { Count: > 1 } many && TryReadAmountList(message) is { } amounts && amounts.Count == many.Count)
+        {
+            await HandleNewProductsAsync(seller, ctx, many.Select((name, i) => new AiNewProduct { Name = name, Price = amounts[i] }).ToList(), message, ct);
             return;
         }
 
