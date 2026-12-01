@@ -30,6 +30,7 @@ public partial class ConversationEngine
         if (kind is "order" or "orders")
         {
             ClearPendingPhoto(ctx);
+            ctx.OrderPhotoChosenAt = _clock.GetUtcNow().UtcDateTime;
             await ReplyAsync(seller, MessageTemplates.Get("photo.005"), ct);
             return;
         }
@@ -37,6 +38,7 @@ public partial class ConversationEngine
         var label = kind.StartsWith("cust", StringComparison.Ordinal) ? PictureLabels.Customer
             : kind is "catalog" || kind.StartsWith("prod", StringComparison.Ordinal) ? PictureLabels.Products
             : PictureLabels.Wages;
+        ctx.OrderPhotoChosenAt = null;
         ctx.PendingPhotoKind = label;
         ctx.PendingPhotoAt = _clock.GetUtcNow().UtcDateTime;
         var key = label switch { PictureLabels.Customer => "photo.002", PictureLabels.Products => "photo.003", _ => "photo.004" };

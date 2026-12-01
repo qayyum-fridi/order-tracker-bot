@@ -1711,6 +1711,31 @@ public class ConversationEngineTests : IDisposable
     }
 
     [Fact]
+    public async Task CatalogPage_LongerThanAnInteractiveBody_KeepsItsNavigationButtons()
+    {
+        using var db = _dbFactory.CreateContext();
+        await OnboardSellerAsync(db);
+        var sellerId = db.Sellers.First().Id;
+        for (var i = 1; i <= 30; i++)
+            db.Products.Add(new Product { SellerId = sellerId, Name = $"EMBROIDERED PREMIUM KHADDAR SUIT WITH LONG NAME {i}", Price = 5590 });
+        await db.SaveChangesAsync();
+        var engine = CreateEngine(db);
+        string? buttonBody = null;
+        IReadOnlyList<string>? labels = null;
+        _sender.Setup(s => s.SendButtonsMessageAsync(Phone, It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, IReadOnlyList<string>, CancellationToken>((_, b, l, _) => { buttonBody = b; labels = l; })
+            .Returns(Task.CompletedTask);
+
+        await engine.HandleIncomingMessageAsync(Phone, "catalog", default);
+
+        // The full page goes as text; the buttons follow in a body that fits WhatsApp's 1024-character limit.
+        Assert.Contains(_sentMessages, m => m.Length > 1024 && m.Contains("EMBROIDERED PREMIUM KHADDAR SUIT WITH LONG NAME 1"));
+        Assert.NotNull(buttonBody);
+        Assert.InRange(buttonBody!.Length, 1, 1024);
+        Assert.Contains("➡️ catalog next", labels!);
+    }
+
+    [Fact]
     public async Task RomanUrduSeller_IsNeverTranslated()
     {
         using var db = _dbFactory.CreateContext();
@@ -2066,7 +2091,7 @@ public class ConversationEngineTests : IDisposable
         Assert.Matches(@"^Ayesha-Collections-export-\d{4}-\d{2}-\d{2}\.xlsx$", name);
         Assert.Contains("Orders (30 din) (1)", caption);
         using var stream = new MemoryStream(bytes);
-        Assert.Equal(new[] { "Orders", "Order Items", "Guide" }, MiniExcelLibs.MiniExcel.GetSheetNames(stream).ToArray());
+        Assert.Equal(new[] { "Orders", "Order Items", "Counter Returns", "Guide" }, MiniExcelLibs.MiniExcel.GetSheetNames(stream).ToArray());
         var orders = MiniExcelLibs.MiniExcel.Query(new MemoryStream(bytes), useHeaderRow: true, sheetName: "Orders").Cast<IDictionary<string, object>>().ToList();
         var row = Assert.Single(orders);
         Assert.Equal("Sara", row["Customer"]);
@@ -2088,7 +2113,7 @@ public class ConversationEngineTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "export all", default);
 
         var (_, bytes, _) = Assert.Single(files);
-        Assert.Equal(new[] { "Orders", "Order Items", "Customers", "Catalog", "Discounts", "Loyalty Rules", "Expenses", "Guide" },
+        Assert.Equal(new[] { "Orders", "Order Items", "Counter Returns", "Customers", "Catalog", "Discounts", "Loyalty Rules", "Expenses", "Guide" },
             MiniExcelLibs.MiniExcel.GetSheetNames(new MemoryStream(bytes)).ToArray());
         var customers = MiniExcelLibs.MiniExcel.Query(new MemoryStream(bytes), useHeaderRow: true, sheetName: "Customers").Cast<IDictionary<string, object>>().ToList();
         Assert.DoesNotContain(customers, c => (string)c["Name"] == "Deleted Dan");

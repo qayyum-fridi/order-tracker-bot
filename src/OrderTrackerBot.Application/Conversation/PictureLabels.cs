@@ -30,7 +30,7 @@ public static class PictureLabels
     private static readonly HashSet<string> Filler = new(StringComparer.OrdinalIgnoreCase)
     {
         "yeh", "ye", "this", "is", "it", "isay", "ise", "ek", "a", "an", "as", "mark", "marked", "hai", "hain", "ka", "ki", "ke", "karo", "kar", "do", "label", "type",
-        "picture", "pic", "photo", "tasveer", "ko", "یہ", "ہے", "ہیں", "ایک", "کا", "کی", "کے",
+        "picture", "pic", "photo", "tasveer", "ko", "add", "save", "read", "karein", "karen", "یہ", "ہے", "ہیں", "ایک", "کا", "کی", "کے",
     };
 
     private static string[] Tokens(string text) =>

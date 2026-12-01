@@ -570,8 +570,23 @@ public class MockupFeatureTests : IDisposable
         Assert.Contains(_sent, m => m.Contains("Shirt - Rs.1,800 (stock 5)"));
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-2)]
+    [InlineData(1000)]
+    public async Task OrderWithAZeroNegativeOrHugeQuantity_IsNotDrafted(int qty)
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = await OnboardAsync(db);
+        AiReturns(Order("Sara", "Shirt", qty));
+        await engine.HandleIncomingMessageAsync(Phone, "Sara shirt 03001234567", default);
+        await engine.HandleIncomingMessageAsync(Phone, "yes", default);
+        Assert.Contains(_sent, m => m.Contains($"quantity {qty} sahi nahi"));
+        Assert.Equal(0, await db.Orders.CountAsync());
+    }
+
     [Fact]
-    public async Task Stock_AddAndOff_AndOverselling_IsFlagged()
+    public async Task Stock_AddAndOff_AndOverselling_IsBlocked()
     {
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
@@ -579,11 +594,22 @@ public class MockupFeatureTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "stock Shirt +1", default);
         Assert.Equal(2, await StockOf(db, "Shirt"));
 
+        // 3 ordered, 2 in stock: the YES saves nothing and says what is short.
+        var ordersBefore = await db.Orders.CountAsync();
         AiReturns(Order("Sara", "Shirt", 3));
         await engine.HandleIncomingMessageAsync(Phone, "Sara, 3 shirt, 03001234567", default);
         await engine.HandleIncomingMessageAsync(Phone, "yes", default);
-        Assert.Equal(-1, await StockOf(db, "Shirt"));
-        Assert.Contains(_sent, m => m.Contains("Shirt: stock khatam (-1)"));
+        Assert.Equal(2, await StockOf(db, "Shirt"));
+        Assert.Equal(ordersBefore, await db.Orders.CountAsync());
+        Assert.Contains(_sent, m => m.Contains("stock kam hai") && m.Contains("stock 2, order 3"));
+
+        // Exactly the stock left: saved, and the last piece is flagged.
+        AiReturns(Order("Sara", "Shirt", 2));
+        await engine.HandleIncomingMessageAsync(Phone, "Sara, 2 shirt, 03001234567", default);
+        await engine.HandleIncomingMessageAsync(Phone, "yes", default);
+        Assert.Equal(0, await StockOf(db, "Shirt"));
+        Assert.Equal(ordersBefore + 1, await db.Orders.CountAsync());
+        Assert.Contains(_sent, m => m.Contains("Shirt: stock khatam (0)"));
 
         await engine.HandleIncomingMessageAsync(Phone, "stock shirt off", default);
         Assert.Null(await StockOf(db, "Shirt"));
@@ -745,6 +771,8 @@ public class MockupFeatureTests : IDisposable
     [InlineData("this is a customer", "customer")]
     [InlineData("order", "order")]
     [InlineData("other", "other")]
+    [InlineData("Add product", "products")]
+    [InlineData("add products", "products")]
     public void PictureLabel_IsReadFromAShortReply(string message, string kind)
     {
         Assert.True(PictureLabels.TryParseReply(message, out var found));
@@ -771,6 +799,23 @@ public class MockupFeatureTests : IDisposable
         Assert.Null(ConversationEngine.BuildPictureStep("expense", new AiPictureReading { Note = "petrol" }, ""));   // no amount: never guessed
         Assert.Null(ConversationEngine.BuildPictureStep("wages", new AiPictureReading { Amount = 5000 }, ""));        // no name
         Assert.Null(ConversationEngine.BuildPictureStep("expense", null, ""));
+    }
+
+    [Fact]
+    public void PictureStep_Menu_KeepsPricesAndSectionCategories()
+    {
+        var reading = new AiPictureReading
+        {
+            Products =
+            {
+                new AiPictureProduct { Name = "Aloo Paratha", Price = 70, Category = "Paratha" },
+                new AiPictureProduct { Name = "Doodh Patti", Price = 120, Category = "Chai" },
+                new AiPictureProduct { Name = "Chicken Biryani", Price = 250 },
+            }
+        };
+        var step = ConversationEngine.BuildPictureStep("products", reading, "");
+        Assert.Equal("Aloo Paratha - 70, category Paratha\nDoodh Patti - 120, category Chai\nChicken Biryani - 250", step);
+        Assert.Equal(CommandKind.AddProductsBulk, CommandParser.TryParse(step!)?.Kind);
     }
 
     [Fact]
@@ -971,6 +1016,96 @@ public class MockupFeatureTests : IDisposable
         Assert.Equal(before, await db.Products.CountAsync());           // nothing is saved before YES
         await withMedia.HandleIncomingMessageAsync(Phone, "yes", default);
         Assert.Equal(before + 2, await db.Products.CountAsync());
+    }
+
+    [Fact]
+    public async Task UnlabelledPriceList_IsRecognised_MarksDoubtfulAndExistingRows_AndNeedsYes()
+    {
+        using var db = _dbFactory.CreateContext();
+        await OnboardAsync(db);
+        db.Products.Add(new Product { SellerId = (await db.Sellers.FirstAsync()).Id, Name = "Doodh Patti", Price = 100 });
+        await db.SaveChangesAsync();
+        _media.Setup(m => m.DownloadAsync("pic-menu", It.IsAny<CancellationToken>())).ReturnsAsync((new byte[3000], "image/jpeg"));
+        _ai.Setup(a => a.AnalyzeImageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiMessageAnalysis { Intent = "unclear" });
+        _ai.Setup(a => a.ReadPictureAsync("products", It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiPictureReading
+            {
+                Products =
+                {
+                    new AiPictureProduct { Name = "Green Tea", Price = 120, Category = "Chai", Confidence = 0.96 },
+                    new AiPictureProduct { Name = "Black Tea", Price = 100, Category = "Chai", Confidence = 0.6 },
+                    new AiPictureProduct { Name = "Doodh Patti", Price = 120, Category = "Chai", Confidence = 0.9 },
+                }
+            });
+        var withMedia = new ConversationEngine(db, _ai.Object, _sender.Object, _founderAlerts.Object, media: _media.Object);
+        var before = await db.Products.CountAsync();
+        _sent.Clear();
+
+        await withMedia.HandleImageMessageAsync(Phone, "pic-menu", null);
+
+        Assert.Contains(_sent, m => m.Contains("Green Tea - 120, category Chai") && !m.Contains("❓ Green Tea")
+            && m.Contains("❓ Black Tea - 100, category Chai") && m.Contains("Doodh Patti - 120, category Chai (update)") && m.Contains("YES"));
+        Assert.DoesNotContain(_sent, m => m.Contains("Yeh tasveer kis cheez ki hai"));   // no type question: it was recognised
+        Assert.Equal(before, await db.Products.CountAsync());                             // nothing saved before YES
+
+        // YES runs the ordinary bulk handler: two new products, and the existing one is repriced.
+        await withMedia.HandleIncomingMessageAsync(Phone, "yes", default);
+        Assert.Equal(before + 2, await db.Products.CountAsync());
+        Assert.Equal(120, (await db.Products.AsNoTracking().SingleAsync(p => p.Name == "Doodh Patti")).Price);
+    }
+
+    [Fact]
+    public async Task UnlabelledPriceList_No_SavesNothing()
+    {
+        using var db = _dbFactory.CreateContext();
+        await OnboardAsync(db);
+        _media.Setup(m => m.DownloadAsync("pic-no", It.IsAny<CancellationToken>())).ReturnsAsync((new byte[3000], "image/jpeg"));
+        _ai.Setup(a => a.AnalyzeImageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiMessageAnalysis { Intent = "unclear" });
+        _ai.Setup(a => a.ReadPictureAsync("products", It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiPictureReading { Products = { new AiPictureProduct { Name = "Tea", Price = 100 }, new AiPictureProduct { Name = "Rice", Price = 200 }, new AiPictureProduct { Name = "Daal", Price = 300 } } });
+        var withMedia = new ConversationEngine(db, _ai.Object, _sender.Object, _founderAlerts.Object, media: _media.Object);
+        var before = await db.Products.CountAsync();
+
+        await withMedia.HandleImageMessageAsync(Phone, "pic-no", null);
+        await withMedia.HandleIncomingMessageAsync(Phone, "no", default);
+
+        Assert.Equal(before, await db.Products.CountAsync());
+    }
+
+    [Fact]
+    public async Task UnlabelledPicture_WithFewerThanThreePricedRows_StillAsksWhatItIs()
+    {
+        using var db = _dbFactory.CreateContext();
+        await OnboardAsync(db);
+        _media.Setup(m => m.DownloadAsync("pic-two", It.IsAny<CancellationToken>())).ReturnsAsync((new byte[3000], "image/jpeg"));
+        _ai.Setup(a => a.AnalyzeImageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiMessageAnalysis { Intent = "unclear" });
+        _ai.Setup(a => a.ReadPictureAsync("products", It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiPictureReading { Products = { new AiPictureProduct { Name = "Tea", Price = 100 }, new AiPictureProduct { Name = "Rice", Price = 200 } } });
+        var withMedia = new ConversationEngine(db, _ai.Object, _sender.Object, _founderAlerts.Object, media: _media.Object);
+        _sent.Clear();
+
+        await withMedia.HandleImageMessageAsync(Phone, "pic-two", null);
+
+        Assert.Contains(_sent, m => m.Contains("Yeh tasveer kis cheez ki hai"));
+    }
+
+    [Fact]
+    public void DoubtfulPictureLines_AreOnlyLowConfidenceProductRows()
+    {
+        var reading = new AiPictureReading
+        {
+            Products =
+            {
+                new AiPictureProduct { Name = "A Tea", Price = 100, Confidence = 0.5 },
+                new AiPictureProduct { Name = "B Tea", Price = 100, Confidence = 0.9 },
+                new AiPictureProduct { Name = "C Tea", Price = 100 },   // no confidence given: not flagged
+            }
+        };
+        Assert.Equal(new[] { "A Tea - 100" }, ConversationEngine.DoubtfulPictureLines("products", reading));
+        Assert.Empty(ConversationEngine.DoubtfulPictureLines("expense", reading));
     }
 
     [Fact]

@@ -852,6 +852,12 @@ public partial class ConversationEngine
         var prepaid = orders.Where(o => o.PaymentMethod != OrderPaymentMethod.Cod).Sum(OrderMoney.Received);
         var counterReturns = await CounterReturnsInRangeAsync(seller, start, end, ct);
         var totalSales = orders.Sum(o => o.Total) - counterReturns.Amount;
+        // Refunds leave the till: a cash refund comes off the COD (cash) total, a bank refund off the prepaid total. "none" moves no money.
+        var refunds = await _db.CounterReturns.AsNoTracking()
+            .Where(r => r.SellerId == seller.Id && r.CreatedAt >= start && r.CreatedAt < end)
+            .Select(r => new { r.Amount, r.RefundMethod }).ToListAsync(ct);
+        cod -= refunds.Where(r => r.RefundMethod == "cash").Sum(r => r.Amount);
+        prepaid -= refunds.Where(r => r.RefundMethod == "bank").Sum(r => r.Amount);
         var salesTax = orders.Sum(o => SalesTax.Amount(o));
         var withheld = orders.Sum(o => o.TaxWithheld);
         var returned = await _db.Orders.CountAsync(o => o.SellerId == seller.Id && o.Status == OrderStatus.Returned
@@ -1464,11 +1470,19 @@ public partial class ConversationEngine
 
     // The same name with a different pack size ("Sugar 5kg" vs "Sugar 10kg") is a separate listing, and so is the same name in another size or colour.
     // Variants is the listings the line's name shares (same pack). Product is null when the line names no variant and several exist: nothing is written.
-    private async Task<(Product? Product, bool Updated, List<Product> Variants)> UpsertProductAsync(Seller seller, ProductLine line, CancellationToken ct)
+    // The one place that decides which existing listing a product line means; the upsert and the photo preview ("(update)") both call it, so they cannot disagree.
+    private async Task<(ProductLine Line, List<Product> Variants, Product? Existing, bool Ambiguous)> ResolveListingAsync(Seller seller, ProductLine line, CancellationToken ct)
     {
         line = await SplitSellerColourAsync(seller, line, ct);
         var variants = await SameNameListingsAsync(seller, line.Name, line.UnitType, line.UnitQty, ct);
         var (existing, ambiguous) = ProductVariants.MatchListing(variants, line.Extras?.Size, line.Extras?.Color);
+        return (line, variants, existing, ambiguous);
+    }
+
+    private async Task<(Product? Product, bool Updated, List<Product> Variants)> UpsertProductAsync(Seller seller, ProductLine line, CancellationToken ct)
+    {
+        Product? existing; bool ambiguous; List<Product> variants;
+        (line, variants, existing, ambiguous) = await ResolveListingAsync(seller, line, ct);
         if (ambiguous) return (null, false, variants);
         if (existing is not null)
         {

@@ -70,10 +70,12 @@ public partial class ConversationEngine
     }
 
     /// <summary>A runnable edit_customer whose name fits several saved customers ("Ali" = Ali Raza and Ali Hassan) must not guess one of them.</summary>
-    private async Task<bool> NeedsCustomerChoiceAsync(Seller seller, TurnAction action, CancellationToken ct) =>
-        action.Action is TurnAction.EditCustomer or TurnAction.DeleteCustomer && !string.IsNullOrWhiteSpace(action.CustomerName)
-        && !await _db.Customers.AnyAsync(c => c.SellerId == seller.Id && c.DeletedAt == null && c.Name.ToLower() == action.CustomerName!.Trim().ToLower(), ct)
-        && (await CustomersNamedAsync(seller, action.CustomerName!, ct)).Count > 1;
+    private async Task<bool> NeedsCustomerChoiceAsync(Seller seller, TurnAction action, CancellationToken ct)
+    {
+        if (action.Action is not (TurnAction.EditCustomer or TurnAction.DeleteCustomer) || string.IsNullOrWhiteSpace(action.CustomerName)) return false;
+        var reference = await new ReferenceResolver(_db).ResolveCustomerAsync(seller.Id, action.CustomerName!, ct);
+        return reference.Status == ReferenceStatus.Multiple;
+    }
 
     private Task<List<Customer>> CustomersNamedAsync(Seller seller, string name, CancellationToken ct)
     {
@@ -120,7 +122,7 @@ public partial class ConversationEngine
             question = MessageTemplates.Get("guided.nocustomer", action.CustomerName!.Trim()) + "\n" + question;
 
         var options = orders.Select(o => new ChoiceOption(OrderChoiceLabel(o), "#" + o.Id)).ToList();
-        AwaitGuidedChoice(session, ctx, action, message, options);
+        await AwaitGuidedChoiceAsync(seller, session, ctx, action, message, question, options, ct);
         await SendChoicesAsync(seller.WhatsAppPhoneNumber, question, options, ct);
         return true;
     }
@@ -135,8 +137,9 @@ public partial class ConversationEngine
         if (matches.Count > 1)
         {
             var options = matches.Select(c => new ChoiceOption(string.IsNullOrWhiteSpace(c.Phone) ? c.Name : $"{c.Name} · {c.Phone}", "@" + c.Id)).ToList();
-            AwaitGuidedChoice(session, ctx, action, message, options);
-            await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("guided.customer.which", action.CustomerName!.Trim(), matches.Count), options, ct);
+            var which = MessageTemplates.Get("guided.customer.which", action.CustomerName!.Trim(), matches.Count);
+            await AwaitGuidedChoiceAsync(seller, session, ctx, action, message, which, options, ct);
+            await SendChoicesAsync(seller.WhatsAppPhoneNumber, which, options, ct);
             return true;
         }
 
@@ -144,15 +147,25 @@ public partial class ConversationEngine
         if (action.Action == TurnAction.DeleteCustomer) return false;
         // One customer, but the new value (or which detail) was not said: ask for exactly that, with the sentence to say.
         var name = matches[0].Name;
-        await ReplyAsync(seller, action.Field is { } field
-            ? MessageTemplates.Get("guided.customer.value", name, ModelFieldLabel(field), field switch
-            {
-                "phone" => "03001234567",
-                "city" => "Lahore",
-                "name" => name,
-                _ => "Model Town Lahore",
-            })
-            : MessageTemplates.Get("guided.customer.what", name), ct);
+        if (action.Field is not { } field)
+        {
+            // No field said: the reply must name one ("phone 0300…", "city Lahore"); the record keeps the command until then.
+            var what = MessageTemplates.Get("guided.customer.what", name);
+            await AwaitGuidedValueAsync(seller, session, ctx, new TurnAction { Action = action.Action, CustomerName = name }, message, GuidedWhatField, what, ct);
+            await ReplyAsync(seller, what, ct);
+            return true;
+        }
+        // The value question is a PendingAction bound to this seller and user: the next reply is validated for this field, then run.
+        var question = MessageTemplates.Get("guided.customer.value", name, ModelFieldLabel(field), field switch
+        {
+            "phone" => "03001234567",
+            "city" => "Lahore",
+            "name" => name,
+            _ => "Model Town Lahore",
+        });
+        await AwaitGuidedValueAsync(seller, session, ctx, new TurnAction { Action = action.Action, CustomerName = name, Field = field }, message,
+            field, question, ct);
+        await ReplyAsync(seller, question, ct);
         return true;
     }
 
@@ -165,8 +178,9 @@ public partial class ConversationEngine
         if (products.Count == 0) return false;
         if (beforeAsk is not null) await beforeAsk();
         var options = products.Select(p => new ChoiceOption($"{Formatters.ProductLabel(p)} · {Formatters.Money(p.Price)}", "%" + p.Id)).ToList();
-        AwaitGuidedChoice(session, ctx, action, message, options);
-        await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("guided.product.delete"), options, ct);
+        var question = MessageTemplates.Get("guided.product.delete");
+        await AwaitGuidedChoiceAsync(seller, session, ctx, action, message, question, options, ct);
+        await SendChoicesAsync(seller.WhatsAppPhoneNumber, question, options, ct);
         return true;
     }
 
@@ -176,11 +190,123 @@ public partial class ConversationEngine
         return $"#{o.Id} {o.Customer?.Name} — {items}";
     }
 
-    private void AwaitGuidedChoice(ConversationSession session, SessionContextData ctx, TurnAction action, string message, IReadOnlyList<ChoiceOption> options)
+    /// <summary>The one field a guided question asks for: which of the listed records is meant.</summary>
+    private const string GuidedChoiceField = "choice";
+
+    /// <summary>
+    /// Opens a guided question. Stage 6: it is also saved as a PendingActions row bound to this seller and user, with the question and an
+    /// expiry equal to <see cref="PickQuestionExpiry"/>, and any older waiting question is cancelled. The reply is checked against this row.
+    /// </summary>
+    private async Task AwaitGuidedChoiceAsync(Seller seller, ConversationSession session, SessionContextData ctx, TurnAction action, string message,
+        string question, IReadOnlyList<ChoiceOption> options, CancellationToken ct)
     {
         ctx.GuidedTurn = new QueuedModelTurn(Plain(action), message);
         ctx.ClarificationOptions = options.Select(o => o.Value).ToList();
         SetState(session, ConversationState.AwaitingClarificationChoice);
+
+        await TrackQuestionAsync(seller, ctx, action, GuidedChoiceField, question, ct);
+    }
+
+    /// <summary>The missing field of "what should I change for {customer}?": the reply itself names the field.</summary>
+    private const string GuidedWhatField = "what";
+
+    /// <summary>A guided question for one missing value ("Ali ka naya phone?"): the next reply is that value, checked by <see cref="ValueFromReply"/>.</summary>
+    private async Task AwaitGuidedValueAsync(Seller seller, ConversationSession session, SessionContextData ctx, TurnAction action, string message,
+        string field, string question, CancellationToken ct)
+    {
+        ctx.GuidedTurn = new QueuedModelTurn(Plain(action), message);
+        ctx.ClarificationOptions = null;
+        SetState(session, ConversationState.AwaitingClarificationChoice);
+        await TrackQuestionAsync(seller, ctx, action, field, question, ct);
+    }
+
+    /// <summary>Saves the question's record (any older waiting question is cancelled) and links it to the session.</summary>
+    private async Task TrackQuestionAsync(Seller seller, SessionContextData ctx, TurnAction action, string field, string question, CancellationToken ct)
+    {
+        var store = new ClarificationStore(_db);
+        await store.CancelWaitingAsync(seller.Id, seller.WhatsAppPhoneNumber, ct);
+        var pending = ClarificationManager.Create(Guid.NewGuid().ToString("N"), seller.Id, seller.WhatsAppPhoneNumber, action.Action,
+            new[] { field }, question, _clock.GetUtcNow().UtcDateTime, PickQuestionExpiry);
+        pending.Plan = Plain(action);   // the command the question belongs to; the reply completes this, not a new one
+        await store.TrackAsync(pending, ct);
+        ctx.PendingActionId = pending.Id;
+        Trace.AskedBack();
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex PhoneInReply = new(@"\+?\d[\d -]{6,}\d");
+    private static readonly System.Text.RegularExpressions.Regex DetailWord = new(@"^(?<key>city|shehar|sheher|address|pata|name|naam)\b\s*", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    private static readonly System.Text.RegularExpressions.Regex LinkWords = new(@"^(?:(?:ka|ki|ko|hai)\b|[:\-])\s*",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// <summary>
+    /// The field a free-text reply gives ("phone 0300…", "city Lahore", "pata Model Town", "naam Ali"). Rule-based: a phone number, or a field word
+    /// followed by the value. Null when the reply names no field.
+    /// </summary>
+    private static (string Field, string Value)? DetectCustomerDetail(string reply)
+    {
+        var text = reply.Trim();
+        var phone = PhoneInReply.Match(text);
+        if (phone.Success)
+        {
+            var digits = new string(phone.Value.Where(char.IsDigit).ToArray());
+            return digits.Length >= 7 ? ("phone", digits) : null;
+        }
+        var word = DetailWord.Match(text);
+        if (!word.Success) return null;
+        var value = text[word.Length..].Trim();
+        while (LinkWords.Match(value) is { Success: true } link && link.Length > 0) value = value[link.Length..].Trim();
+        if (value.Length == 0) return null;
+        var field = word.Groups["key"].Value.ToLowerInvariant() switch
+        {
+            "city" or "shehar" or "sheher" => "city",
+            "address" or "pata" => "address",
+            _ => "name",
+        };
+        return (field, value);
+    }
+
+    /// <summary>A reply to a value question: the value if it fits the field, otherwise null (the question is then dropped as before).</summary>
+    private static string? ValueFromReply(string field, string reply)
+    {
+        var text = reply.Trim();
+        if (text.Length == 0) return null;
+        return field == "phone" ? (text.Count(char.IsDigit) >= 7 ? text : null) : text;
+    }
+
+    /// <summary>The option a reply picks: the tap itself ("#12" / "@5"), or its number in the list ("2"). Null when it picks none.</summary>
+    private static string? MatchGuidedOption(IReadOnlyList<string> options, string message)
+    {
+        var text = message.Trim();
+        return options.FirstOrDefault(o => string.Equals(o, text, StringComparison.OrdinalIgnoreCase))
+               ?? (int.TryParse(text, out var n) && n >= 1 && n <= options.Count ? options[n - 1] : null);
+    }
+
+    /// <summary>
+    /// Stage 6: a tap or number sent for a guided question whose time has run out is not run as a new message (a stale "2" could mean
+    /// anything now): the record is marked Expired and the seller is asked to start again. False = not that case; the usual paths go on.
+    /// </summary>
+    private async Task<bool> TryReplyStaleGuidedAnswerAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
+    {
+        if (session.State != ConversationState.AwaitingClarificationChoice || ctx.GuidedTurn is null || ctx.ModelQueue.Count > 0
+            || ctx.PendingActionId is not { } id || ctx.ClarificationOptions is not { } options)
+            return false;
+
+        var store = new ClarificationStore(_db);
+        var pending = await store.FindAsync(id, seller.Id, seller.WhatsAppPhoneNumber, ct);
+        if (pending is { Status: PendingStatus.Waiting } && _clock.GetUtcNow().UtcDateTime < pending.ExpiresAt) return false;   // still open
+        if (MatchGuidedOption(options, message) is null) return false;   // not an answer to it: dropped and handled as a new message as before
+
+        if (pending is not null)
+        {
+            ClarificationManager.Expire(pending);
+            await store.TrackAsync(pending, ct);
+        }
+        ctx.GuidedTurn = null;
+        ctx.ClarificationOptions = null;
+        ctx.PendingActionId = null;
+        ctx.PickAskedAt = null;
+        SetState(session, ConversationState.Idle);
+        await ReplyAsync(seller, MessageTemplates.Get("guided.expired"), ct);
+        return true;
     }
 
     /// <summary>
@@ -190,14 +316,63 @@ public partial class ConversationEngine
     private async Task<bool> TryHandleGuidedChoiceAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
         if (ctx.GuidedTurn is not { } turn) return false;
-        var options = ctx.ClarificationOptions ?? new List<string>();
-        var text = message.Trim();
-        var pick = options.FirstOrDefault(o => string.Equals(o, text, StringComparison.OrdinalIgnoreCase))
-                   ?? (int.TryParse(text, out var n) && n >= 1 && n <= options.Count ? options[n - 1] : null);
+        // A value question has no options: its reply is the value itself (HandleGuidedValueAsync).
+        var valueQuestion = ctx.ClarificationOptions is null or { Count: 0 };
+        var pick = valueQuestion ? null : MatchGuidedOption(ctx.ClarificationOptions!, message);
+        var pendingId = ctx.PendingActionId;
 
         ctx.GuidedTurn = null;
         ctx.ClarificationOptions = null;
+        ctx.PendingActionId = null;
         SetState(session, ConversationState.Idle);
+
+        if (valueQuestion)
+        {
+            await HandleGuidedValueAsync(seller, session, ctx, turn, pendingId, message, ct);
+            return true;
+        }
+
+        // Stage 6: the reply is matched to the question's own record (same seller, same user, still waiting, not expired).
+        // Sessions saved before pending actions existed carry no id and keep the older path.
+        string? settleId = null;
+        if (pendingId is not null)
+        {
+            var store = new ClarificationStore(_db);
+            var pending = await store.FindAsync(pendingId, seller.Id, seller.WhatsAppPhoneNumber, ct);
+            var result = pending is null ? null
+                : ClarificationManager.Answer(pending, seller.Id, seller.WhatsAppPhoneNumber, message, _clock.GetUtcNow().UtcDateTime, (_, _) => pick);
+            switch (result?.Outcome)
+            {
+                case ClarificationOutcome.Ready:
+                    // The answer is saved, but the record stays open until the action has run or been refused (SettleGuidedPendingAsync).
+                    // The action still goes through the reference and safety checks in RunGuidedAsync, never straight to a handler.
+                    // The tapped record is the resolved reference; the run below re-checks that it still exists for this seller.
+                    if (pick[0] is '#' or '@' or '%' && int.TryParse(pick[1..], out var refId))
+                        pending!.ResolvedReferences[pick[0] switch { '#' => "order", '@' => "customer", _ => "product" }] = refId;
+                    await store.TrackAsync(pending!, ct);
+                    settleId = pendingId;
+                    break;
+                case ClarificationOutcome.Invalid:
+                    // Not an answer to this question: it stops waiting, and the message is handled as a new one.
+                    ClarificationManager.Cancel(pending!);
+                    await store.TrackAsync(pending!, ct);
+                    break;
+                default:
+                    // No record, already closed, expired, or not this seller's: nothing from the old question runs.
+                    if (pending is not null)
+                    {
+                        ClarificationManager.Expire(pending);
+                        await store.TrackAsync(pending, ct);
+                    }
+                    if (pick is not null)
+                    {
+                        await ReplyAsync(seller, MessageTemplates.Get("guided.expired"), ct);
+                        return true;
+                    }
+                    break;
+            }
+        }
+
         if (pick is null)
         {
             await HandleIdleAsync(seller, session, ctx, message, ct);
@@ -205,18 +380,88 @@ public partial class ConversationEngine
         }
 
         if (pick.StartsWith('#') && int.TryParse(pick[1..], out var orderId))
-            await RunGuidedAsync(seller, session, ctx, turn, orderId, null, ct);
+            await RunGuidedAsync(seller, session, ctx, turn, orderId, null, ct, null, settleId);
         else if (pick.StartsWith('@') && int.TryParse(pick[1..], out var customerId)
-                 && await _db.Customers.FirstOrDefaultAsync(c => c.Id == customerId && c.SellerId == seller.Id && c.DeletedAt == null, ct) is { } customer)
-            await RunGuidedAsync(seller, session, ctx, turn, null, customer.Name, ct);
+                 && await new ReferenceResolver(_db).ResolveCustomerByIdAsync(seller.Id, customerId, ct) is { Status: ReferenceStatus.Resolved, Id: { } resolvedCustomer }
+                 && await _db.Customers.AsNoTracking().FirstAsync(c => c.Id == resolvedCustomer, ct) is { } customer)
+            await RunGuidedAsync(seller, session, ctx, turn, null, customer.Name, ct, null, settleId);
         else if (pick.StartsWith('%') && int.TryParse(pick[1..], out var productId)
-                 && await _db.Products.FirstOrDefaultAsync(p => p.Id == productId && p.SellerId == seller.Id && p.IsActive, ct) is { } product)
-            await RunGuidedAsync(seller, session, ctx, turn, null, null, ct, Formatters.ProductLabel(product));
+                 && await new ReferenceResolver(_db).ResolveProductByIdAsync(seller.Id, productId, ct) is { Status: ReferenceStatus.Resolved, Id: { } resolvedProduct }
+                 && await _db.Products.AsNoTracking().FirstAsync(p => p.Id == resolvedProduct, ct) is { } product)
+            await RunGuidedAsync(seller, session, ctx, turn, null, null, ct, Formatters.ProductLabel(product), settleId);
         else if (pick.StartsWith('~'))
+        {
             await RunVariantPickAsync(seller, session, ctx, turn, pick, ct);   // ConversationEngine.VariantMatch.cs
+            await SettleGuidedPendingAsync(seller, settleId, true, ct);
+        }
         else
+        {
+            await SettleGuidedPendingAsync(seller, settleId, false, ct);
             await HandleIdleAsync(seller, session, ctx, message, ct);
+        }
         return true;
+    }
+
+    /// <summary>
+    /// The reply to a value question ("Ali ka naya phone?"). A reply that fits the field is filled in and run like a tapped choice; anything else
+    /// closes the question and is handled as a new message (no stale value is run).
+    /// </summary>
+    private async Task HandleGuidedValueAsync(Seller seller, ConversationSession session, SessionContextData ctx, QueuedModelTurn turn, string? pendingId,
+        string message, CancellationToken ct)
+    {
+        var store = new ClarificationStore(_db);
+        var pending = pendingId is null ? null : await store.FindAsync(pendingId, seller.Id, seller.WhatsAppPhoneNumber, ct);
+        // For the "what should I change" question the reply names its own field; that field is kept alongside the value.
+        string? namedField = null;
+        var result = pending is null ? null
+            : ClarificationManager.Answer(pending, seller.Id, seller.WhatsAppPhoneNumber, message, _clock.GetUtcNow().UtcDateTime, (f, r) =>
+            {
+                if (f != GuidedWhatField) return ValueFromReply(f, r);
+                var detail = DetectCustomerDetail(r);
+                namedField = detail?.Field;
+                return detail?.Value;
+            });
+        if (result?.Outcome == ClarificationOutcome.Ready)
+        {
+            var (_, value) = pending!.Answers.Single();
+            var field = namedField ?? pending.Answers.Keys.Single();
+            await store.TrackAsync(pending, ct);
+            // The command comes from the record it was asked under; the reply is the seller's words for this run (the value must be among them).
+            var plan = pending.Plan ?? turn.Action;
+            var filled = new QueuedModelTurn(new TurnAction { Action = plan.Action, CustomerName = plan.CustomerName, Field = field, Value = value }, message);
+            await RunGuidedAsync(seller, session, ctx, filled, null, null, ct, null, pending.Id);
+            return;
+        }
+        if (pending is not null && result?.Outcome == ClarificationOutcome.Invalid && pending.Attempts < ClarificationManager.MaxInvalidReplies)
+        {
+            // Ask again: the record keeps waiting for this field, so the seller is not stuck and can answer with the same question.
+            await store.TrackAsync(pending, ct);
+            ctx.GuidedTurn = turn;
+            ctx.PendingActionId = pending.Id;
+            SetState(session, ConversationState.AwaitingClarificationChoice);
+            await ReplyAsync(seller, result.Question!, ct);
+            return;
+        }
+        if (pending is not null)
+        {
+            // The limit is reached (or the question timed out): the question closes and the message is handled as a new one.
+            if (result?.Outcome == ClarificationOutcome.Invalid) ClarificationManager.Cancel(pending);
+            else ClarificationManager.Expire(pending);
+            await store.TrackAsync(pending, ct);
+        }
+        await HandleIdleAsync(seller, session, ctx, message, ct);
+    }
+
+    /// <summary>Closes a guided question's record once its action has run (<paramref name="ran"/>) or was not run. A record a newer question already cancelled stays so.</summary>
+    private async Task SettleGuidedPendingAsync(Seller seller, string? pendingId, bool ran, CancellationToken ct)
+    {
+        if (pendingId is null) return;
+        var store = new ClarificationStore(_db);
+        var pending = await store.FindAsync(pendingId, seller.Id, seller.WhatsAppPhoneNumber, ct);
+        if (pending is not { Status: PendingStatus.Waiting }) return;
+        if (ran) ClarificationManager.Complete(pending);
+        else ClarificationManager.Cancel(pending);
+        await store.TrackAsync(pending, ct);
     }
 
     /// <summary>
@@ -224,7 +469,7 @@ public partial class ConversationEngine
     /// spoken detail passes (the order number was said, the name was said) pass for a tapped one. Still missing a value (the new phone): ask for it.
     /// </summary>
     private async Task RunGuidedAsync(Seller seller, ConversationSession session, SessionContextData ctx, QueuedModelTurn turn, int? orderId, string? customerName,
-        CancellationToken ct, string? productName = null)
+        CancellationToken ct, string? productName = null, string? settlePendingId = null)
     {
         var a = turn.Action;
         var filled = new TurnAction
@@ -242,14 +487,24 @@ public partial class ConversationEngine
             if (_guidedDepth == 0)
             {
                 _guidedDepth++;
-                try { if (await TryGuideAsync(seller, session, ctx, filled, said, null, ct)) return; }
+                try
+                {
+                    if (await TryGuideAsync(seller, session, ctx, filled, said, null, ct))
+                    {
+                        await SettleGuidedPendingAsync(seller, settlePendingId, false, ct);
+                        return;
+                    }
+                }
                 finally { _guidedDepth--; }
             }
+            await SettleGuidedPendingAsync(seller, settlePendingId, false, ct);
             await ReplyNotRunAsync(seller, filled, ct);
             return;
         }
         var catalog = await LoadCatalogAsync(seller, ct);
-        if (!await RunTurnActionAsync(seller, session, ctx, filled, catalog, said, ct, false))
+        var ran = await RunTurnActionAsync(seller, session, ctx, filled, catalog, said, ct, false);
+        await SettleGuidedPendingAsync(seller, settlePendingId, ran, ct);
+        if (!ran)
             await ReplyNotRunAsync(seller, filled, ct);
     }
 }

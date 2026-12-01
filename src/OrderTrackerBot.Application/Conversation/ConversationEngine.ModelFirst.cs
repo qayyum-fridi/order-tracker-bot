@@ -1,3 +1,4 @@
+﻿using OrderTrackerBot.Application.Safety;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using OrderTrackerBot.Application.Ai;
@@ -22,6 +23,7 @@ public partial class ConversationEngine
     private async Task<bool> TryModelFirstAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct,
         bool fromVoice = false, AiImageInput? image = null, bool fromScreenshot = false, Func<Task>? beforeRun = null, bool parkOnly = false)
     {
+        message = InputTextNormalizer.Normalize(message);
         if (_turnInterpreter is null || _features.ModelFirst is not ("shadow" or "on")) return false;
         // Exact typed commands ("orders today", "mark 3 shipped") keep their fast path; loose keyword rules are asked about. A picture is never an exact command.
         if (image is null && CommandParser.TryParse(message) is { } exact && !LooseRuleKinds.Contains(exact.Kind)) return false;
@@ -29,11 +31,22 @@ public partial class ConversationEngine
         var catalog = await LoadCatalogAsync(seller, ct);
         var context = await BuildTurnContextAsync(seller, catalog, message, fromVoice, null, ct);
 
-        var action = await _turnInterpreter.UnderstandAsync(context, message, image, ct);
+        var action = await Trace.AiAsync(() => _turnInterpreter.UnderstandAsync(context, message, image, ct));
         // Metadata only: the message holds customer names and phone numbers, so its text is never logged.
         _logger?.LogInformation("ModelFirst {Mode}: action={Action} actions={Count} length={Length}", _features.ModelFirst, action?.Action ?? "none",
             action is null ? 0 : 1 + action.Also.Count, message.Length);
         if (_features.ModelFirst != "on" || action is null) return false;
+
+        // A picture the model cannot place as a core job (a menu / price list, a catalog page) is read by the picture flow below, which can
+        // extract product rows. Answering "not my job" here would drop the photo. Typed text keeps its replies.
+        if (image is not null && action.Action is TurnAction.OutOfScope or TurnAction.Clarify or TurnAction.HelpOrChat && action.Also.Count == 0)
+            return false;
+
+        // The actions offered in an open "which one?" question are the context the candidates are checked against (Stage 3, context feature).
+        var offered = ctx.ActionChoice?.Options.Select(o => o.Action).ToList();
+        var pipeline = ConversationPipeline.Analyze(message, action, context: offered is null ? null : new CandidateContext(offered));
+        _logger?.LogInformation("ConversationPipeline stage={Stage} candidates={Candidates} entities={Entities} missing={Missing} reason={Reason}",
+            pipeline.Stage, pipeline.Candidates.Count, pipeline.Entities.Count, pipeline.MissingFields.Count, pipeline.Reason ?? "none");
 
         // An idle, set-up seller whose words are no typed command gets the whole answer from this one call: a question, a how-to or "not yet",
         // never the older keyword router or voice rewrite (they guessed a command from loose words, e.g. "contact number" became a support request).
@@ -48,7 +61,11 @@ public partial class ConversationEngine
         // Not sure enough, or two actions close in score: ask which one is meant, with taps, instead of running a guess (ConversationEngine.ActionChoice.cs).
         if (final && actions.Count == 1)
         {
-            if (await TryAskWhichActionAsync(seller, session, ctx, action, message, fromVoice, beforeRun, ct)) return true;
+            if (await TryAskWhichActionAsync(seller, session, ctx, action, message, fromVoice, beforeRun, ct))
+            {
+                RecordPipelineOutcome(pipeline, ConversationPipelineStage.Ambiguous);
+                return true;
+            }
             RecordModelDecision(action.Action, action.Score, "mf_run");
         }
 
@@ -57,10 +74,21 @@ public partial class ConversationEngine
             var runnable = await CanRunAsync(seller, action, message, ct);
             // Understood, but a detail is missing or fits several records: ask with taps instead of the generic reply (ConversationEngine.Guided.cs).
             if (final && (!runnable || await NeedsCustomerChoiceAsync(seller, action, ct)) && await TryGuideAsync(seller, session, ctx, action, message, beforeRun, ct))
+            {
+                RecordPipelineOutcome(pipeline, ConversationPipelineStage.MissingFields);
                 return true;
-            if (!runnable && !final) return false;
+            }
+            if (!runnable && !final)
+            {
+                RecordPipelineOutcome(pipeline, ConversationPipelineStage.SafetyValidation);
+                return false;
+            }
             if (beforeRun is not null) await beforeRun();
-            if (runnable && await RunTurnActionAsync(seller, session, ctx, action, catalog, message, ct, fromScreenshot)) return true;
+            if (runnable && await RunTurnActionAsync(seller, session, ctx, action, catalog, message, ct, fromScreenshot, image: image))
+            {
+                RecordPipelineOutcome(pipeline, ConversationPipelineStage.Execute);
+                return true;
+            }
             if (!final) return false;
             if (action.Action == TurnAction.OutOfScope && image is null)
             {
@@ -72,6 +100,7 @@ public partial class ConversationEngine
                 }
                 if (await TryAskWhichActionAsync(seller, session, ctx, action, message, fromVoice, null, ct, decline: true)) return true;
             }
+            RecordPipelineOutcome(pipeline, ConversationPipelineStage.RecordOutcome);
             await ReplyNotRunAsync(seller, action, ct);
             return true;
         }
@@ -79,12 +108,24 @@ public partial class ConversationEngine
         // Several requests in one message: all of them must be runnable, or the older pipeline answers the whole message (unless this one is final).
         var ready = new List<bool>();
         foreach (var a in actions) ready.Add(await CanRunAsync(seller, a, message, ct));
-        if (!ready.All(r => r) && !final) return false;
+        if (!ready.All(r => r) && !final)
+        {
+            RecordPipelineOutcome(pipeline, ConversationPipelineStage.SafetyValidation);
+            return false;
+        }
         if (beforeRun is not null) await beforeRun();
         // Each request in its turn: one missing a detail asks its guided question when it comes up; the ones after it wait in the queue.
         for (var i = 0; i < actions.Count; i++)
             await RunOrQueueAsync(seller, session, ctx, actions[i], catalog, message, ct, fromScreenshot, guide: final);
+        RecordPipelineOutcome(pipeline, ConversationPipelineStage.Execute);
         return true;
+    }
+
+    private void RecordPipelineOutcome(ConversationPipelineResult pipeline, ConversationPipelineStage outcome)
+    {
+        Trace.ReachedStage(outcome);
+        _logger?.LogInformation("ConversationPipeline outcome={Outcome} inputStage={InputStage} candidateCount={CandidateCount} reason={Reason}",
+            outcome, pipeline.Stage, pipeline.Candidates.Count, pipeline.Reason ?? "none");
     }
 
     /// <summary>What the understanding call is told besides the message: the shop, the likely products, customers, latest orders and recent chat.</summary>
@@ -147,12 +188,12 @@ public partial class ConversationEngine
     /// (ConversationEngine.Guided.cs); it leaves a question open, so the actions after it wait in the queue until it is answered.
     /// </summary>
     private async Task RunOrGuideAsync(Seller seller, ConversationSession session, SessionContextData ctx, TurnAction action, List<CatalogEntry> catalog,
-        string message, CancellationToken ct, bool fromScreenshot, bool guide)
+        string message, CancellationToken ct, bool fromScreenshot, bool guide, bool confirmed = false)
     {
         if (guide && (!await CanRunAsync(seller, action, message, ct) || await NeedsCustomerChoiceAsync(seller, action, ct))
             && await TryGuideAsync(seller, session, ctx, action, message, null, ct))
             return;
-        if (!await CanRunAsync(seller, action, message, ct) || !await RunTurnActionAsync(seller, session, ctx, action, catalog, message, ct, fromScreenshot))
+        if (!await CanRunAsync(seller, action, message, ct) || !await RunTurnActionAsync(seller, session, ctx, action, catalog, message, ct, fromScreenshot, confirmed: confirmed))
             await ReplyNotRunAsync(seller, action, ct);
     }
 
@@ -169,7 +210,8 @@ public partial class ConversationEngine
     /// Runs the queued actions of the same message once no question is open, in order. A queued action that opens a yes/no question stops the loop
     /// until that answer; the rest stay queued. Called at the end of every incoming message.
     /// </summary>
-    private async Task DrainModelQueueAsync(string fromPhoneNumber, CancellationToken ct)
+    /// <param name="afterYes">The seller's message that answered the open question was a YES: the held actions run as confirmed.</param>
+    private async Task DrainModelQueueAsync(string fromPhoneNumber, CancellationToken ct, bool afterYes = false)
     {
         var seller = await LoadOrCreateSellerAsync(fromPhoneNumber, ct);
         if (seller.Session is not { } session) return;
@@ -181,7 +223,7 @@ public partial class ConversationEngine
             var next = ctx.ModelQueue[0];
             ctx.ModelQueue.RemoveAt(0);
             await PersistAsync(session, ctx, ct);
-            await RunOrGuideAsync(seller, session, ctx, next.Action, catalog, next.Message, ct, false, guide: seller.OnboardingComplete);
+            await RunOrGuideAsync(seller, session, ctx, next.Action, catalog, next.Message, ct, false, guide: seller.OnboardingComplete, confirmed: afterYes);
             await PersistAsync(session, ctx, ct);
         }
     }
@@ -197,7 +239,10 @@ public partial class ConversationEngine
         TurnAction.ShowOrder => SaidOrderId(action, message) is not null || await ModelCustomerAsync(seller, action.CustomerName, ct) is not null,
         TurnAction.UpdateStatus => action.Status is not null && (SaidOrderId(action, message) is not null
                                    || (SaidName(action.CustomerName, message) && await ModelCustomerAsync(seller, action.CustomerName, ct) is not null)),
-        TurnAction.CancelOrder => SaidOrderId(action, message) is not null,
+        // Same lookup as the run below (the resolved customer's latest order), so "runnable" never promises an order the run cannot find.
+        TurnAction.CancelOrder => SaidOrderId(action, message) is not null
+            || (SaidName(action.CustomerName, message) && await ModelCustomerAsync(seller, action.CustomerName, ct) is { } cancelFor
+                && await FindLatestOrderByCustomerNameAsync(seller, cancelFor.Name, ct) is not null),
         TurnAction.AddCustomer => action.Customer is not null,
         TurnAction.EditCustomer => action.CustomerName is not null && action.Field is not null && !string.IsNullOrWhiteSpace(action.Value),
         TurnAction.EditOrder => action.OrderEdits.Count > 0 && (SaidOrderId(action, message) is not null
@@ -242,7 +287,10 @@ public partial class ConversationEngine
     private async Task<Order?> ModelPaymentOrderAsync(Seller seller, TurnAction action, string message, CancellationToken ct)
     {
         if (SaidOrderId(action, message) is { } id)
-            return await _db.Orders.Include(o => o.Customer).FirstOrDefaultAsync(o => o.SellerId == seller.Id && o.Id == id, ct);
+        {
+            if (await new ReferenceResolver(_db).ResolveOrderAsync(seller.Id, id, ct) is not { Status: ReferenceStatus.Resolved, Id: { } ownedId }) return null;
+            return await _db.Orders.Include(o => o.Customer).FirstOrDefaultAsync(o => o.Id == ownedId, ct);
+        }
         if (!SaidName(action.CustomerName, message) || await ModelCustomerAsync(seller, action.CustomerName, ct) is not { } customer) return null;
         return await _db.Orders.Include(o => o.Customer)
             .Where(o => o.SellerId == seller.Id && o.CustomerId == customer.Id && o.PaymentStatus != PaymentStatus.Paid
@@ -257,10 +305,48 @@ public partial class ConversationEngine
     internal static int? SaidOrderId(TurnAction action, string message)
     {
         if (action.OrderId is not { } id) return null;
-        return SpokenNumbers.DigitAmounts(message).Contains(id) || SpokenNumbers.Amounts(message).Contains(id) || SpokenNumbers.SmallCounts(message).Contains(id) ? id : null;
+        var normalized = InputTextNormalizer.Normalize(message);
+        if (!HasExplicitOrderReference(normalized)) return null;
+        return SpokenNumbers.DigitAmounts(normalized).Contains(id) || SpokenNumbers.Amounts(normalized).Contains(id) || SpokenNumbers.SmallCounts(normalized).Contains(id) ? id : null;
     }
 
+    // Whole words only ("numbers" in a sentence is not "num"), plus "#12".
+    private static readonly System.Text.RegularExpressions.Regex OrderReference = new(
+        @"(?<![\p{L}])(?:orders?|odr|number|num|no|nambar|numbar|id|آرڈر|نمبر)(?![\p{L}])|#\s*\d",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    private static bool HasExplicitOrderReference(string message) => OrderReference.IsMatch(message);
+
     /// <summary>The reply when nothing ran: the model's own question, or what the bot can do, so the seller is never left with a guess.</summary>
+    /// <summary>Asks the seller when the words state one quantity that no drafted item carries. Writes nothing.</summary>
+    private async Task<bool> ReplyQuantityUnmatchedAsync(Seller seller, TurnAction action, string message, List<CatalogEntry> catalog, CancellationToken ct)
+    {
+        var items = action.Orders.SelectMany(o => o.Items).ToList();
+        var prices = items.Where(i => i.StatedUnitPrice is not null).Select(i => i.StatedUnitPrice!.Value).ToList();
+        if (ProductQuantityParser.UnmatchedQuantity(message, items.Select(i => i.Quantity), prices, ListingNumbers(catalog, message)) is not { } said) return false;
+        var drafted = string.Join(", ", items.Select(i => i.Quantity).Distinct());
+        await ReplyAsync(seller, MessageTemplates.Get("model-qty.001", said.ToString(), drafted), ct);
+        return true;
+    }
+
+    /// <summary>
+    /// The whole-number size and pack count of each listing the line names (case-insensitive). Those numbers describe the listing, not the order.
+    /// </summary>
+    private static List<int> ListingNumbers(IReadOnlyList<CatalogEntry> catalog, string message)
+    {
+        var lower = message.ToLowerInvariant();
+        var numbers = new List<int>();
+        foreach (var entry in catalog)
+        {
+            var name = entry.Product.Name?.Trim().ToLowerInvariant();
+            if (string.IsNullOrEmpty(name) || !lower.Contains(name, StringComparison.Ordinal)) continue;
+            var pack = entry.Product.UnitQty;
+            if (pack > 0 && pack == decimal.Truncate(pack) && pack <= ProductQuantityParser.MaxQuantity) numbers.Add((int)pack);
+            if (int.TryParse(entry.Product.Size, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var size)) numbers.Add(size);
+        }
+        return numbers;
+    }
+
     private async Task ReplyNotRunAsync(Seller seller, TurnAction action, CancellationToken ct)
     {
         var profile = Industry(seller);
@@ -279,15 +365,34 @@ public partial class ConversationEngine
     private async Task<Customer?> ModelCustomerAsync(Seller seller, string? name, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(name)) return null;
-        var wanted = name.Trim().ToLower();
-        var matches = await _db.Customers.Where(c => c.SellerId == seller.Id && c.DeletedAt == null && c.Name.ToLower().Contains(wanted)).Take(5).ToListAsync(ct);
-        return matches.FirstOrDefault(c => c.Name.ToLower() == wanted) ?? (matches.Count == 1 ? matches[0] : null);
+        if (await new ReferenceResolver(_db).ResolveCustomerAsync(seller.Id, name, ct) is not { Status: ReferenceStatus.Resolved, Id: { } id }) return null;
+        return await _db.Customers.FirstOrDefaultAsync(c => c.Id == id && c.SellerId == seller.Id && c.DeletedAt == null, ct);
     }
 
-    /// <summary>Runs the four core actions with the handlers the typed commands already use. False = not one of them (or not enough detail): the older pipeline answers.</summary>
-    private async Task<bool> RunTurnActionAsync(Seller seller, ConversationSession session, SessionContextData ctx, TurnAction action,
-        List<CatalogEntry> catalog, string message, CancellationToken ct, bool fromScreenshot)
+    /// <summary>Actions this path runs without a YES. The rest (money, status, edits, deletes) always ask first, so a "nahi" there costs nothing.</summary>
+    private static readonly HashSet<string> UnconfirmedWrites = new()
     {
+        TurnAction.AddProduct, TurnAction.AddStock, TurnAction.AddCustomer, TurnAction.RestoreCustomer, TurnAction.CreateCategory,
+    };
+
+    internal const string HeldNegatedKind = "held_negated";
+
+    /// <summary>Runs the four core actions with the handlers the typed commands already use. False = not one of them (or not enough detail): the older pipeline answers.</summary>
+    /// <param name="confirmed">The seller already said YES to this action (a held one): it is not held again.</param>
+    private async Task<bool> RunTurnActionAsync(Seller seller, ConversationSession session, SessionContextData ctx, TurnAction action,
+        List<CatalogEntry> catalog, string message, CancellationToken ct, bool fromScreenshot, bool confirmed = false, AiImageInput? image = null)
+    {
+        Trace.SelectAction(action.Action);
+        // The message also says no / don't / wrong: the model may have read the opposite of what was meant ("kurti 5 aur nahi aayi"). A write that would
+        // run straight away waits for YES instead. A product screenshot or pasted page is shown for YES anyway (below), so it is not held twice.
+        var shownForYes = action.Action == TurnAction.AddProduct && (fromScreenshot || IsPastedProductBlock(message));
+        if (!confirmed && !shownForYes && UnconfirmedWrites.Contains(action.Action) && ActionRisk.SaysNo(message))
+        {
+            ctx.ModelEdit = new ModelEditData { Kind = HeldNegatedKind, Held = new QueuedModelTurn(Plain(action), message) };
+            SetState(session, ConversationState.AwaitingModelStatusConfirmation);
+            await AskYesNoAsync(seller, MessageTemplates.Get("model-held.001", ActionLabels.GetValueOrDefault(action.Action, action.Action)), ct);
+            return true;
+        }
         // A price, cost or delivery charge the model returned must be a figure the seller actually said. Otherwise nothing runs; the seller is asked.
         // Figures and details taken from the shop's own records are not "unsaid": the catalog price of an item, the usual delivery charge,
         // and a saved customer's name and phone ("Bilal ko do kurti" comes back as Bilal Ahmed, his number and Rs.1800 each).
@@ -307,6 +412,24 @@ public partial class ConversationEngine
         // A product screenshot: its figures are in the picture, not in the words, so they are shown for YES instead of refused as unsaid.
         if ((fromScreenshot || IsPastedProductBlock(message)) && action.Action == TurnAction.AddProduct && action.Products.Count > 0)
         {
+            // Three or more rows is a menu / price list: the one understanding call returns only a handful of them, so read it with the dedicated
+            // picture reader (every column, categories). It takes a use like any picture read; with fewer rows or over the cap the quick read stands.
+            if (image is not null && action.Products.Count >= MinAutoPriceListRows && CanParkPictureSteps(session, ctx)
+                && TryTakeUsage(seller, seller.WhatsAppPhoneNumber, MediaKind.Image, out _, out _))
+            {
+                var listReading = await _ai.ReadPictureAsync(PictureLabels.Products, image, ct);
+                await ApplyAliasesToReadingAsync(seller, listReading, ct);
+                var listStep = BuildPictureStep(PictureLabels.Products, listReading, "");
+                if (listStep is not null && listStep.Split('\n').Length >= MinAutoPriceListRows)
+                {
+                    ctx.PendingPictureMediaIds = null;
+                    ctx.PendingPictureAt = null;
+                    await ParkPictureStepsAsync(seller, session, ctx, PictureLabels.Products, new List<string> { listStep }, 0, ct,
+                        DoubtfulPictureLines(PictureLabels.Products, listReading));
+                    return true;
+                }
+                RefundUsage(seller.WhatsAppPhoneNumber, MediaKind.Image);
+            }
             await ProposeScreenshotProductsAsync(seller, session, ctx, action, ct);
             return true;
         }
@@ -314,7 +437,7 @@ public partial class ConversationEngine
         var recordPhones = savedCustomers.Select(c => new string((c.Phone ?? "").Where(char.IsDigit).ToArray())).Where(d => d.Length >= 7)
             .Select(d => d.Length > 10 ? d[^10..] : d).ToHashSet(StringComparer.Ordinal);
         var recordNames = savedCustomers.Select(c => c.Name.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var unquoted = UnquotedAmounts(action, message, recordAmounts, derivedFigures).Select(a => a.ToString())
+        var unquoted = UnquotedFigureTexts(confirmed, action, message, recordAmounts, derivedFigures)
             .Concat(UnquotedDetails(action, message, recordPhones, recordNames)).ToList();
         if (unquoted.Count > 0)
         {
@@ -326,6 +449,7 @@ public partial class ConversationEngine
         switch (action.Action)
         {
             case TurnAction.CreateOrder when action.Orders.Count > 0:
+                if (await ReplyQuantityUnmatchedAsync(seller, action, message, catalog, ct)) return true;
                 await HandleAnalysisAsync(seller, session, ctx,
                     new AiMessageAnalysis { Intent = "new_order", IsOrderAttempt = true, Order = action.Orders[0], AdditionalOrders = action.Orders.Skip(1).ToList() },
                     catalog, fromScreenshot, ct, message);
@@ -372,10 +496,8 @@ public partial class ConversationEngine
 
             case TurnAction.UpdateStatus when orderId is { } statusId && action.Status is not null:
                 // A status the model picked (maybe from a misheard voice note) waits for YES/NO before the order changes.
-                ctx.ModelStatusOrderId = statusId;
-                ctx.ModelStatusValue = action.Status;
-                SetState(session, ConversationState.AwaitingModelStatusConfirmation);
-                await AskYesNoAsync(seller, MessageTemplates.Get("model-status.001", statusId, action.Status), ct);
+                await AskStatusConfirmationAsync(seller, session, ctx, statusId, action.Status,
+                    MessageTemplates.Get("model-status.001", statusId, action.Status), ct);
                 return true;
 
             case TurnAction.CancelOrder when orderId is { } cancelId:
@@ -383,13 +505,18 @@ public partial class ConversationEngine
                     new ParsedCommand { Kind = CommandKind.CancelOrder, Number = cancelId }, ct);
                 return true;
 
+            case TurnAction.CancelOrder when SaidName(action.CustomerName, message)
+                                             && await ModelCustomerAsync(seller, action.CustomerName, ct) is { } cancelCustomer
+                                             && await FindLatestOrderByCustomerNameAsync(seller, cancelCustomer.Name, ct) is { } latestCancel:
+                await HandleCancelOrderRequestAsync(seller, session, ctx,
+                    new ParsedCommand { Kind = CommandKind.CancelOrder, Number = latestCancel.Id }, ct);
+                return true;
+
             case TurnAction.UpdateStatus when action.Status is not null && SaidName(action.CustomerName, message)
                                               && await ModelCustomerAsync(seller, action.CustomerName, ct) is { } statusCustomer
                                               && await FindLatestOrderByCustomerNameAsync(seller, statusCustomer.Name, ct) is { } latest:
-                ctx.ModelStatusOrderId = latest.Id;
-                ctx.ModelStatusValue = action.Status;
-                SetState(session, ConversationState.AwaitingModelStatusConfirmation);
-                await AskYesNoAsync(seller, MessageTemplates.Get("model-status.002", latest.Id, statusCustomer.Name, action.Status), ct);
+                await AskStatusConfirmationAsync(seller, session, ctx, latest.Id, action.Status,
+                    MessageTemplates.Get("model-status.002", latest.Id, statusCustomer.Name, action.Status), ct);
                 return true;
 
             case TurnAction.EditProduct when action.Products.Count > 0 && action.Products[0].Price is > 0:
@@ -410,7 +537,8 @@ public partial class ConversationEngine
                     await ReplyAsync(seller, MessageTemplates.Get("model-edit.003", newValue), ct);
                     return true;
                 }
-                ctx.ModelEdit = new ModelEditData { Kind = TurnAction.EditCustomer, Name = (await ModelCustomerAsync(seller, editName, ct))?.Name ?? editName, Field = field, Value = newValue };
+                var editCustomer = await ModelCustomerAsync(seller, editName, ct);
+                ctx.ModelEdit = new ModelEditData { Kind = TurnAction.EditCustomer, Name = editCustomer?.Name ?? editName, CustomerId = editCustomer?.Id, Field = field, Value = newValue };
                 SetState(session, ConversationState.AwaitingModelStatusConfirmation);
                 await AskYesNoAsync(seller, MessageTemplates.Get("model-edit.002", ctx.ModelEdit.Name, ModelFieldLabel(field), newValue), ct);
                 return true;
@@ -619,8 +747,20 @@ public partial class ConversationEngine
     /// </summary>
     /// <param name="recordAmounts">Order figures the shop's records already hold (catalog prices, the usual delivery charge): never "unsaid" in an order.</param>
     /// <param name="derived">Per-piece figures the engine itself worked out from a pack (<see cref="ProductPack.FromModel"/>): not the model's, so not checked.</param>
+    /// <summary>
+    /// The unquoted amounts as text. An action the seller already confirmed with YES (<paramref name="confirmed"/>) is not re-checked against
+    /// its old message: its figures came from the product the seller approved, so the check would only stop a confirmed save.
+    /// </summary>
+    internal static IEnumerable<string> UnquotedFigureTexts(bool confirmed, TurnAction action, string message, IReadOnlySet<long>? recordAmounts = null, IReadOnlyList<decimal>? derived = null)
+        => confirmed ? Array.Empty<string>() : UnquotedAmounts(action, message, recordAmounts, derived).Select(a => a.ToString());
+
     internal static IReadOnlyList<long> UnquotedAmounts(TurnAction action, string message, IReadOnlySet<long>? recordAmounts = null, IReadOnlyList<decimal>? derived = null)
     {
+        // A bare YES / NO / Cancel (or its button label) carries no figures of its own. Any price the model attaches to it came from the
+        // product or picture already shown for YES, not from the words, so it is not "unsaid" and must not stop the save with a clarification.
+        if (CommandParser.IsAffirmative(message) || CommandParser.IsNegative(message)
+            || Array.IndexOf(ConfirmButtonLabels, message.Trim()) >= 0)
+            return Array.Empty<long>();
         var said = SpokenNumbers.Amounts(message);
         var figures = new List<decimal>();
         foreach (var order in action.Orders)
@@ -677,10 +817,36 @@ public partial class ConversationEngine
         return missing.Distinct().ToList();
     }
 
+    /// <summary>
+    /// Stage 7: a status change the model picked waits for YES, bound to a ConfirmationRecord. The gateway checks the seller owns the order;
+    /// the question is refused (with the order not found reply) when it does not.
+    /// </summary>
+    private async Task AskStatusConfirmationAsync(Seller seller, ConversationSession session, SessionContextData ctx, int orderId, string status,
+        string question, CancellationToken ct)
+    {
+        var decision = await new SafetyGateway(_db).AuthorizeAsync(seller, seller.WhatsAppPhoneNumber, TurnAction.UpdateStatus, orderId, status,
+            _clock.GetUtcNow().UtcDateTime, ct);
+        if (decision.Decision != SafetyDecision.RequireConfirmation)
+        {
+            await ReplyAsync(seller, MessageTemplates.Get("commands.028", orderId), ct);
+            return;
+        }
+        ctx.ConfirmationId = decision.ConfirmationId;
+        SetState(session, ConversationState.AwaitingModelStatusConfirmation);
+        await AskYesNoAsync(seller, question, ct);
+    }
+
     /// <summary>The seller's answer to a status change the model picked: only YES runs it; anything else leaves the order as it was.</summary>
     private async Task HandleModelStatusConfirmationAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
         SetState(session, ConversationState.Idle);
+        // A gateway confirmation is only the open question when no older payload is waiting on the same state.
+        if (ctx.ConfirmationId is { } confirmationId && ctx.ModelEdit is null && ctx.ModelStatusOrderId is null)
+        {
+            ctx.ConfirmationId = null;
+            await HandleGatewayStatusAsync(seller, session, ctx, confirmationId, message, ct);
+            return;
+        }
         var orderId = ctx.ModelStatusOrderId;
         var status = ctx.ModelStatusValue;
         ctx.ModelStatusOrderId = null;
@@ -689,7 +855,12 @@ public partial class ConversationEngine
         ctx.ModelEdit = null;
         if (edit is not null && CommandParser.IsAffirmative(message))
         {
-            if (edit.Kind == TurnAction.EditProduct)
+            if (edit.Kind == HeldNegatedKind && edit.Held is { } held)
+            {
+                if (!await RunTurnActionAsync(seller, session, ctx, held.Action, await LoadCatalogAsync(seller, ct), held.Message, ct, false, confirmed: true))
+                    await ReplyNotRunAsync(seller, held.Action, ct);
+            }
+            else if (edit.Kind == TurnAction.EditProduct)
                 await HandleEditProductAsync(seller, new ParsedCommand { Kind = CommandKind.EditProduct, Text = edit.Name, Amount = edit.Amount }, ct);
             else if (edit.Kind == TurnAction.DeleteProduct)
                 await HandleDeleteProductAsync(seller, edit.Name, ct);
@@ -710,6 +881,12 @@ public partial class ConversationEngine
             {
                 // The model's order number is a real order id, never a position in the last list the seller saw.
                 ctx.LastListOrderIds = null;
+                // Checked again right before the money changes: the order must still belong to this seller.
+                if (await new ReferenceResolver(_db).ResolveOrderAsync(seller.Id, paidOrderId, ct) is not { Status: ReferenceStatus.Resolved })
+                {
+                    await ReplyAsync(seller, MessageTemplates.Get("commands.028", paidOrderId), ct);
+                    return;
+                }
                 if (edit.Amount is { } received) await HandleOrderPaymentAsync(seller, ctx, paidOrderId, received, ct);
                 else await HandleMarkStatusAsync(seller, session, ctx, new ParsedCommand { Kind = CommandKind.MarkStatus, Number = paidOrderId, Text = "paid" }, ct);
             }
@@ -728,6 +905,10 @@ public partial class ConversationEngine
                 await SaveScreenshotProductsAsync(seller, ctx, edit.Lines, edit.Field, ct);
             else if (edit.Kind == TurnAction.ExchangeSize)
                 await HandleSizeExchangeAsync(seller, ctx, new ParsedCommand { Kind = CommandKind.SizeExchange, Number = edit.OrderId, Text = edit.ItemNo?.ToString(), Text2 = edit.Value }, ct);
+            else if (edit.Kind == TurnAction.EditCustomer && edit.CustomerId is { } editedId
+                     && await new ReferenceResolver(_db).ResolveCustomerByIdAsync(seller.Id, editedId, ct) is not { Status: ReferenceStatus.Resolved })
+                // The customer the question named is no longer this seller's live record: nothing changes.
+                await ReplyAsync(seller, MessageTemplates.Get("customers.003", edit.Name), ct);
             else
                 await HandleCustomerUpdateAsync(seller, ctx, new ParsedCommand { Kind = CommandKind.CustomerUpdate, Text = edit.Name, Text2 = edit.Field, Text3 = edit.Value }, ct);
             return;
@@ -747,6 +928,27 @@ public partial class ConversationEngine
         ctx.LastListOrderIds = null;
         await HandleMarkStatusAsync(seller, session, ctx,
             new ParsedCommand { Kind = CommandKind.MarkStatus, Number = orderId, Text = status }, ct);
+    }
+
+    /// <summary>Stage 7: a YES runs the status change only if the gateway still allows it for the order it was asked about.</summary>
+    private async Task HandleGatewayStatusAsync(Seller seller, ConversationSession session, SessionContextData ctx, string confirmationId, string message,
+        CancellationToken ct)
+    {
+        var gateway = new SafetyGateway(_db);
+        if (!CommandParser.IsAffirmative(message))
+        {
+            await gateway.RejectAsync(confirmationId, ct);
+            await ReplyAsync(seller, MessageTemplates.Get("commands2.005"), ct);
+            return;
+        }
+        var result = await gateway.ReauthorizeAsync(seller, seller.WhatsAppPhoneNumber, confirmationId, _clock.GetUtcNow().UtcDateTime, ct);
+        if (result.Decision != SafetyDecision.Allow || result.OrderId is not { } orderId || result.Value is not { } status)
+        {
+            await ReplyGatewayRefusalAsync(seller, result.Decision, ct);
+            return;
+        }
+        ctx.LastListOrderIds = null;
+        await HandleMarkStatusAsync(seller, session, ctx, new ParsedCommand { Kind = CommandKind.MarkStatus, Number = orderId, Text = status }, ct);
     }
 
     /// <summary>The model's period name mapped to the phrase the report code reads; null = today.</summary>

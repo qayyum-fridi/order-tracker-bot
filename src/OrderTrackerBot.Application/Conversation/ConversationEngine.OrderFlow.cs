@@ -69,7 +69,7 @@ public partial class ConversationEngine
     private async Task HandleFreeformMessageAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
         var catalog = await LoadCatalogAsync(seller, ct);
-        var analysis = await _ai.AnalyzeMessageAsync(AiContext(seller, catalog, ctx, _features.AiCancelUndo), message, ct);
+        var analysis = await Trace.AiAsync(() => _ai.AnalyzeMessageAsync(AiContext(seller, catalog, ctx, _features.AiCancelUndo), message, ct));
         // Features:AiCancelUndo: "cancel" / "undo" the reader picked are run through the intent router (its cancel asks YES, undo is the usual undo);
         // when the router does not place it, the message is treated as unclear, as before.
         if (_features.AiCancelUndo && analysis.Intent is "cancel_order" or "undo")
@@ -208,8 +208,16 @@ public partial class ConversationEngine
             return;
         }
 
-        var drafts = new[] { analysis.Order }.Concat(analysis.AdditionalOrders)
-            .Select(d => BuildPendingOrder(d, catalog, fromScreenshot)).ToList();
+        // A zero, negative or absurd quantity from the reading is a misread, not a 1: say so instead of drafting a quantity the seller never wrote.
+        var allOrders = new[] { analysis.Order }.Concat(analysis.AdditionalOrders).ToList();
+        if (allOrders.SelectMany(o => o.Items).FirstOrDefault(i => i.Quantity is <= 0 or > MaxOrderQuantity) is { } badItem)
+        {
+            await ReplyAsync(seller, MessageTemplates.Get("order-flow.badquantity", badItem.ProductName, badItem.Quantity, MaxOrderQuantity), ct);
+            return;
+        }
+
+        await ApplyProductAliasesAsync(seller, allOrders, catalog, ct);
+        var drafts = allOrders.Select(d => BuildPendingOrder(d, catalog, fromScreenshot)).ToList();
 
         // A screenshot sent while the phone was offline is the order of its send time, not of the later "yes" that saves it.
         var shotAt = RecordTimeUtc();
@@ -269,6 +277,9 @@ public partial class ConversationEngine
         ctx.PendingOrder = drafts[0];
         await ContinueResolvingDraftAsync(seller, session, ctx, ct);
     }
+
+    /// <summary>Largest quantity one order line may carry; the same cap walk-in sales and counter returns use.</summary>
+    private const int MaxOrderQuantity = 999;
 
     private static bool IsDraftComplete(PendingOrderData d) =>
         !string.IsNullOrWhiteSpace(d.CustomerName) && (!string.IsNullOrWhiteSpace(d.Phone) || d.PhoneLater) && d.Items.Count > 0 && d.Items.All(i => i.UnitPrice >= 0);
@@ -860,6 +871,11 @@ public partial class ConversationEngine
                 await ReplyAsync(seller, MessageTemplates.Get("order-flow.011"), ct);
                 return;
             }
+            if (await StockShortfallReplyAsync(seller, new[] { pending }, ct) is { } stockShort)
+            {
+                await ReplyAsync(seller, stockShort, ct);
+                return;
+            }
             var order = await SaveOrderFromDraftAsync(seller, pending, ct);
             RememberAutoPriceUse(ctx, pending, order);
             RememberTextDeliveryUse(ctx, pending, order);
@@ -1019,8 +1035,18 @@ public partial class ConversationEngine
 
         ctx.MultiOrders = null;
         SetState(session, ConversationState.Idle);
-        var saved = new List<Order>();
-        foreach (var draft in chosen) saved.Add(await SaveOrderFromDraftAsync(seller, draft, ct));
+        if (await StockShortfallReplyAsync(seller, chosen, ct) is { } stockShort)
+        {
+            await ReplyAsync(seller, stockShort, ct);
+            return;
+        }
+        // All or nothing: a failure on the second order must not leave the first one saved.
+        var saved = await InSaveTransactionAsync(async () =>
+        {
+            var orders = new List<Order>();
+            foreach (var draft in chosen) orders.Add(await SaveOrderFromDraftAsync(seller, draft, ct));
+            return orders;
+        }, ct);
         await ReplyAsync(seller, saved.Count == 1
             ? MessageTemplates.Get("order-flow.036", saved[0].Id)
             : MessageTemplates.Get("order-flow.037", saved.Count, string.Join(", ", saved.Select(o => $"#{o.Id}"))), ct);
@@ -1182,6 +1208,7 @@ public partial class ConversationEngine
                         var named = FindCatalogEntry(choiceCatalog, choice.Groups[2].Value);
                         if (named is not null)
                         {
+                            await LearnProductAliasAsync(seller, ctx.PendingNewProductName!, named.Product, ct);
                             ApplyResolvedProductToPendingItem(pending, ctx.PendingNewProductName!, named);
                             ctx.PendingNewProductName = null;
                             ctx.PendingMissingField = null;
@@ -1231,6 +1258,7 @@ public partial class ConversationEngine
                     await ReplyAsync(seller, MessageTemplates.Get("order-flow.022", message.Trim()), ct);
                     return;
                 }
+                await LearnProductAliasAsync(seller, ctx.PendingNewProductName!, mapped.Product, ct);
                 ApplyResolvedProductToPendingItem(pending, ctx.PendingNewProductName!, mapped);
                 ctx.PendingNewProductName = null;
                 ctx.PendingMissingField = null;
@@ -1433,7 +1461,29 @@ public partial class ConversationEngine
         FromScreenshot = source.FromScreenshot
     };
 
-    private async Task<Order> SaveOrderFromDraftAsync(Seller seller, PendingOrderData pending, CancellationToken ct)
+    private Task<Order> SaveOrderFromDraftAsync(Seller seller, PendingOrderData pending, CancellationToken ct) =>
+        InSaveTransactionAsync(async () =>
+        {
+            var order = await SaveOrderFromDraftCoreAsync(seller, pending, ct);
+            // Stock and the action log were changed in memory by the core; this save writes them with the order.
+            await _db.SaveChangesAsync(ct);
+            return order;
+        }, ct);
+
+    /// <summary>
+    /// Runs one save as a single DB transaction: every write commits together or none does. When the caller already opened one
+    /// (a multi-order save), the work joins it, so the caller's commit or rollback covers every order.
+    /// </summary>
+    private async Task<T> InSaveTransactionAsync<T>(Func<Task<T>> save, CancellationToken ct)
+    {
+        if (_db.Database.CurrentTransaction is not null) return await save();
+        await using var tx = await _db.Database.BeginTransactionAsync(ct);
+        var result = await save();
+        await tx.CommitAsync(ct);
+        return result;
+    }
+
+    private async Task<Order> SaveOrderFromDraftCoreAsync(Seller seller, PendingOrderData pending, CancellationToken ct)
     {
         var lowerName = pending.CustomerName!.ToLower();
         var customer = await _db.Customers.FirstOrDefaultAsync(c => c.SellerId == seller.Id && c.Name.ToLower() == lowerName, ct);
@@ -1569,6 +1619,11 @@ public partial class ConversationEngine
             var pending = ctx.PendingOrder!;
             ctx.PendingOrder = null;
             SetState(session, ConversationState.Idle);
+            if (await StockShortfallReplyAsync(seller, new[] { pending }, ct) is { } stockShort)
+            {
+                await ReplyAsync(seller, stockShort, ct);
+                return;
+            }
             var order = await SaveOrderFromDraftAsync(seller, pending, ct);
             await ReplyAsync(seller, SavedText(seller, order, pending), ct);
             await SendOrderActionButtonsAsync(seller, order, ct);

@@ -758,14 +758,29 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
 
     internal TimeSpan RetryDelay { get; set; } = TimeSpan.FromMilliseconds(400);
 
+    /// <summary>Output cap for a menu read: a full menu (60 rows) fits well inside it, and a looping answer ends here instead of being cut off mid-JSON.</summary>
+    internal const int PictureProductMaxTokens = 4000;
+
     /// <summary>A plain single-turn completion; null when AI is unavailable or fails (every caller has a non-AI fallback).</summary>
     public async Task<AiPictureReading?> ReadPictureAsync(string kind, AiImageInput image, CancellationToken cancellationToken = default)
+    {
+        var reading = await ReadPictureOnceAsync(kind, image, kind == "products" ? _options.ProductReadModel : null, cancellationToken);
+        // The menu model can repeat rows until the answer is cut off, which leaves unreadable JSON. Such a read is tried once more on the default model.
+        if (reading is null && kind == "products" && !string.Equals(_options.ProductReadModel, _options.Model, StringComparison.OrdinalIgnoreCase))
+            reading = await ReadPictureOnceAsync(kind, image, null, cancellationToken);
+        return reading;
+    }
+
+    private async Task<AiPictureReading?> ReadPictureOnceAsync(string kind, AiImageInput image, string? model, CancellationToken cancellationToken)
     {
         var fields = kind switch
         {
             "expense" => "a shop expense (a bill, receipt or note of money spent). Return {\"amount\": the total paid as a number or null, \"note\": what it was for in at most 6 words, Latin script, or null}.",
             "wages" => "a wage or salary (a slip, register page or note of pay to a worker). Return {\"name\": the worker's name or null, \"amount\": the amount paid as a number or null}.",
-            "products" => "a price list of items the shop sells (printed, handwritten or a catalog page). Return {\"products\": [{\"name\": item name, \"price\": the selling price as a number, \"cost\": what it cost the shop as a number or null}]} with every item that has a clearly readable name and price (at most 30); skip unclear ones.",
+            "products" => "a price list or menu of items the shop sells (printed, handwritten, a menu board or a catalog page; it may be in Urdu script, Roman Urdu or English, with several columns, and with section headings such as Chai, Paratha, Karahi, Biryani, Lassi). " +
+                "Return {\"products\": [{\"name\": item name exactly as written (keep Urdu script as printed), \"category\": the section heading the item sits under or null, \"confidence\": 0 to 1, how sure you are the name and price were read correctly (low for blur, handwriting or an uncertain name-price pairing), \"price\": the selling price as a number, \"cost\": what it cost the shop as a number or null}]}. " +
+                "Pair each name with the price on its own row; when one item has several prices (half / full, small / large), make one product per price and add the size word to the name. " +
+                "Include every item with a clearly readable name and price (at most 60); skip unclear ones.",
             "customer" => "a customer's details (a visiting card, a chat or a written note). Return {\"name\": the customer's name or null, \"phone\": digits only or null, \"address\": street/area or null, \"city\": the city or null}.",
             _ => null
         };
@@ -779,7 +794,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
         var json = await CompleteTextAsync(
             "The owner of a small Pakistani shop sent a picture and said it is " + fields + " Read only what is written or printed; never invent or guess a value, use null when it is not " +
             "clearly there. Amounts are in Pakistani rupees, digits only. When the seller's own words state a value (an amount, a name), that value wins over the picture. Return ONLY that JSON object.",
-            "", 0, "picture reading", cancellationToken, jsonMode: true, model: null, userContent: content);
+            "", 0, "picture reading", cancellationToken, jsonMode: true, model: model, maxTokens: kind == "products" ? PictureProductMaxTokens : null, userContent: content);
         if (json is null) return null;
         try
         {
@@ -789,18 +804,21 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
             decimal? amount = root.TryGetProperty("amount", out var a) && a.ValueKind == JsonValueKind.Number && a.TryGetDecimal(out var d) && d > 0 ? d : null;
             var reading = new AiPictureReading { Name = Text("name"), Amount = amount, Note = Text("note"), Phone = Text("phone"), Address = Text("address"), City = Text("city") };
             if (root.TryGetProperty("products", out var list) && list.ValueKind == JsonValueKind.Array)
-                foreach (var item in list.EnumerateArray().Take(30))
+                foreach (var item in list.EnumerateArray().Take(60))
                 {
                     if (item.ValueKind != JsonValueKind.Object) continue;
                     var itemName = item.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString() : null;
+                    double? itemConfidence = item.TryGetProperty("confidence", out var conf) && conf.ValueKind == JsonValueKind.Number && conf.TryGetDouble(out var cv2) && cv2 is >= 0 and <= 1 ? cv2 : null;
+                    var itemCategory = item.TryGetProperty("category", out var cat) && cat.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(cat.GetString()) ? cat.GetString()!.Trim() : null;
                     decimal? price = item.TryGetProperty("price", out var p) && p.ValueKind == JsonValueKind.Number && p.TryGetDecimal(out var pv) && pv >= 0 ? pv : null;
                     decimal? cost = item.TryGetProperty("cost", out var c) && c.ValueKind == JsonValueKind.Number && c.TryGetDecimal(out var cv) && cv > 0 ? cv : null;
-                    reading.Products.Add(new AiPictureProduct { Name = itemName, Price = price, Cost = cost });
+                    reading.Products.Add(new AiPictureProduct { Name = itemName, Price = price, Cost = cost, Category = itemCategory, Confidence = itemConfidence });
                 }
             return reading;
         }
         catch (JsonException)
         {
+            _logger.LogWarning("Picture reading ({Kind}) answer was not valid JSON; it may have been cut off at the output limit.", kind);
             return null;
         }
     }
@@ -973,7 +991,8 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
                 {
                     ProductName = item.GetProperty("product_name").GetString() ?? "",
                     MatchedCatalogProductName = GetNullableString(item, "matched_catalog_product_name"),
-                    Quantity = item.TryGetProperty("quantity", out var qty) && qty.ValueKind == JsonValueKind.Number ? qty.GetInt32() : 1,
+                    // A fractional or out-of-range number (1.5) is read as 0, which the engine refuses with "quantity sahi nahi"; GetInt32 would throw.
+                    Quantity = item.TryGetProperty("quantity", out var qty) && qty.ValueKind == JsonValueKind.Number ? (qty.TryGetInt32(out var whole) ? whole : 0) : 1,
                     StatedUnitPrice = item.TryGetProperty("unit_price", out var up) && up.ValueKind == JsonValueKind.Number && up.TryGetDecimal(out var unitPrice) && unitPrice > 0 ? unitPrice : null
                 });
             }

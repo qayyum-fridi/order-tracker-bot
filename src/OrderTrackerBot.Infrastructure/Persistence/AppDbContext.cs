@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using OrderTrackerBot.Application.Abstractions;
 using OrderTrackerBot.Domain.Entities;
 
@@ -18,6 +18,7 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<Discount> Discounts => Set<Discount>();
     public DbSet<Category> Categories => Set<Category>();
+    public DbSet<ProductAlias> ProductAliases => Set<ProductAlias>();
     public DbSet<LoyaltyRule> LoyaltyRules => Set<LoyaltyRule>();
     public DbSet<SellerPaymentMethod> PaymentMethods => Set<SellerPaymentMethod>();
     public DbSet<ActionLog> ActionLogs => Set<ActionLog>();
@@ -52,14 +53,39 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<FeatureAreaRow> FeatureAreas => Set<FeatureAreaRow>();
     public DbSet<LearnedKeywordVote> LearnedKeywordVotes => Set<LearnedKeywordVote>();
     public DbSet<RouterDecision> RouterDecisions => Set<RouterDecision>();
+    public DbSet<PendingActionRecord> PendingActions => Set<PendingActionRecord>();
+    public DbSet<ConfirmationRecord> ConfirmationRecords => Set<ConfirmationRecord>();
+    public DbSet<PipelineTrace> PipelineTraces => Set<PipelineTrace>();
 
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         var now = DateTime.UtcNow;
+        var changed = new HashSet<Order>();
         foreach (var entry in ChangeTracker.Entries<Order>())
             if (entry.State is EntityState.Added or EntityState.Modified)
-                entry.Entity.UpdatedAt = now;
-        return base.SaveChangesAsync(cancellationToken);
+                changed.Add(entry.Entity);
+
+        // An item change changes its order too: the order's version moves, so a confirmation made before it is stale.
+        foreach (var entry in ChangeTracker.Entries<OrderItem>())
+        {
+            if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted)) continue;
+            var orderId = entry.State == EntityState.Deleted ? entry.OriginalValues.GetValue<int>(nameof(OrderItem.OrderId)) : entry.Entity.OrderId;
+            if (orderId == 0) continue;   // a new order in this same save: already in the set above
+            var parent = ChangeTracker.Entries<Order>().FirstOrDefault(e => e.Entity.Id == orderId)?.Entity
+                         ?? await Orders.FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
+            if (parent is not null) changed.Add(parent);
+        }
+
+        foreach (var order in changed)
+        {
+            order.UpdatedAt = now;
+            order.Version++;
+        }
+        // A consumed or changed confirmation moves its version too, so a second save of the same record conflicts.
+        foreach (var entry in ChangeTracker.Entries<ConfirmationRecord>())
+            if (entry.State == EntityState.Modified)
+                entry.Entity.Version++;
+        return await base.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>Every money column gets an explicit SQL Server precision (18,2), so none is left to the provider default (EF warning: silent truncation).</summary>
@@ -72,6 +98,37 @@ public class AppDbContext : DbContext, IAppDbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<UnplacedUtterance>(e => e.HasIndex(u => u.CreatedAt));
+        modelBuilder.Entity<PendingActionRecord>(e =>
+        {
+            e.HasKey(p => p.Id);
+            e.Property(p => p.Id).HasMaxLength(32);
+            e.Property(p => p.UserId).HasMaxLength(40);
+            e.Property(p => p.Action).HasMaxLength(60);
+            e.Property(p => p.Status).HasMaxLength(20);
+            e.HasIndex(p => new { p.SellerId, p.UserId, p.Status });
+            e.HasIndex(p => p.ExpiresAt);
+        });
+        modelBuilder.Entity<ConfirmationRecord>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Property(c => c.Version).IsConcurrencyToken();
+            e.Property(c => c.Id).HasMaxLength(32);
+            e.Property(c => c.UserId).HasMaxLength(40);
+            e.Property(c => c.Action).HasMaxLength(60);
+            e.Property(c => c.Value).HasMaxLength(60);
+            e.Property(c => c.RecordVersion).HasMaxLength(64);
+            e.Property(c => c.Status).HasMaxLength(20);
+            e.HasIndex(c => new { c.SellerId, c.UserId, c.Status });
+        });
+        modelBuilder.Entity<PipelineTrace>(e =>
+        {
+            e.Property(t => t.TraceId).HasMaxLength(32);
+            e.Property(t => t.SelectedAction).HasMaxLength(60);
+            e.Property(t => t.Stage).HasMaxLength(40);
+            e.Property(t => t.Outcome).HasMaxLength(20);
+            e.Property(t => t.FailureReason).HasMaxLength(80);
+            e.HasIndex(t => t.CreatedAt);
+        });
         modelBuilder.Entity<UnknownNumberWord>(e => { e.HasIndex(w => w.Word).IsUnique(); e.Property(w => w.Word).HasMaxLength(40); });
         modelBuilder.Entity<RouterDecision>(e =>
         {
@@ -142,6 +199,7 @@ public class AppDbContext : DbContext, IAppDbContext
 
         modelBuilder.Entity<Order>(e =>
         {
+            e.Property(o => o.Version).IsConcurrencyToken();
             e.Property(o => o.Subtotal).HasColumnType("decimal(18,2)");
             e.Property(o => o.DiscountAmount).HasColumnType("decimal(18,2)");
             e.Property(o => o.DeliveryCharge).HasColumnType("decimal(18,2)");
@@ -168,6 +226,13 @@ public class AppDbContext : DbContext, IAppDbContext
         {
             e.Property(d => d.Value).HasColumnType("decimal(18,2)");
             e.HasOne(d => d.Seller).WithMany(s => s.Discounts).HasForeignKey(d => d.SellerId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ProductAlias>(e =>
+        {
+            e.Property(x => x.Alias).HasMaxLength(100);
+            e.HasIndex(x => new { x.SellerId, x.Alias }).IsUnique();
+            e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Category>(e =>

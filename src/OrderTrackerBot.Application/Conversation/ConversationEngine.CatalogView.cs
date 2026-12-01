@@ -165,6 +165,13 @@ public sealed partial class ConversationEngine
         if (page > 1) buttons.Add("⬅️ catalog prev");
         if (page < pages) buttons.Add("➡️ catalog next");
         if (buttons.Count < 3) buttons.Add(searching && buttons.Count == 1 ? "catalog reset" : ctx.CatalogSort == "az" ? "catalog latest" : "catalog a-z");
+        // An interactive body holds 1024 characters; a full page is longer and would lose its buttons (the sender falls back to plain text).
+        // So the page goes as text and the buttons follow in a short message of their own.
+        if (text.Length > 1024)
+        {
+            await ReplyAsync(seller, text, ct);
+            text = MessageTemplates.Get("catalog-view.012", page, pages);
+        }
         await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, text, buttons, ct);
     }
 }

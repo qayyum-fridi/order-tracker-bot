@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using Microsoft.EntityFrameworkCore;
 using OrderTrackerBot.Application.Abstractions;
@@ -106,6 +106,9 @@ public partial class ConversationEngine
     /// <paramref name="sentAtUtc"/> is when the message was really sent. A seller whose phone was offline sends entries that arrive much later;
     /// records created from them (orders, expenses) keep the send time, not the arrival time.
     /// </summary>
+    /// <summary>Stage 9: what this message did. The engine is created per message (per worker scope), so this is that message's trace.</summary>
+    public ConversationTrace Trace { get; } = new();
+
     public async Task HandleIncomingMessageAsync(string fromPhoneNumber, string rawMessage, CancellationToken ct = default, DateTime? sentAtUtc = null)
     {
         _sentAtUtc = sentAtUtc;
@@ -127,8 +130,8 @@ public partial class ConversationEngine
         else if (answered) return;
         if (await TryHandleVoiceConfirmationAsync(fromPhoneNumber, rawMessage, ct))
         {
-            // A request parked while that question was open runs now (ConversationEngine.Parking.cs).
-            await DrainModelQueueAsync(fromPhoneNumber, ct);
+            // A request parked while that question was open runs now (ConversationEngine.Parking.cs). A bare YES confirms it.
+            await DrainModelQueueAsync(fromPhoneNumber, ct, afterYes: CommandParser.IsAffirmative(rawMessage));
             return;
         }
         var answeredDraft = IsOrderDraftState((await LoadOrCreateSellerAsync(fromPhoneNumber, ct)).Session!.State);
@@ -192,7 +195,7 @@ public partial class ConversationEngine
         // A rule the AI overruled is not a miss for the seller: the message still goes on to be answered.
         if (!path.StartsWith("rule-overruled", StringComparison.Ordinal)) _turnMissed = true;
         if (!_features.TurnLog || string.IsNullOrWhiteSpace(text)) return;
-        _logger?.LogInformation("NotUnderstood path={Path} state={State} text={Text}", path, state, text.Length > 300 ? text[..300] : text);
+        _logger?.LogInformation("NotUnderstood path={Path} state={State} length={Length}", path, state, text.Length);
     }
 
     private static readonly TimeSpan DraftExpiry = TimeSpan.FromMinutes(20);
@@ -200,12 +203,19 @@ public partial class ConversationEngine
     private async Task HandleIncomingCoreAsync(string fromPhoneNumber, string rawMessage, CancellationToken ct)
     {
         // A typed backslash-n (copied from code or a template) is meant as a line break.
-        var message = TextHygiene.StripInvisible(rawMessage ?? string.Empty).Replace("\\n", "\n").Trim();
+        var message = InputTextNormalizer.Normalize(rawMessage);
         if (message.Length == 0) return;
+
+        var typedCommand = CommandParser.TryParse(message);
+        if (typedCommand is not null) Trace.SelectAction(typedCommand.Kind.ToString());
+        var inputPipeline = ConversationPipeline.Analyze(message, command: typedCommand);
+        _logger?.LogInformation("ConversationPipeline input={InputKind} stage={Stage} entities={Entities} candidates={Candidates}",
+            "text", inputPipeline.Stage, inputPipeline.Entities.Count, inputPipeline.Candidates.Count);
 
         // Read before this message is logged: the gap since the seller's previous message decides the welcome-back below.
         var previousInboundAt = await LastInboundAtAsync(fromPhoneNumber, ct);
-        _db.MessageLogs.Add(new MessageLog { Phone = fromPhoneNumber, Direction = "inbound", RawText = message });
+        // The log keeps the seller's own text (audit); only invisible characters are dropped, as before normalization was added.
+        _db.MessageLogs.Add(new MessageLog { Phone = fromPhoneNumber, Direction = "inbound", RawText = TextHygiene.StripInvisible(rawMessage ?? string.Empty).Trim() });
         var seller = await LoadOrCreateSellerAsync(fromPhoneNumber, ct);
         if (seller.Status != SellerStatus.Active)
         {
@@ -261,8 +271,11 @@ public partial class ConversationEngine
             return;
         }
 
+        // Button titles are stored as written ("…" included), so a tap is matched on the raw text, not the NFKC-normalized one ("…" → "...").
+        var tapText = TextHygiene.StripInvisible(rawMessage ?? string.Empty).Trim();
+
         // A tap-by-tap order in progress (ConversationEngine.TapFlow.cs): product taps, "➕ 1 aur", a number, "✅ Order banayein".
-        if (await TryTapCartAsync(seller, session, ctx, message, ct))
+        if (await TryTapCartAsync(seller, session, ctx, message, tapText, ct))
         {
             await PersistAsync(session, ctx, ct);
             return;
@@ -271,9 +284,9 @@ public partial class ConversationEngine
         // A tap on a product button: an answer to the unknown-product question ("2 <product>" / "1"), or one of the customer's usual items after "order for Sara"
         // (read as her items). With no such question waiting it is a stale tap.
         if (ctx.ProductSuggestions is { Count: > 0 } offered
-            && (message.Trim() == NewProductButtonTitle || offered.Any(o => o.Title == message.Trim())))
+            && (tapText == NewProductButtonTitle || offered.Any(o => o.Title == tapText)))
         {
-            var tappedTitle = message.Trim();
+            var tappedTitle = tapText;
             if (session.State == ConversationState.AwaitingOrderMissingFields && ctx.PendingMissingField == "ProductChoice")
                 message = tappedTitle == NewProductButtonTitle ? "1" : "2 " + offered.First(o => o.Title == tappedTitle).Label;
             else if (session.State == ConversationState.Idle && ctx.OrderForCustomer is not null && tappedTitle != NewProductButtonTitle)
@@ -346,8 +359,22 @@ public partial class ConversationEngine
             return;
         }
 
+        // Stage 6: a tap or number answering a guided question that has expired is not run as a new message; the seller is asked to start again.
+        if (await TryReplyStaleGuidedAnswerAsync(seller, session, ctx, message, ct))
+        {
+            await PersistAsync(session, ctx, ct);
+            return;
+        }
+
         // A 1 / 2 pick question left open for a long time is dropped, so it cannot swallow every later message (ConversationEngine.Parking.cs).
         await DropExpiredPickQuestionAsync(seller, session, ctx, ct);
+        // The same for a YES / NO the model path asked (payment, expense, price, delete, ...): a YES sent much later must not change anything.
+        // A bare YES / NO answered that dead question: the expiry reply is the whole answer, it is not read as a new message.
+        if (await DropExpiredModelConfirmationAsync(seller, session, ctx, ct) && (CommandParser.IsAffirmative(message) || CommandParser.IsNegative(message)))
+        {
+            await PersistAsync(session, ctx, ct);
+            return;
+        }
 
         // An order draft left waiting for a long time is dropped: a phone or name sent hours later must not be taken as its answer.
         if (session.State is ConversationState.AwaitingOrderConfirmation or ConversationState.AwaitingOrderMissingFields
@@ -474,7 +501,8 @@ public partial class ConversationEngine
                 await HandleSupportReplyConfirmationAsync(seller, session, ctx, message, ct);
                 break;
             case ConversationState.AwaitingSupportReplyEdit:
-                await HandleSupportReplyEditAsync(seller, session, ctx, message, ct);
+                // The reply is sent and stored as the seller wrote it: no dash or digit folding (normalization is for parsing only).
+                await HandleSupportReplyEditAsync(seller, session, ctx, TextHygiene.StripInvisible(rawMessage ?? string.Empty).Trim(), ct);
                 break;
             case ConversationState.AwaitingLanguageChoice:
                 await HandleLanguageChoiceAsync(seller, session, ctx, message, ct);
@@ -551,9 +579,31 @@ public partial class ConversationEngine
         await _sender.SendTextMessageAsync(fromPhoneNumber, MessageTemplates.Get("engine.004"), ct);
     }
 
+    /// <summary>
+    /// Stage 7: a save lost a race with another change (the order or a confirmation changed while the message was handled). The failed save
+    /// changed nothing, so the seller is asked to send the command again.
+    /// </summary>
+    public Task SendChangedRecordNoticeAsync(string fromPhoneNumber, CancellationToken ct = default) =>
+        _sender.SendTextMessageAsync(fromPhoneNumber, MessageTemplates.Get("guided.gateway.stale"), ct);
+
     public Task SendSystemErrorAsync(string fromPhoneNumber, string? issueCode = null, CancellationToken ct = default) =>
         _sender.SendTextMessageAsync(fromPhoneNumber,
             MessageTemplates.Get("engine.003", (issueCode is null ? "" : $"\n\nSupport ko batana ho to yeh code bataein: {issueCode}")), ct);
+
+    // Only amounts, one per line or comma: "80, 70, 120" / "Rs 80\nRs 70". Anything else is not a price list.
+    private static List<decimal>? TryReadAmountList(string message)
+    {
+        var parts = Regex.Split(message.Trim(), @",(?!\d{3}(?!\d))|[;\n]+").Select(p => p.Trim()).Where(p => p.Length > 0).ToList();
+        if (parts.Count < 2) return null;
+        var amounts = new List<decimal>();
+        foreach (var part in parts)
+        {
+            if (BareAmount.Match(part) is not { Success: true } m) return null;
+            if (!decimal.TryParse(m.Groups["n"].Value.Replace(",", ""), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var v) || v <= 0) return null;
+            amounts.Add(v);
+        }
+        return amounts;
+    }
 
     private async Task HandleIdleAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
@@ -628,6 +678,13 @@ public partial class ConversationEngine
             return;
         }
 
+        // Waiting for several new products' prices and the seller sends one amount per product in the same order ("80, 70, 120, 500, 600"): each price goes to its product.
+        if (ctx.PendingPriceProducts is { Count: > 1 } many && TryReadAmountList(message) is { } amounts && amounts.Count == many.Count)
+        {
+            await HandleNewProductsAsync(seller, ctx, many.Select((name, i) => new AiNewProduct { Name = name, Price = amounts[i] }).ToList(), message, ct);
+            return;
+        }
+
         // A scanner types a product's barcode as a message: a code that is some product's barcode goes to the scan cart.
         if (await TryHandleScannedCodeAsync(seller, ctx, message, ct)) return;
 
@@ -648,6 +705,7 @@ public partial class ConversationEngine
         {
             _logger?.LogInformation("Learned phrase used (similar): {Kind}", similarCommand.Kind);
             await ExecuteCommandAsync(seller, session, ctx, similarCommand, ct);
+            RecordPipelineOutcome(ConversationPipeline.Analyze(message, command: similarCommand), ConversationPipelineStage.Execute);
             return;
         }
         // Level 3 prototype: no shared words at all, but the same MEANING as something this seller taught.
@@ -657,6 +715,7 @@ public partial class ConversationEngine
         {
             _logger?.LogInformation("Learned phrase used (semantic): {Kind} score {Score:0.00}", semanticCommand.Kind, semantic.Score);
             await ExecuteCommandAsync(seller, session, ctx, semanticCommand, ct);
+            RecordPipelineOutcome(ConversationPipeline.Analyze(message, command: semanticCommand), ConversationPipelineStage.Execute);
             return;
         }
         if (command is not null)
@@ -669,6 +728,7 @@ public partial class ConversationEngine
                 return;
             }
             await ExecuteCommandAsync(seller, session, ctx, command, ct);
+            RecordPipelineOutcome(ConversationPipeline.Analyze(message, command: command), ConversationPipelineStage.Execute);
             return;
         }
 
@@ -738,6 +798,8 @@ public partial class ConversationEngine
         // An open pick question keeps its first-asked time even while parked messages keep the session busy (UpdatedAt moves on every message).
         if (session.State == ConversationState.AwaitingClarificationChoice) ctx.PickAskedAt ??= _clock.GetUtcNow().UtcDateTime;
         else ctx.PickAskedAt = null;
+        if (session.State == ConversationState.AwaitingModelStatusConfirmation) ctx.ModelConfirmAskedAt ??= _clock.GetUtcNow().UtcDateTime;
+        else ctx.ModelConfirmAskedAt = null;
         session.ContextJson = ctx.ToJson();
         session.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(ct);

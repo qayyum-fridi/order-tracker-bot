@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using OrderTrackerBot.Domain.Enums;
 
 namespace OrderTrackerBot.Application.Conversation;
@@ -174,6 +174,8 @@ public sealed class SessionContextData
     /// <summary>The order the seller last saved or opened, and when; "wahi order" / "uska order" points to it for ten minutes (ConversationEngine.Recent.cs).</summary>
     /// <summary>Photo import: the kind the seller chose ("customer", "products", "wages", or "order"), and when. The next photo is read as that kind (ten minutes).</summary>
     public string? PendingPhotoKind { get; set; }
+    /// <summary>When the seller tapped "photo orders": the next photo (ten minutes) is an order screenshot, so it is never tried as a price list.</summary>
+    public DateTime? OrderPhotoChosenAt { get; set; }
     public DateTime? PendingPhotoAt { get; set; }
     /// <summary>Tap options offered for an unplaced message: the words of that message, the intent of each option (label -> intent id), and when. A tap within ten minutes votes the words for that intent.</summary>
     public List<string>? MissChoiceWords { get; set; }
@@ -202,21 +204,34 @@ public sealed class SessionContextData
     public Dictionary<string, ProductExtras>? PendingProductExtras { get; set; }
     /// <summary>A product line waiting for the seller's YES (JSON of the ProductLine); null when nothing waits.</summary>
     public string? PendingProductJson { get; set; }
+
+    // The variant the waiting product must be (size / colour), chosen by tap or number before YES. Serialized ConversationEngine.ProductConfirm.cs.
+    public string? PendingVariantJson { get; set; }
     public List<int>? BulkStatusOrderIds { get; set; }
     /// <summary>What the pending bulk YES does: null = shipped (the "pending as shipped" bulk); "delivered" = today's shipped orders.</summary>
     public string? BulkStatusTarget { get; set; }
     public int? CancelOrderId { get; set; }
+    /// <summary>Stage 7: the ConfirmationRecord the open YES/NO asks under (cancel or status). Null for the older, ungated questions.</summary>
+    public string? ConfirmationId { get; set; }
     /// <summary>A status change Features:ModelFirst picked, waiting for YES/NO (AwaitingModelStatusConfirmation).</summary>
     public int? ModelStatusOrderId { get; set; }
     public string? ModelStatusValue { get; set; }
     /// <summary>A product price or customer detail change Features:ModelFirst picked, waiting for YES/NO in the same state.</summary>
     public ModelEditData? ModelEdit { get; set; }
+    /// <summary>When the open AwaitingModelStatusConfirmation question was first asked; an older one is dropped, so a late YES changes nothing.</summary>
+    public DateTime? ModelConfirmAskedAt { get; set; }
 
     /// <summary>Actions from one message that run once the open yes/no question is answered, in order.</summary>
     public List<QueuedModelTurn> ModelQueue { get; set; } = new();
 
     /// <summary>A guided question is open (ConversationEngine.Guided.cs): the understood action waiting for the tapped order ("#12") or customer ("@5").</summary>
     public QueuedModelTurn? GuidedTurn { get; set; }
+
+    /// <summary>
+    /// Stage 6: the PendingActions row for the open guided question. Null for sessions saved before pending actions existed:
+    /// those keep the older path, so a deploy never strands an open question.
+    /// </summary>
+    public string? PendingActionId { get; set; }
 
     public int? CodCollectedOrderId { get; set; }
     public string? RuntimeFilterCommand { get; set; }
@@ -370,9 +385,13 @@ public sealed class ModelEditData
     public string? Value { get; set; }
     /// <summary>exchange_size: the order and its 1-based item number, plus the new size or colour in Value.</summary>
     public int? OrderId { get; set; }
+    /// <summary>edit_customer: the customer the name resolved to when the question was asked; checked again after YES.</summary>
+    public int? CustomerId { get; set; }
     public int? ItemNo { get; set; }
     /// <summary>edit_order: the "edit order" instructions to run after YES, one per line ("1 = 3", "remove 2", "add Shirt 1").</summary>
     public List<string> Lines { get; set; } = new();
+    /// <summary>held_negated: an action that would run without a YES, held because the message also said no / don't; it runs after YES.</summary>
+    public QueuedModelTurn? Held { get; set; }
 }
 
 /// <summary>A message the model could not place with confidence: its words and the actions offered as taps.</summary>

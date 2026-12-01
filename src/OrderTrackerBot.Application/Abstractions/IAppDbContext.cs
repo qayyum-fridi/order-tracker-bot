@@ -1,4 +1,5 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using OrderTrackerBot.Domain.Entities;
 
 namespace OrderTrackerBot.Application.Abstractions;
@@ -15,6 +16,7 @@ public interface IAppDbContext
     DbSet<OrderItem> OrderItems { get; }
     DbSet<Discount> Discounts { get; }
     DbSet<Category> Categories { get; }
+    DbSet<ProductAlias> ProductAliases { get; }
     DbSet<LoyaltyRule> LoyaltyRules { get; }
     DbSet<SellerPaymentMethod> PaymentMethods { get; }
     DbSet<ActionLog> ActionLogs { get; }
@@ -48,6 +50,12 @@ public interface IAppDbContext
     DbSet<FeatureAreaRow> FeatureAreas { get; }
     DbSet<LearnedKeywordVote> LearnedKeywordVotes { get; }
     DbSet<RouterDecision> RouterDecisions { get; }
+    DbSet<PendingActionRecord> PendingActions { get; }
+    DbSet<ConfirmationRecord> ConfirmationRecords { get; }
+    DbSet<PipelineTrace> PipelineTraces { get; }
+
+    /// <summary>Transactions for a save that must commit or roll back as one (see ConversationEngine.InSaveTransactionAsync).</summary>
+    DatabaseFacade Database { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
