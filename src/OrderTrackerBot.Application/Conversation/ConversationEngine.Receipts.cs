@@ -86,7 +86,6 @@ public partial class ConversationEngine
             .Where(v => v.SellerId == seller.Id && v.EntityId == order.Id && v.CustomField!.Entity == CustomFieldEntity.Order && !v.CustomField.IsPrivate)
             .OrderBy(v => v.CustomFieldId).Select(v => new ReceiptField(v.CustomField!.Name, v.Value)).ToListAsync(ct);
 
-        var branding = await _db.SellerBrandings.AsNoTracking().FirstOrDefaultAsync(b => b.SellerId == seller.Id, ct);
         var tz = SellerClock.Resolve(seller.TimeZoneId);
         var numberIsNew = !preview && order.ReceiptNumber is null; // a design preview never takes a serial number
         if (numberIsNew)

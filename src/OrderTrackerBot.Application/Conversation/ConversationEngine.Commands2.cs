@@ -339,6 +339,7 @@ public partial class ConversationEngine
                 return;
             case ActionType.DataImported:
                 await UndoDataImportAsync(seller, last, ct);
+                return;
             case ActionType.CustomFieldChanged:
                 await UndoCustomFieldChangeAsync(seller, last, ct);
                 return;
