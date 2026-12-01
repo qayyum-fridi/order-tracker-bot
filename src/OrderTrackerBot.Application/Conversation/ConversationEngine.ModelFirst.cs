@@ -303,6 +303,17 @@ public partial class ConversationEngine
     private static bool HasExplicitOrderReference(string message) => OrderReference.IsMatch(message);
 
     /// <summary>The reply when nothing ran: the model's own question, or what the bot can do, so the seller is never left with a guess.</summary>
+    /// <summary>Asks the seller when the words state one quantity that no drafted item carries. Writes nothing.</summary>
+    private async Task<bool> ReplyQuantityUnmatchedAsync(Seller seller, TurnAction action, string message, CancellationToken ct)
+    {
+        var items = action.Orders.SelectMany(o => o.Items).ToList();
+        var prices = items.Where(i => i.StatedUnitPrice is not null).Select(i => i.StatedUnitPrice!.Value).ToList();
+        if (ProductQuantityParser.UnmatchedQuantity(message, items.Select(i => i.Quantity), prices) is not { } said) return false;
+        var drafted = string.Join(", ", items.Select(i => i.Quantity).Distinct());
+        await ReplyAsync(seller, MessageTemplates.Get("model-qty.001", said.ToString(), drafted), ct);
+        return true;
+    }
+
     private async Task ReplyNotRunAsync(Seller seller, TurnAction action, CancellationToken ct)
     {
         var profile = Industry(seller);
@@ -405,6 +416,7 @@ public partial class ConversationEngine
         switch (action.Action)
         {
             case TurnAction.CreateOrder when action.Orders.Count > 0:
+                if (await ReplyQuantityUnmatchedAsync(seller, action, message, ct)) return true;
                 await HandleAnalysisAsync(seller, session, ctx,
                     new AiMessageAnalysis { Intent = "new_order", IsOrderAttempt = true, Order = action.Orders[0], AdditionalOrders = action.Orders.Skip(1).ToList() },
                     catalog, fromScreenshot, ct, message);

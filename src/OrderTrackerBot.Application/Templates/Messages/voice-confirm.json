@@ -6,6 +6,7 @@
   "voice-confirm.005": "⚠️ Paise ya order badalne wale baqi steps abhi nahi chalaye, kyunki order ka draft khula hai. Unhe YES ke saath dobara bhejein.",
   "model-status.001": "❓ Order #{0} ka status {1} karein? Haan ke liye YES likhein, nahi ke liye NO.",
   "model-amount.001": "❓ Maaf kijiye, yeh baat mujhe saaf nahi mili: {0}. Barae meherbani dobara likhein ya bolein.",
+  "model-qty.001": "❓ Maaf kijiye, mujhe quantity {0} samajh aayi, lekin order mein {1} hai. Barae meherbani sahi quantity likhein ya bolein.",
   "voice-heard.001": "🎤 Maine suna: \"{0}\"",
   "voice-heard.002": "➡️ Samjha: {0}",
   "voice-heard.003": "Maaf kijiye, aapki baat poori tarah samajh nahi aayi, is liye koi tabdeeli nahi ki gayi. Barae meherbani apni baat saaf alfaz mein likh kar bhej dein.",
