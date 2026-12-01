@@ -216,6 +216,7 @@ public partial class ConversationEngine
             return;
         }
 
+        await ApplyProductAliasesAsync(seller, allOrders, catalog, ct);
         var drafts = allOrders.Select(d => BuildPendingOrder(d, catalog, fromScreenshot)).ToList();
 
         // A screenshot sent while the phone was offline is the order of its send time, not of the later "yes" that saves it.
@@ -1207,6 +1208,7 @@ public partial class ConversationEngine
                         var named = FindCatalogEntry(choiceCatalog, choice.Groups[2].Value);
                         if (named is not null)
                         {
+                            await LearnProductAliasAsync(seller, ctx.PendingNewProductName!, named.Product, ct);
                             ApplyResolvedProductToPendingItem(pending, ctx.PendingNewProductName!, named);
                             ctx.PendingNewProductName = null;
                             ctx.PendingMissingField = null;
@@ -1256,6 +1258,7 @@ public partial class ConversationEngine
                     await ReplyAsync(seller, MessageTemplates.Get("order-flow.022", message.Trim()), ct);
                     return;
                 }
+                await LearnProductAliasAsync(seller, ctx.PendingNewProductName!, mapped.Product, ct);
                 ApplyResolvedProductToPendingItem(pending, ctx.PendingNewProductName!, mapped);
                 ctx.PendingNewProductName = null;
                 ctx.PendingMissingField = null;

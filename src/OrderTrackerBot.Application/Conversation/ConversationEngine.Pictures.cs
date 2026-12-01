@@ -75,7 +75,7 @@ public partial class ConversationEngine
                 await ApplyPictureLabelAsync(seller, session, ctx, kind, "", media.Value, ct);
                 return true;
             }
-            var (step, stepDoubtful) = await ReadPictureStepAsync(kind, "", media.Value, ct);
+            var (step, stepDoubtful) = await ReadPictureStepAsync(seller, kind, "", media.Value, ct);
             if (step is null) failed++; else { steps.Add(step); doubtful.UnionWith(stepDoubtful); }
         }
         await ParkPictureStepsAsync(seller, session, ctx, kind, steps, failed, ct, doubtful);
@@ -110,7 +110,7 @@ public partial class ConversationEngine
             return;
         }
 
-        var (step, doubtful) = await ReadPictureStepAsync(kind, note, media, ct);
+        var (step, doubtful) = await ReadPictureStepAsync(seller, kind, note, media, ct);
         await ParkPictureStepsAsync(seller, session, ctx, kind, step is null ? new List<string>() : new List<string> { step }, step is null ? 1 : 0, ct, doubtful);
     }
 
@@ -118,9 +118,10 @@ public partial class ConversationEngine
         session.State == ConversationState.Idle
         || (session.State == ConversationState.AwaitingVoiceConfirmation && ctx.PendingVoiceFromPicture && ctx.PendingVoiceSteps is { Count: > 0 });
 
-    private async Task<(string? Step, HashSet<string> Doubtful)> ReadPictureStepAsync(string kind, string note, (byte[] Bytes, string MimeType) media, CancellationToken ct)
+    private async Task<(string? Step, HashSet<string> Doubtful)> ReadPictureStepAsync(Seller seller, string kind, string note, (byte[] Bytes, string MimeType) media, CancellationToken ct)
     {
         var reading = await _ai.ReadPictureAsync(kind, new AiImageInput(media.Bytes, media.MimeType, string.IsNullOrWhiteSpace(note) ? null : note), ct);
+        if (kind == PictureLabels.Products) await ApplyAliasesToReadingAsync(seller, reading, ct);
         return (BuildPictureStep(kind, reading, note), DoubtfulPictureLines(kind, reading));
     }
 

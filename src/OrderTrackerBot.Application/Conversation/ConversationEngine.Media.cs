@@ -1366,6 +1366,7 @@ public partial class ConversationEngine
             var sellerSaidOrder = orderPhotoChosen || (PictureLabels.TryParseCaption(caption, out var sayKind, out _) && sayKind == PictureLabels.Order);
             // The extra read is paid, so it takes a use like any other picture read; over the cap it is skipped and the type buttons are asked.
             var priceListReading = sellerSaidOrder || !TryTakeUsage(seller, fromPhoneNumber, MediaKind.Image, out _, out _) ? null : await _ai.ReadPictureAsync(PictureLabels.Products, new AiImageInput(media.Value.Bytes, media.Value.MimeType, caption), ct);
+            await ApplyAliasesToReadingAsync(seller, priceListReading, ct);
             var priceListStep = BuildPictureStep(PictureLabels.Products, priceListReading, "");
             if (priceListStep is not null && priceListStep.Split('\n').Length >= MinAutoPriceListRows && CanParkPictureSteps(session, ctx))
             {
