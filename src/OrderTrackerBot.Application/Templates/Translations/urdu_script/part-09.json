@@ -24,6 +24,7 @@
   "catalog-view.009": "\n\n💡 {0} پروڈکٹس کی کیٹیگری نہیں (\"{1}\")۔ لکھیں: {2}, category {3}",
   "catalog-view.010": "\n\n📄 اگلا: catalog next · پچھلا: catalog prev · صفحہ: catalog page {0} · آخری: catalog last\n🔤 A-Z: catalog a-z · نیا پہلے: catalog latest · ایک صفحے پر {1}: catalog size 25 (5–{2})\n🔎 تلاش: catalog search <نام / کیٹیگری / کوڈ>{3}",
   "catalog-view.011": "\n\n🔎 تلاش: catalog search <نام> · پوری فہرست: catalog reset",
+  "catalog-view.012": "📄 صفحہ {0}/{1} — صفحات بدلنے کے لیے نیچے بٹن دبائیں۔",
   "search.001": "🔍 \"{0}\" سے کوئی آرڈر نہیں ملا۔\nآرڈر نمبر سے تلاش: search order 12 · گاہک سے: search customer <نام>",
   "search.002": "🔎 \"{1}\" کے {0} آرڈر ملے:\n\n{2}{3}\n\nآرڈر کی تفصیل کے لیے لکھیں: order <نمبر>",
   "search.003": "\n\nصرف پہلے {0} دکھائے گئے ہیں۔ گاہک یا پروڈکٹ کا پورا نام لکھ کر تلاش محدود کریں۔",

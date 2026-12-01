@@ -24,6 +24,7 @@
   "catalog-view.009": "\n\n💡 {0} products have no category (\"{1}\"). Write: {2}, category {3}",
   "catalog-view.010": "\n\n📄 Next: catalog next · Previous: catalog prev · Go to page: catalog page {0} · Last: catalog last\n🔤 A-Z: catalog a-z · Newest first: catalog latest · {1} per page: catalog size 25 (5–{2})\n🔎 Search: catalog search <name / category / code>{3}",
   "catalog-view.011": "\n\n🔎 Search: catalog search <name> · Full list: catalog reset",
+  "catalog-view.012": "📄 Page {0}/{1} — use the buttons below to move between pages.",
   "search.001": "🔍 No order found for \"{0}\".\nSearch by order number: search order 12 · by customer: search customer <name>",
   "search.002": "🔎 Found {0} order(s) for \"{1}\":\n\n{2}{3}\n\nFor order details, type: order <number>",
   "search.003": "\n\nOnly the first {0} are shown. Narrow the search by typing the full name of the customer or product.",
