@@ -802,7 +802,7 @@ public partial class ConversationEngine
         var paging = OrderPageFor(ctx, CommandKind.OrdersToday, period, orders.Count);
         var page = orders.Skip(paging.Skip).Take(paging.Take).ToList();
         await ReplyOrderPageAsync(seller,
-            Formatters.OrdersToday(seller.PreferredLanguage, page, period, window is null ? null : PeriodLabel(seller, period), deliveryDue, paging.Skip + 1, orders.Count),
+            Formatters.OrdersToday(seller.PreferredLanguage, page, period, window is null ? null : PeriodLabel(seller, period), deliveryDue, paging.Skip + 1, orders.Count, seller.TimeZoneId),
             paging, ct);
     }
 
@@ -821,7 +821,7 @@ public partial class ConversationEngine
 
         ctx.LastListOrderIds = orders.Select(o => o.Id).ToList();
         var paging = OrderPageFor(ctx, CommandKind.PendingOrders, null, orders.Count);
-        var lines = orders.Skip(paging.Skip).Take(paging.Take).Select((o, i) => Formatters.OrderLine(paging.Skip + i + 1, o));
+        var lines = orders.Skip(paging.Skip).Take(paging.Take).Select((o, i) => Formatters.OrderLine(paging.Skip + i + 1, o, seller.TimeZoneId ?? SellerClock.DefaultTimeZoneId));
         await ReplyOrderPageAsync(seller, MessageTemplates.Get("commands.009", orders.Count, string.Join("\n", lines)), paging, ct);
     }
 
@@ -1830,7 +1830,7 @@ public partial class ConversationEngine
         ctx.LastListOrderIds = orders.Select(o => o.Id).ToList();
         var paging = OrderPageFor(ctx, CommandKind.UnpaidOrders, null, orders.Count);
         var lines = orders.Skip(paging.Skip).Take(paging.Take)
-            .Select((o, i) => Formatters.OrderLine(paging.Skip + i + 1, o) + (o.AmountPaid > 0 ? $", baqi {Formatters.Money(OrderMoney.Balance(o))}" : ", unpaid"));
+            .Select((o, i) => Formatters.OrderLine(paging.Skip + i + 1, o, seller.TimeZoneId ?? SellerClock.DefaultTimeZoneId) + (o.AmountPaid > 0 ? $", baqi {Formatters.Money(OrderMoney.Balance(o))}" : ", unpaid"));
         await ReplyOrderPageAsync(seller,
             MessageTemplates.Get("commands.032", orders.Count, string.Join("\n", lines), Formatters.Money(orders.Sum(OrderMoney.Balance))), paging, ct);
         // Each order on this page as a tap that marks it paid.
