@@ -78,10 +78,15 @@ public static class DependencyInjection
         services.Configure<InstagramOptions>(configuration.GetSection(InstagramOptions.SectionName));
 
         services.AddHttpClient<IWhatsAppSender, WhatsAppSender>().ConfigurePrimaryHttpMessageHandler(KeepAliveHandler);
-        services.AddHttpClient<IAiOrderAssistant, OpenAiOrderAssistant>(c => c.Timeout = TimeSpan.FromSeconds(30)).ConfigurePrimaryHttpMessageHandler(KeepAliveHandler);
-        services.AddHttpClient<ITurnInterpreter, OpenAiTurnInterpreter>(c => c.Timeout = TimeSpan.FromSeconds(30)).ConfigurePrimaryHttpMessageHandler(KeepAliveHandler);
-        services.AddHttpClient<IAudioTranscriber, OpenAiAudioTranscriber>();
-        services.AddHttpClient<ISpeechSynthesizer, OpenAiSpeechSynthesizer>(c => c.Timeout = TimeSpan.FromSeconds(30)).ConfigurePrimaryHttpMessageHandler(KeepAliveHandler);
+        // Every AI client is metered: each attempt's time, tokens and estimated cost go to the current message's trace.
+        services.AddTransient<AiUsageHandler>();
+        services.AddHttpClient<IAiOrderAssistant, OpenAiOrderAssistant>(c => c.Timeout = TimeSpan.FromSeconds(30)).ConfigurePrimaryHttpMessageHandler(KeepAliveHandler)
+            .AddHttpMessageHandler<AiUsageHandler>();
+        services.AddHttpClient<ITurnInterpreter, OpenAiTurnInterpreter>(c => c.Timeout = TimeSpan.FromSeconds(30)).ConfigurePrimaryHttpMessageHandler(KeepAliveHandler)
+            .AddHttpMessageHandler<AiUsageHandler>();
+        services.AddHttpClient<IAudioTranscriber, OpenAiAudioTranscriber>().AddHttpMessageHandler<AiUsageHandler>();
+        services.AddHttpClient<ISpeechSynthesizer, OpenAiSpeechSynthesizer>(c => c.Timeout = TimeSpan.FromSeconds(30)).ConfigurePrimaryHttpMessageHandler(KeepAliveHandler)
+            .AddHttpMessageHandler<AiUsageHandler>();
         services.AddHttpClient<IFounderAlertNotifier, FounderAlertNotifier>();
         services.AddHttpClient<IIssueReporter, IssueReporter>(c => c.Timeout = TimeSpan.FromSeconds(5));
         services.AddHttpClient<IWhatsAppMediaClient, WhatsAppMediaClient>();

@@ -121,6 +121,8 @@ public sealed class WebhookWorkerService : BackgroundService
         var ct = timeout.Token;
         using var scope = _scopes.CreateScope();
         var engine = scope.ServiceProvider.GetRequiredService<ConversationEngine>();
+        // Flows into every await below, so the AI HTTP handler records each call of this message on its trace.
+        ConversationTrace.Current = engine.Trace;
         var clock = System.Diagnostics.Stopwatch.StartNew();
         try
         {
@@ -165,7 +167,9 @@ public sealed class WebhookWorkerService : BackgroundService
             {
                 using var traceScope = _scopes.CreateScope();
                 var traceDb = traceScope.ServiceProvider.GetRequiredService<IAppDbContext>();
-                traceDb.PipelineTraces.Add(engine.Trace.ToRow(DateTime.UtcNow));
+                var tracedAt = DateTime.UtcNow;
+                traceDb.PipelineTraces.Add(engine.Trace.ToRow(tracedAt));
+                traceDb.AiCallLogs.AddRange(engine.Trace.ToAiCallRows(tracedAt));
                 await traceDb.SaveChangesAsync(CancellationToken.None);
             }
             catch (Exception ex) { _logger.LogWarning(ex, "Could not record the trace for a message from {From}", work.From); }

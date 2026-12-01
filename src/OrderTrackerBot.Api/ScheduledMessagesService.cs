@@ -36,6 +36,12 @@ public sealed class ScheduledMessagesService : BackgroundService
     private static Task<int> PurgeRouterDecisionsAsync(IAppDbContext db, DateTime nowUtc, CancellationToken ct) =>
         db.RouterDecisions.Where(d => d.CreatedAt < nowUtc.AddDays(-RouterDecisionDays)).ExecuteDeleteAsync(ct);
 
+    /// <summary>Per-call AI usage (model, time, tokens, estimated cost) is kept this long for the cost report, then deleted.</summary>
+    private const int AiCallLogDays = 90;
+
+    private static Task<int> PurgeAiCallLogsAsync(IAppDbContext db, DateTime nowUtc, CancellationToken ct) =>
+        db.AiCallLogs.Where(c => c.CreatedAt < nowUtc.AddDays(-AiCallLogDays)).ExecuteDeleteAsync(ct);
+
     private async Task RunStepAsync(string name, Func<Task> step, CancellationToken stoppingToken)
     {
         try
@@ -65,6 +71,7 @@ public sealed class ScheduledMessagesService : BackgroundService
                 await RunStepAsync("learned keywords", () => LearnedKeywordLog.FlushAsync(scope.ServiceProvider.GetRequiredService<IAppDbContext>(), DateTime.UtcNow, stoppingToken), stoppingToken);
                 await RunStepAsync("message retention", () => ArchiveOldMessagesAsync(scope.ServiceProvider.GetRequiredService<IAppDbContext>(), DateTime.UtcNow, stoppingToken), stoppingToken);
                 await RunStepAsync("router decisions purge", () => PurgeRouterDecisionsAsync(scope.ServiceProvider.GetRequiredService<IAppDbContext>(), DateTime.UtcNow, stoppingToken), stoppingToken);
+                await RunStepAsync("ai call log purge", () => PurgeAiCallLogsAsync(scope.ServiceProvider.GetRequiredService<IAppDbContext>(), DateTime.UtcNow, stoppingToken), stoppingToken);
                 await RunStepAsync("instagram tokens", () => scope.ServiceProvider.GetRequiredService<InstagramClient>().RefreshExpiringTokensAsync(
                     scope.ServiceProvider.GetRequiredService<IAppDbContext>(), DateTime.UtcNow, stoppingToken), stoppingToken);
             }

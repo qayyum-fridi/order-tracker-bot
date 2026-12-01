@@ -58,6 +58,11 @@ public class AdminReportsController : ControllerBase
         Ok(new { sinceRestart = true, outcomes = VoiceStats.Snapshot().Select(x => new { outcome = x.Outcome, count = x.Count }) });
 
     /// <summary>Messages the bot could not place in the last N days (default 7), masked. Input for the learning review.</summary>
+    /// <summary>Message and AI-call latency (p50 / p95) and estimated AI cost by model and by seller over the last <paramref name="days"/> days.</summary>
+    [HttpGet("reports/ai-usage")]
+    public async Task<ActionResult<AiUsageReportDto>> AiUsage([FromQuery] int days = 7, CancellationToken ct = default) =>
+        Ok(await AiUsageReport.BuildAsync(_db, Math.Clamp(days, 1, 90), DateTime.UtcNow, ct));
+
     [HttpGet("reports/unplaced")]
     public async Task<ActionResult<UnplacedReportDto>> Unplaced([FromQuery] int days = 7, CancellationToken ct = default) =>
         Ok(await UnplacedReport.BuildAsync(_db, Math.Clamp(days, 1, 90), DateTime.UtcNow, ct));
