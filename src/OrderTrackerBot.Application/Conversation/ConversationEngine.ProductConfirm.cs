@@ -112,8 +112,38 @@ public partial class ConversationEngine
             2 => ConfirmButtonCommands[2],
             _ => message
         };
+        // A variant choice is open: a number or the full variant name picks it, then the product is shown again for YES.
+        if (ctx.PendingVariantJson is { } variantJson)
+        {
+            ctx.PendingVariantJson = null;
+            var choice = JsonSerializer.Deserialize<PendingVariantChoice>(variantJson);
+            if (choice is not null && choice.LineIndex < pending.Count)
+            {
+                var typed = answer.Trim().TrimEnd('.');
+                var option = int.TryParse(typed, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var number)
+                    && number >= 1 && number <= choice.Options.Count ? choice.Options[number - 1]
+                    : choice.Options.FirstOrDefault(o => string.Equals(o.Label, typed, StringComparison.OrdinalIgnoreCase));
+                if (option is not null)
+                {
+                    var line = pending[choice.LineIndex];
+                    pending[choice.LineIndex] = line with { Extras = (line.Extras ?? new ProductExtras(null, null, null, null, null, null, null)) with { Size = option.Size, Color = option.Color } };
+                    await AskProductConfirmationAsync(seller, ctx, pending, ct);
+                    return true;
+                }
+                // Cancel drops the product; anything else keeps the choice open.
+                if (!(CommandParser.IsNegative(answer) || answer.Trim().Equals("cancel", StringComparison.OrdinalIgnoreCase)))
+                {
+                    ctx.PendingVariantJson = variantJson;
+                    ctx.PendingProductJson = JsonSerializer.Serialize(pending);
+                    await ReplyAsync(seller, MessageTemplates.Get("variants.003", choice.Options.Count), ct);
+                    return true;
+                }
+            }
+        }
         if (CommandParser.IsAffirmative(answer))
         {
+            // A line whose name is shared by several variants and names none is not saved blindly: the variants are offered as choices first.
+            if (await TryAskVariantChoiceAsync(seller, ctx, pending, ct)) return true;
             foreach (var line in pending)
                 await HandleAddProductAsync(seller, new ParsedCommand { Kind = CommandKind.AddProduct, Text = line.Name, Amount = line.Price, Product = line }, ct, ctx);
             // Products are being added after "Add product": the next plain line is the next product, until the seller sends something else.
@@ -152,6 +182,28 @@ public partial class ConversationEngine
         // Anything else drops the waiting product: say so, so a later "yes" is not taken for a save. A new product line shows its own preview instead.
         if (CommandParser.TryParse(message) is not { Kind: CommandKind.AddProduct })
             await ReplyAsync(seller, MessageTemplates.Get("product.pending.dropped", string.Join(", ", pending.Select(p => p.Name))), ct);
+        return false;
+    }
+
+    internal sealed record PendingVariantOption(string Label, string? Size, string? Color);
+    internal sealed record PendingVariantChoice(int LineIndex, List<PendingVariantOption> Options);
+
+    // Offers the existing variants of the first line that names no size or colour and matches several listings. Returns false when nothing needs a choice.
+    private async Task<bool> TryAskVariantChoiceAsync(Seller seller, SessionContextData ctx, List<ProductLine> pending, CancellationToken ct)
+    {
+        for (var i = 0; i < pending.Count; i++)
+        {
+            var line = pending[i];
+            var sameName = await SameNameListingsAsync(seller, line.Name, line.UnitType, line.UnitQty, ct);
+            var (_, ambiguous) = ProductVariants.MatchListing(sameName, line.Extras?.Size, line.Extras?.Color);
+            if (!ambiguous) continue;
+            var options = sameName.Select(p => new PendingVariantOption(Formatters.ProductMatchLabel(p), p.Size, p.Color)).ToList();
+            ctx.PendingVariantJson = JsonSerializer.Serialize(new PendingVariantChoice(i, options));
+            ctx.PendingProductJson = JsonSerializer.Serialize(pending);
+            await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("variants.002", line.Name),
+                options.Select((o, n) => new ChoiceOption(o.Label, (n + 1).ToString(System.Globalization.CultureInfo.InvariantCulture))).ToList(), ct);
+            return true;
+        }
         return false;
     }
 
