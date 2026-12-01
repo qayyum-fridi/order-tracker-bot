@@ -590,7 +590,7 @@ public partial class ConversationEngine
         }
 
         SetState(session, ConversationState.AwaitingOrderConfirmation);
-        await SendDraftConfirmationAsync(seller, BuildConfirmationText(seller.PreferredLanguage, pending), ct);
+        await SendDraftConfirmationAsync(seller, await ConfirmationTextAsync(seller, pending, ct), ct);
     }
 
     private async Task ApplyDiscountAsync(Seller seller, PendingOrderData pending, CancellationToken ct)
@@ -900,7 +900,7 @@ public partial class ConversationEngine
         if (CommandParser.TryFindAdvanceInOrderText(message, out var typedAdvance) && message.Trim().Length <= 30 && ctx.PendingOrder is { } advanceDraft)
         {
             advanceDraft.AdvancePaid = typedAdvance;
-            await SendDraftConfirmationAsync(seller, BuildConfirmationText(seller.PreferredLanguage, advanceDraft), ct);
+            await SendDraftConfirmationAsync(seller, await ConfirmationTextAsync(seller, advanceDraft, ct), ct);
             return;
         }
 
@@ -913,7 +913,7 @@ public partial class ConversationEngine
                 await RetractTextDeliveryAsync(seller, ct);
             }
             draft.Total = OrderTotal(draft.Subtotal, draft.DiscountAmount, delivery);
-            await SendDraftConfirmationAsync(seller, BuildConfirmationText(seller.PreferredLanguage, draft), ct);
+            await SendDraftConfirmationAsync(seller, await ConfirmationTextAsync(seller, draft, ct), ct);
             return;
         }
 
