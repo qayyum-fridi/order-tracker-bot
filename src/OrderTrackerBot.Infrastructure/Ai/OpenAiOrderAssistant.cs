@@ -767,6 +767,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
             "wages" => "a wage or salary (a slip, register page or note of pay to a worker). Return {\"name\": the worker's name or null, \"amount\": the amount paid as a number or null}.",
             "products" => "a price list or menu of items the shop sells (printed, handwritten, a menu board or a catalog page; it may be in Urdu script, Roman Urdu or English, with several columns, and with section headings such as Chai, Paratha, Karahi, Biryani, Lassi). " +
                 "Return {\"products\": [{\"name\": item name exactly as written (keep Urdu script as printed), \"category\": the section heading the item sits under or null, \"confidence\": 0 to 1, how sure you are the name and price were read correctly (low for blur, handwriting or an uncertain name-price pairing), \"price\": the selling price as a number, \"cost\": what it cost the shop as a number or null}]}. " +
+                "Layout: Urdu menus read right to left, so each column is [section heading on top] then rows of item name with its price immediately to the LEFT of the name; read every row of every column, left and right columns separately. The section heading is NOT an item: never use it (or the heading alone) as a name, every product name is the row's own text (for example a heading Chai holds rows like Doodh Patti, Kashmiri Chai), and if a row's name is unreadable skip that row. " +
                 "Pair each name with the price on its own row; when one item has several prices (half / full, small / large), make one product per price and add the size word to the name. " +
                 "Include every item with a clearly readable name and price (at most 60); skip unclear ones.",
             "customer" => "a customer's details (a visiting card, a chat or a written note). Return {\"name\": the customer's name or null, \"phone\": digits only or null, \"address\": street/area or null, \"city\": the city or null}.",
@@ -777,7 +778,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
         var content = new JsonArray
         {
             new JsonObject { ["type"] = "text", ["text"] = string.IsNullOrWhiteSpace(image.Caption) ? "Read this picture." : $"The seller's own words about it: {image.Caption}" },
-            new JsonObject { ["type"] = "image_url", ["image_url"] = new JsonObject { ["url"] = dataUrl } }
+            new JsonObject { ["type"] = "image_url", ["image_url"] = new JsonObject { ["url"] = dataUrl, ["detail"] = kind == "products" ? "high" : "auto" } }
         };
         var json = await CompleteTextAsync(
             "The owner of a small Pakistani shop sent a picture and said it is " + fields + " Read only what is written or printed; never invent or guess a value, use null when it is not " +
@@ -800,6 +801,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
                     var itemCategory = item.TryGetProperty("category", out var cat) && cat.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(cat.GetString()) ? cat.GetString()!.Trim() : null;
                     decimal? price = item.TryGetProperty("price", out var p) && p.ValueKind == JsonValueKind.Number && p.TryGetDecimal(out var pv) && pv >= 0 ? pv : null;
                     decimal? cost = item.TryGetProperty("cost", out var c) && c.ValueKind == JsonValueKind.Number && c.TryGetDecimal(out var cv) && cv > 0 ? cv : null;
+                    if (itemCategory is not null && string.Equals(itemName?.Trim(), itemCategory, StringComparison.OrdinalIgnoreCase)) continue; // heading echoed as the item name
                     reading.Products.Add(new AiPictureProduct { Name = itemName, Price = price, Cost = cost, Category = itemCategory, Confidence = itemConfidence });
                 }
             return reading;
