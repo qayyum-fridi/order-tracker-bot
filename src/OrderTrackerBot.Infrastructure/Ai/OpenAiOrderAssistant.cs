@@ -758,8 +758,20 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
 
     internal TimeSpan RetryDelay { get; set; } = TimeSpan.FromMilliseconds(400);
 
+    /// <summary>Output cap for a menu read: a full menu (60 rows) fits well inside it, and a looping answer ends here instead of being cut off mid-JSON.</summary>
+    internal const int PictureProductMaxTokens = 4000;
+
     /// <summary>A plain single-turn completion; null when AI is unavailable or fails (every caller has a non-AI fallback).</summary>
     public async Task<AiPictureReading?> ReadPictureAsync(string kind, AiImageInput image, CancellationToken cancellationToken = default)
+    {
+        var reading = await ReadPictureOnceAsync(kind, image, kind == "products" ? _options.ProductReadModel : null, cancellationToken);
+        // The menu model can repeat rows until the answer is cut off, which leaves unreadable JSON. Such a read is tried once more on the default model.
+        if (reading is null && kind == "products" && !string.Equals(_options.ProductReadModel, _options.Model, StringComparison.OrdinalIgnoreCase))
+            reading = await ReadPictureOnceAsync(kind, image, null, cancellationToken);
+        return reading;
+    }
+
+    private async Task<AiPictureReading?> ReadPictureOnceAsync(string kind, AiImageInput image, string? model, CancellationToken cancellationToken)
     {
         var fields = kind switch
         {
@@ -782,7 +794,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
         var json = await CompleteTextAsync(
             "The owner of a small Pakistani shop sent a picture and said it is " + fields + " Read only what is written or printed; never invent or guess a value, use null when it is not " +
             "clearly there. Amounts are in Pakistani rupees, digits only. When the seller's own words state a value (an amount, a name), that value wins over the picture. Return ONLY that JSON object.",
-            "", 0, "picture reading", cancellationToken, jsonMode: true, model: kind == "products" ? _options.ProductReadModel : null, userContent: content);
+            "", 0, "picture reading", cancellationToken, jsonMode: true, model: model, maxTokens: kind == "products" ? PictureProductMaxTokens : null, userContent: content);
         if (json is null) return null;
         try
         {
@@ -806,6 +818,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
         }
         catch (JsonException)
         {
+            _logger.LogWarning("Picture reading ({Kind}) answer was not valid JSON; it may have been cut off at the output limit.", kind);
             return null;
         }
     }
