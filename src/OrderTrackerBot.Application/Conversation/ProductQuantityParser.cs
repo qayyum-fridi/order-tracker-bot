@@ -61,6 +61,19 @@ internal static class ProductQuantityParser
             : new Result(null, measurement, true);
     }
 
+    /// <summary>
+    /// The quantity the line states when no drafted item carries it, else null. Only an unambiguous parse counts, and a number equal to a stated
+    /// unit price is never a quantity. Known limit: an unpriced "Polo 500" reads as quantity 500. The caller then only asks; it writes nothing.
+    /// </summary>
+    public static int? UnmatchedQuantity(string? text, IEnumerable<int> draftQuantities, IEnumerable<decimal> statedPrices)
+    {
+        var drafts = draftQuantities.ToHashSet();
+        if (drafts.Count == 0) return null;
+        if (Parse(text).OrderedQuantity is not { } qty) return null;
+        if (drafts.Contains(qty)) return null;
+        return statedPrices.Any(p => p == qty) ? null : qty;
+    }
+
     private static string NormalizeUnit(string unit) => unit.ToLowerInvariant() switch
     {
         "m" or "mtr" or "mtrs" or "meter" or "meters" or "metre" or "metres" => "m",

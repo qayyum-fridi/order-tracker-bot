@@ -81,6 +81,35 @@ public class ProductQuantityParserTests
     }
 
     [Theory]
+    [InlineData("3 Polo Shirt", 1, 3)]
+    [InlineData("qty 3 polo", 2, 3)]
+    [InlineData("2 Polo 1.15m", 1, 2)]       // the measurement is ignored; only 2 is a quantity
+    public void Unmatched_quantity_is_reported(string text, int draftQty, int expected)
+    {
+        Assert.Equal(expected, ProductQuantityParser.UnmatchedQuantity(text, new[] { draftQty }, Array.Empty<decimal>()));
+    }
+
+    [Theory]
+    [InlineData("3 Polo Shirt", 3)]          // drafted quantity already matches
+    [InlineData("Ali 2 Polo 3500", 2)]       // two numbers (2 and 3500): ambiguous, not reported
+    public void Matched_or_ambiguous_quantity_is_not_reported(string text, int draftQty)
+    {
+        Assert.Null(ProductQuantityParser.UnmatchedQuantity(text, new[] { draftQty }, new[] { 3500m }));
+    }
+
+    [Fact]
+    public void Stated_unit_price_is_never_a_quantity()
+    {
+        Assert.Null(ProductQuantityParser.UnmatchedQuantity("Polo 500", new[] { 1 }, new[] { 500m }));
+    }
+
+    [Fact]
+    public void No_drafted_items_reports_nothing()
+    {
+        Assert.Null(ProductQuantityParser.UnmatchedQuantity("3 Polo", Array.Empty<int>(), Array.Empty<decimal>()));
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData("   ")]
     [InlineData(null)]
