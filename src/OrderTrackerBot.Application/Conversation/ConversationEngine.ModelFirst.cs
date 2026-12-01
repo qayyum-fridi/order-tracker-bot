@@ -75,7 +75,7 @@ public partial class ConversationEngine
                 return false;
             }
             if (beforeRun is not null) await beforeRun();
-            if (runnable && await RunTurnActionAsync(seller, session, ctx, action, catalog, message, ct, fromScreenshot))
+            if (runnable && await RunTurnActionAsync(seller, session, ctx, action, catalog, message, ct, fromScreenshot, image: image))
             {
                 RecordPipelineOutcome(pipeline, ConversationPipelineStage.Execute);
                 return true;
@@ -331,7 +331,7 @@ public partial class ConversationEngine
     /// <summary>Runs the four core actions with the handlers the typed commands already use. False = not one of them (or not enough detail): the older pipeline answers.</summary>
     /// <param name="confirmed">The seller already said YES to this action (a held one): it is not held again.</param>
     private async Task<bool> RunTurnActionAsync(Seller seller, ConversationSession session, SessionContextData ctx, TurnAction action,
-        List<CatalogEntry> catalog, string message, CancellationToken ct, bool fromScreenshot, bool confirmed = false)
+        List<CatalogEntry> catalog, string message, CancellationToken ct, bool fromScreenshot, bool confirmed = false, AiImageInput? image = null)
     {
         Trace.SelectAction(action.Action);
         // The message also says no / don't / wrong: the model may have read the opposite of what was meant ("kurti 5 aur nahi aayi"). A write that would
@@ -363,6 +363,24 @@ public partial class ConversationEngine
         // A product screenshot: its figures are in the picture, not in the words, so they are shown for YES instead of refused as unsaid.
         if ((fromScreenshot || IsPastedProductBlock(message)) && action.Action == TurnAction.AddProduct && action.Products.Count > 0)
         {
+            // Three or more rows is a menu / price list: the one understanding call returns only a handful of them, so read it with the dedicated
+            // picture reader (every column, categories). It takes a use like any picture read; with fewer rows or over the cap the quick read stands.
+            if (image is not null && action.Products.Count >= MinAutoPriceListRows && CanParkPictureSteps(session, ctx)
+                && TryTakeUsage(seller, seller.WhatsAppPhoneNumber, MediaKind.Image, out _, out _))
+            {
+                var listReading = await _ai.ReadPictureAsync(PictureLabels.Products, image, ct);
+                await ApplyAliasesToReadingAsync(seller, listReading, ct);
+                var listStep = BuildPictureStep(PictureLabels.Products, listReading, "");
+                if (listStep is not null && listStep.Split('\n').Length >= MinAutoPriceListRows)
+                {
+                    ctx.PendingPictureMediaIds = null;
+                    ctx.PendingPictureAt = null;
+                    await ParkPictureStepsAsync(seller, session, ctx, PictureLabels.Products, new List<string> { listStep }, 0, ct,
+                        DoubtfulPictureLines(PictureLabels.Products, listReading));
+                    return true;
+                }
+                RefundUsage(seller.WhatsAppPhoneNumber, MediaKind.Image);
+            }
             await ProposeScreenshotProductsAsync(seller, session, ctx, action, ct);
             return true;
         }

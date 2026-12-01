@@ -111,6 +111,14 @@ public partial class ConversationEngine
         }
 
         var (step, doubtful) = await ReadPictureStepAsync(seller, kind, note, media, ct);
+        // A captioned product photo ("Add product") opens the same multi-page window as the tap, so the next pages of the menu read as products
+        // instead of falling through to order text. A tap already set it; do not reset its page count.
+        if (kind == PictureLabels.Products && step is not null && ctx.PendingPhotoKind is null)
+        {
+            ctx.PendingPhotoKind = kind;
+            ctx.PendingPhotoAt = _clock.GetUtcNow().UtcDateTime;
+            ctx.PendingPhotoPages = 1;
+        }
         await ParkPictureStepsAsync(seller, session, ctx, kind, step is null ? new List<string>() : new List<string> { step }, step is null ? 1 : 0, ct, doubtful);
     }
 
