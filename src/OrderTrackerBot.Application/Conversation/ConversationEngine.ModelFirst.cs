@@ -699,6 +699,11 @@ public partial class ConversationEngine
     /// <param name="derived">Per-piece figures the engine itself worked out from a pack (<see cref="ProductPack.FromModel"/>): not the model's, so not checked.</param>
     internal static IReadOnlyList<long> UnquotedAmounts(TurnAction action, string message, IReadOnlySet<long>? recordAmounts = null, IReadOnlyList<decimal>? derived = null)
     {
+        // A bare YES / NO / Cancel (or its button label) carries no figures of its own. Any price the model attaches to it came from the
+        // product or picture already shown for YES, not from the words, so it is not "unsaid" and must not stop the save with a clarification.
+        if (CommandParser.IsAffirmative(message) || CommandParser.IsNegative(message)
+            || Array.IndexOf(ConfirmButtonLabels, message.Trim()) >= 0)
+            return Array.Empty<long>();
         var said = SpokenNumbers.Amounts(message);
         var figures = new List<decimal>();
         foreach (var order in action.Orders)

@@ -103,4 +103,37 @@ public class ModelAmountQuoteTests
     [InlineData(null, "order 3 pohnch gaya", false)]
     public void Customer_counts_for_a_status_change_only_when_named(string? name, string message, bool expected) =>
         Assert.Equal(expected, ConversationEngine.SaidName(name, message));
+
+    // Live miss: after a menu photo was shown, the bare "Yes" came back with the menu's 300 and 600 attached, and the bot replied
+    // "saaf nahi mili: 300, 600" instead of saving. A confirmation carries no figures of its own, so nothing is "unsaid".
+    [Theory]
+    [InlineData("Yes")]
+    [InlineData("yes")]
+    [InlineData("ha")]
+    [InlineData("✅ Save")]
+    [InlineData("❌ Cancel")]
+    public void Bare_confirmation_with_figures_from_the_shown_product_is_not_unsaid(string message)
+    {
+        var action = new TurnAction
+        {
+            Action = TurnAction.AddProduct,
+            Products = new List<AiNewProduct>
+            {
+                new() { Name = "Chai", Price = 300 },
+                new() { Name = "Paratha", Price = 600 },
+            },
+        };
+        Assert.Empty(ConversationEngine.UnquotedAmounts(action, message));
+    }
+
+    [Fact]
+    public void Figure_typed_with_a_product_is_still_checked()
+    {
+        var action = new TurnAction
+        {
+            Action = TurnAction.AddProduct,
+            Products = new List<AiNewProduct> { new() { Name = "Chai", Price = 300 } },
+        };
+        Assert.Equal(new long[] { 300 }, ConversationEngine.UnquotedAmounts(action, "chai banao"));
+    }
 }
