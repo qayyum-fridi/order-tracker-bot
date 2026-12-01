@@ -98,6 +98,21 @@ public class ProductQuantityParserTests
     }
 
     [Fact]
+    public void Listing_size_is_not_a_quantity()
+    {
+        Assert.Equal(2, ProductQuantityParser.Parse("Jeans 32 black 2", new[] { 32 }).OrderedQuantity);
+        Assert.Null(ProductQuantityParser.Parse("Jeans 32", new[] { 32 }).OrderedQuantity);
+        Assert.Null(ProductQuantityParser.UnmatchedQuantity("Jeans 32", new[] { 1 }, Array.Empty<decimal>(), new[] { 32 }));
+    }
+
+    [Fact]
+    public void Listing_pack_count_is_not_a_quantity()
+    {
+        Assert.Equal(3, ProductQuantityParser.Parse("3 Polo Shirt 2 Pack", new[] { 2 }).OrderedQuantity);
+        Assert.Null(ProductQuantityParser.UnmatchedQuantity("Polo Shirt 2 Pack", new[] { 1 }, Array.Empty<decimal>(), new[] { 2 }));
+    }
+
+    [Fact]
     public void Stated_unit_price_is_never_a_quantity()
     {
         Assert.Null(ProductQuantityParser.UnmatchedQuantity("Polo 500", new[] { 1 }, new[] { 500m }));

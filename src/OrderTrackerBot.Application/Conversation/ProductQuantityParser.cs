@@ -33,7 +33,8 @@ internal static class ProductQuantityParser
         new(@"(?<![\p{L}\d.,])(?<n>\d+)(?![\d.,])(?![\p{L}\d])", Opts),
     };
 
-    public static Result Parse(string? text)
+    /// <param name="ignored">Numbers that are a listing's size or pack count in this line, so never a quantity.</param>
+    public static Result Parse(string? text, IEnumerable<int>? ignored = null)
     {
         if (string.IsNullOrWhiteSpace(text)) return new Result(null, null, false);
 
@@ -51,6 +52,7 @@ internal static class ProductQuantityParser
             foreach (Match m in rx.Matches(rest))
                 if (int.TryParse(m.Groups["n"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var n))
                     found.Add(n);
+        if (ignored is not null) found.ExceptWith(ignored);
 
         if (found.Count == 0) return new Result(null, measurement, false);
         if (found.Count > 1) return new Result(null, measurement, true);
@@ -65,11 +67,11 @@ internal static class ProductQuantityParser
     /// The quantity the line states when no drafted item carries it, else null. Only an unambiguous parse counts, and a number equal to a stated
     /// unit price is never a quantity. Known limit: an unpriced "Polo 500" reads as quantity 500. The caller then only asks; it writes nothing.
     /// </summary>
-    public static int? UnmatchedQuantity(string? text, IEnumerable<int> draftQuantities, IEnumerable<decimal> statedPrices)
+    public static int? UnmatchedQuantity(string? text, IEnumerable<int> draftQuantities, IEnumerable<decimal> statedPrices, IEnumerable<int>? ignored = null)
     {
         var drafts = draftQuantities.ToHashSet();
         if (drafts.Count == 0) return null;
-        if (Parse(text).OrderedQuantity is not { } qty) return null;
+        if (Parse(text, ignored).OrderedQuantity is not { } qty) return null;
         if (drafts.Contains(qty)) return null;
         return statedPrices.Any(p => p == qty) ? null : qty;
     }
