@@ -45,7 +45,8 @@ public enum ConversationState
     /// <summary>Features:ModelFirst picked update_status (often from a voice note, which can be misheard): waiting for YES/NO before the order's status actually changes.</summary>
     AwaitingModelStatusConfirmation,
     /// <summary>Setup asks what kind of shop this is (after the shop name) so every example and guide matches the seller's trade.</summary>
-    OnboardingIndustry
+    OnboardingIndustry,
+    AwaitingCustomFieldChoice
 }
 
 public enum OrderStatus
@@ -101,7 +102,9 @@ public enum ActionType
     // Appended last: stored values of the others must not change.
     SupplierChanged,
     ExpenseChanged,
-    CounterReturned
+    CounterReturned,
+    CustomFieldChanged,
+    CustomFieldRemoved
 }
 
 /// <summary>Admin-set account state. Disabled and Cancelled sellers get a fixed reply and nothing else is processed.

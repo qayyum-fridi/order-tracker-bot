@@ -120,6 +120,7 @@ public sealed partial class ConversationEngine
         var first = (page - 1) * pageSize;
         var slice = ordered.Skip(first).Take(pageSize).ToList();
         var lines = new List<string>();
+        var fieldText = await ProductFieldTextAsync(seller, slice.Select(r => r.Product.Id).ToList(), publicOnly: false, ct); // custom fields, seller view (private included)
         string? lastMain = null, lastSub = null;
         for (var i = 0; i < slice.Count; i++)
         {
@@ -133,6 +134,7 @@ public sealed partial class ConversationEngine
             }
             var p = row.Product;
             lines.Add($"{first + i + 1} {Formatters.ProductLabel(p)} - {Formatters.Money(p.Price)}" + (p.StockQty is { } q ? $" (stock {q})" : ""));
+            if (fieldText.TryGetValue(p.Id, out var fieldParts)) lines.Add($"   🏷️ {string.Join(" · ", fieldParts)}");
         }
 
         var sortName = ctx.CatalogSort switch { "az" => "A-Z", "latest" => MessageTemplates.Get("catalog-view.002"), _ => MessageTemplates.Get("catalog-view.003") };
