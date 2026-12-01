@@ -205,6 +205,8 @@ public sealed class AiPictureProduct
     public string? Name { get; set; }
     public decimal? Price { get; set; }
     public decimal? Cost { get; set; }
+    /// <summary>The section heading the item sits under on a menu / price list (Chai, Paratha, Biryani); null when the picture has no headings.</summary>
+    public string? Category { get; set; }
 }
 
 public interface IAiOrderAssistant

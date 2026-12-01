@@ -205,9 +205,10 @@ public partial class ConversationEngine
                 var lines = reading.Products
                     .Where(p => p.Price is not null && CleanPictureText(p.Name, 60).Length >= 2)
                     .Select(p => $"{CleanPictureText(p.Name, 60)} - {p.Price!.Value.ToString("0.##", CultureInfo.InvariantCulture)}"
-                                 + (p.Cost is { } productCost ? $", cost {productCost.ToString("0.##", CultureInfo.InvariantCulture)}" : ""))
+                                 + (p.Cost is { } productCost ? $", cost {productCost.ToString("0.##", CultureInfo.InvariantCulture)}" : "")
+                                 + (CleanPictureText(p.Category, 40) is { Length: >= 2 } productCategory ? $", category {productCategory}" : ""))
                     .Where(l => CommandParser.TryParse(l)?.Kind == CommandKind.AddProduct)
-                    .Take(30).ToList();
+                    .Take(60).ToList();
                 if (lines.Count == 0) return null;
                 step = string.Join("\n", lines);
                 expected = lines.Count == 1 ? CommandKind.AddProduct : CommandKind.AddProductsBulk;
