@@ -40,7 +40,7 @@ public class CustomFieldTests : IDisposable
     {
         var engine = new ConversationEngine(db, _ai.Object, _sender.Object, _founderAlerts.Object,
             exportWriter: new OrderTrackerBot.Infrastructure.Export.ExportXlsxWriter());
-        foreach (var m in new[] { "start", "Roman Urdu", "Setup shuru karein", "Ayesha Collections", "skip", "10 ke qareeb", "Lawn Suit - 3500", "Kurti - 1800", "done" })
+        foreach (var m in new[] { "start", "Roman Urdu", "Setup shuru karein", "Ayesha Collections", "Lahore, Clothing, @ayesha.collections", "Lawn Suit - 3500", "Kurti - 1800", "done" })
             await engine.HandleIncomingMessageAsync(Phone, m, default);
         var seller = await db.Sellers.FirstAsync();
         var sara = new Customer { SellerId = seller.Id, Name = "Sara", Phone = "03001112222" };
@@ -366,7 +366,7 @@ public class CustomFieldTests : IDisposable
         using var db = _dbFactory.CreateContext();
         var captured = new List<ReceiptData>();
         var engine = EngineWithReceipt(db, captured);
-        foreach (var m in new[] { "start", "Roman Urdu", "Setup shuru karein", "Ayesha Collections", "skip", "10 ke qareeb", "Lawn Suit - 3500", "Kurti - 1800", "done" })
+        foreach (var m in new[] { "start", "Roman Urdu", "Setup shuru karein", "Ayesha Collections", "Lahore, Clothing, @ayesha.collections", "Lawn Suit - 3500", "Kurti - 1800", "done" })
             await engine.HandleIncomingMessageAsync(Phone, m, default);
         var seller = await db.Sellers.FirstAsync();
         var sara = new Customer { SellerId = seller.Id, Name = "Sara", Phone = "03001112222" };
