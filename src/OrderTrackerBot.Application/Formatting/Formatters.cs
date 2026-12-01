@@ -90,17 +90,19 @@ public static class Formatters
             : Status(status);
 
     // Numerals stay Western digits even in Urdu script (matches real Pakistani usage); only words are translated.
-    public static string OrderLine(string language, int index, Order order)
+    // timeZoneId != null adds the order date (seller-local), for lists that span more than one day.
+    public static string OrderLine(string language, int index, Order order, string? timeZoneId = null)
     {
         var status = Status(language, order.Status);
+        var date = timeZoneId is null ? "" : $" - {SellerClock.ToLocal(timeZoneId, order.CreatedAt):dd MMM}";
         return Lang.Normalize(language) == Lang.UrduScript
-            ? $"{index}- {order.Customer?.Name} - {ItemsSummary(order)} - {Money(order.Total)} - {status}"
-            : $"{index}. {order.Customer?.Name} - {ItemsSummary(order)} - {Money(order.Total)} - {status}";
+            ? $"{index}- {order.Customer?.Name} - {ItemsSummary(order)} - {Money(order.Total)} - {status}{date}"
+            : $"{index}. {order.Customer?.Name} - {ItemsSummary(order)} - {Money(order.Total)} - {status}{date}";
     }
 
     /// <summary>The orders of one page: <paramref name="firstNumber"/> is the number of the first one in the whole list and <paramref name="total"/> the list's size.</summary>
     public static string OrdersToday(string language, IReadOnlyList<Order> orders, string? period = null, string? periodLabel = null, bool deliveryDue = false,
-        int firstNumber = 1, int? total = null)
+        int firstNumber = 1, int? total = null, string? timeZoneId = null)
     {
         var lang = Lang.Normalize(language);
         var count = total ?? orders.Count;
@@ -141,10 +143,11 @@ public static class Formatters
             Lang.UrduScript => MessageTemplates.Get("fmt-formatters.018"),
             _ => MessageTemplates.Get("fmt-formatters.019")
         };
-        var lines = orders.Select((o, i) => OrderLine(language, firstNumber + i, o));
+        var lines = orders.Select((o, i) => OrderLine(language, firstNumber + i, o, period == "lastmonth" ? timeZoneId ?? SellerClock.DefaultTimeZoneId : null));
         return $"{header}\n\n{string.Join("\n", lines)}\n\n{footer}";
     }
 
-    public static string OrderLine(int index, Order order) =>
-        $"{index} {order.Customer?.Name} - {ItemsSummary(order)} - {Money(order.Total)} - {Status(order.Status)}";
+    public static string OrderLine(int index, Order order, string? timeZoneId = null) =>
+        $"{index} {order.Customer?.Name} - {ItemsSummary(order)} - {Money(order.Total)} - {Status(order.Status)}" +
+        (timeZoneId is null ? "" : $" - {SellerClock.ToLocal(timeZoneId, order.CreatedAt):dd MMM}");
 }
