@@ -39,6 +39,12 @@ Capital words in `[ ]` are values you fill in. Case does not matter. Roman Urdu,
 | Cancel an order | `cancel 12` | |
 | Edit a saved order | `edit order 12` | `edit order` (the latest) — inside: `1 = 3` · `price 1 = 1500` · `remove 2` · `add Shirt 2` · `phone ...` · `address ...` · `delivery 250` · `done` |
 | Change size or colour of one order item (same product, other variant; stock moves, undo works) | `exchange 12 1 to L` · `size exchange 12 2 to color white` |
+| Add a custom field (text, choice, number, date; `private` keeps it off receipts) | `add field product Fabric` · `add field product Fabric: Cotton, Lawn, Silk` · `add field product Cost: number private` |
+| Remove a custom field (undo brings it back) | `remove field product Fabric` |
+| List fields, or one record's values | `fields` · `fields product Kurti` |
+| Set or clear a custom value (or pick the field by tap) | `set product Kurti Fabric = Cotton` · `set product Kurti Fabric = -` · `set product Kurti` |
+| Add or remove a choice of a choice field | `add option product Fabric: Silk` · `remove option product Fabric: Silk` |
+| Hide or show a field on receipts and the shared catalog | `hide field product Cost` · `show field product Cost` |
 | A customer's orders | `Ayesha ka order` | |
 | Order for a saved customer | `order for Sara` | her usual items appear as buttons; with none yet, the best-selling products appear as taps |
 | Order for a new customer (the "➕ Naya customer" tap under `new order`) | `naya customer` | `new customer` · then type the name (and phone / address); products appear as taps |

@@ -100,7 +100,7 @@ public partial class ConversationEngine
             {
                 new MenuRow("catalog", "View catalog"), new MenuRow("share catalog", "Share catalog"),
                 new MenuRow("add product", "Add product"), new MenuRow("add product (detailed)", "Add product (form)"),
-                new MenuRow("stock", "Stock list"), new MenuRow("price badlein", "✏️ Price badlein"), new MenuRow("scan cart", "Scanner cart"), BackToMenu
+                new MenuRow("stock", "Stock list"), new MenuRow("price badlein", "✏️ Price badlein"), new MenuRow("scan cart", "Scanner cart"), new MenuRow("fields", "🏷️ Custom fields"), BackToMenu
             }),
             ["payments"] = ("💰 Payments", "menu.payments", new[]
             {
@@ -132,7 +132,7 @@ public partial class ConversationEngine
             {
                 new MenuRow("update business info", "Business info"), new MenuRow("add payment", "Payment methods"),
                 new MenuRow("subscribe", "Plan / subscribe"), new MenuRow("logo", "Receipt logo / banner"), new MenuRow("export", "Export (Excel)"),
-                new MenuRow("receipt design", "Receipt design"), new MenuRow("receipt settings", "Receipt settings"), new MenuRow("printer", "Printer guide"), BackToMenu
+                new MenuRow("receipt design", "Receipt design"), new MenuRow("receipt settings", "Receipt settings"), new MenuRow("printer", "Printer guide"), new MenuRow("fields", "🏷️ Custom fields"), BackToMenu
             })
         };
 
@@ -545,6 +545,30 @@ public partial class ConversationEngine
                 return;
             case CommandKind.CustomerDetail:
                 await HandleCustomerDetailAsync(seller, ctx, cmd, ct);
+                return;
+            case CommandKind.CustomFieldAdd:
+                await HandleCustomFieldAddAsync(seller, cmd, ct);
+                return;
+            case CommandKind.CustomFieldRemove:
+                await HandleCustomFieldRemoveAsync(seller, cmd, ct);
+                return;
+            case CommandKind.CustomFieldList:
+                await HandleCustomFieldListAsync(seller, session, ctx, cmd, ct);
+                return;
+            case CommandKind.CustomFieldSet:
+                await HandleCustomFieldSetAsync(seller, session, ctx, cmd, ct);
+                return;
+            case CommandKind.CustomFieldOption:
+                await HandleCustomFieldOptionAsync(seller, cmd, ct);
+                return;
+            case CommandKind.CustomFieldOptionRemove:
+                await HandleCustomFieldOptionRemoveAsync(seller, cmd, ct);
+                return;
+            case CommandKind.CustomFieldVisibility:
+                await HandleCustomFieldVisibilityAsync(seller, cmd, ct);
+                return;
+            case CommandKind.CustomFieldPickLast:
+                await HandleCustomFieldPickLastAsync(seller, session, ctx, ct);
                 return;
             case CommandKind.CustomerSearch:
                 await HandleCustomerSearchAsync(seller, cmd.Text!, ct);
@@ -1077,7 +1101,11 @@ public partial class ConversationEngine
             return;
         }
 
-        var lines = products.Select((p, i) => $"{i + 1}. {Formatters.ProductLabel(p)} - {Formatters.Money(p.Price)}");
+        var extras = await ProductFieldTextAsync(seller, products.Select(p => p.Id).ToList(), publicOnly: true, ct); // customer-facing: private fields stay out
+        var lines = products.Select((p, i) => $"{i + 1}. {Formatters.ProductLabel(p)} - {Formatters.Money(p.Price)}"
+            + (extras.TryGetValue(p.Id, out var f) ? $"\n   {string.Join(" · ", f)}" : "")).ToList();
+        if (string.Join("\n", lines).Length > 3200)
+            lines = products.Select((p, i) => $"{i + 1}. {Formatters.ProductLabel(p)} - {Formatters.Money(p.Price)}").ToList();
         await ReplyAsync(seller,
             MessageTemplates.Get("commands.017", seller.BusinessName, string.Join("\n", lines)), ct);
     }

@@ -80,6 +80,13 @@ public partial class ConversationEngine
             : (await _db.PaymentMethods.Where(p => p.SellerId == seller.Id).OrderBy(p => p.Id).ToListAsync(ct))
                 .Select(p => $"{p.Type}: {p.AccountNumberOrId}").ToList();
 
+        // Only public custom fields go on the buyer's receipt (private ones, e.g. cost, stay seller-only).
+        var productFields = await ProductFieldTextAsync(seller, order.Items.Where(i => i.ProductId != null).Select(i => i.ProductId!.Value).Distinct().ToList(), publicOnly: true, ct);
+        var orderFields = await _db.CustomFieldValues.AsNoTracking()
+            .Where(v => v.SellerId == seller.Id && v.EntityId == order.Id && v.CustomField!.Entity == CustomFieldEntity.Order && !v.CustomField.IsPrivate)
+            .OrderBy(v => v.CustomFieldId).Select(v => new ReceiptField(v.CustomField!.Name, v.Value)).ToListAsync(ct);
+
+        var branding = await _db.SellerBrandings.AsNoTracking().FirstOrDefaultAsync(b => b.SellerId == seller.Id, ct);
         var tz = SellerClock.Resolve(seller.TimeZoneId);
         var numberIsNew = !preview && order.ReceiptNumber is null; // a design preview never takes a serial number
         if (numberIsNew)
@@ -92,7 +99,8 @@ public partial class ConversationEngine
             seller.WhatsAppPhoneNumber, seller.City, seller.InstagramHandle,
             order.Customer?.Name ?? "Customer", order.Customer?.Phone,
             string.Join(", ", new[] { order.Customer?.Address, order.Customer?.City }.Where(s => !string.IsNullOrWhiteSpace(s))),
-            order.Items.Select(i => new ReceiptLine(i.ProductNameSnapshot, i.Quantity, i.UnitPrice, i.LineTotal)).ToList(),
+            order.Items.Select(i => new ReceiptLine(i.ProductNameSnapshot, i.Quantity, i.UnitPrice, i.LineTotal,
+                i.ProductId is { } pid && productFields.TryGetValue(pid, out var details) ? string.Join(" · ", details) : null)).ToList(),
             order.Subtotal, order.DiscountAmount, order.DiscountCode, order.Total,
             order.PaymentMethod switch { OrderPaymentMethod.Cod => MessageTemplates.Get("pdf.paycod"), OrderPaymentMethod.Manual => MessageTemplates.Get("pdf.paymanual"), OrderPaymentMethod.Gateway => MessageTemplates.Get("pdf.paygateway"), _ => MessageTemplates.Get("pdf.payunspecified") },
             order.PaymentStatus == PaymentStatus.Paid, $"{Formatters.Status(order.Status)} / {Formatters.Status(Lang.UrduScript, order.Status)}",
@@ -101,7 +109,7 @@ public partial class ConversationEngine
             SalesTaxRate: order.SalesTaxRate, SalesTaxAmount: SalesTax.Amount(order),
             PaperSize: NormalizeReceiptSize(seller.ReceiptSize) ?? "A5", Footer: seller.ReceiptFooter, Notes: order.Notes,
             Header: seller.ReceiptHeader, Contact: seller.ReceiptContact,
-            Design: ReceiptDesign.FromJson(seller.ReceiptDesignJson)));
+            Design: ReceiptDesign.FromJson(seller.ReceiptDesignJson), Fields: orderFields));
         return (rendered.Bytes, numberIsNew, rendered.ImageSkipped);
     }
 
