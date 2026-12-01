@@ -59,6 +59,7 @@ public partial class ConversationEngine
         // An order is read from the newest picture only; the other types read every remembered picture.
         var ids = kind == PictureLabels.Order ? mediaIds.TakeLast(1).ToList() : mediaIds;
         var steps = new List<string>();
+        var doubtful = new HashSet<string>();
         var failed = 0;
         foreach (var id in ids)
         {
@@ -74,10 +75,10 @@ public partial class ConversationEngine
                 await ApplyPictureLabelAsync(seller, session, ctx, kind, "", media.Value, ct);
                 return true;
             }
-            var step = await ReadPictureStepAsync(kind, "", media.Value, ct);
-            if (step is null) failed++; else steps.Add(step);
+            var (step, stepDoubtful) = await ReadPictureStepAsync(kind, "", media.Value, ct);
+            if (step is null) failed++; else { steps.Add(step); doubtful.UnionWith(stepDoubtful); }
         }
-        await ParkPictureStepsAsync(seller, session, ctx, kind, steps, failed, ct);
+        await ParkPictureStepsAsync(seller, session, ctx, kind, steps, failed, ct, doubtful);
         return true;
     }
 
@@ -109,22 +110,57 @@ public partial class ConversationEngine
             return;
         }
 
-        var step = await ReadPictureStepAsync(kind, note, media, ct);
-        await ParkPictureStepsAsync(seller, session, ctx, kind, step is null ? new List<string>() : new List<string> { step }, step is null ? 1 : 0, ct);
+        var (step, doubtful) = await ReadPictureStepAsync(kind, note, media, ct);
+        await ParkPictureStepsAsync(seller, session, ctx, kind, step is null ? new List<string>() : new List<string> { step }, step is null ? 1 : 0, ct, doubtful);
     }
 
     private static bool CanParkPictureSteps(ConversationSession session, SessionContextData ctx) =>
         session.State == ConversationState.Idle
         || (session.State == ConversationState.AwaitingVoiceConfirmation && ctx.PendingVoiceFromPicture && ctx.PendingVoiceSteps is { Count: > 0 });
 
-    private async Task<string?> ReadPictureStepAsync(string kind, string note, (byte[] Bytes, string MimeType) media, CancellationToken ct)
+    private async Task<(string? Step, HashSet<string> Doubtful)> ReadPictureStepAsync(string kind, string note, (byte[] Bytes, string MimeType) media, CancellationToken ct)
     {
         var reading = await _ai.ReadPictureAsync(kind, new AiImageInput(media.Bytes, media.MimeType, string.IsNullOrWhiteSpace(note) ? null : note), ct);
-        return BuildPictureStep(kind, reading, note);
+        return (BuildPictureStep(kind, reading, note), DoubtfulPictureLines(kind, reading));
+    }
+
+    /// <summary>Below this the reader was not sure of a row: the list shows it with a mark. Display only; YES is still needed for every row.</summary>
+    internal const double DoubtfulConfidence = 0.75;
+
+    /// <summary>The product lines (as <see cref="BuildPictureStep"/> writes them) the reader was unsure of.</summary>
+    internal static HashSet<string> DoubtfulPictureLines(string kind, AiPictureReading? reading) =>
+        kind != PictureLabels.Products || reading is null
+            ? new HashSet<string>()
+            : reading.Products.Where(p => p.Confidence is < DoubtfulConfidence && ProductPictureLine(p) is not null).Select(p => ProductPictureLine(p)!).ToHashSet();
+
+    private static string? ProductPictureLine(AiPictureProduct p)
+    {
+        if (p.Price is null || CleanPictureText(p.Name, 60).Length < 2) return null;
+        return $"{CleanPictureText(p.Name, 60)} - {p.Price.Value.ToString("0.##", CultureInfo.InvariantCulture)}"
+               + (p.Cost is { } productCost ? $", cost {productCost.ToString("0.##", CultureInfo.InvariantCulture)}" : "")
+               + (CleanPictureText(p.Category, 40) is { Length: >= 2 } productCategory ? $", category {productCategory}" : "");
+    }
+
+    /// <summary>Marks doubtful lines (❓) and lines naming a product the seller already has ("(update)": its price will change), so both are seen before YES. Returns whether any mark was added.</summary>
+    private async Task<(string Text, bool Marked)> MarkProductLinesAsync(Seller seller, string shown, HashSet<string> doubtful, CancellationToken ct)
+    {
+        var marked = false;
+        var lines = new List<string>();
+        foreach (var line in shown.Split('\n'))
+        {
+            var text = line;
+            var body = line.TrimStart('•', ' ');
+            if (doubtful.Contains(body)) { text = "❓ " + text.TrimStart(); marked = true; }
+            if (CommandParser.TryParseProductLine(body, out ProductLine? parsed)
+                && (await SameNameListingsAsync(seller, parsed!.Name, parsed.UnitType, parsed.UnitQty, ct)).Count > 0)
+            { text += " (update)"; marked = true; }
+            lines.Add(text);
+        }
+        return (string.Join("\n", lines), marked);
     }
 
     /// <summary>Parks the commands read from pictures behind one YES (joining those already waiting from earlier pictures), or says what could not be read.</summary>
-    private async Task ParkPictureStepsAsync(Seller seller, ConversationSession session, SessionContextData ctx, string kind, List<string> steps, int failed, CancellationToken ct)
+    private async Task ParkPictureStepsAsync(Seller seller, ConversationSession session, SessionContextData ctx, string kind, List<string> steps, int failed, CancellationToken ct, HashSet<string>? doubtful = null)
     {
         if (steps.Count == 0)
         {
@@ -152,12 +188,15 @@ public partial class ConversationEngine
         ctx.PendingVoiceLogId = await NewestActionLogIdAsync(seller.Id, ct);
         SetState(session, ConversationState.AwaitingVoiceConfirmation);
         var shown = all.Count == 1 ? all[0] : "\n" + string.Join("\n", all.Select(s => $"• {s}"));
+        var marked = false;
+        if (kind == PictureLabels.Products) (shown, marked) = await MarkProductLinesAsync(seller, shown, doubtful ?? new HashSet<string>(), ct);
         var text = MessageTemplates.Get("media.002", MessageTemplates.Get("voice-confirm.021", kind, shown));
         if (failed > 0) text = MessageTemplates.Get("voice-confirm.027", failed) + "\n" + text;
         // What the reports need for an exact result, said where the seller is already looking at the products.
         if (kind == PictureLabels.Products) text += "\n\n" + MessageTemplates.Get("voice-confirm.035");
         // Every picture read is a machine reading: names, phones and prices can be wrong, so the list is checked before YES.
         text += "\n\n" + MessageTemplates.Get("photo.006");
+        if (marked) text += "\n" + MessageTemplates.Get("photo.007");
         await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, text, new[] { ctx.PendingVoiceYesLabel, NoButtonLabel }, ct);
     }
 
@@ -203,10 +242,7 @@ public partial class ConversationEngine
             case PictureLabels.Products:
                 // One product per line ("Lawn Suit - 3500, cost 2400"); a line the product parser would not accept is left out, so the rest still go in together.
                 var lines = reading.Products
-                    .Where(p => p.Price is not null && CleanPictureText(p.Name, 60).Length >= 2)
-                    .Select(p => $"{CleanPictureText(p.Name, 60)} - {p.Price!.Value.ToString("0.##", CultureInfo.InvariantCulture)}"
-                                 + (p.Cost is { } productCost ? $", cost {productCost.ToString("0.##", CultureInfo.InvariantCulture)}" : "")
-                                 + (CleanPictureText(p.Category, 40) is { Length: >= 2 } productCategory ? $", category {productCategory}" : ""))
+                    .Select(ProductPictureLine).OfType<string>()
                     .Where(l => CommandParser.TryParse(l)?.Kind == CommandKind.AddProduct)
                     .Take(60).ToList();
                 if (lines.Count == 0) return null;

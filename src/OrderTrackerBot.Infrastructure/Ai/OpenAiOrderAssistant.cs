@@ -766,7 +766,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
             "expense" => "a shop expense (a bill, receipt or note of money spent). Return {\"amount\": the total paid as a number or null, \"note\": what it was for in at most 6 words, Latin script, or null}.",
             "wages" => "a wage or salary (a slip, register page or note of pay to a worker). Return {\"name\": the worker's name or null, \"amount\": the amount paid as a number or null}.",
             "products" => "a price list or menu of items the shop sells (printed, handwritten, a menu board or a catalog page; it may be in Urdu script, Roman Urdu or English, with several columns, and with section headings such as Chai, Paratha, Karahi, Biryani, Lassi). " +
-                "Return {\"products\": [{\"name\": item name exactly as written (keep Urdu script as printed), \"category\": the section heading the item sits under or null, \"price\": the selling price as a number, \"cost\": what it cost the shop as a number or null}]}. " +
+                "Return {\"products\": [{\"name\": item name exactly as written (keep Urdu script as printed), \"category\": the section heading the item sits under or null, \"confidence\": 0 to 1, how sure you are the name and price were read correctly (low for blur, handwriting or an uncertain name-price pairing), \"price\": the selling price as a number, \"cost\": what it cost the shop as a number or null}]}. " +
                 "Pair each name with the price on its own row; when one item has several prices (half / full, small / large), make one product per price and add the size word to the name. " +
                 "Include every item with a clearly readable name and price (at most 60); skip unclear ones.",
             "customer" => "a customer's details (a visiting card, a chat or a written note). Return {\"name\": the customer's name or null, \"phone\": digits only or null, \"address\": street/area or null, \"city\": the city or null}.",
@@ -796,10 +796,11 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
                 {
                     if (item.ValueKind != JsonValueKind.Object) continue;
                     var itemName = item.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString() : null;
+                    double? itemConfidence = item.TryGetProperty("confidence", out var conf) && conf.ValueKind == JsonValueKind.Number && conf.TryGetDouble(out var cv2) && cv2 is >= 0 and <= 1 ? cv2 : null;
                     var itemCategory = item.TryGetProperty("category", out var cat) && cat.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(cat.GetString()) ? cat.GetString()!.Trim() : null;
                     decimal? price = item.TryGetProperty("price", out var p) && p.ValueKind == JsonValueKind.Number && p.TryGetDecimal(out var pv) && pv >= 0 ? pv : null;
                     decimal? cost = item.TryGetProperty("cost", out var c) && c.ValueKind == JsonValueKind.Number && c.TryGetDecimal(out var cv) && cv > 0 ? cv : null;
-                    reading.Products.Add(new AiPictureProduct { Name = itemName, Price = price, Cost = cost, Category = itemCategory });
+                    reading.Products.Add(new AiPictureProduct { Name = itemName, Price = price, Cost = cost, Category = itemCategory, Confidence = itemConfidence });
                 }
             return reading;
         }
