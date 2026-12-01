@@ -174,6 +174,8 @@ public sealed class SessionContextData
     /// <summary>The order the seller last saved or opened, and when; "wahi order" / "uska order" points to it for ten minutes (ConversationEngine.Recent.cs).</summary>
     /// <summary>Photo import: the kind the seller chose ("customer", "products", "wages", or "order"), and when. The next photo is read as that kind (ten minutes).</summary>
     public string? PendingPhotoKind { get; set; }
+    /// <summary>When the seller tapped "photo orders": the next photo (ten minutes) is an order screenshot, so it is never tried as a price list.</summary>
+    public DateTime? OrderPhotoChosenAt { get; set; }
     public DateTime? PendingPhotoAt { get; set; }
     /// <summary>Tap options offered for an unplaced message: the words of that message, the intent of each option (label -> intent id), and when. A tap within ten minutes votes the words for that intent.</summary>
     public List<string>? MissChoiceWords { get; set; }

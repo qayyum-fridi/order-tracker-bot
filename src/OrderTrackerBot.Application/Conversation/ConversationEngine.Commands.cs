@@ -1464,11 +1464,19 @@ public partial class ConversationEngine
 
     // The same name with a different pack size ("Sugar 5kg" vs "Sugar 10kg") is a separate listing, and so is the same name in another size or colour.
     // Variants is the listings the line's name shares (same pack). Product is null when the line names no variant and several exist: nothing is written.
-    private async Task<(Product? Product, bool Updated, List<Product> Variants)> UpsertProductAsync(Seller seller, ProductLine line, CancellationToken ct)
+    // The one place that decides which existing listing a product line means; the upsert and the photo preview ("(update)") both call it, so they cannot disagree.
+    private async Task<(ProductLine Line, List<Product> Variants, Product? Existing, bool Ambiguous)> ResolveListingAsync(Seller seller, ProductLine line, CancellationToken ct)
     {
         line = await SplitSellerColourAsync(seller, line, ct);
         var variants = await SameNameListingsAsync(seller, line.Name, line.UnitType, line.UnitQty, ct);
         var (existing, ambiguous) = ProductVariants.MatchListing(variants, line.Extras?.Size, line.Extras?.Color);
+        return (line, variants, existing, ambiguous);
+    }
+
+    private async Task<(Product? Product, bool Updated, List<Product> Variants)> UpsertProductAsync(Seller seller, ProductLine line, CancellationToken ct)
+    {
+        Product? existing; bool ambiguous; List<Product> variants;
+        (line, variants, existing, ambiguous) = await ResolveListingAsync(seller, line, ct);
         if (ambiguous) return (null, false, variants);
         if (existing is not null)
         {
