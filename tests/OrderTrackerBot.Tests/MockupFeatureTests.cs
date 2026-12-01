@@ -1048,6 +1048,30 @@ public class MockupFeatureTests : IDisposable
             && m.Contains("❓ Black Tea - 100, category Chai") && m.Contains("Doodh Patti - 120, category Chai (update)") && m.Contains("YES"));
         Assert.DoesNotContain(_sent, m => m.Contains("Yeh tasveer kis cheez ki hai"));   // no type question: it was recognised
         Assert.Equal(before, await db.Products.CountAsync());                             // nothing saved before YES
+
+        // YES runs the ordinary bulk handler: two new products, and the existing one is repriced.
+        await withMedia.HandleIncomingMessageAsync(Phone, "yes", default);
+        Assert.Equal(before + 2, await db.Products.CountAsync());
+        Assert.Equal(120, (await db.Products.AsNoTracking().SingleAsync(p => p.Name == "Doodh Patti")).Price);
+    }
+
+    [Fact]
+    public async Task UnlabelledPriceList_No_SavesNothing()
+    {
+        using var db = _dbFactory.CreateContext();
+        await OnboardAsync(db);
+        _media.Setup(m => m.DownloadAsync("pic-no", It.IsAny<CancellationToken>())).ReturnsAsync((new byte[3000], "image/jpeg"));
+        _ai.Setup(a => a.AnalyzeImageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiMessageAnalysis { Intent = "unclear" });
+        _ai.Setup(a => a.ReadPictureAsync("products", It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiPictureReading { Products = { new AiPictureProduct { Name = "Tea", Price = 100 }, new AiPictureProduct { Name = "Rice", Price = 200 }, new AiPictureProduct { Name = "Daal", Price = 300 } } });
+        var withMedia = new ConversationEngine(db, _ai.Object, _sender.Object, _founderAlerts.Object, media: _media.Object);
+        var before = await db.Products.CountAsync();
+
+        await withMedia.HandleImageMessageAsync(Phone, "pic-no", null);
+        await withMedia.HandleIncomingMessageAsync(Phone, "no", default);
+
+        Assert.Equal(before, await db.Products.CountAsync());
     }
 
     [Fact]

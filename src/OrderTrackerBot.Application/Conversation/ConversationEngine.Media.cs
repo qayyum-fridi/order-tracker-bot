@@ -1361,7 +1361,8 @@ public partial class ConversationEngine
             // Fewer rows means it was not a price list: ask below as before. Only this unclear branch tries it, so no other picture type costs a second read.
             // A photo the seller already called an order ("photo orders", caption "order") is never re-read as a price list.
             var sellerSaidOrder = PictureLabels.TryParseCaption(caption, out var sayKind, out _) && sayKind == PictureLabels.Order;
-            var priceListReading = sellerSaidOrder ? null : await _ai.ReadPictureAsync(PictureLabels.Products, new AiImageInput(media.Value.Bytes, media.Value.MimeType, caption), ct);
+            // The extra read is paid, so it takes a use like any other picture read; over the cap it is skipped and the type buttons are asked.
+            var priceListReading = sellerSaidOrder || !TryTakeUsage(seller, fromPhoneNumber, MediaKind.Image, out _, out _) ? null : await _ai.ReadPictureAsync(PictureLabels.Products, new AiImageInput(media.Value.Bytes, media.Value.MimeType, caption), ct);
             var priceListStep = BuildPictureStep(PictureLabels.Products, priceListReading, "");
             if (priceListStep is not null && priceListStep.Split('\n').Length >= MinAutoPriceListRows && CanParkPictureSteps(session, ctx))
             {

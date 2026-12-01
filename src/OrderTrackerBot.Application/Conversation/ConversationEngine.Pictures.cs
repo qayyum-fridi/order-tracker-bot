@@ -151,9 +151,13 @@ public partial class ConversationEngine
             var text = line;
             var body = line.TrimStart('•', ' ');
             if (doubtful.Contains(body)) { text = "❓ " + text.TrimStart(); marked = true; }
-            if (CommandParser.TryParseProductLine(body, out ProductLine? parsed)
-                && (await SameNameListingsAsync(seller, parsed!.Name, parsed.UnitType, parsed.UnitQty, ct)).Count > 0)
-            { text += " (update)"; marked = true; }
+            if (CommandParser.TryParseProductLine(body, out ProductLine? parsed))
+            {
+                // Same resolution as the save: an existing listing is repriced ("(update)"); an ambiguous one is skipped by the save, so it is marked doubtful.
+                var (_, _, existing, ambiguous) = await ResolveListingAsync(seller, parsed!, ct);
+                if (existing is not null) { text += " (update)"; marked = true; }
+                else if (ambiguous && !text.StartsWith("❓")) { text = "❓ " + text.TrimStart(); marked = true; }
+            }
             lines.Add(text);
         }
         return (string.Join("\n", lines), marked);
