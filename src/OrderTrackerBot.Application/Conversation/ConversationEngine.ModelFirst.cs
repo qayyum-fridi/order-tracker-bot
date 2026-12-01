@@ -75,7 +75,7 @@ public partial class ConversationEngine
                 return false;
             }
             if (beforeRun is not null) await beforeRun();
-            if (runnable && await RunTurnActionAsync(seller, session, ctx, action, catalog, message, ct, fromScreenshot))
+            if (runnable && await RunTurnActionAsync(seller, session, ctx, action, catalog, message, ct, fromScreenshot, image: image))
             {
                 RecordPipelineOutcome(pipeline, ConversationPipelineStage.Execute);
                 return true;
@@ -174,7 +174,7 @@ public partial class ConversationEngine
         if (guide && (!await CanRunAsync(seller, action, message, ct) || await NeedsCustomerChoiceAsync(seller, action, ct))
             && await TryGuideAsync(seller, session, ctx, action, message, null, ct))
             return;
-        if (!await CanRunAsync(seller, action, message, ct) || !await RunTurnActionAsync(seller, session, ctx, action, catalog, message, ct, fromScreenshot))
+        if (!await CanRunAsync(seller, action, message, ct) || !await RunTurnActionAsync(seller, session, ctx, action, catalog, message, ct, fromScreenshot, image: image))
             await ReplyNotRunAsync(seller, action, ct);
     }
 
@@ -331,7 +331,7 @@ public partial class ConversationEngine
     /// <summary>Runs the four core actions with the handlers the typed commands already use. False = not one of them (or not enough detail): the older pipeline answers.</summary>
     /// <param name="confirmed">The seller already said YES to this action (a held one): it is not held again.</param>
     private async Task<bool> RunTurnActionAsync(Seller seller, ConversationSession session, SessionContextData ctx, TurnAction action,
-        List<CatalogEntry> catalog, string message, CancellationToken ct, bool fromScreenshot, bool confirmed = false)
+        List<CatalogEntry> catalog, string message, CancellationToken ct, bool fromScreenshot, bool confirmed = false, AiImageInput? image = null)
     {
         Trace.SelectAction(action.Action);
         // The message also says no / don't / wrong: the model may have read the opposite of what was meant ("kurti 5 aur nahi aayi"). A write that would
