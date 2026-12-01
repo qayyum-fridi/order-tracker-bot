@@ -37,6 +37,11 @@ public partial class ConversationEngine
             action is null ? 0 : 1 + action.Also.Count, message.Length);
         if (_features.ModelFirst != "on" || action is null) return false;
 
+        // A picture the model cannot place as a core job (a menu / price list, a catalog page) is read by the picture flow below, which can
+        // extract product rows. Answering "not my job" here would drop the photo. Typed text keeps its replies.
+        if (image is not null && action.Action is TurnAction.OutOfScope or TurnAction.Clarify or TurnAction.HelpOrChat && action.Also.Count == 0)
+            return false;
+
         // The actions offered in an open "which one?" question are the context the candidates are checked against (Stage 3, context feature).
         var offered = ctx.ActionChoice?.Options.Select(o => o.Action).ToList();
         var pipeline = ConversationPipeline.Analyze(message, action, context: offered is null ? null : new CandidateContext(offered));
