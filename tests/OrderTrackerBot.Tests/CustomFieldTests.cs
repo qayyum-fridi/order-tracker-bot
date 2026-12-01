@@ -330,7 +330,7 @@ public class CustomFieldTests : IDisposable
     private ConversationEngine EngineWithReceipt(AppDbContext db, List<OrderTrackerBot.Application.Abstractions.ReceiptData> captured)
     {
         var pdf = new Mock<IReceiptPdfGenerator>();
-        pdf.Setup(g => g.Generate(It.IsAny<ReceiptData>())).Callback<ReceiptData>(captured.Add).Returns(new byte[] { 1, 2, 3 });
+        pdf.Setup(g => g.Generate(It.IsAny<ReceiptData>())).Callback<ReceiptData>(captured.Add).Returns(new OrderTrackerBot.Application.Abstractions.ReceiptPdf(new byte[] { 1, 2, 3 }, false));
         return new ConversationEngine(db, _ai.Object, _sender.Object, _founderAlerts.Object, receiptPdf: pdf.Object);
     }
 

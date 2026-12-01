@@ -43,7 +43,7 @@ public class ReceiptPdfTests
 
         var pdf = new ReceiptPdfGenerator().Generate(data);
 
-        Assert.Equal("%PDF-", System.Text.Encoding.ASCII.GetString(pdf, 0, 5));
+        Assert.Equal("%PDF-", System.Text.Encoding.ASCII.GetString(pdf.Bytes, 0, 5));
     }
 
     // 1x1 PNG
