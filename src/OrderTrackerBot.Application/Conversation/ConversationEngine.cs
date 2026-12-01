@@ -593,7 +593,7 @@ public partial class ConversationEngine
     // Only amounts, one per line or comma: "80, 70, 120" / "Rs 80\nRs 70". Anything else is not a price list.
     private static List<decimal>? TryReadAmountList(string message)
     {
-        var parts = Regex.Split(message.Trim(), @"[,;\n]+").Select(p => p.Trim()).Where(p => p.Length > 0).ToList();
+        var parts = Regex.Split(message.Trim(), @",(?!\d{3}(?!\d))|[;\n]+").Select(p => p.Trim()).Where(p => p.Length > 0).ToList();
         if (parts.Count < 2) return null;
         var amounts = new List<decimal>();
         foreach (var part in parts)
