@@ -311,6 +311,7 @@ public class AppDbContext : DbContext, IAppDbContext
         {
             e.HasIndex(x => new { x.SellerId, x.CreatedAt });
             e.HasOne(x => x.Session).WithMany(x => x.Movements).HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.Cascade);
+        });
         modelBuilder.Entity<CustomField>(e =>
         {
             e.HasIndex(f => new { f.SellerId, f.Entity, f.Name }).IsUnique();
