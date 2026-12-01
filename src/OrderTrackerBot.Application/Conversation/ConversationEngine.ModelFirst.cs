@@ -174,7 +174,7 @@ public partial class ConversationEngine
         if (guide && (!await CanRunAsync(seller, action, message, ct) || await NeedsCustomerChoiceAsync(seller, action, ct))
             && await TryGuideAsync(seller, session, ctx, action, message, null, ct))
             return;
-        if (!await CanRunAsync(seller, action, message, ct) || !await RunTurnActionAsync(seller, session, ctx, action, catalog, message, ct, fromScreenshot, image: image))
+        if (!await CanRunAsync(seller, action, message, ct) || !await RunTurnActionAsync(seller, session, ctx, action, catalog, message, ct, fromScreenshot))
             await ReplyNotRunAsync(seller, action, ct);
     }
 
