@@ -1240,6 +1240,9 @@ public partial class ConversationEngine
         var ctx = SessionContextData.FromJson(session.ContextJson);
         // A photo sent after "photo customers" (etc.) is read as that kind, when it has no caption of its own.
         caption = PhotoCaptionFor(ctx, caption);
+        // "photo orders" was tapped just before: this photo is an order screenshot. One choice covers one photo.
+        var orderPhotoChosen = ctx.OrderPhotoChosenAt is { } orderChosenAt && _clock.GetUtcNow().UtcDateTime - orderChosenAt <= PendingPhotoWindow;
+        ctx.OrderPhotoChosenAt = null;
         caption = string.IsNullOrWhiteSpace(caption) ? caption : InputNormalizationService.Normalize(caption, InputModality.ImageCaption).Text;
         var imagePipeline = ConversationPipeline.Analyze(caption, modality: InputModality.ImageCaption);
         _logger?.LogInformation("ConversationPipeline input={InputKind} stage={Stage} entities={Entities} candidates={Candidates}",
@@ -1360,7 +1363,7 @@ public partial class ConversationEngine
             // Not an order or a payment receipt. A menu / price list is the usual case: read it as one, and when 3 or more priced rows come out, show them for YES.
             // Fewer rows means it was not a price list: ask below as before. Only this unclear branch tries it, so no other picture type costs a second read.
             // A photo the seller already called an order ("photo orders", caption "order") is never re-read as a price list.
-            var sellerSaidOrder = PictureLabels.TryParseCaption(caption, out var sayKind, out _) && sayKind == PictureLabels.Order;
+            var sellerSaidOrder = orderPhotoChosen || (PictureLabels.TryParseCaption(caption, out var sayKind, out _) && sayKind == PictureLabels.Order);
             // The extra read is paid, so it takes a use like any other picture read; over the cap it is skipped and the type buttons are asked.
             var priceListReading = sellerSaidOrder || !TryTakeUsage(seller, fromPhoneNumber, MediaKind.Image, out _, out _) ? null : await _ai.ReadPictureAsync(PictureLabels.Products, new AiImageInput(media.Value.Bytes, media.Value.MimeType, caption), ct);
             var priceListStep = BuildPictureStep(PictureLabels.Products, priceListReading, "");
