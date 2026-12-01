@@ -100,7 +100,7 @@ public partial class ConversationEngine
             {
                 new MenuRow("catalog", "View catalog"), new MenuRow("share catalog", "Share catalog"),
                 new MenuRow("add product", "Add product"), new MenuRow("add product (detailed)", "Add product (form)"),
-                new MenuRow("stock", "Stock list"), new MenuRow("price badlein", "✏️ Price badlein"), new MenuRow("scan cart", "Scanner cart"), BackToMenu
+                new MenuRow("stock", "Stock list"), new MenuRow("price badlein", "✏️ Price badlein"), new MenuRow("scan cart", "Scanner cart"), new MenuRow("fields", "🏷️ Custom fields"), BackToMenu
             }),
             ["payments"] = ("💰 Payments", "menu.payments", new[]
             {
@@ -132,7 +132,7 @@ public partial class ConversationEngine
             {
                 new MenuRow("update business info", "Business info"), new MenuRow("add payment", "Payment methods"),
                 new MenuRow("subscribe", "Plan / subscribe"), new MenuRow("logo", "Receipt logo / banner"), new MenuRow("export", "Export (Excel)"),
-                new MenuRow("receipt design", "Receipt design"), new MenuRow("receipt settings", "Receipt settings"), new MenuRow("printer", "Printer guide"), BackToMenu
+                new MenuRow("receipt design", "Receipt design"), new MenuRow("receipt settings", "Receipt settings"), new MenuRow("printer", "Printer guide"), new MenuRow("fields", "🏷️ Custom fields"), BackToMenu
             })
         };
 
@@ -546,6 +546,30 @@ public partial class ConversationEngine
             case CommandKind.CustomerDetail:
                 await HandleCustomerDetailAsync(seller, ctx, cmd, ct);
                 return;
+            case CommandKind.CustomFieldAdd:
+                await HandleCustomFieldAddAsync(seller, cmd, ct);
+                return;
+            case CommandKind.CustomFieldRemove:
+                await HandleCustomFieldRemoveAsync(seller, cmd, ct);
+                return;
+            case CommandKind.CustomFieldList:
+                await HandleCustomFieldListAsync(seller, session, ctx, cmd, ct);
+                return;
+            case CommandKind.CustomFieldSet:
+                await HandleCustomFieldSetAsync(seller, session, ctx, cmd, ct);
+                return;
+            case CommandKind.CustomFieldOption:
+                await HandleCustomFieldOptionAsync(seller, cmd, ct);
+                return;
+            case CommandKind.CustomFieldOptionRemove:
+                await HandleCustomFieldOptionRemoveAsync(seller, cmd, ct);
+                return;
+            case CommandKind.CustomFieldVisibility:
+                await HandleCustomFieldVisibilityAsync(seller, cmd, ct);
+                return;
+            case CommandKind.CustomFieldPickLast:
+                await HandleCustomFieldPickLastAsync(seller, session, ctx, ct);
+                return;
             case CommandKind.CustomerSearch:
                 await HandleCustomerSearchAsync(seller, cmd.Text!, ct);
                 return;
@@ -802,7 +826,7 @@ public partial class ConversationEngine
         var paging = OrderPageFor(ctx, CommandKind.OrdersToday, period, orders.Count);
         var page = orders.Skip(paging.Skip).Take(paging.Take).ToList();
         await ReplyOrderPageAsync(seller,
-            Formatters.OrdersToday(seller.PreferredLanguage, page, period, window is null ? null : PeriodLabel(seller, period), deliveryDue, paging.Skip + 1, orders.Count),
+            Formatters.OrdersToday(seller.PreferredLanguage, page, period, window is null ? null : PeriodLabel(seller, period), deliveryDue, paging.Skip + 1, orders.Count, seller.TimeZoneId),
             paging, ct);
     }
 
@@ -821,7 +845,7 @@ public partial class ConversationEngine
 
         ctx.LastListOrderIds = orders.Select(o => o.Id).ToList();
         var paging = OrderPageFor(ctx, CommandKind.PendingOrders, null, orders.Count);
-        var lines = orders.Skip(paging.Skip).Take(paging.Take).Select((o, i) => Formatters.OrderLine(paging.Skip + i + 1, o));
+        var lines = orders.Skip(paging.Skip).Take(paging.Take).Select((o, i) => Formatters.OrderLine(paging.Skip + i + 1, o, seller.TimeZoneId ?? SellerClock.DefaultTimeZoneId));
         await ReplyOrderPageAsync(seller, MessageTemplates.Get("commands.009", orders.Count, string.Join("\n", lines)), paging, ct);
     }
 
@@ -852,6 +876,12 @@ public partial class ConversationEngine
         var prepaid = orders.Where(o => o.PaymentMethod != OrderPaymentMethod.Cod).Sum(OrderMoney.Received);
         var counterReturns = await CounterReturnsInRangeAsync(seller, start, end, ct);
         var totalSales = orders.Sum(o => o.Total) - counterReturns.Amount;
+        // Refunds leave the till: a cash refund comes off the COD (cash) total, a bank refund off the prepaid total. "none" moves no money.
+        var refunds = await _db.CounterReturns.AsNoTracking()
+            .Where(r => r.SellerId == seller.Id && r.CreatedAt >= start && r.CreatedAt < end)
+            .Select(r => new { r.Amount, r.RefundMethod }).ToListAsync(ct);
+        cod -= refunds.Where(r => r.RefundMethod == "cash").Sum(r => r.Amount);
+        prepaid -= refunds.Where(r => r.RefundMethod == "bank").Sum(r => r.Amount);
         var salesTax = orders.Sum(o => SalesTax.Amount(o));
         var withheld = orders.Sum(o => o.TaxWithheld);
         var returned = await _db.Orders.CountAsync(o => o.SellerId == seller.Id && o.Status == OrderStatus.Returned
@@ -1071,7 +1101,11 @@ public partial class ConversationEngine
             return;
         }
 
-        var lines = products.Select((p, i) => $"{i + 1}. {Formatters.ProductLabel(p)} - {Formatters.Money(p.Price)}");
+        var extras = await ProductFieldTextAsync(seller, products.Select(p => p.Id).ToList(), publicOnly: true, ct); // customer-facing: private fields stay out
+        var lines = products.Select((p, i) => $"{i + 1}. {Formatters.ProductLabel(p)} - {Formatters.Money(p.Price)}"
+            + (extras.TryGetValue(p.Id, out var f) ? $"\n   {string.Join(" · ", f)}" : "")).ToList();
+        if (string.Join("\n", lines).Length > 3200)
+            lines = products.Select((p, i) => $"{i + 1}. {Formatters.ProductLabel(p)} - {Formatters.Money(p.Price)}").ToList();
         await ReplyAsync(seller,
             MessageTemplates.Get("commands.017", seller.BusinessName, string.Join("\n", lines)), ct);
     }
@@ -1824,7 +1858,7 @@ public partial class ConversationEngine
         ctx.LastListOrderIds = orders.Select(o => o.Id).ToList();
         var paging = OrderPageFor(ctx, CommandKind.UnpaidOrders, null, orders.Count);
         var lines = orders.Skip(paging.Skip).Take(paging.Take)
-            .Select((o, i) => Formatters.OrderLine(paging.Skip + i + 1, o) + (o.AmountPaid > 0 ? $", baqi {Formatters.Money(OrderMoney.Balance(o))}" : ", unpaid"));
+            .Select((o, i) => Formatters.OrderLine(paging.Skip + i + 1, o, seller.TimeZoneId ?? SellerClock.DefaultTimeZoneId) + (o.AmountPaid > 0 ? $", baqi {Formatters.Money(OrderMoney.Balance(o))}" : ", unpaid"));
         await ReplyOrderPageAsync(seller,
             MessageTemplates.Get("commands.032", orders.Count, string.Join("\n", lines), Formatters.Money(orders.Sum(OrderMoney.Balance))), paging, ct);
         // Each order on this page as a tap that marks it paid.

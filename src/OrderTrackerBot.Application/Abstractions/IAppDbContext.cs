@@ -56,6 +56,8 @@ public interface IAppDbContext
 
     /// <summary>Transactions for a save that must commit or roll back as one (see ConversationEngine.InSaveTransactionAsync).</summary>
     DatabaseFacade Database { get; }
+    DbSet<CustomField> CustomFields { get; }
+    DbSet<CustomFieldValue> CustomFieldValues { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

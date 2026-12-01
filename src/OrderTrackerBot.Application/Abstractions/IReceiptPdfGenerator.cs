@@ -1,6 +1,9 @@
 namespace OrderTrackerBot.Application.Abstractions;
 
-public sealed record ReceiptLine(string Name, int Quantity, decimal UnitPrice, decimal LineTotal);
+public sealed record ReceiptLine(string Name, int Quantity, decimal UnitPrice, decimal LineTotal, string? Details = null);
+
+/// <summary>A seller-defined (public) custom field of the order, shown under the order details.</summary>
+public sealed record ReceiptField(string Name, string Value);
 
 /// <summary>Everything a printed order receipt shows. Dates are already in the seller's local time.</summary>
 public sealed record ReceiptData(
@@ -38,7 +41,9 @@ public sealed record ReceiptData(
     string? Notes = null,
     string? Header = null,
     string? Contact = null,
-    ReceiptDesign? Design = null);
+    ReceiptDesign? Design = null,
+    IReadOnlyList<ReceiptField>? Fields = null);
+
 
 /// <summary>A parcel label: who it is from and to, what to collect on delivery, the order number and tracking.</summary>
 public sealed record ShippingLabelData(
