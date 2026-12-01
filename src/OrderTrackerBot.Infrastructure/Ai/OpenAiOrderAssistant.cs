@@ -802,6 +802,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
                     decimal? price = item.TryGetProperty("price", out var p) && p.ValueKind == JsonValueKind.Number && p.TryGetDecimal(out var pv) && pv >= 0 ? pv : null;
                     decimal? cost = item.TryGetProperty("cost", out var c) && c.ValueKind == JsonValueKind.Number && c.TryGetDecimal(out var cv) && cv > 0 ? cv : null;
                     if (itemCategory is not null && string.Equals(itemName?.Trim(), itemCategory, StringComparison.OrdinalIgnoreCase)) continue; // heading echoed as the item name
+                    if (reading.Products.Any(x => string.Equals(x.Name?.Trim(), itemName?.Trim(), StringComparison.OrdinalIgnoreCase))) continue; // same name twice would save as one product, the later price overwriting the earlier
                     reading.Products.Add(new AiPictureProduct { Name = itemName, Price = price, Cost = cost, Category = itemCategory, Confidence = itemConfidence });
                 }
             return reading;
