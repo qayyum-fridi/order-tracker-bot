@@ -130,8 +130,8 @@ public partial class ConversationEngine
                     await AskProductConfirmationAsync(seller, ctx, pending, ct);
                     return true;
                 }
-                // Cancel drops the product; anything else keeps the choice open.
-                if (!(CommandParser.IsNegative(answer) || answer.Trim().Equals("cancel", StringComparison.OrdinalIgnoreCase)))
+                // An out-of-range number keeps the choice open. YES re-offers it below; no / Cancel / any other message drops the product as before.
+                if (number > 0 || (typed.Length > 0 && typed.All(char.IsDigit)))
                 {
                     ctx.PendingVariantJson = variantJson;
                     ctx.PendingProductJson = JsonSerializer.Serialize(pending);
@@ -197,7 +197,7 @@ public partial class ConversationEngine
             var sameName = await SameNameListingsAsync(seller, line.Name, line.UnitType, line.UnitQty, ct);
             var (_, ambiguous) = ProductVariants.MatchListing(sameName, line.Extras?.Size, line.Extras?.Color);
             if (!ambiguous) continue;
-            var options = sameName.Select(p => new PendingVariantOption(Formatters.ProductMatchLabel(p), p.Size, p.Color)).ToList();
+            var options = sameName.Take(9).Select(p => new PendingVariantOption(Formatters.ProductMatchLabel(p), p.Size, p.Color)).ToList();
             ctx.PendingVariantJson = JsonSerializer.Serialize(new PendingVariantChoice(i, options));
             ctx.PendingProductJson = JsonSerializer.Serialize(pending);
             await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("variants.002", line.Name),
