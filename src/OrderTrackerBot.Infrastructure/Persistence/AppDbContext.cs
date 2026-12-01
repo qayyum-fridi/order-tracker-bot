@@ -18,6 +18,7 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<Discount> Discounts => Set<Discount>();
     public DbSet<Category> Categories => Set<Category>();
+    public DbSet<ProductAlias> ProductAliases => Set<ProductAlias>();
     public DbSet<LoyaltyRule> LoyaltyRules => Set<LoyaltyRule>();
     public DbSet<SellerPaymentMethod> PaymentMethods => Set<SellerPaymentMethod>();
     public DbSet<ActionLog> ActionLogs => Set<ActionLog>();
@@ -225,6 +226,13 @@ public class AppDbContext : DbContext, IAppDbContext
         {
             e.Property(d => d.Value).HasColumnType("decimal(18,2)");
             e.HasOne(d => d.Seller).WithMany(s => s.Discounts).HasForeignKey(d => d.SellerId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ProductAlias>(e =>
+        {
+            e.Property(x => x.Alias).HasMaxLength(100);
+            e.HasIndex(x => new { x.SellerId, x.Alias }).IsUnique();
+            e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Category>(e =>

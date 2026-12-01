@@ -16,6 +16,7 @@ public interface IAppDbContext
     DbSet<OrderItem> OrderItems { get; }
     DbSet<Discount> Discounts { get; }
     DbSet<Category> Categories { get; }
+    DbSet<ProductAlias> ProductAliases { get; }
     DbSet<LoyaltyRule> LoyaltyRules { get; }
     DbSet<SellerPaymentMethod> PaymentMethods { get; }
     DbSet<ActionLog> ActionLogs { get; }
