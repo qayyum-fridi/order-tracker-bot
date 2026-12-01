@@ -174,12 +174,12 @@ public partial class ConversationEngine
     /// (ConversationEngine.Guided.cs); it leaves a question open, so the actions after it wait in the queue until it is answered.
     /// </summary>
     private async Task RunOrGuideAsync(Seller seller, ConversationSession session, SessionContextData ctx, TurnAction action, List<CatalogEntry> catalog,
-        string message, CancellationToken ct, bool fromScreenshot, bool guide)
+        string message, CancellationToken ct, bool fromScreenshot, bool guide, bool confirmed = false)
     {
         if (guide && (!await CanRunAsync(seller, action, message, ct) || await NeedsCustomerChoiceAsync(seller, action, ct))
             && await TryGuideAsync(seller, session, ctx, action, message, null, ct))
             return;
-        if (!await CanRunAsync(seller, action, message, ct) || !await RunTurnActionAsync(seller, session, ctx, action, catalog, message, ct, fromScreenshot))
+        if (!await CanRunAsync(seller, action, message, ct) || !await RunTurnActionAsync(seller, session, ctx, action, catalog, message, ct, fromScreenshot, confirmed: confirmed))
             await ReplyNotRunAsync(seller, action, ct);
     }
 
@@ -196,7 +196,8 @@ public partial class ConversationEngine
     /// Runs the queued actions of the same message once no question is open, in order. A queued action that opens a yes/no question stops the loop
     /// until that answer; the rest stay queued. Called at the end of every incoming message.
     /// </summary>
-    private async Task DrainModelQueueAsync(string fromPhoneNumber, CancellationToken ct)
+    /// <param name="afterYes">The seller's message that answered the open question was a YES: the held actions run as confirmed.</param>
+    private async Task DrainModelQueueAsync(string fromPhoneNumber, CancellationToken ct, bool afterYes = false)
     {
         var seller = await LoadOrCreateSellerAsync(fromPhoneNumber, ct);
         if (seller.Session is not { } session) return;
@@ -208,7 +209,7 @@ public partial class ConversationEngine
             var next = ctx.ModelQueue[0];
             ctx.ModelQueue.RemoveAt(0);
             await PersistAsync(session, ctx, ct);
-            await RunOrGuideAsync(seller, session, ctx, next.Action, catalog, next.Message, ct, false, guide: seller.OnboardingComplete);
+            await RunOrGuideAsync(seller, session, ctx, next.Action, catalog, next.Message, ct, false, guide: seller.OnboardingComplete, confirmed: afterYes);
             await PersistAsync(session, ctx, ct);
         }
     }
@@ -422,7 +423,7 @@ public partial class ConversationEngine
         var recordPhones = savedCustomers.Select(c => new string((c.Phone ?? "").Where(char.IsDigit).ToArray())).Where(d => d.Length >= 7)
             .Select(d => d.Length > 10 ? d[^10..] : d).ToHashSet(StringComparer.Ordinal);
         var recordNames = savedCustomers.Select(c => c.Name.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var unquoted = UnquotedAmounts(action, message, recordAmounts, derivedFigures).Select(a => a.ToString())
+        var unquoted = UnquotedFigureTexts(confirmed, action, message, recordAmounts, derivedFigures)
             .Concat(UnquotedDetails(action, message, recordPhones, recordNames)).ToList();
         if (unquoted.Count > 0)
         {
@@ -732,6 +733,13 @@ public partial class ConversationEngine
     /// </summary>
     /// <param name="recordAmounts">Order figures the shop's records already hold (catalog prices, the usual delivery charge): never "unsaid" in an order.</param>
     /// <param name="derived">Per-piece figures the engine itself worked out from a pack (<see cref="ProductPack.FromModel"/>): not the model's, so not checked.</param>
+    /// <summary>
+    /// The unquoted amounts as text. An action the seller already confirmed with YES (<paramref name="confirmed"/>) is not re-checked against
+    /// its old message: its figures came from the product the seller approved, so the check would only stop a confirmed save.
+    /// </summary>
+    internal static IEnumerable<string> UnquotedFigureTexts(bool confirmed, TurnAction action, string message, IReadOnlySet<long>? recordAmounts = null, IReadOnlyList<decimal>? derived = null)
+        => confirmed ? Array.Empty<string>() : UnquotedAmounts(action, message, recordAmounts, derived).Select(a => a.ToString());
+
     internal static IReadOnlyList<long> UnquotedAmounts(TurnAction action, string message, IReadOnlySet<long>? recordAmounts = null, IReadOnlyList<decimal>? derived = null)
     {
         // A bare YES / NO / Cancel (or its button label) carries no figures of its own. Any price the model attaches to it came from the
