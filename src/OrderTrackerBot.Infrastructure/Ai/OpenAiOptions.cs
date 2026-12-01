@@ -10,6 +10,9 @@ public class OpenAiOptions
     public string Model { get; set; } = "gpt-4o-mini";
     /// <summary>Stronger model for understanding a voice transcript in context (Urdu meaning, not sounds); one call per voice note.</summary>
     public string VoiceModel { get; set; } = "gpt-4o";
+
+    /// <summary>Model for reading a menu / price list photo: names in Urdu script need the stronger vision model (gpt-4o-mini garbles them).</summary>
+    public string ProductReadModel { get; set; } = "gpt-4o";
     /// <summary>Embedding model for matching a new sentence to taught phrases by meaning (Features:SemanticLearning).</summary>
     public string EmbeddingModel { get; set; } = "text-embedding-3-small";
     /// <summary>Faster model for SHORT voice transcripts (a yes / no / number / simple command, up to <see cref="VoiceFastMaxWords"/> words); empty = always <see cref="VoiceModel"/>.</summary>
