@@ -58,6 +58,7 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<PipelineTrace> PipelineTraces => Set<PipelineTrace>();
     public DbSet<CustomField> CustomFields => Set<CustomField>();
     public DbSet<CustomFieldValue> CustomFieldValues => Set<CustomFieldValue>();
+    public DbSet<AiCallLog> AiCallLogs => Set<AiCallLog>();
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
@@ -130,6 +131,15 @@ public class AppDbContext : DbContext, IAppDbContext
             e.Property(t => t.Outcome).HasMaxLength(20);
             e.Property(t => t.FailureReason).HasMaxLength(80);
             e.HasIndex(t => t.CreatedAt);
+        });
+        modelBuilder.Entity<AiCallLog>(e =>
+        {
+            e.Property(c => c.TraceId).HasMaxLength(32);
+            e.Property(c => c.Endpoint).HasMaxLength(60);
+            e.Property(c => c.Model).HasMaxLength(60);
+            e.Property(c => c.EstimatedUsd).HasPrecision(18, 8);
+            e.HasIndex(c => c.CreatedAt);
+            e.HasIndex(c => c.TraceId);
         });
         modelBuilder.Entity<UnknownNumberWord>(e => { e.HasIndex(w => w.Word).IsUnique(); e.Property(w => w.Word).HasMaxLength(40); });
         modelBuilder.Entity<RouterDecision>(e =>

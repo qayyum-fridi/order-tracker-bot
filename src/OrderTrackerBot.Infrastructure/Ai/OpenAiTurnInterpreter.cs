@@ -149,6 +149,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
             };
             using var request = new HttpRequestMessage(HttpMethod.Post, $"{_options.BaseUrl.TrimEnd('/')}/chat/completions") { Content = JsonContent.Create(body) };
             request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _options.ApiKey);
+            request.Options.Set(AiUsageHandler.ModelKey, _options.Model);
             using var response = await _http.SendAsync(request, cancellationToken);
             response.EnsureSuccessStatusCode();
             var payload = await response.Content.ReadFromJsonAsync<JsonObject>(cancellationToken: cancellationToken);

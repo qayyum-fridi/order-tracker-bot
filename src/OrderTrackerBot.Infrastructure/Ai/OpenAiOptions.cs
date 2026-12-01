@@ -32,6 +32,19 @@ public class OpenAiOptions
     /// <summary>ISO 639 language hints sent to gpt-transcribe (the seller speaks Urdu mixed with English). Ignored by whisper-1.</summary>
     public List<string> TranscriptionLanguages { get; set; } = new() { "ur", "en" };
     /// <summary>Style hint for transcription: the language mix and formats sellers use (names, quantities, phone digits).</summary>
+    /// <summary>
+    /// USD per 1M tokens, by model name, for the estimated cost in AiCallLogs. A model without a rate is logged with tokens but no cost.
+    /// Estimates for the report, not billed amounts: check them against the provider's price page.
+    /// </summary>
+    public Dictionary<string, AiTokenRate> Prices { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
     public string TranscriptionPrompt { get; set; } =
         "Pakistani seller order bot. Roman Urdu aur English. Ayesha, 2 lawn suit, 03001234567, Gulberg Lahore, delivery 250, advance 500. mark 3 shipped. orders today.";
+}
+
+/// <summary>USD per 1M input and per 1M output tokens for one model.</summary>
+public class AiTokenRate
+{
+    public decimal InputPerMillion { get; set; }
+    public decimal OutputPerMillion { get; set; }
 }

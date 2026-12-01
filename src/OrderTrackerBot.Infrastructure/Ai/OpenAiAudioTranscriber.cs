@@ -110,7 +110,7 @@ public class OpenAiAudioTranscriber : IAudioTranscriber
             var extension = mimeType.Contains("ogg") ? "ogg" : mimeType.Contains("mpeg") ? "mp3" : mimeType.Contains("mp4") || mimeType.Contains("aac") ? "m4a" : "ogg";
 
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            var response = await SendAsync(BuildForm(model, audio, extension, vocabulary, withHints: true), cancellationToken);
+            var response = await SendAsync(model, BuildForm(model, audio, extension, vocabulary, withHints: true), cancellationToken);
             _logger.LogInformation("Transcription: HTTP {Status} after {Ms} ms (with hints)", (int)response.StatusCode, clock.ElapsedMilliseconds);
             if (response.StatusCode == System.Net.HttpStatusCode.BadRequest && UsesHintsFor(model))
             {
@@ -119,7 +119,7 @@ public class OpenAiAudioTranscriber : IAudioTranscriber
                     await response.Content.ReadAsStringAsync(cancellationToken));
                 response.Dispose();
                 clock.Restart();
-                response = await SendAsync(BuildForm(model, audio, extension, vocabulary, withHints: false), cancellationToken);
+                response = await SendAsync(model, BuildForm(model, audio, extension, vocabulary, withHints: false), cancellationToken);
                 _logger.LogInformation("Transcription: HTTP {Status} after {Ms} ms (retry without hints)", (int)response.StatusCode, clock.ElapsedMilliseconds);
             }
 
@@ -129,7 +129,7 @@ public class OpenAiAudioTranscriber : IAudioTranscriber
                 _logger.LogWarning("Transcription answered HTTP {Status}; retrying once", (int)response.StatusCode);
                 response.Dispose();
                 await Task.Delay(TimeSpan.FromMilliseconds(RetryDelayMs), cancellationToken);
-                response = await SendAsync(BuildForm(model, audio, extension, vocabulary, withHints: true), cancellationToken);
+                response = await SendAsync(model, BuildForm(model, audio, extension, vocabulary, withHints: true), cancellationToken);
                 _logger.LogInformation("Transcription: HTTP {Status} after retry", (int)response.StatusCode);
             }
 
@@ -147,12 +147,13 @@ public class OpenAiAudioTranscriber : IAudioTranscriber
         }
     }
 
-    private async Task<HttpResponseMessage> SendAsync(MultipartFormDataContent form, CancellationToken cancellationToken)
+    private async Task<HttpResponseMessage> SendAsync(string model, MultipartFormDataContent form, CancellationToken cancellationToken)
     {
         using (form)
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, $"{_options.BaseUrl.TrimEnd('/')}/audio/transcriptions") { Content = form };
             request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _options.ApiKey);
+            request.Options.Set(AiUsageHandler.ModelKey, model);
             return await _httpClient.SendAsync(request, cancellationToken);
         }
     }
