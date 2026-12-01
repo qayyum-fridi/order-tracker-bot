@@ -131,7 +131,7 @@ Database__Provider=SqlServer ASPNETCORE_ENVIRONMENT=Production dotnet ef migrati
 ```
 
 As of 2026-11-19 `has-pending-model-changes` reports changes with no migration: `Sellers.SalesMode`, `Products.Barcode`,
-`Discounts.Category`, and the tables `Categories` and `CounterReturns`. Everything else in the model is covered by `SqlServerBaseline`
+`Discounts.Category`, and the tables `Categories`, `CounterReturns`, `CustomFields` and `CustomFieldValues`. Everything else in the model is covered by `SqlServerBaseline`
 and the migrations after it. Per the earlier notes, no migration has been applied to a live SQL Server yet (not verifiable from the repo).
 
 ## Deployment

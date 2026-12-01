@@ -340,6 +340,12 @@ public partial class ConversationEngine
             case ActionType.DataImported:
                 await UndoDataImportAsync(seller, last, ct);
                 return;
+            case ActionType.CustomFieldChanged:
+                await UndoCustomFieldChangeAsync(seller, last, ct);
+                return;
+            case ActionType.CustomFieldRemoved:
+                await UndoCustomFieldRemovedAsync(seller, last, ct);
+                return;
             case ActionType.ProductPriceChanged:
             {
                 using var doc = JsonDocument.Parse(last.PayloadJson);

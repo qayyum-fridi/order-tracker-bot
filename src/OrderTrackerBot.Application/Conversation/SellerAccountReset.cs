@@ -45,6 +45,9 @@ public static class SellerAccountReset
         db.Payouts.RemoveRange(await db.Payouts.Where(x => x.SellerId == seller.Id).ToListAsync(ct));
         db.CashMovements.RemoveRange(await db.CashMovements.Where(x => x.SellerId == seller.Id).ToListAsync(ct));
         db.CashDrawerSessions.RemoveRange(await db.CashDrawerSessions.Where(x => x.SellerId == seller.Id).ToListAsync(ct));
+        // Custom fields, including removed (soft-deleted) ones that the global filter hides.
+        db.CustomFieldValues.RemoveRange(await db.CustomFieldValues.IgnoreQueryFilters().Where(v => v.SellerId == seller.Id).ToListAsync(ct));
+        db.CustomFields.RemoveRange(await db.CustomFields.IgnoreQueryFilters().Where(f => f.SellerId == seller.Id).ToListAsync(ct));
 
         seller.BusinessName = null;
         seller.City = null;

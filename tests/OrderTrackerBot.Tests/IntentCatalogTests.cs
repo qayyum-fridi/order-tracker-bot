@@ -42,6 +42,7 @@ public class IntentCatalogTests
         "SizeExchange",                                // changes stock and the order: typed only, never routed by the AI
         "MarkAllTodayDelivered",                       // bulk status change for every order of the day: typed only, never routed by the AI
         "Notice",                                    // a template answer the parser picks for phrases it must not act on
+        "CustomFieldAdd", "CustomFieldRemove", "CustomFieldList", "CustomFieldSet", "CustomFieldOption", "CustomFieldOptionRemove", "CustomFieldVisibility", "CustomFieldPickLast", // seller-defined fields: typed or tapped, all deterministic, never routed by the AI
     };
 
     [Fact]

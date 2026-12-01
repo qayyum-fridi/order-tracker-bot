@@ -120,6 +120,7 @@ public sealed partial class ConversationEngine
         var first = (page - 1) * pageSize;
         var slice = ordered.Skip(first).Take(pageSize).ToList();
         var lines = new List<string>();
+        var fieldText = await ProductFieldTextAsync(seller, slice.Select(r => r.Product.Id).ToList(), publicOnly: false, ct); // custom fields, seller view (private included)
         string? lastMain = null, lastSub = null;
         for (var i = 0; i < slice.Count; i++)
         {
@@ -133,6 +134,7 @@ public sealed partial class ConversationEngine
             }
             var p = row.Product;
             lines.Add($"{first + i + 1} {Formatters.ProductLabel(p)} - {Formatters.Money(p.Price)}" + (p.StockQty is { } q ? $" (stock {q})" : ""));
+            if (fieldText.TryGetValue(p.Id, out var fieldParts)) lines.Add($"   🏷️ {string.Join(" · ", fieldParts)}");
         }
 
         var sortName = ctx.CatalogSort switch { "az" => "A-Z", "latest" => MessageTemplates.Get("catalog-view.002"), _ => MessageTemplates.Get("catalog-view.003") };
@@ -165,6 +167,13 @@ public sealed partial class ConversationEngine
         if (page > 1) buttons.Add("⬅️ catalog prev");
         if (page < pages) buttons.Add("➡️ catalog next");
         if (buttons.Count < 3) buttons.Add(searching && buttons.Count == 1 ? "catalog reset" : ctx.CatalogSort == "az" ? "catalog latest" : "catalog a-z");
+        // An interactive body holds 1024 characters; a full page is longer and would lose its buttons (the sender falls back to plain text).
+        // So the page goes as text and the buttons follow in a short message of their own.
+        if (text.Length > 1024)
+        {
+            await ReplyAsync(seller, text, ct);
+            text = MessageTemplates.Get("catalog-view.012", page, pages);
+        }
         await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, text, buttons, ct);
     }
 }

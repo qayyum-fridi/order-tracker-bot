@@ -103,6 +103,28 @@ public partial class ConversationEngine
 
     private static ExportColumn Col(string header, Type type) => new(header, type);
 
+    /// <summary>Appends one text column per custom field (rows in the same order as <paramref name="ids"/>).</summary>
+    private async Task<ExportSheet> WithCustomFieldsAsync(Seller seller, CustomFieldEntity entity, ExportSheet sheet, IReadOnlyList<int> ids, CancellationToken ct)
+    {
+        var fields = await _db.CustomFields.AsNoTracking().Where(f => f.SellerId == seller.Id && f.Entity == entity).OrderBy(f => f.Id).ToListAsync(ct);
+        if (fields.Count == 0) return sheet;
+
+        var values = (await _db.CustomFieldValues.AsNoTracking().Where(v => v.SellerId == seller.Id && fields.Select(f => f.Id).Contains(v.CustomFieldId)).ToListAsync(ct))
+            .ToDictionary(v => (v.CustomFieldId, v.EntityId), v => v.Value);
+        var taken = new HashSet<string>(sheet.Columns.Select(c => c.Header), StringComparer.OrdinalIgnoreCase);
+        var headers = fields.Select(f => taken.Add(f.Name) ? f.Name : $"{f.Name} (custom)").ToList();
+
+        // Number fields are real Excel numbers; everything else (incl. year-less dates like "12 May") stays text.
+        bool IsNumber(CustomField f) => f.Options is null && f.Type == CustomFieldType.Number;
+        var columns = sheet.Columns.Concat(fields.Select((f, i) => Col(headers[i], IsNumber(f) ? typeof(decimal) : typeof(string)))).ToList();
+        object? Cell(CustomField f, int id) =>
+            !values.TryGetValue((f.Id, id), out var v) ? null
+            : IsNumber(f) ? (decimal.TryParse(v, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : null)
+            : v;
+        var rows = sheet.Rows.Select((row, i) => row.Concat(fields.Select(f => Cell(f, ids[i]))).ToArray()).ToList();
+        return sheet with { Columns = columns, Rows = rows };
+    }
+
     private async Task<(string Label, List<ExportSheet> Sheets)> BuildOrderSheetsAsync(Seller seller, string? period, Func<DateTime?, DateTime?> local, CancellationToken ct)
     {
         var now = DateTime.UtcNow;
@@ -145,6 +167,7 @@ public partial class ConversationEngine
             local(o.PaidAt), o.TrackingCourier, o.TrackingNumber, o.OrderSource, local(o.DeliveryDate), o.Notes,
             o.ReceiptNumber, o.SalesTaxRate, SalesTax.Amount(o), o.TaxWithheld, SalesTax.NetOfWithheld(o), o.CourierFee
         }).ToList());
+        orderSheet = await WithCustomFieldsAsync(seller, CustomFieldEntity.Order, orderSheet, orders.Select(o => o.Id).ToList(), ct);
 
         var itemSheet = new ExportSheet("Order Items", new[]
         {
@@ -152,7 +175,21 @@ public partial class ConversationEngine
             Col("Quantity", typeof(int)), Col("Unit price", typeof(decimal)), Col("Line total", typeof(decimal))
         }, orders.SelectMany(o => o.Items.Select(i => new object?[] { o.Id, o.Customer?.Name, i.ProductNameSnapshot, i.Quantity, i.UnitPrice, i.LineTotal })).ToList());
 
-        return (label, new List<ExportSheet> { orderSheet, itemSheet });
+        // Counter returns (goods back with no order) are not orders, so they get their own sheet: the file's sales can be netted by hand.
+        var returns = await _db.CounterReturns.AsNoTracking()
+            .Where(r => r.SellerId == seller.Id && r.CreatedAt >= start && r.CreatedAt < end)
+            .OrderBy(r => r.CreatedAt).ToListAsync(ct);
+        var returnSheet = new ExportSheet("Counter Returns", new[]
+        {
+            Col("Date", typeof(DateTime)), Col("Product", typeof(string)), Col("Quantity", typeof(int)),
+            Col("Refund", typeof(decimal)), Col("Refund method", typeof(string))
+        }, returns.Select(r => new object?[]
+        {
+            local(r.CreatedAt), r.ProductName, r.Quantity, r.Amount,
+            r.RefundMethod switch { "cash" => "Cash", "bank" => "Transfer", _ => "None" }
+        }).ToList());
+
+        return (label, new List<ExportSheet> { orderSheet, itemSheet, returnSheet });
     }
 
     /// <summary>Expenses in the export's period (same period words as the orders sheet; default = all time). Courier fees are on the Orders sheet.</summary>
@@ -199,6 +236,7 @@ public partial class ConversationEngine
             return new object?[] { c.Name, c.Phone, c.City, c.Address, c.PreferredContact, c.Notes, t.Count, t.Spent,
                 t.Count == 0 ? null : local(t.Last), local(c.CreatedAt) };
         }).ToList());
+        sheet = await WithCustomFieldsAsync(seller, CustomFieldEntity.Customer, sheet, customers.Select(c => c.Id).ToList(), ct);
         return ("Customers", new List<ExportSheet> { sheet });
     }
 
@@ -214,6 +252,7 @@ public partial class ConversationEngine
         }, products.Select(p => new object?[] { p.Name, p.Price, p.CostPrice, p.UnitType, p.UnitQty, p.Category,
             ProductDetail(p, "vendor"), ProductDetail(p, "manufacturer"), ProductDetail(p, "department"), p.Size, p.Color, p.Barcode, OtherProductDetails(p),
             p.StockQty, p.IsActive ? "Yes" : "No", local(p.CreatedAt) }).ToList());
+        sheet = await WithCustomFieldsAsync(seller, CustomFieldEntity.Product, sheet, products.Select(p => p.Id).ToList(), ct);
         return ("Catalog", new List<ExportSheet> { sheet });
     }
 

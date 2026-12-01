@@ -118,6 +118,24 @@ public sealed class ProductSuggestion
 }
 
 /// <summary>Everything an in-flight multi-turn flow needs, serialized to ConversationSession.ContextJson.</summary>
+/// <summary>The record the seller last looked at ("Set fields" button target).</summary>
+public sealed class FieldsTargetData
+{
+    public string Entity { get; set; } = "";
+    public int EntityId { get; set; }
+    public string RecordName { get; set; } = "";
+}
+
+/// <summary>Where a seller is in tapping through custom fields: Stage = entity | record | field | value | text.</summary>
+public sealed class CustomFieldPickData
+{
+    public string Stage { get; set; } = "value";
+    public string Entity { get; set; } = "";
+    public int EntityId { get; set; }
+    public string RecordName { get; set; } = "";
+    public int FieldId { get; set; }
+}
+
 public sealed class SessionContextData
 {
     /// <summary>Setup just ended: the next tap or word answers "shop only or delivery too" (see SalesMode).</summary>
@@ -204,6 +222,9 @@ public sealed class SessionContextData
     public Dictionary<string, ProductExtras>? PendingProductExtras { get; set; }
     /// <summary>A product line waiting for the seller's YES (JSON of the ProductLine); null when nothing waits.</summary>
     public string? PendingProductJson { get; set; }
+
+    // The variant the waiting product must be (size / colour), chosen by tap or number before YES. Serialized ConversationEngine.ProductConfirm.cs.
+    public string? PendingVariantJson { get; set; }
     public List<int>? BulkStatusOrderIds { get; set; }
     /// <summary>What the pending bulk YES does: null = shipped (the "pending as shipped" bulk); "delivered" = today's shipped orders.</summary>
     public string? BulkStatusTarget { get; set; }
@@ -284,6 +305,8 @@ public sealed class SessionContextData
     public int? DeleteCustomerId { get; set; }
     public int? LoyaltyOrderId { get; set; }
     /// <summary>The saved order being edited ("edit order 12"), and whether its pre-edit snapshot is already in the undo log.</summary>
+    public CustomFieldPickData? CustomFieldPick { get; set; }
+    public FieldsTargetData? FieldsTarget { get; set; }
     public int? EditOrderId { get; set; }
     public bool EditSnapshotLogged { get; set; }
     /// <summary>Set after a bare "nahi" in edit mode: the next word decides between editing on ("jaari") and discarding the edits ("chhoro").</summary>
@@ -404,6 +427,8 @@ public sealed class ActionChoiceOption
     /// <summary>The action, or "none" for the "Kuch aur" tap.</summary>
     public string Action { get; set; } = "";
     public string Label { get; set; } = "";
+    /// <summary>The model's own 0 to 10 score for this action when it was offered (0 for "Kuch aur"); kept only to tune the cut-offs.</summary>
+    public int Score { get; set; }
 }
 
 /// <summary>A further action from the same message, waiting until the open question is answered (see <c>DrainModelQueueAsync</c>).</summary>
