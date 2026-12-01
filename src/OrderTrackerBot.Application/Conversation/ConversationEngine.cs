@@ -553,6 +553,7 @@ public partial class ConversationEngine
         }
 
         _translator.Seller = seller;
+        Trace.ForSeller(seller.Id);
         return seller;
     }
 

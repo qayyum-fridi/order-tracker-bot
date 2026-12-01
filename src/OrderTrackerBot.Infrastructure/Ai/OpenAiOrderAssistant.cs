@@ -735,6 +735,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
                     Content = JsonContent.Create(body)
                 };
                 request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _options.ApiKey);
+                if (body["model"]?.GetValue<string>() is { } model) request.Options.Set(AiUsageHandler.ModelKey, model);
                 var response = await _httpClient.SendAsync(request, cancellationToken);
                 if (response.IsSuccessStatusCode) return response;
 

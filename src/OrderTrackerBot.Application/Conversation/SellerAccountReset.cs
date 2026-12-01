@@ -22,8 +22,7 @@ public static class SellerAccountReset
         db.PriceTiers.RemoveRange(await db.PriceTiers.Where(t => db.Products.Any(p => p.Id == t.ProductId && p.SellerId == seller.Id)).ToListAsync(ct));
         db.CampaignSends.RemoveRange(await db.CampaignSends.Where(c => db.Campaigns.Any(k => k.Id == c.CampaignId && k.SellerId == seller.Id)).ToListAsync(ct));
         db.Campaigns.RemoveRange(await db.Campaigns.Where(c => c.SellerId == seller.Id).ToListAsync(ct));
-        db.StrategyStats.RemoveRange(await db.StrategyStats.Where(x => x.SellerId == seller.Id).ToListAsync(ct));
-        db.CommentLeads.RemoveRange(await db.CommentLeads.Where(x => x.SellerId == seller.Id).ToListAsync(ct));
+        db.StrategyStats.RemoveRange(await db.StrategyStats.Where(x => x.SellerId == seller.Id).ToListAsync(ct));        db.CommentLeads.RemoveRange(await db.CommentLeads.Where(x => x.SellerId == seller.Id).ToListAsync(ct));
         db.SupportQueries.RemoveRange(await db.SupportQueries.Where(x => x.SellerId == seller.Id).ToListAsync(ct));
         db.InstagramConnections.RemoveRange(await db.InstagramConnections.Where(x => x.SellerId == seller.Id).ToListAsync(ct));
         db.MessageLogs.RemoveRange(await db.MessageLogs.Where(m => m.Phone == seller.WhatsAppPhoneNumber).ToListAsync(ct));

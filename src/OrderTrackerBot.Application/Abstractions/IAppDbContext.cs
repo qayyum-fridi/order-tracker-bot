@@ -53,6 +53,7 @@ public interface IAppDbContext
     DbSet<PendingActionRecord> PendingActions { get; }
     DbSet<ConfirmationRecord> ConfirmationRecords { get; }
     DbSet<PipelineTrace> PipelineTraces { get; }
+    DbSet<AiCallLog> AiCallLogs { get; }
 
     /// <summary>Transactions for a save that must commit or roll back as one (see ConversationEngine.InSaveTransactionAsync).</summary>
     DatabaseFacade Database { get; }

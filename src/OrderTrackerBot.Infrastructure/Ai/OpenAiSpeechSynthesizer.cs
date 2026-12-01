@@ -43,6 +43,7 @@ public class OpenAiSpeechSynthesizer : ISpeechSynthesizer
             };
             using var request = new HttpRequestMessage(HttpMethod.Post, $"{_options.BaseUrl.TrimEnd('/')}/audio/speech") { Content = JsonContent.Create(body) };
             request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _options.ApiKey);
+            request.Options.Set(AiUsageHandler.ModelKey, _options.SpeechModel);
             using var response = await _httpClient.SendAsync(request, cancellationToken);
             response.EnsureSuccessStatusCode();
             var audio = await response.Content.ReadAsByteArrayAsync(cancellationToken);
