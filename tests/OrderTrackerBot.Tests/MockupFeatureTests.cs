@@ -771,6 +771,8 @@ public class MockupFeatureTests : IDisposable
     [InlineData("this is a customer", "customer")]
     [InlineData("order", "order")]
     [InlineData("other", "other")]
+    [InlineData("Add product", "products")]
+    [InlineData("add products", "products")]
     public void PictureLabel_IsReadFromAShortReply(string message, string kind)
     {
         Assert.True(PictureLabels.TryParseReply(message, out var found));
@@ -797,6 +799,23 @@ public class MockupFeatureTests : IDisposable
         Assert.Null(ConversationEngine.BuildPictureStep("expense", new AiPictureReading { Note = "petrol" }, ""));   // no amount: never guessed
         Assert.Null(ConversationEngine.BuildPictureStep("wages", new AiPictureReading { Amount = 5000 }, ""));        // no name
         Assert.Null(ConversationEngine.BuildPictureStep("expense", null, ""));
+    }
+
+    [Fact]
+    public void PictureStep_Menu_KeepsPricesAndSectionCategories()
+    {
+        var reading = new AiPictureReading
+        {
+            Products =
+            {
+                new AiPictureProduct { Name = "Aloo Paratha", Price = 70, Category = "Paratha" },
+                new AiPictureProduct { Name = "Doodh Patti", Price = 120, Category = "Chai" },
+                new AiPictureProduct { Name = "Chicken Biryani", Price = 250 },
+            }
+        };
+        var step = ConversationEngine.BuildPictureStep("products", reading, "");
+        Assert.Equal("Aloo Paratha - 70, category Paratha\nDoodh Patti - 120, category Chai\nChicken Biryani - 250", step);
+        Assert.Equal(CommandKind.AddProductsBulk, CommandParser.TryParse(step!)?.Kind);
     }
 
     [Fact]
