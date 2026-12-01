@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using OrderTrackerBot.Application.Ai;
+using OrderTrackerBot.Application.Formatting;
 using OrderTrackerBot.Domain.Entities;
 
 namespace OrderTrackerBot.Application.Conversation;
