@@ -58,6 +58,7 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<PipelineTrace> PipelineTraces => Set<PipelineTrace>();
     public DbSet<CustomField> CustomFields => Set<CustomField>();
     public DbSet<CustomFieldValue> CustomFieldValues => Set<CustomFieldValue>();
+    public DbSet<AiCallLog> AiCallLogs => Set<AiCallLog>();
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
