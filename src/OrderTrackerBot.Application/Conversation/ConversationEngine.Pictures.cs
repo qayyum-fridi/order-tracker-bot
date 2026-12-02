@@ -151,6 +151,16 @@ public partial class ConversationEngine
         return (BuildPictureStep(kind, reading, note), DoubtfulPictureLines(kind, reading));
     }
 
+    /// <summary>A picture that read as nothing under another type is tried as a ledger page (one extra read, only after a failure). True when rows were found and parked behind YES.</summary>
+    private async Task<bool> TryReadAsLedgerAsync(Seller seller, ConversationSession session, SessionContextData ctx, (byte[] Bytes, string MimeType) media, CancellationToken ct)
+    {
+        var (steps, doubtful) = await ReadLedgerStepsAsync(seller, "", media, ct);
+        if (steps.Count == 0) return false;
+        await ReplyAsync(seller, MessageTemplates.Get("voice-confirm.039"), ct);
+        await ParkPictureStepsAsync(seller, session, ctx, PictureLabels.Ledger, steps, 0, ct, doubtful);
+        return true;
+    }
+
     /// <summary>
     /// A ledger page: one dated expense command per row of its money-out column, behind one YES. A row an earlier save already holds
     /// (same day, amount and note) is left out, so the same page sent twice is not booked twice.
