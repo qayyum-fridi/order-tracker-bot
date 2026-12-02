@@ -188,12 +188,12 @@ public partial class ConversationEngine
     /// (ConversationEngine.Guided.cs); it leaves a question open, so the actions after it wait in the queue until it is answered.
     /// </summary>
     private async Task RunOrGuideAsync(Seller seller, ConversationSession session, SessionContextData ctx, TurnAction action, List<CatalogEntry> catalog,
-        string message, CancellationToken ct, bool fromScreenshot, bool guide, bool confirmed = false)
+        string message, CancellationToken ct, bool fromScreenshot, bool guide)
     {
         if (guide && (!await CanRunAsync(seller, action, message, ct) || await NeedsCustomerChoiceAsync(seller, action, ct))
             && await TryGuideAsync(seller, session, ctx, action, message, null, ct))
             return;
-        if (!await CanRunAsync(seller, action, message, ct) || !await RunTurnActionAsync(seller, session, ctx, action, catalog, message, ct, fromScreenshot, confirmed: confirmed))
+        if (!await CanRunAsync(seller, action, message, ct) || !await RunTurnActionAsync(seller, session, ctx, action, catalog, message, ct, fromScreenshot))
             await ReplyNotRunAsync(seller, action, ct);
     }
 
@@ -210,8 +210,8 @@ public partial class ConversationEngine
     /// Runs the queued actions of the same message once no question is open, in order. A queued action that opens a yes/no question stops the loop
     /// until that answer; the rest stay queued. Called at the end of every incoming message.
     /// </summary>
-    /// <param name="afterYes">The seller's message that answered the open question was a YES: the held actions run as confirmed.</param>
-    private async Task DrainModelQueueAsync(string fromPhoneNumber, CancellationToken ct, bool afterYes = false)
+    /// <remarks>A YES to the open question approves that question only: held actions are never run as pre-confirmed, so their own safety checks still apply.</remarks>
+    private async Task DrainModelQueueAsync(string fromPhoneNumber, CancellationToken ct)
     {
         var seller = await LoadOrCreateSellerAsync(fromPhoneNumber, ct);
         if (seller.Session is not { } session) return;
@@ -223,7 +223,7 @@ public partial class ConversationEngine
             var next = ctx.ModelQueue[0];
             ctx.ModelQueue.RemoveAt(0);
             await PersistAsync(session, ctx, ct);
-            await RunOrGuideAsync(seller, session, ctx, next.Action, catalog, next.Message, ct, false, guide: seller.OnboardingComplete, confirmed: afterYes);
+            await RunOrGuideAsync(seller, session, ctx, next.Action, catalog, next.Message, ct, false, guide: seller.OnboardingComplete);
             await PersistAsync(session, ctx, ct);
         }
     }
@@ -520,9 +520,13 @@ public partial class ConversationEngine
                 return true;
 
             case TurnAction.EditProduct when action.Products.Count > 0 && action.Products[0].Price is > 0:
-                ctx.ModelEdit = new ModelEditData { Kind = TurnAction.EditProduct, Name = action.Products[0].Name, Amount = action.Products[0].Price };
+                // The question is bound to one product (by id): a name that fits several variants or none is never asked about.
+                var (repriced, priceVariants) = await FindProductMatchAsync(seller, action.Products[0].Name, ct);
+                if (repriced is null && priceVariants.Count > 1) { await ReplyVariantChoiceAsync(seller, action.Products[0].Name, priceVariants, ct); return true; }
+                if (repriced is null) { await ReplyAsync(seller, MessageTemplates.Get("commands.026", action.Products[0].Name), ct); return true; }
+                ctx.ModelEdit = new ModelEditData { Kind = TurnAction.EditProduct, Name = Formatters.ProductLabel(repriced), ProductId = repriced.Id, Amount = action.Products[0].Price };
                 SetState(session, ConversationState.AwaitingModelStatusConfirmation);
-                await AskYesNoAsync(seller, MessageTemplates.Get("model-edit.001", action.Products[0].Name, Formatters.Money(action.Products[0].Price!.Value)), ct);
+                await AskYesNoAsync(seller, MessageTemplates.Get("model-edit.001", Formatters.ProductLabel(repriced), Formatters.Money(action.Products[0].Price!.Value)), ct);
                 return true;
 
             case TurnAction.AddCustomer when action.Customer is { } buyer:
@@ -537,8 +541,13 @@ public partial class ConversationEngine
                     await ReplyAsync(seller, MessageTemplates.Get("model-edit.003", newValue), ct);
                     return true;
                 }
-                var editCustomer = await ModelCustomerAsync(seller, editName, ct);
-                ctx.ModelEdit = new ModelEditData { Kind = TurnAction.EditCustomer, Name = editCustomer?.Name ?? editName, CustomerId = editCustomer?.Id, Field = field, Value = newValue };
+                // The question is bound to one resolved customer (by id); an unknown or ambiguous name is never asked about, let alone updated by name.
+                if (await ModelCustomerAsync(seller, editName, ct) is not { } editCustomer)
+                {
+                    await ReplyAsync(seller, MessageTemplates.Get("customers.003", editName), ct);
+                    return true;
+                }
+                ctx.ModelEdit = new ModelEditData { Kind = TurnAction.EditCustomer, Name = editCustomer.Name, CustomerId = editCustomer.Id, Field = field, Value = newValue };
                 SetState(session, ConversationState.AwaitingModelStatusConfirmation);
                 await AskYesNoAsync(seller, MessageTemplates.Get("model-edit.002", ctx.ModelEdit.Name, ModelFieldLabel(field), newValue), ct);
                 return true;
@@ -572,7 +581,7 @@ public partial class ConversationEngine
                 var (doomed, variants) = await FindProductMatchAsync(seller, action.Products[0].Name, ct);
                 if (doomed is null && variants.Count > 1) { await ReplyVariantChoiceAsync(seller, action.Products[0].Name, variants, ct); return true; }
                 if (doomed is null) { await ReplyAsync(seller, MessageTemplates.Get("commands.022", action.Products[0].Name), ct); return true; }
-                ctx.ModelEdit = new ModelEditData { Kind = TurnAction.DeleteProduct, Name = Formatters.ProductLabel(doomed) };
+                ctx.ModelEdit = new ModelEditData { Kind = TurnAction.DeleteProduct, Name = Formatters.ProductLabel(doomed), ProductId = doomed.Id };
                 SetState(session, ConversationState.AwaitingModelStatusConfirmation);
                 await AskYesNoAsync(seller, MessageTemplates.Get("model-delete.001", Formatters.ProductLabel(doomed)), ct);
                 return true;
@@ -588,14 +597,22 @@ public partial class ConversationEngine
                     await ReplyAsync(seller, MessageTemplates.Get("model-restore.004", Formatters.ProductLabel(live)), ct);
                     return true;
                 }
-                var gone = shop.Where(p => !p.IsActive && Named(p))
-                    .OrderByDescending(p => string.Equals(Formatters.ProductLabel(p), wanted, StringComparison.OrdinalIgnoreCase)).ThenByDescending(p => p.Id).FirstOrDefault();
-                if (gone is null)
+                // An exact name wins; otherwise the partial matches must be one product. Several are listed and the seller types the full name.
+                var removed = shop.Where(p => !p.IsActive && Named(p)).ToList();
+                var exact = removed.Where(p => string.Equals(Formatters.ProductLabel(p), wanted, StringComparison.OrdinalIgnoreCase)).ToList();
+                var fits = exact.Count > 0 ? exact : removed;
+                if (fits.Count == 0)
                 {
                     await ReplyAsync(seller, MessageTemplates.Get("model-restore.003", wanted), ct);
                     return true;
                 }
-                ctx.ModelEdit = new ModelEditData { Kind = TurnAction.RestoreProduct, Name = Formatters.ProductLabel(gone), OrderId = gone.Id };
+                if (fits.Count > 1)
+                {
+                    await ReplyAsync(seller, MessageTemplates.Get("model-restore.005", wanted, string.Join("\n", fits.Select(p => "• " + Formatters.ProductLabel(p)))), ct);
+                    return true;
+                }
+                var gone = fits[0];
+                ctx.ModelEdit = new ModelEditData { Kind = TurnAction.RestoreProduct, Name = Formatters.ProductLabel(gone), ProductId = gone.Id };
                 SetState(session, ConversationState.AwaitingModelStatusConfirmation);
                 await AskYesNoAsync(seller, MessageTemplates.Get("model-restore.001", Formatters.ProductLabel(gone)), ct);
                 return true;
@@ -860,10 +877,15 @@ public partial class ConversationEngine
                 if (!await RunTurnActionAsync(seller, session, ctx, held.Action, await LoadCatalogAsync(seller, ct), held.Message, ct, false, confirmed: true))
                     await ReplyNotRunAsync(seller, held.Action, ct);
             }
-            else if (edit.Kind == TurnAction.EditProduct)
-                await HandleEditProductAsync(seller, new ParsedCommand { Kind = CommandKind.EditProduct, Text = edit.Name, Amount = edit.Amount }, ct);
-            else if (edit.Kind == TurnAction.DeleteProduct)
-                await HandleDeleteProductAsync(seller, edit.Name, ct);
+            else if (edit.Kind is TurnAction.EditProduct or TurnAction.DeleteProduct)
+            {
+                // Applied to the product the question named, checked again now: it must still be this seller's live product.
+                var target = edit.ProductId is { } productId
+                    ? await _db.Products.FirstOrDefaultAsync(p => p.Id == productId && p.SellerId == seller.Id && p.IsActive, ct) : null;
+                if (target is null) await ReplyAsync(seller, MessageTemplates.Get(edit.Kind == TurnAction.EditProduct ? "commands.026" : "commands.022", edit.Name), ct);
+                else if (edit.Kind == TurnAction.DeleteProduct) await RemoveProductAsync(seller, target, ct);
+                else if (edit.Amount is { } newPrice) await ChangeProductPriceAsync(seller, target, newPrice, ct);
+            }
             else if (edit.Kind == TurnAction.RecordExpense && edit.Amount is { } spent)
                 await HandleExpenseAsync(seller, new ParsedCommand { Kind = CommandKind.Expense, Text = edit.Name, Amount = spent }, ct);
             else if (edit.Kind == TurnAction.MonthlyExpense && edit.Amount is { } monthly)
@@ -892,8 +914,8 @@ public partial class ConversationEngine
             }
             else if (edit.Kind == TurnAction.RestoreProduct)
             {
-                // OrderId carries the product id here: the one removed product shown in the question.
-                if (await _db.Products.FirstOrDefaultAsync(p => p.Id == edit.OrderId && p.SellerId == seller.Id, ct) is { } back)
+                // The one removed product shown in the question.
+                if (edit.ProductId is { } backId && await _db.Products.FirstOrDefaultAsync(p => p.Id == backId && p.SellerId == seller.Id, ct) is { } back)
                 {
                     back.IsActive = true;
                     await ReplyAsync(seller, MessageTemplates.Get("model-restore.002", Formatters.ProductLabel(back)), ct);
@@ -905,9 +927,10 @@ public partial class ConversationEngine
                 await SaveScreenshotProductsAsync(seller, ctx, edit.Lines, edit.Field, ct);
             else if (edit.Kind == TurnAction.ExchangeSize)
                 await HandleSizeExchangeAsync(seller, ctx, new ParsedCommand { Kind = CommandKind.SizeExchange, Number = edit.OrderId, Text = edit.ItemNo?.ToString(), Text2 = edit.Value }, ct);
-            else if (edit.Kind == TurnAction.EditCustomer && edit.CustomerId is { } editedId
-                     && await new ReferenceResolver(_db).ResolveCustomerByIdAsync(seller.Id, editedId, ct) is not { Status: ReferenceStatus.Resolved })
-                // The customer the question named is no longer this seller's live record: nothing changes.
+            else if (edit.Kind == TurnAction.EditCustomer
+                     && (edit.CustomerId is not { } editedId
+                         || await new ReferenceResolver(_db).ResolveCustomerByIdAsync(seller.Id, editedId, ct) is not { Status: ReferenceStatus.Resolved }))
+                // No bound customer, or it is no longer this seller's live record: nothing changes.
                 await ReplyAsync(seller, MessageTemplates.Get("customers.003", edit.Name), ct);
             else
                 await HandleCustomerUpdateAsync(seller, ctx, new ParsedCommand { Kind = CommandKind.CustomerUpdate, Text = edit.Name, Text2 = edit.Field, Text3 = edit.Value }, ct);

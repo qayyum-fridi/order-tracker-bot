@@ -130,8 +130,8 @@ public partial class ConversationEngine
         else if (answered) return;
         if (await TryHandleVoiceConfirmationAsync(fromPhoneNumber, rawMessage, ct))
         {
-            // A request parked while that question was open runs now (ConversationEngine.Parking.cs). A bare YES confirms it.
-            await DrainModelQueueAsync(fromPhoneNumber, ct, afterYes: CommandParser.IsAffirmative(rawMessage));
+            // A request parked while that question was open runs now (ConversationEngine.Parking.cs). The YES answered the question, not the parked request.
+            await DrainModelQueueAsync(fromPhoneNumber, ct);
             return;
         }
         var answeredDraft = IsOrderDraftState((await LoadOrCreateSellerAsync(fromPhoneNumber, ct)).Session!.State);

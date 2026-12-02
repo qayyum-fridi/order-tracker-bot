@@ -1635,6 +1635,11 @@ public partial class ConversationEngine
             return;
         }
 
+        await RemoveProductAsync(seller, product, ct);
+    }
+
+    private async Task RemoveProductAsync(Seller seller, Product product, CancellationToken ct)
+    {
         product.IsActive = false; // soft delete: old orders keep pointing at it
         await ReplyAsync(seller, MessageTemplates.Get("commands.023", Formatters.ProductLabel(product)), ct);
     }
@@ -1708,9 +1713,13 @@ public partial class ConversationEngine
             await ReplyAsync(seller, MessageTemplates.Get("commands.026", cmd.Text), ct);
             return;
         }
+        await ChangeProductPriceAsync(seller, product, cmd.Amount!.Value, ct);
+    }
 
+    private async Task ChangeProductPriceAsync(Seller seller, Product product, decimal newPrice, CancellationToken ct)
+    {
         var oldPrice = product.Price;
-        product.Price = cmd.Amount!.Value;
+        product.Price = newPrice;
         _db.ActionLogs.Add(new ActionLog
         {
             SellerId = seller.Id,

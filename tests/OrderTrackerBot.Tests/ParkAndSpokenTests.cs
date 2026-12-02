@@ -152,6 +152,92 @@ public class ParkAndSpokenTests : IDisposable
     }
 
     [Fact]
+    public async Task AModelPriceEdit_IsBoundToTheProductAsked_AProductRemovedBeforeYesIsNotChanged()
+    {
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        const string message = "Shirt ki qeemat 2000 kar do";
+        _model[message] = new TurnAction { Action = TurnAction.EditProduct, Products = new List<AiNewProduct> { new() { Name = "Shirt", Price = 2000 } } };
+
+        await type(message);
+        var shirt = await db.Products.SingleAsync(p => p.Name == "Shirt");
+        Assert.Equal(ConversationState.AwaitingModelStatusConfirmation, (await db.Sessions.AsNoTracking().SingleAsync()).State);
+        shirt.IsActive = false;   // the catalog changes while the question is open
+        await db.SaveChangesAsync();
+
+        await type("yes");
+        Assert.Equal(1800, (await db.Products.AsNoTracking().SingleAsync(p => p.Id == shirt.Id)).Price);
+        Assert.Contains(_sent, m => m == MessageTemplates.Get("commands.026", "Shirt"));
+    }
+
+    [Fact]
+    public async Task AModelPriceEdit_ForAnUnknownProduct_IsRefusedBeforeAskingYes()
+    {
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        const string message = "Dupatta ki qeemat 500 kar do";
+        _model[message] = new TurnAction { Action = TurnAction.EditProduct, Products = new List<AiNewProduct> { new() { Name = "Dupatta", Price = 500 } } };
+
+        await type(message);
+
+        Assert.Equal(ConversationState.Idle, (await db.Sessions.AsNoTracking().SingleAsync()).State);
+        Assert.Contains(_sent, m => m == MessageTemplates.Get("commands.026", "Dupatta"));
+    }
+
+    [Fact]
+    public async Task AModelRestore_ThatFitsSeveralRemovedProducts_ListsThemAndRestoresNone()
+    {
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        var seller = await db.Sellers.SingleAsync();
+        db.Products.AddRange(new Product { SellerId = seller.Id, Name = "Kurti Red", Price = 900, IsActive = false },
+            new Product { SellerId = seller.Id, Name = "Kurti Blue", Price = 950, IsActive = false });
+        await db.SaveChangesAsync();
+        const string message = "Kurti wapas lagao";
+        _model[message] = new TurnAction { Action = TurnAction.RestoreProduct, Products = new List<AiNewProduct> { new() { Name = "Kurti" } } };
+
+        await type(message);
+
+        Assert.Equal(ConversationState.Idle, (await db.Sessions.AsNoTracking().SingleAsync()).State);   // no YES question for a guessed product
+        Assert.Contains(_sent, m => m.Contains("Kurti Red") && m.Contains("Kurti Blue"));
+        Assert.DoesNotContain(await db.Products.AsNoTracking().ToListAsync(), p => p.Name.StartsWith("Kurti") && p.IsActive);
+    }
+
+    [Fact]
+    public async Task AModelRestore_WithAnExactName_PicksThatProduct_EvenWhenOthersContainTheWord()
+    {
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        var seller = await db.Sellers.SingleAsync();
+        var plain = new Product { SellerId = seller.Id, Name = "Kurti", Price = 900, IsActive = false };
+        db.Products.AddRange(plain, new Product { SellerId = seller.Id, Name = "Kurti Blue", Price = 950, IsActive = false });
+        await db.SaveChangesAsync();
+        const string message = "Kurti wapas lagao";
+        _model[message] = new TurnAction { Action = TurnAction.RestoreProduct, Products = new List<AiNewProduct> { new() { Name = "Kurti" } } };
+
+        await type(message);
+        await type("yes");
+
+        Assert.True((await db.Products.AsNoTracking().SingleAsync(p => p.Id == plain.Id)).IsActive);
+        Assert.False((await db.Products.AsNoTracking().SingleAsync(p => p.Name == "Kurti Blue")).IsActive);
+    }
+
+    [Fact]
+    public async Task AModelCustomerEdit_ForAnUnknownName_IsRefusedBeforeAskingYes_NothingIsUpdatedByName()
+    {
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        const string message = "Zainab ka number ab 03001112222 kar do";
+        _model[message] = new TurnAction { Action = TurnAction.EditCustomer, CustomerName = "Zainab", Field = "phone", Value = "03001112222" };
+
+        await type(message);
+
+        Assert.Equal(ConversationState.Idle, (await db.Sessions.AsNoTracking().SingleAsync()).State);   // no YES question was opened
+        Assert.Contains(_sent, m => m.Contains("Zainab") && m.Contains("nahi mila"));
+        Assert.DoesNotContain(await db.Customers.AsNoTracking().ToListAsync(), c => c.Phone == "03001112222");
+    }
+
+    [Fact]
     public async Task ATypedYesWord_IsTheAnswer_NotParked()
     {
         var (db, type, _) = await ShopAsync();

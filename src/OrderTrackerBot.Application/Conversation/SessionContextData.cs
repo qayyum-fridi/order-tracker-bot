@@ -407,6 +407,8 @@ public sealed class ModelEditData
     public int? OrderId { get; set; }
     /// <summary>edit_customer: the customer the name resolved to when the question was asked; checked again after YES.</summary>
     public int? CustomerId { get; set; }
+    /// <summary>edit_product / delete_product / restore_product: the one product the question named; the change is applied to it by id after YES.</summary>
+    public int? ProductId { get; set; }
     public int? ItemNo { get; set; }
     /// <summary>edit_order: the "edit order" instructions to run after YES, one per line ("1 = 3", "remove 2", "add Shirt 1").</summary>
     public List<string> Lines { get; set; } = new();
