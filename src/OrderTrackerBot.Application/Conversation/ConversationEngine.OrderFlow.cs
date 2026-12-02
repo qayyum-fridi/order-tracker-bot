@@ -281,6 +281,9 @@ public partial class ConversationEngine
     /// <summary>Largest quantity one order line may carry; the same cap walk-in sales and counter returns use.</summary>
     private const int MaxOrderQuantity = 999;
 
+    /// <summary>Largest price accepted when the seller answers "price?" for a product the order named; the same cap walk-in sales use.</summary>
+    private const decimal MaxProductPrice = 10_000_000m;
+
     private static bool IsDraftComplete(PendingOrderData d) =>
         !string.IsNullOrWhiteSpace(d.CustomerName) && (!string.IsNullOrWhiteSpace(d.Phone) || d.PhoneLater) && d.Items.Count > 0 && d.Items.All(i => i.UnitPrice >= 0);
 
@@ -576,6 +579,7 @@ public partial class ConversationEngine
             return;
         }
 
+        MergeSameProductLines(pending);
         await ApplyDiscountAsync(seller, pending, ct);
 
         var duplicate = pending.PaidInFull ? null : await FindPossibleDuplicateAsync(seller, pending, ct); // two counter buyers may buy the same thing
@@ -591,6 +595,26 @@ public partial class ConversationEngine
 
         SetState(session, ConversationState.AwaitingOrderConfirmation);
         await SendDraftConfirmationAsync(seller, await ConfirmationTextAsync(seller, pending, ct), ct);
+    }
+
+    /// <summary>
+    /// Two plain lines that ended on the same catalog product at the same price ("2 Silk Siut aur 1 Silk Suit" after the typo was fixed) become one line
+    /// with the summed quantity. Lines with a tier, pack or stated price are left alone: their price depends on the quantity.
+    /// </summary>
+    private static void MergeSameProductLines(PendingOrderData pending)
+    {
+        static bool Plain(PendingOrderItemData i) => i.ProductId is not null && i.UnitPrice >= 0 && !i.IsTierPrice && i.PackCount is null
+            && i.StatedPrice is null && i.PackStatedPrice is null && i.VariantProductIds is null;
+
+        var merged = new List<PendingOrderItemData>();
+        foreach (var item in pending.Items)
+        {
+            var same = Plain(item) ? merged.FirstOrDefault(m => Plain(m) && m.ProductId == item.ProductId && m.UnitPrice == item.UnitPrice
+                && m.UnitType == item.UnitType && m.UnitQty == item.UnitQty) : null;
+            if (same is null) merged.Add(item);
+            else same.Quantity += item.Quantity;
+        }
+        if (merged.Count != pending.Items.Count) pending.Items = merged;
     }
 
     private async Task ApplyDiscountAsync(Seller seller, PendingOrderData pending, CancellationToken ct)
@@ -1246,7 +1270,9 @@ public partial class ConversationEngine
             }
 
             case "NewProductPrice":
-                if (!decimal.TryParse(message.Trim().Replace("Rs.", "", StringComparison.OrdinalIgnoreCase).Replace(",", ""), out var price))
+                // A price is a positive amount: "-500", "0" or "99999999999" is a typo, not a product to save.
+                if (!decimal.TryParse(message.Trim().Replace("Rs.", "", StringComparison.OrdinalIgnoreCase).Replace(",", ""), System.Globalization.NumberStyles.AllowDecimalPoint | System.Globalization.NumberStyles.AllowLeadingWhite | System.Globalization.NumberStyles.AllowTrailingWhite,
+                        System.Globalization.CultureInfo.InvariantCulture, out var price) || price <= 0 || price > MaxProductPrice)
                 {
                     await ReplyAsync(seller, MessageTemplates.Get("order-flow.020"), ct);
                     return;
@@ -1895,7 +1921,10 @@ public partial class ConversationEngine
             || Array.IndexOf(ConfirmButtonLabels, text) >= 0;
         if (obvious || (freeText && (words < 4 || CommandParser.TryParse(text) is not null))) return false;
 
-        var route = await _ai.ClassifyMidFlowReplyAsync(DescribeVoiceSituation(seller, ctx), message, ct);
+        // A typed command at a pure YES / NO step is a new request, whatever the AI says (or with no AI): reading it as NO would drop it.
+        var route = TypedParkStates.Contains(session.State) && !freeText && CommandParser.TryParse(text) is not null
+            ? "other"
+            : await _ai.ClassifyMidFlowReplyAsync(DescribeVoiceSituation(seller, ctx), message, ct);
         if (route == "skip" && ctx.PendingMissingField == "Phone" && ctx.PendingOrder is { } noPhone)
         {
             noPhone.PhoneLater = true;

@@ -585,6 +585,21 @@ public class MockupFeatureTests : IDisposable
         Assert.Equal(0, await db.Orders.CountAsync());
     }
 
+    [Theory]
+    [InlineData("-500")]
+    [InlineData("0")]
+    [InlineData("99999999999")]
+    public async Task PriceForAnUnknownProduct_MustBeARealAmount(string reply)
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = await OnboardAsync(db);
+        AiReturns(Order("Sara", "Dupatta", 1));
+        await engine.HandleIncomingMessageAsync(Phone, "Sara 1 dupatta 03001234567", default);
+        await engine.HandleIncomingMessageAsync(Phone, "1", default);
+        await engine.HandleIncomingMessageAsync(Phone, reply, default);
+        Assert.DoesNotContain(await db.Products.AsNoTracking().ToListAsync(), p => p.Name == "Dupatta");
+    }
+
     [Fact]
     public async Task OrderQuantityInAnotherUnit_IsAskedAbout_NotSavedAsPieces()
     {

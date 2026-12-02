@@ -1785,6 +1785,13 @@ public partial class ConversationEngine
             return;
         }
 
+        // Same status again: nothing to change (it would also restamp ShippedAt / DeliveredAt and log a no-op).
+        if (newStatus == previousStatus)
+        {
+            await ReplyAsync(seller, MessageTemplates.Get("commands.058", order.Id, Formatters.Status(previousStatus)), ct);
+            return;
+        }
+
         var stockBefore = StockFootprint(order);
         order.Status = newStatus;
         await ApplyStockChangeAsync(seller, stockBefore, StockFootprint(order), ct);
