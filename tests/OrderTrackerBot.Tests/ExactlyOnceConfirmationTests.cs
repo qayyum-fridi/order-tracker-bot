@@ -133,4 +133,119 @@ public class ExactlyOnceConfirmationTests : IDisposable
         Assert.Equal(new[] { "wamid.yes" }, told);
         await AssertOneOrderOneStockDeductionAsync();
     }
+
+    // ---- Urdu script / Roman Urdu / mixed: the same database outcome whatever the language ----
+
+    [Theory] // 011-016
+    [InlineData("ہاں")]
+    [InlineData("جی")]
+    [InlineData("جی ہاں")]
+    [InlineData("Haan")]
+    [InlineData("Jee")]
+    [InlineData("Ji haan")]
+    [InlineData("yes")]
+    public async Task A_yes_in_any_language_saves_one_order(string yes)
+    {
+        await ShowDraftAsync();
+
+        Assert.True(await DeliverAsync("wamid.1", yes));
+
+        await AssertOneOrderOneStockDeductionAsync();
+    }
+
+    [Theory] // 031-035
+    [InlineData("ہاں", "ہاں")]
+    [InlineData("Haan", "Haan")]
+    [InlineData("ہاں", "Haan")]
+    [InlineData("Haan", "جی")]
+    [InlineData("جی", "ہاں")]
+    public async Task A_yes_repeated_in_another_language_still_saves_one_order(string first, string second)
+    {
+        await ShowDraftAsync();
+
+        await DeliverAsync("wamid.1", first);
+        await DeliverAsync("wamid.2", second);
+
+        await AssertOneOrderOneStockDeductionAsync();
+    }
+
+    [Theory] // 039-040
+    [InlineData("Haan")]
+    [InlineData("ہاں")]
+    [InlineData("Theek hai")]
+    public async Task The_same_yes_sent_five_times_saves_one_order(string yes)
+    {
+        await ShowDraftAsync();
+
+        for (var i = 1; i <= 5; i++) await DeliverAsync($"wamid.{i}", yes);
+
+        await AssertOneOrderOneStockDeductionAsync();
+    }
+
+    [Theory] // 037-038, 075-078
+    [InlineData("ہاں")]
+    [InlineData("Haan")]
+    public async Task A_redelivered_webhook_in_any_language_saves_one_order(string yes)
+    {
+        await ShowDraftAsync();
+
+        Assert.True(await DeliverAsync("wamid.yes", yes));
+        Assert.False(await DeliverAsync("wamid.yes", yes));
+
+        await AssertOneOrderOneStockDeductionAsync();
+    }
+
+    [Theory] // 081-082
+    [InlineData("ہاں", "Haan")]
+    [InlineData("Haan", "Haan")]
+    [InlineData("ہاں", "ہاں")]
+    public async Task Overlapping_yes_messages_in_any_language_save_one_order(string a, string b)
+    {
+        await ShowDraftAsync();
+
+        await Task.WhenAll(DeliverAsync("wamid.a", a), DeliverAsync("wamid.b", b));
+
+        await AssertOneOrderOneStockDeductionAsync();
+    }
+
+    [Theory] // 021-030, 057-066: a refusal, hesitation or question never saves
+    [InlineData("نہیں")]
+    [InlineData("Nahi")]
+    [InlineData("ابھی نہیں")]
+    [InlineData("Abhi nahi")]
+    [InlineData("رہنے دو")]
+    [InlineData("Rehne do")]
+    [InlineData("غلط ہے، محفوظ نہ کرو")]
+    [InlineData("Ghalat hai, save mat karo")]
+    [InlineData("شاید ٹھیک ہے")]
+    [InlineData("Shayad theek hai")]
+    [InlineData("دیکھتا ہوں")]
+    [InlineData("Dekhta hoon")]
+    [InlineData("رکو ذرا")]
+    [InlineData("Ruko zara")]
+    [InlineData("کیا یہ صحیح ہے؟")]
+    [InlineData("Ye sahi hai?")]
+    public async Task A_refusal_or_hesitation_in_any_language_saves_nothing(string reply)
+    {
+        await ShowDraftAsync();
+
+        await DeliverAsync("wamid.1", reply);
+
+        using var db = _dbFactory.CreateContext();
+        Assert.Equal(0, await db.Orders.CountAsync());
+        Assert.Equal(StartStock, (await db.Products.SingleAsync(p => p.Name == "Shirt")).StockQty);
+    }
+
+    [Fact] // 036: a refusal then a YES — the draft is gone or kept, but never saved twice
+    public async Task A_no_then_a_yes_saves_at_most_one_order()
+    {
+        await ShowDraftAsync();
+
+        await DeliverAsync("wamid.1", "نہیں");
+        await DeliverAsync("wamid.2", "ہاں");
+
+        using var db = _dbFactory.CreateContext();
+        Assert.InRange(await db.Orders.CountAsync(), 0, 1);
+        Assert.Equal(await db.Orders.CountAsync(), await db.OrderItems.CountAsync());
+    }
 }
