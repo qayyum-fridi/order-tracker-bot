@@ -223,6 +223,27 @@ public class ParkAndSpokenTests : IDisposable
     }
 
     [Fact]
+    public async Task AModelCustomerEdit_AfterYes_UpdatesTheCustomerAsked_NotWhoeverNowHasThatName()
+    {
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        const string message = "Bilal ka number ab 03001112222 kar do";
+        _model[message] = new TurnAction { Action = TurnAction.EditCustomer, CustomerName = "Bilal", Field = "phone", Value = "03001112222" };
+        await type(message);
+        // While the question is open, the asked customer is renamed and another customer takes the name.
+        var seller = await db.Sellers.SingleAsync();
+        (await db.Customers.SingleAsync(c => c.Id == _bilalId)).Name = "Bilal Old";
+        var namesake = new Customer { SellerId = seller.Id, Name = "Bilal Ahmed", Phone = "03330000000" };
+        db.Customers.Add(namesake);
+        await db.SaveChangesAsync();
+
+        await type("yes");
+
+        Assert.Equal("03001112222", (await db.Customers.AsNoTracking().SingleAsync(c => c.Id == _bilalId)).Phone);
+        Assert.Equal("03330000000", (await db.Customers.AsNoTracking().SingleAsync(c => c.Id == namesake.Id)).Phone);
+    }
+
+    [Fact]
     public async Task AModelCustomerEdit_ForAnUnknownName_IsRefusedBeforeAskingYes_NothingIsUpdatedByName()
     {
         var (db, type, _) = await ShopAsync();

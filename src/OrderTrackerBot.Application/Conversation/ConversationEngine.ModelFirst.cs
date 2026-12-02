@@ -927,13 +927,14 @@ public partial class ConversationEngine
                 await SaveScreenshotProductsAsync(seller, ctx, edit.Lines, edit.Field, ct);
             else if (edit.Kind == TurnAction.ExchangeSize)
                 await HandleSizeExchangeAsync(seller, ctx, new ParsedCommand { Kind = CommandKind.SizeExchange, Number = edit.OrderId, Text = edit.ItemNo?.ToString(), Text2 = edit.Value }, ct);
-            else if (edit.Kind == TurnAction.EditCustomer
-                     && (edit.CustomerId is not { } editedId
-                         || await new ReferenceResolver(_db).ResolveCustomerByIdAsync(seller.Id, editedId, ct) is not { Status: ReferenceStatus.Resolved }))
-                // No bound customer, or it is no longer this seller's live record: nothing changes.
-                await ReplyAsync(seller, MessageTemplates.Get("customers.003", edit.Name), ct);
-            else
-                await HandleCustomerUpdateAsync(seller, ctx, new ParsedCommand { Kind = CommandKind.CustomerUpdate, Text = edit.Name, Text2 = edit.Field, Text3 = edit.Value }, ct);
+            else if (edit.Kind == TurnAction.EditCustomer)
+            {
+                // Applied to the customer the question named, reloaded by id now: it must still be this seller's live customer. Never looked up by name.
+                var target = edit.CustomerId is { } customerId
+                    ? await _db.Customers.FirstOrDefaultAsync(c => c.Id == customerId && c.SellerId == seller.Id && c.DeletedAt == null, ct) : null;
+                if (target is null || edit.Field is null) await ReplyAsync(seller, MessageTemplates.Get("customers.003", edit.Name), ct);
+                else await ApplyCustomerUpdateAsync(seller, ctx, target, edit.Field, edit.Value, ct);
+            }
             return;
         }
         if (edit is { Kind: PictureProductKind })

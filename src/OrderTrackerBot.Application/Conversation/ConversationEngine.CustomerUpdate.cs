@@ -43,26 +43,32 @@ public partial class ConversationEngine
         if (ctx.LastAmbiguousCustomerText is { } ambiguous && string.Equals(customer.Name, wanted, StringComparison.OrdinalIgnoreCase))
             LearnCustomerPick(ctx, ambiguous, customer.Id);
         ctx.LastAmbiguousCustomerText = null;
+        await ApplyCustomerUpdateAsync(seller, ctx, customer, cmd.Text2!, cmd.Text3, ct);
+    }
+
+    /// <summary>Changes one field of one customer the caller has already resolved (by name above, or by id after a model YES).</summary>
+    private async Task ApplyCustomerUpdateAsync(Seller seller, SessionContextData ctx, Customer customer, string field, string? value, CancellationToken ct)
+    {
         RememberCustomer(ctx, customer.Id);
-        var previous = cmd.Text2 switch { "phone" => customer.Phone, "address" => customer.Address, "city" => customer.City, "email" => customer.Email, "group" => customer.PriceGroup, _ => customer.Name };
+        var previous = field switch { "phone" => customer.Phone, "address" => customer.Address, "city" => customer.City, "email" => customer.Email, "group" => customer.PriceGroup, _ => customer.Name };
         _db.ActionLogs.Add(new ActionLog
         {
             SellerId = seller.Id, ActionType = ActionType.CustomerUpdated,
-            PayloadJson = JsonSerializer.Serialize(new { CustomerId = customer.Id, Field = cmd.Text2, Previous = previous })
+            PayloadJson = JsonSerializer.Serialize(new { CustomerId = customer.Id, Field = field, Previous = previous })
         });
-        switch (cmd.Text2)
+        switch (field)
         {
-            case "phone": customer.Phone = cmd.Text3; break;
-            case "address": customer.Address = cmd.Text3; break;
-            case "city": customer.City = cmd.Text3; break;
-            case "email": customer.Email = cmd.Text3; break;
-            case "group": customer.PriceGroup = cmd.Text3 == "regular" ? null : cmd.Text3; break;
-            default: customer.Name = cmd.Text3!; break;
+            case "phone": customer.Phone = value; break;
+            case "address": customer.Address = value; break;
+            case "city": customer.City = value; break;
+            case "email": customer.Email = value; break;
+            case "group": customer.PriceGroup = value == "regular" ? null : value; break;
+            default: customer.Name = value!; break;
         }
 
-        var label = cmd.Text2 switch { "phone" => "phone", "address" => "address", "city" => "shehar", "email" => "email", "group" => "price group", _ => "naam" };
+        var label = field switch { "phone" => "phone", "address" => "address", "city" => "shehar", "email" => "email", "group" => "price group", _ => "naam" };
         await ReplyAsync(seller,
-            MessageTemplates.Get("customer-update.002", (cmd.Text2 == "name" ? previous : customer.Name), label, cmd.Text3, (string.IsNullOrWhiteSpace(previous) ? "" : $" (pehle: {previous})")), ct);
+            MessageTemplates.Get("customer-update.002", (field == "name" ? previous : customer.Name), label, value, (string.IsNullOrWhiteSpace(previous) ? "" : $" (pehle: {previous})")), ct);
         SuggestNext($"order for {customer.Name}", $"{customer.Name} ka order");
     }
 
