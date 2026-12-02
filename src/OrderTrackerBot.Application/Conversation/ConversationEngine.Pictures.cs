@@ -142,6 +142,17 @@ public partial class ConversationEngine
             ? new HashSet<string>()
             : reading.Products.Where(p => p.Confidence is < DoubtfulConfidence && ProductPictureLine(p) is not null).Select(p => ProductPictureLine(p)!).ToHashSet();
 
+    /// <summary>
+    /// A picture nobody labelled is shown as a price list only when its rows have different names. A ledger / cash-book page has many rows
+    /// but the reader cannot read the names, so it repeats one guess ("چائے" on every row); such a list is not shown for YES.
+    /// </summary>
+    internal static bool HasDistinctProductNames(AiPictureReading? reading)
+    {
+        var names = reading?.Products.Where(p => p.Price is not null).Select(p => CleanPictureText(p.Name, 60).ToLowerInvariant())
+            .Where(n => n.Length >= 2).ToList() ?? new List<string>();
+        return names.Count > 0 && names.Distinct().Count() * 2 > names.Count;
+    }
+
     private static string? ProductPictureLine(AiPictureProduct p)
     {
         if (p.Price is null || CleanPictureText(p.Name, 60).Length < 2) return null;

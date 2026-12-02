@@ -781,7 +781,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
             "products" => "a price list or menu of items the shop sells (printed, handwritten, a menu board or a catalog page; it may be in Urdu script, Roman Urdu or English, with several columns, and with section headings such as Chai, Paratha, Karahi, Biryani, Lassi). " +
                 "Return {\"products\": [{\"name\": item name exactly as written (keep Urdu script as printed), \"category\": the section heading the item sits under or null, \"confidence\": 0 to 1, how sure you are the name and price were read correctly (low for blur, handwriting or an uncertain name-price pairing), \"price\": the selling price as a number, \"cost\": what it cost the shop as a number or null}]}. " +
                 "Pair each name with the price on its own row; when one item has several prices (half / full, small / large), make one product per price and add the size word to the name. " +
-                "Include every item with a clearly readable name and price (at most 60); skip unclear ones.",
+                "Include every item with a clearly readable name and price (at most 60); skip unclear ones. A handwritten ledger, cash book or daily accounts page (dated columns of amounts) is NOT a price list: return an empty products list, and never repeat one name for many rows.",
             "customer" => "a customer's details (a visiting card, a chat or a written note). Return {\"name\": the customer's name or null, \"phone\": digits only or null, \"address\": street/area or null, \"city\": the city or null}.",
             _ => null
         };
