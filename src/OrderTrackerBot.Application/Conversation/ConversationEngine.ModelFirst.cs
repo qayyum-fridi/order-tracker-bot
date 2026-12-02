@@ -222,10 +222,27 @@ public partial class ConversationEngine
         {
             var next = ctx.ModelQueue[0];
             ctx.ModelQueue.RemoveAt(0);
+            ctx.RunningTurn = next;
             await PersistAsync(session, ctx, ct);
             await RunOrGuideAsync(seller, session, ctx, next.Action, catalog, next.Message, ct, false, guide: seller.OnboardingComplete);
+            ctx.RunningTurn = null;
             await PersistAsync(session, ctx, ct);
         }
+    }
+
+    /// <summary>
+    /// A queued action left marked as running was cut off by a crash or restart. It is not re-run (it may already have saved something):
+    /// the seller is told which request it was and to check before sending it again. Called at the start of every message.
+    /// </summary>
+    private async Task ReportCutOffQueuedTurnAsync(string fromPhoneNumber, CancellationToken ct)
+    {
+        var seller = await LoadOrCreateSellerAsync(fromPhoneNumber, ct);
+        if (seller.Session is not { } session) return;
+        var ctx = SessionContextData.FromJson(session.ContextJson);
+        if (ctx.RunningTurn is not { } cutOff) return;
+        ctx.RunningTurn = null;
+        await PersistAsync(session, ctx, ct);
+        await ReplyAsync(seller, MessageTemplates.Get("queue.001", cutOff.Message), ct);
     }
 
     /// <summary>True when the action has the details its handler needs, so the echo ("Maine suna") is sent only when this path answers.</summary>

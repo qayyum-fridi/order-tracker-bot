@@ -123,6 +123,7 @@ public partial class ConversationEngine
         _turnRouteIntent = null;
         _turnGuess = null;
         _agentRun = null;
+        await ReportCutOffQueuedTurnAsync(fromPhoneNumber, ct);
         await LearnFromMissTapAsync(fromPhoneNumber, rawMessage, ct);
         // An answer to "did you mean ...?": Yes continues with the corrected message, No has already sent the usual options.
         var (answered, corrected) = await TakeWordFixAnswerAsync(fromPhoneNumber, rawMessage, ct);

@@ -231,6 +231,40 @@ public class MultiActionAndSpeechTests : IDisposable
         Assert.Equal(3, (await _db.OrderItems.FirstAsync()).Quantity);
     }
 
+    [Fact]
+    public async Task A_queued_action_cut_off_by_a_crash_is_reported_once_and_never_re_run()
+    {
+        var session = _db.Sessions.Single(s => s.SellerId == _seller.Id);
+        session.ContextJson = new SessionContextData
+        {
+            RunningTurn = new QueuedModelTurn(new TurnAction { Action = TurnAction.CancelOrder, OrderId = 7 }, "order 7 cancel kar do"),
+        }.ToJson();
+        _db.SaveChanges();
+
+        await SayAsync("catalog", new TurnAction { Action = TurnAction.ShowCatalog });
+
+        Assert.Contains(_sent, s => s.Contains("order 7 cancel kar do") && s.Contains("restart"));
+        Assert.Null(SessionContextData.FromJson(_db.Sessions.AsNoTracking().Single(s => s.SellerId == _seller.Id).ContextJson).RunningTurn);
+
+        _sent.Clear();
+        await SayAsync("catalog", new TurnAction { Action = TurnAction.ShowCatalog });
+        Assert.DoesNotContain(_sent, s => s.Contains("order 7 cancel kar do"));
+    }
+
+    [Fact]
+    public async Task A_queued_action_that_finishes_leaves_no_running_marker()
+    {
+        await SayAsync("catalog aur summary", new TurnAction
+        {
+            Action = TurnAction.ShowCatalog,
+            Also = { new TurnAction { Action = TurnAction.ShowSummary, Period = "today" } },
+        });
+
+        var ctx = SessionContextData.FromJson(_db.Sessions.AsNoTracking().Single(s => s.SellerId == _seller.Id).ContextJson);
+        Assert.Null(ctx.RunningTurn);
+        Assert.Empty(ctx.ModelQueue);
+    }
+
     private int QueuedCount() =>
         SessionContextData.FromJson(_db.Sessions.Single(s => s.SellerId == _seller.Id).ContextJson).ModelQueue.Count;
 }

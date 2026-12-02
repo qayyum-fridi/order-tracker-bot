@@ -242,6 +242,12 @@ public sealed class SessionContextData
     /// <summary>Actions from one message that run once the open yes/no question is answered, in order.</summary>
     public List<QueuedModelTurn> ModelQueue { get; set; } = new();
 
+    /// <summary>
+    /// The queued action being run right now (set when it leaves <see cref="ModelQueue"/>, cleared when it ends). Still set at the start of the
+    /// next message means the app died while running it: it may have changed data, so it is reported, never re-run.
+    /// </summary>
+    public QueuedModelTurn? RunningTurn { get; set; }
+
     /// <summary>A guided question is open (ConversationEngine.Guided.cs): the understood action waiting for the tapped order ("#12") or customer ("@5").</summary>
     public QueuedModelTurn? GuidedTurn { get; set; }
 
