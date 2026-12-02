@@ -92,13 +92,14 @@ public partial class ConversationEngine
     }
 
     /// <summary>One labelled picture (its caption named the type): read it and add the result to the steps waiting for YES.</summary>
-    private async Task ApplyPictureLabelAsync(Seller seller, ConversationSession session, SessionContextData ctx, string kind, string note,
+    /// <returns>True when the picture was read for a type that needs a reading and nothing usable came out of it.</returns>
+    private async Task<bool> ApplyPictureLabelAsync(Seller seller, ConversationSession session, SessionContextData ctx, string kind, string note,
         (byte[] Bytes, string MimeType) media, CancellationToken ct)
     {
         if (kind == PictureLabels.Other)
         {
             await ReplyAsync(seller, MessageTemplates.Get("voice-confirm.023"), ct);
-            return;
+            return false;
         }
 
         if (kind == PictureLabels.Order)
@@ -109,21 +110,21 @@ public partial class ConversationEngine
             var analysis = await _ai.AnalyzeImageAsync(AiContext(seller, catalog), new AiImageInput(media.Bytes, media.MimeType, string.IsNullOrWhiteSpace(note) ? "order" : note), ct);
             if (analysis.Receipt is { Amount: > 0 } receipt) await StartReceiptMatchAsync(seller, session, ctx, receipt, ct);
             else await HandleAnalysisAsync(seller, session, ctx, analysis, catalog, fromScreenshot: true, ct);
-            return;
+            return false;
         }
 
         // Parking replaces the state: only from idle (or from a wait that earlier pictures made), so a half-finished order draft is never dropped by a photo.
         if (!CanParkPictureSteps(session, ctx))
         {
             await ReplyAsync(seller, MessageTemplates.Get("voice-confirm.025"), ct);
-            return;
+            return false;
         }
 
         if (kind == PictureLabels.Ledger)
         {
             var (ledgerSteps, ledgerDoubtful) = await ReadLedgerStepsAsync(seller, note, media, ct);
             await ParkPictureStepsAsync(seller, session, ctx, kind, ledgerSteps, ledgerSteps.Count == 0 ? 1 : 0, ct, ledgerDoubtful);
-            return;
+            return ledgerSteps.Count == 0;
         }
 
         var (step, doubtful) = await ReadPictureStepAsync(seller, kind, note, media, ct);
@@ -136,6 +137,7 @@ public partial class ConversationEngine
             ctx.PendingPhotoPages = 1;
         }
         await ParkPictureStepsAsync(seller, session, ctx, kind, step is null ? new List<string>() : new List<string> { step }, step is null ? 1 : 0, ct, doubtful);
+        return step is null;
     }
 
     private static bool CanParkPictureSteps(ConversationSession session, SessionContextData ctx) =>
@@ -149,12 +151,23 @@ public partial class ConversationEngine
         return (BuildPictureStep(kind, reading, note), DoubtfulPictureLines(kind, reading));
     }
 
+    /// <summary>A picture that read as nothing under another type is tried as a ledger page (one extra read, only after a failure). True when rows were found and parked behind YES.</summary>
+    private async Task<bool> TryReadAsLedgerAsync(Seller seller, ConversationSession session, SessionContextData ctx, (byte[] Bytes, string MimeType) media, CancellationToken ct)
+    {
+        var (steps, doubtful) = await ReadLedgerStepsAsync(seller, "", media, ct);
+        if (steps.Count == 0) return false;
+        await ReplyAsync(seller, MessageTemplates.Get("voice-confirm.039"), ct);
+        await ParkPictureStepsAsync(seller, session, ctx, PictureLabels.Ledger, steps, 0, ct, doubtful);
+        return true;
+    }
+
     /// <summary>
     /// A ledger page: one dated expense command per row of its money-out column, behind one YES. A row an earlier save already holds
     /// (same day, amount and note) is left out, so the same page sent twice is not booked twice.
     /// </summary>
     private async Task<(List<string> Steps, HashSet<string> Doubtful)> ReadLedgerStepsAsync(Seller seller, string note, (byte[] Bytes, string MimeType) media, CancellationToken ct)
     {
+        if (_features.VoiceAck) await ReplyAsync(seller, MessageTemplates.Get("voice-confirm.037"), ct);
         var reading = await _ai.ReadPictureAsync(PictureLabels.Ledger, new AiImageInput(media.Bytes, media.MimeType, string.IsNullOrWhiteSpace(note) ? null : note), ct);
         var rows = BuildLedgerSteps(reading, DateTime.UtcNow);
         var steps = new List<string>();

@@ -33,8 +33,16 @@ public class WhatsAppMediaClient : IWhatsAppMediaClient
             using var metaResponse = await _httpClient.SendAsync(metaRequest, cancellationToken);
             metaResponse.EnsureSuccessStatusCode();
             var meta = await metaResponse.Content.ReadFromJsonAsync<MediaInfo>(cancellationToken: cancellationToken);
-            if (meta?.Url is null) return null;
-            if (meta.FileSize > MaxBytes) return null;
+            if (meta?.Url is null)
+            {
+                _logger.LogWarning("WhatsApp media {MediaId}: Meta returned no download URL", mediaId);
+                return null;
+            }
+            if (meta.FileSize > MaxBytes)
+            {
+                _logger.LogWarning("WhatsApp media {MediaId} skipped: {Size} bytes is over the {Max}-byte limit", mediaId, meta.FileSize, MaxBytes);
+                return null;
+            }
 
             using var fileRequest = new HttpRequestMessage(HttpMethod.Get, meta.Url);
             fileRequest.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _options.AccessToken);

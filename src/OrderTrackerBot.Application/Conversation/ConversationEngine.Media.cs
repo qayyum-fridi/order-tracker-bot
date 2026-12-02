@@ -1313,7 +1313,21 @@ public partial class ConversationEngine
         // A caption naming the type (expense, wages, customer, other) says what the picture is: read it for that type only. "order" continues below.
         if (PictureLabels.TryParseCaption(caption, out var pictureKind, out var pictureNote) && pictureKind != PictureLabels.Order)
         {
-            await ApplyPictureLabelAsync(seller, session, ctx, pictureKind, pictureNote, media.Value, ct);
+            // Replies are held while the named type is tried: a register sent as "Products" is then read as a ledger instead, without a failure message first.
+            var held = _batchReplies = new List<string>();
+            bool readFailed;
+            try { readFailed = await ApplyPictureLabelAsync(seller, session, ctx, pictureKind, pictureNote, media.Value, ct); }
+            finally { _batchReplies = null; }
+            if (readFailed && pictureKind == PictureLabels.Products && await TryReadAsLedgerAsync(seller, session, ctx, media.Value, ct))
+                held.Clear();
+            foreach (var reply in held) await ReplyAsync(seller, reply, ct);
+            if (readFailed && session.State != ConversationState.AwaitingVoiceConfirmation)
+            {
+                // The named type gave nothing: keep the picture and offer the other types as taps, so one tap re-reads it.
+                RememberPicture(ctx, mediaId);
+                await SendChoicesAsync(fromPhoneNumber, MessageTemplates.Get("voice-confirm.038"),
+                    PictureTypeChoices.Where(c => c.Value != pictureKind).Select(c => new ChoiceOption(c.Label, c.Value)).ToList(), ct);
+            }
             await PersistAsync(session, ctx, ct);
             await RunAutoStepAsync(fromPhoneNumber, ct);
             return;

@@ -172,6 +172,22 @@ public partial class ConversationEngine
 
     /// <summary>Runs the steps one after another as separate typed messages; stops (and says so) if "edit order" did not open edit mode.</summary>
     /// <summary>Each step keeps <paramref name="sentAtUtc"/> (the voice note's send time) so the records it makes are stamped with it.</summary>
+    private static bool IsDatedExpenseStep(string step) => CommandParser.TryParse(step) is { Kind: CommandKind.Expense, Text2: not null };
+
+    /// <summary>A ledger page's expense rows: each is booked as usual, but the seller gets one reply listing them, not one message per row.</summary>
+    private async Task RunLedgerBatchAsync(Seller seller, string fromPhoneNumber, IReadOnlyList<string> steps, DateTime? sentAtUtc, CancellationToken ct)
+    {
+        var replies = _batchReplies = new List<string>();
+        try { await RunVoiceStepsAsync(fromPhoneNumber, steps, sentAtUtc, ct); }
+        finally { _batchReplies = null; }
+
+        var saved = replies.Where(r => r.StartsWith("✅", StringComparison.Ordinal)).Select(r => r.Split('\n')[0]).ToList();
+        var others = replies.Where(r => !r.StartsWith("✅", StringComparison.Ordinal)).Distinct().ToList();
+        var text = saved.Count > 0 ? MessageTemplates.Get("expenses.019", saved.Count, string.Join("\n", saved)) : "";
+        if (others.Count > 0) text += (text.Length > 0 ? "\n\n" : "") + string.Join("\n", others);
+        if (text.Length > 0) await ReplyAsync(seller, text, ct);
+    }
+
     private async Task RunVoiceStepsAsync(string fromPhoneNumber, IReadOnlyList<string> steps, DateTime? sentAtUtc, CancellationToken ct)
     {
         for (var i = 0; i < steps.Count; i++)
@@ -247,7 +263,10 @@ public partial class ConversationEngine
 
             if (fromPicture && steps.Count == 1 && CommandParser.TryParse(steps[0])?.Kind == CommandKind.Expense)
                 await RecordExpenseConfirmAsync(seller, yes: true, ct);
-            await RunVoiceStepsAsync(fromPhoneNumber, steps, parkedSentAt, ct);
+            if (fromPicture && steps.Count > 1 && steps.All(IsDatedExpenseStep))
+                await RunLedgerBatchAsync(seller, fromPhoneNumber, steps, parkedSentAt, ct);
+            else
+                await RunVoiceStepsAsync(fromPhoneNumber, steps, parkedSentAt, ct);
             return true;
         }
 

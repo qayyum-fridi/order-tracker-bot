@@ -814,8 +814,12 @@ public partial class ConversationEngine
     private readonly DashboardOptions _dashboard;
     private readonly SupportOptions _support;
 
+    /// <summary>While set, replies are collected here instead of sent (a ledger page books many rows and answers once).</summary>
+    private List<string>? _batchReplies;
+
     private Task ReplyAsync(Seller seller, string text, CancellationToken ct)
     {
+        if (_batchReplies is not null) { _batchReplies.Add(text); return Task.CompletedTask; }
         _lastReply = text;
         return _sender.SendTextMessageAsync(seller.WhatsAppPhoneNumber, text, ct);
     }
