@@ -924,12 +924,21 @@ public static class CommandParser
         return new ParsedCommand { Kind = CommandKind.CounterReturn, Text = m.Groups["n"].Value.Trim(), Number = qty, Text2 = m.Groups["r"].Success ? m.Groups["r"].Value : "none" };
     }
 
+    // "expense 500 chai on 28/11" / "on 28/11/2026": the day it was spent (a ledger page). Text2 = the date as typed; the engine resolves it.
+    private static readonly Regex ExpenseDateTail = new(@"\s+on\s+(?<d>\d{1,2}[/\-.]\d{1,2}(?:[/\-.]\d{2,4})?)$", Opts);
+
     private static ParsedCommand? TryParseExpense(string message)
     {
+        string? spentOn = null;
+        if (ExpenseDateTail.Match(message) is { Success: true } dated && Regex.IsMatch(message, @"^" + ExpenseWord + @"\b", Opts))
+        {
+            spentOn = dated.Groups["d"].Value;
+            message = message[..dated.Index];
+        }
         var m = ExpenseAmountFirst.Match(message);
         if (!m.Success) m = ExpenseNoteFirst.Match(message);
         if (m.Success && decimal.TryParse(m.Groups["a"].Value.Replace(",", ""), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var amount))
-            return new ParsedCommand { Kind = CommandKind.Expense, Amount = amount, Text = m.Groups["note"].Success ? m.Groups["note"].Value.Trim() : "" };
+            return new ParsedCommand { Kind = CommandKind.Expense, Amount = amount, Text = m.Groups["note"].Success ? m.Groups["note"].Value.Trim() : "", Text2 = spentOn };
 
         if ((m = ExpenseListLead.Match(message)).Success)
         {

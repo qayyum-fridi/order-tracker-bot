@@ -782,6 +782,9 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
                 "Return {\"products\": [{\"name\": item name exactly as written (keep Urdu script as printed), \"category\": the section heading the item sits under or null, \"confidence\": 0 to 1, how sure you are the name and price were read correctly (low for blur, handwriting or an uncertain name-price pairing), \"price\": the selling price as a number, \"cost\": what it cost the shop as a number or null}]}. " +
                 "Pair each name with the price on its own row; when one item has several prices (half / full, small / large), make one product per price and add the size word to the name. " +
                 "Include every item with a clearly readable name and price (at most 60); skip unclear ones. A handwritten ledger, cash book or daily accounts page (dated columns of amounts) is NOT a price list: return an empty products list, and never repeat one name for many rows.",
+            "ledger" => "a handwritten ledger, cash book or daily accounts page (روزنامچہ) with a money-out column (خرچ / kharcha / expense) and a money-in column (آمدن / income). " +
+                "Return {\"entries\": [{\"date\": the row's date as written, day first, like \"28/11\" or \"28/11/2026\", or null; \"amount\": the money-out amount of that row as a number; \"note\": what it was for in at most 4 words, Latin script, or null; \"confidence\": 0 to 1, how sure you are the amount was read correctly (low for blur or unclear digits)}]}. " +
+                "Read ONLY the money-out (خرچ / expense) column, one entry per row, top to bottom, at most 15 rows; skip every income row, total and unclear row. A date written once for a block of rows applies to each row of that block. Never repeat one amount or note for many rows to fill space.",
             "customer" => "a customer's details (a visiting card, a chat or a written note). Return {\"name\": the customer's name or null, \"phone\": digits only or null, \"address\": street/area or null, \"city\": the city or null}.",
             _ => null
         };
@@ -795,7 +798,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
         var json = await CompleteTextAsync(
             "The owner of a small Pakistani shop sent a picture and said it is " + fields + " Read only what is written or printed; never invent or guess a value, use null when it is not " +
             "clearly there. Amounts are in Pakistani rupees, digits only. When the seller's own words state a value (an amount, a name), that value wins over the picture. Return ONLY that JSON object.",
-            "", 0, "picture reading", cancellationToken, jsonMode: true, model: model, maxTokens: kind == "products" ? PictureProductMaxTokens : null, userContent: content);
+            "", 0, "picture reading", cancellationToken, jsonMode: true, model: model, maxTokens: kind is "products" or "ledger" ? PictureProductMaxTokens : null, userContent: content);
         if (json is null) return null;
         try
         {
@@ -814,6 +817,16 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
                     decimal? price = item.TryGetProperty("price", out var p) && p.ValueKind == JsonValueKind.Number && p.TryGetDecimal(out var pv) && pv >= 0 ? pv : null;
                     decimal? cost = item.TryGetProperty("cost", out var c) && c.ValueKind == JsonValueKind.Number && c.TryGetDecimal(out var cv) && cv > 0 ? cv : null;
                     reading.Products.Add(new AiPictureProduct { Name = itemName, Price = price, Cost = cost, Category = itemCategory, Confidence = itemConfidence });
+                }
+            if (root.TryGetProperty("entries", out var rows) && rows.ValueKind == JsonValueKind.Array)
+                foreach (var row in rows.EnumerateArray().Take(15))
+                {
+                    if (row.ValueKind != JsonValueKind.Object) continue;
+                    var rowDate = row.TryGetProperty("date", out var rd) && rd.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(rd.GetString()) ? rd.GetString()!.Trim() : null;
+                    var rowNote = row.TryGetProperty("note", out var rn) && rn.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(rn.GetString()) ? rn.GetString()!.Trim() : null;
+                    decimal? rowAmount = row.TryGetProperty("amount", out var ra) && ra.ValueKind == JsonValueKind.Number && ra.TryGetDecimal(out var rav) && rav > 0 ? rav : null;
+                    double? rowConfidence = row.TryGetProperty("confidence", out var rc) && rc.ValueKind == JsonValueKind.Number && rc.TryGetDouble(out var rcv) && rcv is >= 0 and <= 1 ? rcv : null;
+                    reading.Entries.Add(new AiLedgerEntry { Date = rowDate, Amount = rowAmount, Note = rowNote, Confidence = rowConfidence });
                 }
             return reading;
         }

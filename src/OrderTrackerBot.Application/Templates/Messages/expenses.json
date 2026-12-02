@@ -14,5 +14,6 @@
   "expenses.013": "✏️ Kharcha #{0} badal diya: {1} — {2}.\nGhalti ho to \"undo\".",
   "expenses.014": "🗑️ Kharcha #{0} hata diya: {1} — {2}.\nGhalti ho to \"undo\".",
   "expenses.015": "↩️ Reverted — hata hua kharcha wapas kar diya: {0} — {1}.",
-  "expenses.016": "↩️ Reverted — kharcha #{0} purani rakam par wapas: {1} — {2}."
+  "expenses.016": "↩️ Reverted — kharcha #{0} purani rakam par wapas: {1} — {2}.",
+  "expenses.017": "Maaf kijiye, tareekh samajh nahi aayi, is liye kharcha save nahi kiya. Tareekh aaj se pehle ki aur 400 din ke andar ki honi chahiye. Jaise: \"expense 500 chai on 28/11\""
 }

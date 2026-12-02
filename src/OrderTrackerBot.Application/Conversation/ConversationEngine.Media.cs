@@ -1395,7 +1395,7 @@ public partial class ConversationEngine
     // Each value is a type word PictureLabels understands (a test checks it), so a tap labels the remembered picture.
     internal static readonly (string Label, string Value)[] PictureTypeChoices =
     {
-        ("Kharcha (bill)", "expense"), ("Tankhwah", "wages"), ("Customer ki detail", "customer"), ("Products ki list", "products"), ("Order", "order"), ("Kuch nahi", "other"),
+        ("Kharcha (bill)", "expense"), ("Tankhwah", "wages"), ("Customer ki detail", "customer"), ("Products ki list", "products"), ("Hisaab / register", "ledger"), ("Order", "order"), ("Kuch nahi", "other"),
     };
 
     private async Task StartReceiptMatchAsync(Seller seller, ConversationSession session, SessionContextData ctx, AiPaymentReceipt receipt, CancellationToken ct)
