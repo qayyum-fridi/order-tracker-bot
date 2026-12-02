@@ -16,7 +16,7 @@ public class PriceListGuardTests
     {
         var ledger = Reading(Enumerable.Range(1, 20).Select(i => ("چائے", (decimal)(i * 10))).ToArray());
 
-        Assert.False(ConversationEngine.HasDistinctProductNames(ledger));
+        Assert.False(ConversationEngine.IsRealPriceList(ledger));
     }
 
     [Fact]
@@ -24,13 +24,25 @@ public class PriceListGuardTests
     {
         var menu = Reading(("Chai", 50), ("Paratha", 80), ("Lassi", 120), ("Biryani", 350));
 
-        Assert.True(ConversationEngine.HasDistinctProductNames(menu));
+        Assert.True(ConversationEngine.IsRealPriceList(menu));
+    }
+
+    [Fact]
+    public void Serial_numbers_read_as_names_are_not_a_price_list()
+    {
+        var numbered = Reading(Enumerable.Range(1, 60).Select(i => ($"آئٹم {i}", (decimal)(i * 10 + 20))).ToArray());
+        var ordinals = Reading(("پہلا", 100), ("دوسرا", 200), ("تیسرا", 300), ("چوتھا", 400), ("پانچواں", 500), ("Chai", 30));
+        var bare = Reading(("1", 10), ("2", 20), ("3", 30), ("4", 40));
+
+        Assert.False(ConversationEngine.IsRealPriceList(numbered));
+        Assert.False(ConversationEngine.IsRealPriceList(ordinals));
+        Assert.False(ConversationEngine.IsRealPriceList(bare));
     }
 
     [Fact]
     public void No_reading_or_no_rows_is_not_a_price_list()
     {
-        Assert.False(ConversationEngine.HasDistinctProductNames(null));
-        Assert.False(ConversationEngine.HasDistinctProductNames(new AiPictureReading()));
+        Assert.False(ConversationEngine.IsRealPriceList(null));
+        Assert.False(ConversationEngine.IsRealPriceList(new AiPictureReading()));
     }
 }

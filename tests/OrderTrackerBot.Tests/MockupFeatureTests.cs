@@ -922,6 +922,23 @@ public class MockupFeatureTests : IDisposable
     }
 
     [Fact]
+    public async Task APictureTheBotAnswered_IsNotReadAgainByALaterTypeWord()
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = await OnboardAsync(db);
+        _media.Setup(m => m.DownloadAsync("p1", It.IsAny<CancellationToken>())).ReturnsAsync((new byte[3000], "image/jpeg"));
+        // the picture is answered as a payment receipt, so nothing asks "what is this?"
+        _ai.Setup(a => a.AnalyzeImageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiMessageAnalysis { Receipt = new AiPaymentReceipt { Amount = 500 } });
+        var withMedia = new ConversationEngine(db, _ai.Object, _sender.Object, _founderAlerts.Object, media: _media.Object);
+
+        await withMedia.HandleImageMessageAsync(Phone, "p1", null);
+        await withMedia.HandleIncomingMessageAsync(Phone, "products", default);
+
+        _ai.Verify(a => a.ReadPictureAsync(It.IsAny<string>(), It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public void GuideTaps_AreCommandsTheParserKnows()
     {
         foreach (var (label, value) in ConversationEngine.GuideChoices)

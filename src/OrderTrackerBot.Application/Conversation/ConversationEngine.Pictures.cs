@@ -142,15 +142,23 @@ public partial class ConversationEngine
             ? new HashSet<string>()
             : reading.Products.Where(p => p.Confidence is < DoubtfulConfidence && ProductPictureLine(p) is not null).Select(p => ProductPictureLine(p)!).ToHashSet();
 
+    // A row "name" that is only a serial: "1", "آئٹم 12", "item 3", "No. 4", "پہلا", "dosra". Ledger pages have a serial column the reader takes for names.
+    private static readonly Regex SerialName = new(
+        @"^(?:(?:آئٹم|item|no|sr|sno|number|نمبر|سیریل)\.?\s*)?\d+$"
+        + @"|^(?:پہلا|دوسرا|تیسرا|چوتھا|پانچواں|چھٹا|ساتواں|آٹھواں|نواں|دسواں|pehla|pahla|dosra|doosra|teesra|tisra|chautha|panchwa|panchwan|chhata|chhatta|satwa|satwan|athwa|athwan|nawan|nawa|daswan|daswa)$",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
     /// <summary>
-    /// A picture nobody labelled is shown as a price list only when its rows have different names. A ledger / cash-book page has many rows
-    /// but the reader cannot read the names, so it repeats one guess ("چائے" on every row); such a list is not shown for YES.
+    /// A picture nobody labelled is shown as a price list only when its rows have different, real names. A ledger / cash-book page has many rows
+    /// but the reader cannot read the names, so it repeats one guess ("چائے" on every row) or takes the serial column ("آئٹم 1", "پہلا", "دوسرا") for names;
+    /// such a list is not shown for YES.
     /// </summary>
-    internal static bool HasDistinctProductNames(AiPictureReading? reading)
+    internal static bool IsRealPriceList(AiPictureReading? reading)
     {
         var names = reading?.Products.Where(p => p.Price is not null).Select(p => CleanPictureText(p.Name, 60).ToLowerInvariant())
-            .Where(n => n.Length >= 2).ToList() ?? new List<string>();
-        return names.Count > 0 && names.Distinct().Count() * 2 > names.Count;
+            .Where(n => n.Length > 0).ToList() ?? new List<string>();
+        var real = names.Where(n => !SerialName.IsMatch(n)).Distinct().Count();
+        return names.Count > 0 && real * 2 > names.Count;
     }
 
     private static string? ProductPictureLine(AiPictureProduct p)

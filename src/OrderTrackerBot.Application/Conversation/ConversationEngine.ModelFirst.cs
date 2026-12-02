@@ -436,7 +436,7 @@ public partial class ConversationEngine
             {
                 var listReading = await _ai.ReadPictureAsync(PictureLabels.Products, image, ct);
                 await ApplyAliasesToReadingAsync(seller, listReading, ct);
-                var listStep = HasDistinctProductNames(listReading) ? BuildPictureStep(PictureLabels.Products, listReading, "") : null;
+                var listStep = IsRealPriceList(listReading) ? BuildPictureStep(PictureLabels.Products, listReading, "") : null;
                 if (listStep is not null && listStep.Split('\n').Length >= MinAutoPriceListRows)
                 {
                     ctx.PendingPictureMediaIds = null;

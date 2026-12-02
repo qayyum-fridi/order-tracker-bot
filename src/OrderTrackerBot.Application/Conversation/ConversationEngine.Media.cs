@@ -1331,9 +1331,9 @@ public partial class ConversationEngine
         var priorState = session.State;
         ResetFlowContext(ctx);
         SetState(session, ConversationState.Idle);
-        // Without a type word the picture is read as an order or a payment receipt as before, and remembered for a few minutes:
-        // a following "expense" / "wages" / "customer" message (typed or spoken) then labels it.
-        RememberPicture(ctx, mediaId);
+        // Without a type word the picture is read as an order or a payment receipt as before. It is remembered (for a few minutes) only when
+        // the bot has to ask what it is, below: a following "expense" / "wages" / "customer" message then labels it. A picture the bot answered
+        // is not kept, so a later tap or word never reads it (or an older picture) again.
 
         // Features:ModelFirst: the picture is read by the one understanding call first. When its action is not one of the core jobs, the picture reader below answers.
         if (_features.ModelFirst is "shadow" or "on"
@@ -1367,7 +1367,7 @@ public partial class ConversationEngine
             // The extra read is paid, so it takes a use like any other picture read; over the cap it is skipped and the type buttons are asked.
             var priceListReading = sellerSaidOrder || !TryTakeUsage(seller, fromPhoneNumber, MediaKind.Image, out _, out _) ? null : await _ai.ReadPictureAsync(PictureLabels.Products, new AiImageInput(media.Value.Bytes, media.Value.MimeType, caption), ct);
             await ApplyAliasesToReadingAsync(seller, priceListReading, ct);
-            var priceListStep = HasDistinctProductNames(priceListReading) ? BuildPictureStep(PictureLabels.Products, priceListReading, "") : null;
+            var priceListStep = IsRealPriceList(priceListReading) ? BuildPictureStep(PictureLabels.Products, priceListReading, "") : null;
             if (priceListStep is not null && priceListStep.Split('\n').Length >= MinAutoPriceListRows && CanParkPictureSteps(session, ctx))
             {
                 ctx.PendingPictureMediaIds = null;
@@ -1376,10 +1376,13 @@ public partial class ConversationEngine
                     DoubtfulPictureLines(PictureLabels.Products, priceListReading));
             }
             else
-            // Ask what the picture is, with taps, instead of a "samajh nahi aaya". A tap is the type word, and the picture
-            // was remembered above, so it is read as that type.
-            await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("voice-confirm.029"),
-                PictureTypeChoices.Select(c => new ChoiceOption(c.Label, c.Value)).ToList(), ct);
+            {
+                // Ask what the picture is, with taps, instead of a "samajh nahi aaya". A tap is the type word, and the picture
+                // is remembered here, so it is read as that type.
+                RememberPicture(ctx, mediaId);
+                await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("voice-confirm.029"),
+                    PictureTypeChoices.Select(c => new ChoiceOption(c.Label, c.Value)).ToList(), ct);
+            }
         }
         else
             await HandleAnalysisAsync(seller, session, ctx, analysis, catalog, fromScreenshot: true, ct);
