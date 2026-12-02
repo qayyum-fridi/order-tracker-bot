@@ -47,6 +47,7 @@
   "order-flow.056": "Sorry, I did not understand this. This order is still waiting to be saved:",
   "order-flow.035": "⚠️ The phone number \"{0}\" does not look complete ({1} digits). Please send the correct number, like 03001234567.",
   "order-flow.036": "✅ Order saved (#{0}).",
+  "order-flow.multi.leftout": "ℹ️ The other {0} not saved: {1}. Write them again if you need them.",
   "order-flow.037": "✅ {0} orders saved ({1}).",
   "order-flow.038": "✅ Noted — {0}'s feedback has been saved.",
   "order-flow.039": "✅ Noted — feedback saved against Order #{0} ({1}).",

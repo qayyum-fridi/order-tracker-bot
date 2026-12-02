@@ -68,7 +68,7 @@ Legend: **C** covered by a test · **P** partly covered (the code exists, but no
 | TC36, 40, 42 | C | `MultiBuyerOrderTests.TwoBuyersInOneMessage_…SavedSeparately`. |
 | TC37 | P | The test uses two buyers; three should work, but no test covers it. |
 | TC38 | P | Missing phone for each buyer separately: no test. |
-| TC39 | G? | Confirming one buyer and cancelling the other: not found; the confirmation looks all-or-nothing. Verify. |
+| TC39 | C | Verified: YES saves all, a number saves one buyer; the other is not saved and the reply now names who was left out (`order-flow.multi.leftout`, `MultiBuyerOrderTests`). A per-buyer cancel is not offered; "cancel" drops all. |
 | TC41 | C | `MultiBuyerOrderTests.TheFirstBuyersOrderHasAnUnknownProduct_…`. |
 
 ### Database integrity (TC43–50)

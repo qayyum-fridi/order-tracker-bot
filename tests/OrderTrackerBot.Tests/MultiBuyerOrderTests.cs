@@ -154,5 +154,20 @@ public class MultiBuyerOrderTests : IDisposable
         Assert.Equal(new[] { "03001112222", "03005556666", "03217778888" }, ayeshas.Select(c => c.Phone));
     }
 
+    [Fact]
+    public async Task ANumberReplySavesOneBuyer_AndTheReplyNamesTheBuyerLeftOut()
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = await OnboardAsync(db);
+        TwoBuyers("Lawn Suit");
+        await engine.HandleIncomingMessageAsync(Phone, "Ayesha 2 lawn suit, Bilal 1 shirt", default);
+        _sent.Clear();
+
+        await engine.HandleIncomingMessageAsync(Phone, "1", default);
+
+        Assert.Equal("Ayesha", (await db.Orders.Include(o => o.Customer).SingleAsync()).Customer!.Name);
+        Assert.Contains(_sent, m => m.Contains("save nahi hue") && m.Contains("Bilal") && !m.Contains("Ayesha"));
+    }
+
     public void Dispose() => _dbFactory.Dispose();
 }

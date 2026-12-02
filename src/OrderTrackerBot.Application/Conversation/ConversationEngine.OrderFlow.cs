@@ -1062,6 +1062,10 @@ public partial class ConversationEngine
         await ReplyAsync(seller, saved.Count == 1
             ? MessageTemplates.Get("order-flow.036", saved[0].Id)
             : MessageTemplates.Get("order-flow.037", saved.Count, string.Join(", ", saved.Select(o => $"#{o.Id}"))), ct);
+        // A number saves one buyer only; say which were left out so the seller does not wait for them.
+        var leftOut = drafts.Except(chosen).ToList();
+        if (leftOut.Count > 0)
+            await ReplyAsync(seller, MessageTemplates.Get("order-flow.multi.leftout", leftOut.Count, string.Join(", ", leftOut.Select(d => d.CustomerName))), ct);
         foreach (var order in saved) await CheckLoyaltyThresholdAsync(seller, session, ctx, order, ct);
     }
 
