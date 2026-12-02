@@ -14,7 +14,7 @@ Legend: **C** covered by a test · **P** partly covered (the code exists, but no
 | 1 | High | **No oversell guard in chat orders.** Saving subtracts stock (`StockFootprint` / `ApplyStockChangeAsync`) but never checks it first, so `StockQty` can go negative. TC34, TC48 and E2E stock checks fail as written. | `ConversationEngine.Commands*.cs`; no stock-short template in `Templates/Messages/stock.json` |
 | 2 | High | **A zero or negative quantity from extraction is silently turned into 1.** `var quantity = item.Quantity <= 0 ? 1 : item.Quantity;` A wrong AI quantity therefore becomes a valid-looking 1 instead of being rejected (TC33, TC56). The seller still sees it on the confirmation, so it is not saved without a YES. `ActionSchema` rejects `<= 0`, but only on the model-first path. | `ConversationEngine.OrderFlow.cs:296`; compare `ActionSchema.cs:73` |
 | 3 | Medium | **No upper quantity limit on the order draft path.** `WalkIn` and `CounterReturn` cap at 999; the free-form order draft does not (TC34). | `ConversationEngine.OrderFlow.cs` |
-| 4 | Medium | **Two customers with the same name:** `ReferenceResolver.ResolveCustomerAsync` is used for guided taps (`Guided.cs:73`). I found no test where two saved customers share a name inside the free-form order flow (TC23). | `ConversationEngine.Guided.cs`, `ReferenceResolver` |
+| 4 | Medium (fixed) | **Two customers with the same name** (save now picks by phone, else makes a new customer; `MultiBuyerOrderTests`): `ReferenceResolver.ResolveCustomerAsync` is used for guided taps (`Guided.cs:73`). I found no test where two saved customers share a name inside the free-form order flow (TC23). | `ConversationEngine.Guided.cs`, `ReferenceResolver` |
 | 5 | Low | **Unit-less quantity** (`Ali ko 2 sugar`, TC06) and **unit conversion** (kg vs. a pack-priced product): the domain has `UnitType`/`UnitQty` and `ProductPackTests`/`ProductUnitTests`, but nothing clarifies when a unit is missing. | `ProductUnitTests.cs`, `UnitSuggestionTests.cs` |
 
 ## Case-by-case
@@ -46,7 +46,7 @@ Legend: **C** covered by a test · **P** partly covered (the code exists, but no
 | TC19 | C | Existing-customer reuse: `ConversationEngineTests`, `SharedCustomerEditTests`. |
 | TC20–21 | C | Missing phone prompt and `PhoneLater` (`OrderFlow.cs:227,544,1134`). |
 | TC22 | C | A paid-in-full or counter sale skips the phone question (`OrderFlow.cs:544`). |
-| TC23 | P | Finding 4. |
+| TC23 | C | Finding 4, fixed in `SaveOrderFromDraftCoreAsync`. |
 | TC24 | P | `IsPlausiblePhone` is checked on the edit, agent and media paths; check that the order-draft phone reply rejects bad numbers (`GuidedQuestionTests` has one invalid-phone case). |
 | TC25 | P | PhoneLater then a typed phone: the flow exists; I found no test asserting there is no duplicate customer. |
 | TC26 | C | `DidYouMeanTests`, `ReferenceResolverTests`. |

@@ -1498,7 +1498,13 @@ public partial class ConversationEngine
     private async Task<Order> SaveOrderFromDraftCoreAsync(Seller seller, PendingOrderData pending, CancellationToken ct)
     {
         var lowerName = pending.CustomerName!.ToLower();
-        var customer = await _db.Customers.FirstOrDefaultAsync(c => c.SellerId == seller.Id && c.Name.ToLower() == lowerName, ct);
+        var sameName = await _db.Customers.Where(c => c.SellerId == seller.Id && c.Name.ToLower() == lowerName)
+            .OrderBy(c => c.DeletedAt != null).ThenBy(c => c.Id).ToListAsync(ct);
+        // Two customers can share a name: the phone picks one; with no phone match a lone namesake is reused, but several are never
+        // guessed (the order would land on, and overwrite the phone of, the wrong person), so a new customer is made.
+        var phone = pending.Phone?.Trim();
+        var customer = sameName.Count == 1 ? sameName[0]
+            : sameName.FirstOrDefault(c => !string.IsNullOrEmpty(phone) && c.Phone?.Trim() == phone);
 
         if (customer is null)
         {

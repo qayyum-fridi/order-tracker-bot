@@ -116,5 +116,43 @@ public class MultiBuyerOrderTests : IDisposable
         Assert.Equal(new[] { "Shirt" }, orders[1].Items.Select(i => i.ProductNameSnapshot));
     }
 
+    [Fact]
+    public async Task TwoCustomersShareAName_TheOrderGoesToThePhoneMatch_AndNeitherPhoneIsOverwritten()
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = await OnboardAsync(db);
+        var sellerId = (await db.Sellers.SingleAsync()).Id;
+        db.Customers.AddRange(new Domain.Entities.Customer { SellerId = sellerId, Name = "Ayesha", Phone = "03001112222" },
+                              new Domain.Entities.Customer { SellerId = sellerId, Name = "Ayesha", Phone = "03005556666" });
+        await db.SaveChangesAsync();
+        TwoBuyers("Lawn Suit", firstPhone: "03005556666");
+
+        await engine.HandleIncomingMessageAsync(Phone, "Ayesha 2 lawn suit, Bilal 1 shirt", default);
+        await engine.HandleIncomingMessageAsync(Phone, "yes", default);
+
+        var ayeshas = await db.Customers.Where(c => c.Name == "Ayesha").OrderBy(c => c.Id).ToListAsync();
+        Assert.Equal(new[] { "03001112222", "03005556666" }, ayeshas.Select(c => c.Phone));
+        var order = await db.Orders.Include(o => o.Customer).SingleAsync(o => o.Customer!.Name == "Ayesha");
+        Assert.Equal(ayeshas[1].Id, order.CustomerId);
+    }
+
+    [Fact]
+    public async Task TwoCustomersShareAName_AnUnknownPhone_MakesANewCustomerInsteadOfGuessing()
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = await OnboardAsync(db);
+        var sellerId = (await db.Sellers.SingleAsync()).Id;
+        db.Customers.AddRange(new Domain.Entities.Customer { SellerId = sellerId, Name = "Ayesha", Phone = "03001112222" },
+                              new Domain.Entities.Customer { SellerId = sellerId, Name = "Ayesha", Phone = "03005556666" });
+        await db.SaveChangesAsync();
+        TwoBuyers("Lawn Suit", firstPhone: "03217778888");
+
+        await engine.HandleIncomingMessageAsync(Phone, "Ayesha 2 lawn suit, Bilal 1 shirt", default);
+        await engine.HandleIncomingMessageAsync(Phone, "yes", default);
+
+        var ayeshas = await db.Customers.Where(c => c.Name == "Ayesha").OrderBy(c => c.Id).ToListAsync();
+        Assert.Equal(new[] { "03001112222", "03005556666", "03217778888" }, ayeshas.Select(c => c.Phone));
+    }
+
     public void Dispose() => _dbFactory.Dispose();
 }
