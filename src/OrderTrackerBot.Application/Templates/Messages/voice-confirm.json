@@ -41,6 +41,7 @@
   "voice-confirm.028": "🙏 Koi baat nahi, main sahi se samajh nahi pa raha. Neeche se chunein, ya chhota sa jumla bolein/likhein, jaise:\n{0}\n\nRoz ke kaam ke liye \"rozana\" likhein, hadood ke liye \"limits\".",
   "voice-confirm.027": "ℹ️ {0} tasveer mein se maloomat saaf nahi parhi gayi, woh shamil nahi ki gayin.",
   "voice-confirm.026": "⚠️ Maaf kijiye, tasveer download nahi ho saki. Barae meherbani dobara bhejein.",
+  "voice-confirm.030": "📖 Register ki tasveer mil gayi, parh raha hoon… (1-3 minute lag sakte hain)",
   "voice-confirm.012": "🧾 Aap ke orders dekhne hain? Aaj ke ya kal ke? Neeche se chunein, ya likh kar bhejein.",
   "voice-confirm.011":"⚠️ Maaf kijiye, rakam mein \"{0}\" wala lafz samajh nahi aaya, is liye kuch nahi chalaya. Barae meherbani rakam digits mein likh kar bhejein (jaise 75000).",
   "voice-undo.001": "ℹ️ Is voice note ka koi kaam wapas karne ke liye nahi mila.",

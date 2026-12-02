@@ -155,6 +155,7 @@ public partial class ConversationEngine
     /// </summary>
     private async Task<(List<string> Steps, HashSet<string> Doubtful)> ReadLedgerStepsAsync(Seller seller, string note, (byte[] Bytes, string MimeType) media, CancellationToken ct)
     {
+        if (_features.VoiceAck) await ReplyAsync(seller, MessageTemplates.Get("voice-confirm.030"), ct);
         var reading = await _ai.ReadPictureAsync(PictureLabels.Ledger, new AiImageInput(media.Bytes, media.MimeType, string.IsNullOrWhiteSpace(note) ? null : note), ct);
         var rows = BuildLedgerSteps(reading, DateTime.UtcNow);
         var steps = new List<string>();
