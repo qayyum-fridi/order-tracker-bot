@@ -148,6 +148,7 @@
   "expenses.015": "↩️ Reverted — the removed expense is back: {0} — {1}.",
   "expenses.016": "↩️ Reverted — expense #{0} back to the old amount: {1} — {2}.",
   "expenses.017": "Sorry, the date was not understood, so the expense was not saved. The date must be today or earlier, and within 400 days. For example: \"expense 500 chai on 28/11\"",
+  "expenses.018": "✅ Expense noted: {0} — {1}\nTotal expenses for {3}: {2}\nTo undo, type \"undo\" · For the calculation: \"monthly net\"",
   "losses.001": "The loss quantity must be more than 0. For example: \"loss 2 Shirt damaged\"",
   "losses.002": "📉 Loss noted: {0} × {1}{2}\nCost: {3}{4}\nIf there is a mistake, type \"undo\"",
   "losses.003": "↩️ Reverted — loss {0} × {1} undone.",

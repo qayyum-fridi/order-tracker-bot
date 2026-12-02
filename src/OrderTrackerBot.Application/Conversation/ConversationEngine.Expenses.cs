@@ -63,10 +63,14 @@ public partial class ConversationEngine
             PayloadJson = JsonSerializer.Serialize(new { ExpenseId = expense.Id })
         });
 
-        var (start, end, _) = ExpensePeriod(seller, "month");
+        // A back-dated expense reports the total of the month it was booked in, not the current month (which may be Rs.0).
+        var (start, end) = SellerClock.CurrentMonthRangeUtc(seller.TimeZoneId, createdAt);
         var monthTotal = (await LoadExpensesAsync(seller, start, end, ct)).Sum(x => x.Amount);
-        await ReplyAsync(seller,
-            MessageTemplates.Get("expenses.002", Formatters.Money(amount), note ?? category, Formatters.Money(monthTotal)), ct);
+        var inCurrentMonth = SellerClock.CurrentMonthRangeUtc(seller.TimeZoneId, DateTime.UtcNow).StartUtc == start;
+        await ReplyAsync(seller, inCurrentMonth
+            ? MessageTemplates.Get("expenses.002", Formatters.Money(amount), note ?? category, Formatters.Money(monthTotal))
+            : MessageTemplates.Get("expenses.018", Formatters.Money(amount), note ?? category, Formatters.Money(monthTotal),
+                SellerClock.ToLocal(seller.TimeZoneId, createdAt).ToString("MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)), ct);
         // "expenses" re-opens the tap-then-type step for the next one.
         SuggestNext("expenses", "aaj ka hisaab");
     }
