@@ -35,6 +35,7 @@
     <None Update="Fixtures\*.xls" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures\understanding-cases.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures\free-form-cases.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures\heldout-cases.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

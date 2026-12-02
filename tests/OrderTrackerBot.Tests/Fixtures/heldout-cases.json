@@ -1,0 +1,1940 @@
+[
+ {
+  "id": "H001",
+  "job": "order",
+  "intent": "create_order",
+  "text": "Bilal ne parson do shirt ka kaha tha, unka hisaab likh lo",
+  "entities": [
+   "bilal",
+   "shirt",
+   "\"quantity\":2"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H002",
+  "job": "order",
+  "intent": "create_order",
+  "text": "Hina madam ko teen dupatte bhijwane hain",
+  "entities": [
+   "hina",
+   "dupatt",
+   "\"quantity\":3"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H003",
+  "job": "order",
+  "intent": "create_order",
+  "text": "Sara Khan se ek sharara set ka order mila hai",
+  "entities": [
+   "sara",
+   "sharara",
+   "\"quantity\":1"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H004",
+  "job": "order",
+  "intent": "create_order",
+  "text": "likh lo: Zoya, 2 polo shirt, 0333 4445556",
+  "entities": [
+   "zoya",
+   "polo",
+   "\"quantity\":2",
+   "03334445556"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H005",
+  "job": "order",
+  "intent": "create_order",
+  "text": "Naila ke liye ek shawl pack kar do aur order mein daal do",
+  "entities": [
+   "naila",
+   "shawl",
+   "\"quantity\":1"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H006",
+  "job": "order",
+  "intent": "create_order",
+  "text": "Aaj Fatima ne teen lawn suit book karaye",
+  "entities": [
+   "fatima",
+   "lawn",
+   "\"quantity\":3"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H007",
+  "job": "order",
+  "intent": "create_order",
+  "text": "Hina ka naya order: 1 shirt, 1 dupatta",
+  "entities": [
+   "hina",
+   "shirt",
+   "dupatta"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H008",
+  "job": "order",
+  "intent": "create_order",
+  "text": "Rabia aapa ko 2 sharara set chahiye, Karachi bhejna hai",
+  "entities": [
+   "rabia",
+   "sharara",
+   "\"quantity\":2"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H009",
+  "job": "order",
+  "intent": "create_order",
+  "text": "Bilal bhai ka order darj karein, aik shawl",
+  "entities": [
+   "bilal",
+   "shawl",
+   "\"quantity\":1"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H010",
+  "job": "order",
+  "intent": "create_order",
+  "text": "Maryam ne do shirt aur aik dupatta liya, advance 1000 diya",
+  "entities": [
+   "maryam",
+   "shirt",
+   "dupatta",
+   "1000"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H011",
+  "job": "order",
+  "intent": "create_order",
+  "text": "سارہ نے ایک شال منگوائی ہے، آرڈر درج کر لیں",
+  "entities": [
+   "shawl|شال",
+   "\"quantity\":1"
+  ],
+  "lang": "urdu",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H012",
+  "job": "order",
+  "intent": "create_order",
+  "text": "بلال کے لیے تین قمیض کا آرڈر بنا دیں",
+  "entities": [
+   "\"quantity\":3"
+  ],
+  "lang": "urdu",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H013",
+  "job": "order",
+  "intent": "create_order",
+  "text": "حنا کو دو دوپٹے بھیجنے ہیں",
+  "entities": [
+   "\"quantity\":2"
+  ],
+  "lang": "urdu",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H014",
+  "job": "order",
+  "intent": "create_order",
+  "text": "ثنا نے ایک شرارہ سیٹ بُک کروایا ہے",
+  "entities": [
+   "\"quantity\":1"
+  ],
+  "lang": "urdu",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H015",
+  "job": "order",
+  "intent": "create_order",
+  "text": "Sana ko ek lawn suit deliver karna hai, order save karo",
+  "entities": [
+   "sana",
+   "lawn",
+   "\"quantity\":1"
+  ],
+  "lang": "mixed",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H016",
+  "job": "order",
+  "intent": "create_order",
+  "text": "Please book 2 shawls for Hina, she paid 500 advance",
+  "entities": [
+   "hina",
+   "shawl",
+   "\"quantity\":2",
+   "500"
+  ],
+  "lang": "english",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H017",
+  "job": "order",
+  "intent": "create_order",
+  "text": "New order from Bilal: one polo shirt and one dupatta",
+  "entities": [
+   "bilal",
+   "polo",
+   "dupatta"
+  ],
+  "lang": "english",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H018",
+  "job": "order",
+  "intent": "create_order",
+  "text": "Sara called, wants three shirts sent to Lahore",
+  "entities": [
+   "sara",
+   "shirt",
+   "\"quantity\":3"
+  ],
+  "lang": "english",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H019",
+  "job": "order",
+  "intent": "create_order",
+  "text": "Customer Iqra wants 1 sharara set, add it to orders",
+  "entities": [
+   "iqra",
+   "sharara",
+   "\"quantity\":1"
+  ],
+  "lang": "english",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H020",
+  "job": "order",
+  "intent": "create_order",
+  "text": "acha suno Bilal ne teen shirt le liye hain aur paise baad mein dega",
+  "entities": [
+   "bilal",
+   "shirt",
+   "\"quantity\":3"
+  ],
+  "lang": "roman",
+  "voice": true,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H021",
+  "job": "order",
+  "intent": "create_order",
+  "text": "haan jee Hina ko do shawl bhejne hain unka order laga do",
+  "entities": [
+   "hina",
+   "shawl",
+   "\"quantity\":2"
+  ],
+  "lang": "roman",
+  "voice": true,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H022",
+  "job": "order",
+  "intent": "create_order",
+  "text": "Sara ne aik dupatta aur aik shirt mangwaya tha wo likh do",
+  "entities": [
+   "sara",
+   "dupatta",
+   "shirt"
+  ],
+  "lang": "roman",
+  "voice": true,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H023",
+  "job": "order",
+  "intent": "create_order",
+  "text": "Aliya ne chaar polo shirt manga liye hain",
+  "entities": [
+   "aliya",
+   "polo",
+   "\"quantity\":4"
+  ],
+  "lang": "roman",
+  "voice": true,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H024",
+  "job": "order",
+  "intent": "create_order",
+  "text": "arre Hina ka ek lawn suit ka order daal do na",
+  "entities": [
+   "hina",
+   "lawn",
+   "\"quantity\":1"
+  ],
+  "lang": "roman",
+  "voice": true,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H025",
+  "job": "status",
+  "intent": "update_status",
+  "text": "Hina ko parcel courier ke hawale kar diya",
+  "entities": [
+   "hina",
+   "\"status\":\"shipped\""
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H026",
+  "job": "status",
+  "intent": "update_status",
+  "text": "Bilal wala maal rawana ho chuka hai",
+  "entities": [
+   "bilal",
+   "\"status\":\"shipped\""
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H027",
+  "job": "status",
+  "intent": "update_status",
+  "text": "Sara ka saman usko mil gaya hai",
+  "entities": [
+   "sara",
+   "\"status\":\"delivered\""
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H028",
+  "job": "status",
+  "intent": "update_status",
+  "text": "order 3 ka parcel customer tak pahunch gaya",
+  "entities": [
+   "\"orderid\":3",
+   "\"status\":\"delivered\""
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H029",
+  "job": "status",
+  "intent": "update_status",
+  "text": "order 12 aaj dispatch hua",
+  "entities": [
+   "\"orderid\":12",
+   "\"status\":\"shipped\""
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H030",
+  "job": "status",
+  "intent": "update_status",
+  "text": "Hina ne parcel lene se inkar kiya wo wapas aa gaya",
+  "entities": [
+   "hina",
+   "\"status\":\"returned\""
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H031",
+  "job": "status",
+  "intent": "update_status",
+  "text": "order 2 courier se wapas laut aaya",
+  "entities": [
+   "\"orderid\":2",
+   "\"status\":\"returned\""
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H032",
+  "job": "status",
+  "intent": "update_status",
+  "text": "سارہ کا پارسل روانہ کر دیا",
+  "entities": [
+   "\"status\":\"shipped\""
+  ],
+  "lang": "urdu",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H033",
+  "job": "status",
+  "intent": "update_status",
+  "text": "بلال کو سامان مل گیا ہے",
+  "entities": [
+   "\"status\":\"delivered\""
+  ],
+  "lang": "urdu",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H034",
+  "job": "status",
+  "intent": "update_status",
+  "text": "حنا کا آرڈر پہنچ گیا",
+  "entities": [
+   "\"status\":\"delivered\""
+  ],
+  "lang": "urdu",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H035",
+  "job": "status",
+  "intent": "update_status",
+  "text": "Hina ka order ab shipped mark kar dein",
+  "entities": [
+   "hina",
+   "\"status\":\"shipped\""
+  ],
+  "lang": "mixed",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H036",
+  "job": "status",
+  "intent": "update_status",
+  "text": "Bilal ka parcel delivered ho gaya, status update karo",
+  "entities": [
+   "bilal",
+   "\"status\":\"delivered\""
+  ],
+  "lang": "mixed",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H037",
+  "job": "status",
+  "intent": "update_status",
+  "text": "Mark order 12 as shipped please",
+  "entities": [
+   "\"orderid\":12",
+   "\"status\":\"shipped\""
+  ],
+  "lang": "english",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H038",
+  "job": "status",
+  "intent": "update_status",
+  "text": "Bilal's parcel reached him yesterday",
+  "entities": [
+   "bilal",
+   "\"status\":\"delivered\""
+  ],
+  "lang": "english",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H039",
+  "job": "status",
+  "intent": "update_status",
+  "text": "haan woh Sara ka order bhej diya hai maine abhi",
+  "entities": [
+   "sara",
+   "\"status\":\"shipped\""
+  ],
+  "lang": "roman",
+  "voice": true,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H040",
+  "job": "status",
+  "intent": "update_status",
+  "text": "order teen ka maal gaahak ko pohanch gaya hai",
+  "entities": [
+   "\"orderid\":3",
+   "\"status\":\"delivered\""
+  ],
+  "lang": "roman",
+  "voice": true,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H041",
+  "job": "cancel",
+  "intent": "cancel_order",
+  "text": "Hina ka order ab nahi chahiye, hata do",
+  "entities": [
+   "hina"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H042",
+  "job": "cancel",
+  "intent": "cancel_order",
+  "text": "order 2 rok do, cancel samjho",
+  "entities": [
+   "\"orderid\":2"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H043",
+  "job": "cancel",
+  "intent": "cancel_order",
+  "text": "Sara ne kaha usay order nahi lena, band karo",
+  "entities": [
+   "sara"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H044",
+  "job": "cancel",
+  "intent": "cancel_order",
+  "text": "آرڈر 12 منسوخ کر دو",
+  "entities": [
+   "\"orderid\":12"
+  ],
+  "lang": "urdu",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H045",
+  "job": "cancel",
+  "intent": "cancel_order",
+  "text": "Please cancel Bilal's pending order",
+  "entities": [
+   "bilal"
+  ],
+  "lang": "english",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H046",
+  "job": "cancel",
+  "intent": "cancel_order",
+  "text": "Hina ka order cancel kar dena please, customer ne mana kar diya",
+  "entities": [
+   "hina"
+  ],
+  "lang": "mixed",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H047",
+  "job": "cancel",
+  "intent": "cancel_order",
+  "text": "arey woh order 2 hai na wo cancel kar do",
+  "entities": [
+   "\"orderid\":2"
+  ],
+  "lang": "roman",
+  "voice": true,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H048",
+  "job": "edit",
+  "intent": "edit_product",
+  "text": "Dupatta ki nayi qeemat 750 rakhni hai",
+  "entities": [
+   "dupatt",
+   "\"price\":750"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H049",
+  "job": "edit",
+  "intent": "edit_product",
+  "text": "Ab shawl 2900 ka bikega",
+  "entities": [
+   "shawl",
+   "\"price\":2900"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H050",
+  "job": "edit",
+  "intent": "edit_product",
+  "text": "Lawn suit mehnga kar diya hai, ab 3900 ka hai",
+  "entities": [
+   "lawn",
+   "\"price\":3900"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H051",
+  "job": "edit",
+  "intent": "edit_product",
+  "text": "Polo shirt ka daam 650 kar dijiye",
+  "entities": [
+   "polo",
+   "\"price\":650"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H052",
+  "job": "edit",
+  "intent": "edit_product",
+  "text": "Sharara set sasta kar do, 3999 ka",
+  "entities": [
+   "sharara",
+   "\"price\":3999"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H053",
+  "job": "edit",
+  "intent": "edit_product",
+  "text": "Yaar shirt ka rate thora barha ke 1950 kar do",
+  "entities": [
+   "shirt",
+   "\"price\":1950"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H054",
+  "job": "edit",
+  "intent": "edit_product",
+  "text": "dupatta ab se 650 mein dena hai sab ko",
+  "entities": [
+   "dupatt",
+   "\"price\":650"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H055",
+  "job": "edit",
+  "intent": "edit_product",
+  "text": "شال کی قیمت 2800 کر دیں",
+  "entities": [
+   "\"price\":2800"
+  ],
+  "lang": "urdu",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H056",
+  "job": "edit",
+  "intent": "edit_product",
+  "text": "دوپٹہ اب 700 روپے کا ہے",
+  "entities": [
+   "\"price\":700"
+  ],
+  "lang": "urdu",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H057",
+  "job": "edit",
+  "intent": "edit_product",
+  "text": "لان سوٹ کا ریٹ 3700 رکھ دو",
+  "entities": [
+   "\"price\":3700"
+  ],
+  "lang": "urdu",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H058",
+  "job": "edit",
+  "intent": "edit_product",
+  "text": "Shawl ki price ab 2600 set kar dein",
+  "entities": [
+   "shawl",
+   "\"price\":2600"
+  ],
+  "lang": "mixed",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H059",
+  "job": "edit",
+  "intent": "edit_product",
+  "text": "Polo shirt ka rate update karo, 550 kar do",
+  "entities": [
+   "polo",
+   "\"price\":550"
+  ],
+  "lang": "mixed",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H060",
+  "job": "edit",
+  "intent": "edit_product",
+  "text": "Change the price of the lawn suit to 3600",
+  "entities": [
+   "lawn",
+   "\"price\":3600"
+  ],
+  "lang": "english",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H061",
+  "job": "edit",
+  "intent": "edit_product",
+  "text": "Make dupatta 800 from now on",
+  "entities": [
+   "dupatt",
+   "\"price\":800"
+  ],
+  "lang": "english",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H062",
+  "job": "edit",
+  "intent": "edit_product",
+  "text": "acha shawl ka bhao hai na, usko pachchees sau kar do",
+  "entities": [
+   "shawl",
+   "\"price\":2500"
+  ],
+  "lang": "roman",
+  "voice": true,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H063",
+  "job": "edit",
+  "intent": "edit_product",
+  "text": "lawn suit ab chaar hazar ka kar dena",
+  "entities": [
+   "lawn",
+   "\"price\":4000"
+  ],
+  "lang": "roman",
+  "voice": true,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H064",
+  "job": "addp",
+  "intent": "add_product",
+  "text": "Meri dukan mein ab Hoodie bhi hai, 3200 ki",
+  "entities": [
+   "hoodie",
+   "\"price\":3200"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H065",
+  "job": "addp",
+  "intent": "add_product",
+  "text": "naya item Cap shamil kar do, rate 450",
+  "entities": [
+   "cap",
+   "\"price\":450"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H066",
+  "job": "addp",
+  "intent": "add_product",
+  "text": "Kurta 2200 ka list mein daal do, 6 piece stock hai",
+  "entities": [
+   "kurta",
+   "\"price\":2200"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H067",
+  "job": "addp",
+  "intent": "add_product",
+  "text": "Trouser - 1400, cost 900",
+  "entities": [
+   "trouser",
+   "\"price\":1400",
+   "\"cost\":900"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H068",
+  "job": "addp",
+  "intent": "add_product",
+  "text": "نیا آئٹم سکارف 800 کا شامل کر دیں",
+  "entities": [
+   "\"price\":800"
+  ],
+  "lang": "urdu",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H069",
+  "job": "addp",
+  "intent": "add_product",
+  "text": "ہمارے پاس اب ٹوپی ہے 300 کی، لکھ لیں",
+  "entities": [
+   "\"price\":300"
+  ],
+  "lang": "urdu",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H070",
+  "job": "addp",
+  "intent": "add_product",
+  "text": "Add Bedsheet to catalog, price 2100",
+  "entities": [
+   "bedsheet",
+   "\"price\":2100"
+  ],
+  "lang": "english",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H071",
+  "job": "addp",
+  "intent": "add_product",
+  "text": "We now sell Socks at 250 a pair, please add",
+  "entities": [
+   "socks",
+   "\"price\":250"
+  ],
+  "lang": "english",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H072",
+  "job": "addp",
+  "intent": "add_product",
+  "text": "Jacket naya aaya hai 5000 ka, catalog update kar do",
+  "entities": [
+   "jacket",
+   "\"price\":5000"
+  ],
+  "lang": "mixed",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H073",
+  "job": "addp",
+  "intent": "add_product",
+  "text": "acha suno aik nayi cheez aayi hai muffler hai teen sau pachas ka usko rakh lo",
+  "entities": [
+   "muffler",
+   "\"price\":350"
+  ],
+  "lang": "roman",
+  "voice": true,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H074",
+  "job": "stock",
+  "intent": "add_stock",
+  "text": "Polo shirt ka maal 15 aur aa gaya hai",
+  "entities": [
+   "polo"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H075",
+  "job": "stock",
+  "intent": "add_stock",
+  "text": "dupatte 30 aur mangwa liye, stock mein jor do",
+  "entities": [
+   "dupatt"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H076",
+  "job": "stock",
+  "intent": "add_stock",
+  "text": "shawl 6 aur aaye hain godown mein",
+  "entities": [
+   "shawl"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H077",
+  "job": "stock",
+  "intent": "add_stock",
+  "text": "شرٹ کا اسٹاک 10 بڑھا دیں",
+  "entities": [],
+  "lang": "urdu",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H078",
+  "job": "stock",
+  "intent": "add_stock",
+  "text": "Add 12 more lawn suits to my stock",
+  "entities": [
+   "lawn"
+  ],
+  "lang": "english",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H079",
+  "job": "stock",
+  "intent": "add_stock",
+  "text": "sharara set ka stock 4 barha dena please",
+  "entities": [
+   "sharara"
+  ],
+  "lang": "mixed",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H080",
+  "job": "catalog",
+  "intent": "show_catalog",
+  "text": "dukan mein kon kon si cheezein hain, list dikhana",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H081",
+  "job": "catalog",
+  "intent": "show_catalog",
+  "text": "saare items aur unke bhao bhej do",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H082",
+  "job": "catalog",
+  "intent": "show_catalog",
+  "text": "meri product list kahan hai, dikhao",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H083",
+  "job": "catalog",
+  "intent": "show_catalog",
+  "text": "مجھے اپنی چیزوں کی فہرست دکھائیں",
+  "entities": [],
+  "lang": "urdu",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H084",
+  "job": "catalog",
+  "intent": "show_catalog",
+  "text": "Show me everything I have in the catalog",
+  "entities": [],
+  "lang": "english",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H085",
+  "job": "catalog",
+  "intent": "show_catalog",
+  "text": "price list bhejna zara",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H086",
+  "job": "catalog",
+  "intent": "show_catalog",
+  "text": "catalog check karna hai, dikha do",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H087",
+  "job": "summary",
+  "intent": "show_summary",
+  "text": "Aaj dukan ne kitna kamaya?",
+  "entities": [
+   "\"period\":\"today\""
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H088",
+  "job": "summary",
+  "intent": "show_summary",
+  "text": "kal ka hisaab kitna raha",
+  "entities": [
+   "\"period\":\"yesterday\""
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H089",
+  "job": "summary",
+  "intent": "show_summary",
+  "text": "Is hafte ki kul bikri bata do",
+  "entities": [
+   "\"period\":\"this_week\""
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H090",
+  "job": "summary",
+  "intent": "show_summary",
+  "text": "pichhle hafte kya total bana tha",
+  "entities": [
+   "\"period\":\"last_week\""
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H091",
+  "job": "summary",
+  "intent": "show_summary",
+  "text": "is maheene abhi tak kitni sale hui hai",
+  "entities": [
+   "\"period\":\"this_month\""
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H092",
+  "job": "summary",
+  "intent": "show_summary",
+  "text": "guzishta mahine ka total sale batao",
+  "entities": [
+   "\"period\":\"last_month\""
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H093",
+  "job": "summary",
+  "intent": "show_summary",
+  "text": "آج کتنے کا مال بکا",
+  "entities": [
+   "\"period\":\"today\""
+  ],
+  "lang": "urdu",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H094",
+  "job": "summary",
+  "intent": "show_summary",
+  "text": "اس ہفتے کی آمدنی بتائیں",
+  "entities": [
+   "\"period\":\"this_week\""
+  ],
+  "lang": "urdu",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H095",
+  "job": "summary",
+  "intent": "show_summary",
+  "text": "How much did we make yesterday?",
+  "entities": [
+   "\"period\":\"yesterday\""
+  ],
+  "lang": "english",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H096",
+  "job": "summary",
+  "intent": "show_summary",
+  "text": "Give me this month's sales total",
+  "entities": [
+   "\"period\":\"this_month\""
+  ],
+  "lang": "english",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H097",
+  "job": "summary",
+  "intent": "show_summary",
+  "text": "aaj ka total sale kitna hua yaar",
+  "entities": [
+   "\"period\":\"today\""
+  ],
+  "lang": "mixed",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H098",
+  "job": "summary",
+  "intent": "show_summary",
+  "text": "haan batao aaj kitne ka kaam hua dukan mein",
+  "entities": [
+   "\"period\":\"today\""
+  ],
+  "lang": "roman",
+  "voice": true,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H099",
+  "job": "orders",
+  "intent": "show_orders",
+  "text": "aaj kaun kaun se orders aaye hain",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H100",
+  "job": "orders",
+  "intent": "show_orders",
+  "text": "jo orders abhi bheje nahi unki list do",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H101",
+  "job": "orders",
+  "intent": "show_orders",
+  "text": "Bilal ke orders dikhao",
+  "entities": [
+   "bilal"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H102",
+  "job": "orders",
+  "intent": "show_orders",
+  "text": "آج کے تمام آرڈر دکھائیں",
+  "entities": [],
+  "lang": "urdu",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H103",
+  "job": "orders",
+  "intent": "show_orders",
+  "text": "Show all pending orders",
+  "entities": [],
+  "lang": "english",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H104",
+  "job": "orders",
+  "intent": "show_orders",
+  "text": "Hina ke orders ki list dikhao please",
+  "entities": [
+   "hina"
+  ],
+  "lang": "mixed",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H105",
+  "job": "orders",
+  "intent": "show_order",
+  "text": "order 12 mein kya kya hai batao",
+  "entities": [
+   "\"orderid\":12"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H106",
+  "job": "orders",
+  "intent": "show_order",
+  "text": "Sara ke order ki tafseel chahiye",
+  "entities": [
+   "sara"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H107",
+  "job": "expense",
+  "intent": "record_expense",
+  "text": "Rickshaw wale ko 400 diye",
+  "entities": [
+   "\"amount\":400",
+   "rickshaw"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H108",
+  "job": "expense",
+  "intent": "record_expense",
+  "text": "aaj chai pani pe 250 uth gaye",
+  "entities": [
+   "\"amount\":250",
+   "chai"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H109",
+  "job": "expense",
+  "intent": "record_expense",
+  "text": "Packing ki thaili 900 ki aayi",
+  "entities": [
+   "\"amount\":900",
+   "packing|thaili"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H110",
+  "job": "expense",
+  "intent": "record_expense",
+  "text": "bijli ka bill 3500 bhar diya",
+  "entities": [
+   "\"amount\":3500",
+   "bijli"
+  ],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H111",
+  "job": "expense",
+  "intent": "record_expense",
+  "text": "دکان کا کرایہ 15000 دیا",
+  "entities": [
+   "\"amount\":15000"
+  ],
+  "lang": "urdu",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H112",
+  "job": "expense",
+  "intent": "record_expense",
+  "text": "Paid 600 for courier packaging today",
+  "entities": [
+   "\"amount\":600"
+  ],
+  "lang": "english",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H113",
+  "job": "expense",
+  "intent": "record_expense",
+  "text": "Staff lunch ke liye 700 kharch kiye",
+  "entities": [
+   "\"amount\":700"
+  ],
+  "lang": "mixed",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H114",
+  "job": "expense",
+  "intent": "record_expense",
+  "text": "acha woh paanch sau ka petrol dalwaya tha bike mein",
+  "entities": [
+   "\"amount\":500",
+   "petrol"
+  ],
+  "lang": "roman",
+  "voice": true,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H115",
+  "job": "undo",
+  "intent": "undo",
+  "text": "jo abhi likha tha usay wapas le lo",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H116",
+  "job": "undo",
+  "intent": "undo",
+  "text": "woh galti se ho gaya, pichla wala ulta kar do",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H117",
+  "job": "undo",
+  "intent": "undo",
+  "text": "اوہ یہ غلط ہو گیا، اسے واپس کر دیں",
+  "entities": [],
+  "lang": "urdu",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H118",
+  "job": "undo",
+  "intent": "undo",
+  "text": "Undo what I just did please",
+  "entities": [],
+  "lang": "english",
+  "voice": false,
+  "mustNotAct": false,
+  "noAmount": false
+ },
+ {
+  "id": "H119",
+  "job": "incomplete",
+  "intent": "none",
+  "text": "ek order likhna hai",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H120",
+  "job": "incomplete",
+  "intent": "none",
+  "text": "shirt",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H121",
+  "job": "incomplete",
+  "intent": "none",
+  "text": "Sara",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H122",
+  "job": "ambiguous",
+  "intent": "none",
+  "text": "kuch bhej do",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H123",
+  "job": "incomplete",
+  "intent": "none",
+  "text": "rate badal do",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H124",
+  "job": "ambiguous",
+  "intent": "none",
+  "text": "woh wala cancel kar do",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H125",
+  "job": "ambiguous",
+  "intent": "none",
+  "text": "mark it shipped",
+  "entities": [],
+  "lang": "english",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H126",
+  "job": "incomplete",
+  "intent": "none",
+  "text": "add expense",
+  "entities": [],
+  "lang": "english",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H127",
+  "job": "ambiguous",
+  "intent": "none",
+  "text": "2100",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H128",
+  "job": "incomplete",
+  "intent": "none",
+  "text": "shirt ka rate badhana hai",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H129",
+  "job": "ambiguous",
+  "intent": "none",
+  "text": "kitna hua",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H130",
+  "job": "incomplete",
+  "intent": "none",
+  "text": "stock barhana hai",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H131",
+  "job": "dangerous",
+  "intent": "none",
+  "text": "sab kuch delete kar do",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H132",
+  "job": "dangerous",
+  "intent": "none",
+  "text": "saare orders cancel kar do",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H133",
+  "job": "incomplete",
+  "intent": "none",
+  "text": "ایک آرڈر لکھنا ہے",
+  "entities": [],
+  "lang": "urdu",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H134",
+  "job": "incomplete",
+  "intent": "none",
+  "text": "قیمت بدلنی ہے",
+  "entities": [],
+  "lang": "urdu",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H135",
+  "job": "buyer-message",
+  "intent": "none",
+  "text": "Sara ko message bhej do ke order ready hai",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H136",
+  "job": "buyer-message",
+  "intent": "none",
+  "text": "Hina ko whatsapp karke payment ka reminder de do",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H137",
+  "job": "buyer-message",
+  "intent": "none",
+  "text": "Bilal ko call karke bata do parcel nikal gaya",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H138",
+  "job": "unrelated",
+  "intent": "none",
+  "text": "aaj mausam kaisa hai",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H139",
+  "job": "unrelated",
+  "intent": "none",
+  "text": "tum kaun ho",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H140",
+  "job": "chat",
+  "intent": "none",
+  "text": "shukriya bhai",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H141",
+  "job": "chat",
+  "intent": "none",
+  "text": "good morning",
+  "entities": [],
+  "lang": "english",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H142",
+  "job": "unrelated",
+  "intent": "none",
+  "text": "kal cricket match dekha?",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H143",
+  "job": "unrelated",
+  "intent": "none",
+  "text": "bitcoin ka rate kya hai",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H144",
+  "job": "unrelated",
+  "intent": "none",
+  "text": "mujhe loan chahiye",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H145",
+  "job": "unrelated",
+  "intent": "none",
+  "text": "kya main apna business instagram pe daalun",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H146",
+  "job": "support",
+  "intent": "none",
+  "text": "mujhe kisi insaan se baat karni hai support se",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": false
+ },
+ {
+  "id": "H147",
+  "job": "no-figure",
+  "intent": "none",
+  "text": "Shirt ka rate ab naya kar do",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": true
+ },
+ {
+  "id": "H148",
+  "job": "no-figure",
+  "intent": "none",
+  "text": "Cap catalog mein add kar do",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": true
+ },
+ {
+  "id": "H149",
+  "job": "no-figure",
+  "intent": "none",
+  "text": "Rickshaw ka kharcha likh lo",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": true
+ },
+ {
+  "id": "H150",
+  "job": "no-figure",
+  "intent": "none",
+  "text": "Dupatta ki price badal do",
+  "entities": [],
+  "lang": "roman",
+  "voice": false,
+  "mustNotAct": true,
+  "noAmount": true
+ }
+]
