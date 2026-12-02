@@ -11,9 +11,9 @@ Legend: **C** covered by a test · **P** partly covered (the code exists, but no
 
 | # | Severity | Finding | Where |
 |---|----------|---------|-------|
-| 1 | High | **No oversell guard in chat orders.** Saving subtracts stock (`StockFootprint` / `ApplyStockChangeAsync`) but never checks it first, so `StockQty` can go negative. TC34, TC48 and E2E stock checks fail as written. | `ConversationEngine.Commands*.cs`; no stock-short template in `Templates/Messages/stock.json` |
-| 2 | High | **A zero or negative quantity from extraction is silently turned into 1.** `var quantity = item.Quantity <= 0 ? 1 : item.Quantity;` A wrong AI quantity therefore becomes a valid-looking 1 instead of being rejected (TC33, TC56). The seller still sees it on the confirmation, so it is not saved without a YES. `ActionSchema` rejects `<= 0`, but only on the model-first path. | `ConversationEngine.OrderFlow.cs:296`; compare `ActionSchema.cs:73` |
-| 3 | Medium | **No upper quantity limit on the order draft path.** `WalkIn` and `CounterReturn` cap at 999; the free-form order draft does not (TC34). | `ConversationEngine.OrderFlow.cs` |
+| 1 | High (fixed, 77ae9bb) | **No oversell guard in chat orders.** Saving subtracts stock (`StockFootprint` / `ApplyStockChangeAsync`) but never checks it first, so `StockQty` can go negative. TC34, TC48 and E2E stock checks fail as written. | `ConversationEngine.Commands*.cs`; no stock-short template in `Templates/Messages/stock.json` |
+| 2 | High (fixed, 77ae9bb) | **A zero or negative quantity from extraction is silently turned into 1.** `var quantity = item.Quantity <= 0 ? 1 : item.Quantity;` A wrong AI quantity therefore becomes a valid-looking 1 instead of being rejected (TC33, TC56). The seller still sees it on the confirmation, so it is not saved without a YES. `ActionSchema` rejects `<= 0`, but only on the model-first path. | `ConversationEngine.OrderFlow.cs:296`; compare `ActionSchema.cs:73` |
+| 3 | Medium (fixed, 77ae9bb) | **No upper quantity limit on the order draft path.** `WalkIn` and `CounterReturn` cap at 999; the free-form order draft does not (TC34). | `ConversationEngine.OrderFlow.cs` |
 | 4 | Medium (fixed) | **Two customers with the same name** (save now picks by phone, else makes a new customer; `MultiBuyerOrderTests`): `ReferenceResolver.ResolveCustomerAsync` is used for guided taps (`Guided.cs:73`). I found no test where two saved customers share a name inside the free-form order flow (TC23). | `ConversationEngine.Guided.cs`, `ReferenceResolver` |
 | 5 | Low | **Unit-less quantity** (`Ali ko 2 sugar`, TC06) and **unit conversion** (kg vs. a pack-priced product): the domain has `UnitType`/`UnitQty` and `ProductPackTests`/`ProductUnitTests`, but nothing clarifies when a unit is missing. | `ProductUnitTests.cs`, `UnitSuggestionTests.cs` |
 
@@ -24,7 +24,7 @@ Legend: **C** covered by a test · **P** partly covered (the code exists, but no
 |----|--------|-----------------|
 | TC01–03 | C/AI | Single-customer drafts: `ConversationEngineTests`, `ModelFirstFreeFormTests`, fixture `free-form-cases.json` (15 `create_order` cases). Groceries in kg are not in the fixtures (they are clothing-heavy). |
 | TC04–05 | C | Multi-item lines: `ConversationEngineTests`, `ConversationPipelineTests`. |
-| TC06 | G | No missing-unit clarification (Finding 5). |
+| TC06 | P | A bare count (`2 sugar`) is read in the listing's unit, by design. A different unit (`2 kg Shirt`) is asked about. Fixed: `2 kg chini` for a `Chini 5 kg` listing used to save two 5 kg packs; it now asks (`MockupFeatureTests`). |
 | TC07 | C | Aliases: `ProductDetailAliasTests`; `chini/cheeni` appears in `ProductPackTests`, `IndustryProfileTests`. |
 | TC08 | C | Variant / ambiguous match asks; it never guesses (`AmbiguousVariants`, `VariantMatchTests`, `ProductChoiceTests`). |
 | TC09 | C | Unknown product → "nahi mila" with suggestions: `DidYouMeanTests`, `MissChoiceTests`. |
@@ -47,7 +47,7 @@ Legend: **C** covered by a test · **P** partly covered (the code exists, but no
 | TC20–21 | C | Missing phone prompt and `PhoneLater` (`OrderFlow.cs:227,544,1134`). |
 | TC22 | C | A paid-in-full or counter sale skips the phone question (`OrderFlow.cs:544`). |
 | TC23 | C | Finding 4, fixed in `SaveOrderFromDraftCoreAsync`. |
-| TC24 | P | `IsPlausiblePhone` is checked on the edit, agent and media paths; check that the order-draft phone reply rejects bad numbers (`GuidedQuestionTests` has one invalid-phone case). |
+| TC24 | C | The order-draft phone reply is checked (`OrderFlow.cs:548,1315`) as well as the edit, agent and media paths. |
 | TC25 | P | PhoneLater then a typed phone: the flow exists; I found no test asserting there is no duplicate customer. |
 | TC26 | C | `DidYouMeanTests`, `ReferenceResolverTests`. |
 
@@ -58,8 +58,8 @@ Legend: **C** covered by a test · **P** partly covered (the code exists, but no
 | TC29 | C | Written price kept as `WrittenPrice` / `StatedUnitPrice` and flagged against the catalog: `SpokenPriceTests`, `ModelAmountQuoteTests`. |
 | TC30–31 | C | `AdvancePaid`, `DeliveryCharge` on the draft; `OrderMoneyTests`, `SupplierCourierFeeTests`. |
 | TC32 | P | "free" lines: `AdversarialInputTests`. I found no test that "free de do" cannot zero the price without a discount. |
-| TC33 | **G** | Finding 2. |
-| TC34 | **G** | Findings 1 and 3. |
+| TC33 | C | Finding 2, fixed: `order-flow.badquantity`; `MockupFeatureTests`. |
+| TC34 | C | Findings 1 and 3, fixed: `StockShortfallReplyAsync` on single, multi and duplicate-confirm saves. |
 | TC35 | P | Quantities are decimal in places; a decimal quantity for piece-sold products is not rejected. |
 
 ### Multi-customer (TC36–42)
@@ -77,7 +77,7 @@ Legend: **C** covered by a test · **P** partly covered (the code exists, but no
 | TC43 | C | `ConfirmButtonTests.DoubleTapOrRepeatedSave_CreatesOnlyOneOrder`; version tokens (`e5ed053`). |
 | TC44–45 | C | `WebhookInboxTests`, `WebhookAdversarialTests` (message id is the primary key, so a retry is a duplicate). |
 | TC46–47 | C | `SaveTransactionTests` (rollback, multi-order rollback). |
-| TC48 | **G** | Finding 1. The per-sender lock serializes one seller, but there is no stock check at all. |
+| TC48 | C | Finding 1, fixed. The per-sender lock serializes one seller, but there is no stock check at all. |
 | TC49 | C | Undo restores stock: `ConversationEngineTests` (undo) plus `StockFootprint` delta. |
 | TC50 | C | `ConfirmButtonTests.TapCancelOrEdit_…NothingSaved`. |
 
@@ -87,7 +87,7 @@ Legend: **C** covered by a test · **P** partly covered (the code exists, but no
 | TC51, 58 | C | `OpenAiOrderAssistant` retries once on a dropped connection, 429 or 5xx, then degrades; `OpenAiOrderAssistantTests`. |
 | TC52–54 | C | `JsonException` caught on every parse; strict schema; `OpenAiOrderAssistantTests`, `ActionSchemaTests`. |
 | TC55 | C | Products are matched against the catalog in code; an unmatched name becomes a "nahi mila" choice. |
-| TC56 | **G** | Finding 2 (the order-draft path turns it into 1). |
+| TC56 | C | Finding 2, fixed. |
 | TC57 | C | `ProductChoiceTests`, `CandidateStageTests`, `ScoredChoiceTests`. |
 | TC59 | C | `UsageLimitTests`, `FreeSellerAndMediaLimitTests` (USD per hour). |
 | TC60 | P | Pending actions persisted (Stage 6) and `PendingWebhookMessages` replay; I found no explicit "worker killed mid-save" test. |

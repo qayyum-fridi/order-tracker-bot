@@ -1099,6 +1099,8 @@ public partial class ConversationEngine
             if (!m.Success || CommandParser.NormalizeUnit(m.Groups["u"].Value) is not { } said) continue;
             var own = CommandParser.NormalizeUnit(item.UnitType ?? "") ?? (item.UnitType ?? "piece").Trim().ToLowerInvariant();
             if (own != said) return (item.ProductName, own, said);
+            // "2 kg chini" for a "Chini 5 kg" listing: the same unit, but the count is whole 5 kg packs, so it would save 10 kg at two pack prices.
+            if (item.UnitQty is > 1) return (item.ProductName, $"{item.UnitQty:0.##} {own} pack", said);
         }
         return null;
     }

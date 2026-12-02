@@ -586,6 +586,30 @@ public class MockupFeatureTests : IDisposable
     }
 
     [Fact]
+    public async Task OrderQuantityInAnotherUnit_IsAskedAbout_NotSavedAsPieces()
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = await OnboardAsync(db);
+        AiReturns(Order("Sara", "Shirt", 2));
+        await engine.HandleIncomingMessageAsync(Phone, "Sara 2 kg Shirt 03001234567", default);
+        Assert.Contains(_sent, m => m.Contains("kg") && m.Contains("piece"));
+        Assert.Equal(0, await db.Orders.CountAsync());
+    }
+
+    [Fact]
+    public async Task OrderInKilos_ForAFiveKiloPackListing_IsAskedAbout()
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = await OnboardAsync(db, null, "Chini 5 kg - 950", "Shirt - 1800");
+        AiReturns(Order("Sara", "Chini", 2));
+        await engine.HandleIncomingMessageAsync(Phone, "Sara 2 kg chini 03001234567", default);
+        await engine.HandleIncomingMessageAsync(Phone, "yes", default);
+        // 2 kg must not become two 5 kg packs (Rs.1,900) without a question.
+        Assert.Contains(_sent, m => m.Contains("5 kg pack"));
+        Assert.Equal(0, await db.Orders.CountAsync());
+    }
+
+    [Fact]
     public async Task Stock_AddAndOff_AndOverselling_IsBlocked()
     {
         using var db = _dbFactory.CreateContext();
