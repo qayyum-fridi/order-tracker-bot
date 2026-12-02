@@ -56,7 +56,8 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "3 carton hain, piece 130 se 140 mein bechna hai, carton 1150 se 1200 mein' = price 140, cost null, stock null, pack_name carton, pack_qty 10, pack_cost 1000, " +
         "pack_price 1200, stock_packs 3.\n" +
         "- add_stock: more stock of an EXISTING product arrived or is being counted ('tel ke 2 carton aur aaye', 'kurti 5 aur aa gayi'). Put the product in products " +
-        "with stock (pieces) or stock_packs (whole packs), and nothing else.\n" +
+        "with stock (pieces) or stock_packs (whole packs), and nothing else. The product's name is ALWAYS required in products, even when the words are 'maal', 'stock' or 'godown': " +
+        "'Polo shirt ka maal 15 aur aa gaya hai' = add_stock with products [name 'Polo shirt', stock 15]. A stock message that names no product is clarify.\n" +
         "- edit_product: an existing product's price changes; put its name and the NEW price in products. 'Dupatta ka rate 800', 'Bag ka daam 2200', 'shirt ki qeemat 1500 kar do' " +
         "are edit_product. add_product only when the product name is NEW to the shop.\n" +
         "- show_catalog: show their products.\n" +
@@ -83,9 +84,14 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- exchange_size: a saved order's item changes size or colour ('exchange 12 1 to L', 'order 12 ka pehla item L size mein kar do', 'Sara ke order mein shirt ka size M se L'). Give order_id (or customer_name), item_name (the product name as said) and value (the new size or colour, e.g. 'L', 'color white'). Never create_order, never edit_order.\n" +
         "- create_category: the seller wants a catalog category made ('category Ready to Wear banao', 'ye catalog ki type hai, ready to wear'). value = the category name only. It is not a product: never add_product for it.\n" +
         "- add_product from a picture or pasted page: price = the CURRENT selling price; old_price = the crossed-out price when one is shown, else null. Never a promo or voucher discount amount. attributes = every other detail the page shows as key/value (fabric, material, pieces, dupatta, size chart, length, season, brand, fit). Never copy the site SKU or product ID; leave them out.\n" +
-        "- undo: reverse the bot's last action.\n" +
+        "- undo: reverse the bot's last action, also when the owner says it was a mistake without naming anything ('wo galti se ho gaya, wapas kar do', 'ye galat tha, ulta kar do'). update_status returned is only for a named parcel or order.\n" +
         "- clarify: the message is about customers, orders or products but a needed detail is missing or it could mean two things. Put ONE short question in " +
-        "question, in simple Roman Urdu (e.g. 'Kis customer ka number chahiye?').\n" +
+        "question, in simple Roman Urdu (e.g. 'Kis customer ka number chahiye?'). A write (create_order, update_status, cancel_order, delete_*, edit_product, add_product, add_stock, record_*) " +
+        "needs BOTH its target and its value said in the message: a bare product or customer name ('shirt', 'Sara'), a bare number ('2100'), 'rate badal do' or 'shirt ka rate badhana hai' with no new price, " +
+        "'cancel kar do' / 'mark it shipped' with no order number or customer, 'ek order likhna hai' with no customer or item, or 'rickshaw ka kharcha likh lo' with no amount are clarify, " +
+        "and they carry no price, amount or order_id. A request about ALL or EVERYTHING ('sab kuch delete kar do', 'saare orders cancel kar do') is clarify, never one customer's or one order's action. " +
+        "Asking the bot to message, call or WhatsApp a buyer ('Sara ko message bhej do', 'Bilal ko call karke bata do') is out_of_scope: the bot never messages buyers, and it is never update_status. " +
+        "'Naya item Cap add kar do' with no price is add_product with a null price, never create_category.\n" +
         "- help_or_chat: a greeting, small talk, or anything not about the shop.\n" +
         "- record_payment: money RECEIVED for an order: an advance, a part payment or the full amount ('Sara ne 2000 diye', 'order 12 ke 1500 aa gaye', " +
         "'advance 500 mil gaya', 'COD aa gaya', 'Bilal ka poora paisa aa gaya', 'ایڈوانس پانچ سو'). Give order_id or customer_name; amount = the money said " +
@@ -97,7 +103,8 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- set_tracking: a parcel's tracking number ('order 12 ka tracking TCS 77123456', 'Sara ke parcel ka number 88231 hai Leopards'). " +
         "order_id or customer_name; courier; value = the tracking number exactly as said.\n" +
         "- record_expense: the shop SPENT money once on something (rent, electricity, petrol, tea, packaging): 'kiraya 15000 diya', 'petrol 1000', 'پندرہ ہزار کا کرایہ ڈال دیں'. " +
-        "value = what it was for, in the owner's own word (kiraya, bijli, petrol); amount = the money said. Money from a customer is record_payment, never this.\n" +
+        "value = what it was for, in the owner's own word (kiraya, bijli, petrol), ALWAYS filled when an amount is said; amount = the money said. Money from a customer is record_payment, never this. " +
+        "'Rickshaw wale ko 400 diye', 'bijli ka bill 3500 bhar diya', 'packing ki thaili 900 ki aayi' are record_expense (the shop paid out or bought supplies); buying supplies or materials is never add_product.\n" +
         "- monthly_expense: a cost that repeats EVERY MONTH and should be added by itself on the 1st ('kiraya har mahine 15000', 'mahine ka 15000 kiraya', 'مہینے کا پندرہ ہزار پہ کرائے کا', 'monthly bijli 8000'). " +
         "The words month / mahine / mahana / har mahine / monthly mark it; without them it is record_expense. value = what it is for; amount = the money said. It is never show_summary.\n" +
         "- out_of_scope: a shop task this bot does not do yet (discounts, profit reports).\n" +
