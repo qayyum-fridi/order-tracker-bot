@@ -161,7 +161,7 @@
   "voice-confirm.019": "ℹ️ This voice note is too long (over 5 minutes). Please send shorter notes (one or two tasks per note).",
   "voice-confirm.020": "ℹ️ I heard \"{0}\" in your voice note and understood it as \"{1}\" (a saved name). If that is wrong, please send the correct name in writing.",
   "voice-confirm.021": "📷 The picture was taken as \"{0}\". This is what I read: {1}",
-  "voice-confirm.022": "⚠️ Sorry, the needed details could not be read clearly from the picture, so nothing was saved. Please send a clearer picture (good light, held straight and close), or write it instead, like: {0}",
+  "voice-confirm.022": "⚠️ Sorry, the needed details could not be read clearly from the picture, so nothing was saved. The picture may be a different kind (for example a ledger or account-book page). Please pick the right kind, or send a clear picture of one item (good light, held straight and close), or write it instead, like: {0}",
   "voice-confirm.023": "ℹ️ Okay, nothing was saved from the picture.",
   "voice-confirm.025": "ℹ️ Please finish the current task (an order draft or a question) or type \"cancel\", then send the picture again.",
   "voice-confirm.031": "ℹ️ What the bot accepts:\n🎤 A voice note: up to {0} minutes\n🎤 Voice notes: {2} per hour\n📷 Pictures: {3} per hour (up to {4} at once, and {5} minutes to tell the type)\n💬 Messages: {1} per hour\nWhen a limit is reached, the bot says how long to wait.",

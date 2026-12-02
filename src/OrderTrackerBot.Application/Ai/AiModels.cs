@@ -198,6 +198,19 @@ public sealed class AiPictureReading
     public string? City { get; set; }
     /// <summary>For a price list: every item with a clear price (Cost only when the picture shows what it cost).</summary>
     public List<AiPictureProduct> Products { get; set; } = new();
+    /// <summary>For a ledger / cash-book page: the expense rows (the money-out column only).</summary>
+    public List<AiLedgerEntry> Entries { get; set; } = new();
+}
+
+public sealed class AiLedgerEntry
+{
+    /// <summary>The date as written on the page ("28/11", "28/11/2026"), day first; null when the row has none.</summary>
+    public string? Date { get; set; }
+    public decimal? Amount { get; set; }
+    /// <summary>What it was for, a few words, Latin script; null when unreadable.</summary>
+    public string? Note { get; set; }
+    /// <summary>0..1: how sure the reader is the amount and note were READ correctly. Display only; never skips the seller's YES.</summary>
+    public double? Confidence { get; set; }
 }
 
 public sealed class AiPictureProduct

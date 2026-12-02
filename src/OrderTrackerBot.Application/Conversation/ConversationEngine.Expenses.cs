@@ -43,7 +43,18 @@ public partial class ConversationEngine
         var note = string.IsNullOrWhiteSpace(cmd.Text) ? null : cmd.Text.Trim();
         var category = ExpenseCategoryOf(note);
 
-        var expense = new Expense { SellerId = seller.Id, Amount = amount, Category = category, Note = note, CreatedAt = RecordTimeUtc() };
+        var createdAt = RecordTimeUtc();
+        if (cmd.Text2 is not null)
+        {
+            if (!ExpenseDates.TryResolve(cmd.Text2, DateTime.UtcNow, out var spentOn))
+            {
+                await ReplyAsync(seller, MessageTemplates.Get("expenses.017"), ct);
+                return;
+            }
+            createdAt = ExpenseDates.NoonUtc(spentOn);
+        }
+
+        var expense = new Expense { SellerId = seller.Id, Amount = amount, Category = category, Note = note, CreatedAt = createdAt };
         _db.Expenses.Add(expense);
         await _db.SaveChangesAsync(ct);
         _db.ActionLogs.Add(new ActionLog

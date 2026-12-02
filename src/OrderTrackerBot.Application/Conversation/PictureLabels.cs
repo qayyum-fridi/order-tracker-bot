@@ -14,6 +14,7 @@ public static class PictureLabels
     public const string Order = "order";
     public const string Other = "other";
     public const string Products = "products";
+    public const string Ledger = "ledger";
 
     private static readonly Dictionary<string, string> Words = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -24,6 +25,8 @@ public static class PictureLabels
         ["other"] = Other, ["misc"] = Other, ["baqi"] = Other, ["دیگر"] = Other,
         ["product"] = Products, ["products"] = Products, ["catalog"] = Products, ["catalogue"] = Products, ["pricelist"] = Products, ["ratelist"] = Products,
         ["saman"] = Products, ["maal"] = Products, ["پروڈکٹ"] = Products, ["پروڈکٹس"] = Products, ["سامان"] = Products,
+        ["ledger"] = Ledger, ["register"] = Ledger, ["roznamcha"] = Ledger, ["rozname"] = Ledger, ["hisaab"] = Ledger, ["hisab"] = Ledger, ["khata"] = Ledger, ["cashbook"] = Ledger,
+        ["روزنامچہ"] = Ledger, ["حساب"] = Ledger, ["کھاتہ"] = Ledger,
     };
 
     // Filler around the label word: "yeh expense hai", "mark as wages", "this is a customer".
