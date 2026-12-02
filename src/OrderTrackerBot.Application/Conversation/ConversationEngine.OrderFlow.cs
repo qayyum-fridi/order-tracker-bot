@@ -528,6 +528,13 @@ public partial class ConversationEngine
             await RecordDeliveryDecisionAsync(seller, keptWritten: true, ct);
         }
 
+        // No name and no phone: the customer is optional. The order is saved under the shared "Walk-in" customer instead of stopping to ask.
+        if (string.IsNullOrWhiteSpace(pending.CustomerName) && string.IsNullOrWhiteSpace(pending.Phone) && !pending.FromScreenshot)
+        {
+            pending.CustomerName = WalkInCustomer;
+            pending.PhoneLater = true;
+        }
+
         if (string.IsNullOrWhiteSpace(pending.CustomerName))
         {
             ctx.PendingMissingField = "CustomerName";
@@ -582,7 +589,7 @@ public partial class ConversationEngine
         MergeSameProductLines(pending);
         await ApplyDiscountAsync(seller, pending, ct);
 
-        var duplicate = pending.PaidInFull ? null : await FindPossibleDuplicateAsync(seller, pending, ct); // two counter buyers may buy the same thing
+        var duplicate = pending.PaidInFull || pending.CustomerName == WalkInCustomer ? null : await FindPossibleDuplicateAsync(seller, pending, ct); // two counter buyers may buy the same thing
         if (duplicate is not null)
         {
             pending.DuplicateOfOrderId = duplicate.Id;

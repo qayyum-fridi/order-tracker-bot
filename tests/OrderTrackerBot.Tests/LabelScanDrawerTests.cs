@@ -319,9 +319,10 @@ public class LabelScanDrawerEngineTests : IDisposable
 
         var session = await db.Sessions.AsNoTracking().FirstAsync();
         var ctx = SessionContextData.FromJson(session.ContextJson);
-        Assert.Equal(ConversationState.AwaitingOrderMissingFields, session.State);
-        Assert.Equal("CustomerName", ctx.PendingMissingField);
-        Assert.Equal(2, ctx.PendingOrder!.Items.Count);
+        // The customer is optional: a scanned cart with no name goes straight to confirmation as the shared Walk-in customer.
+        Assert.Equal(ConversationState.AwaitingOrderConfirmation, session.State);
+        Assert.Equal("Walk-in", ctx.PendingOrder!.CustomerName);
+        Assert.Equal(2, ctx.PendingOrder.Items.Count);
         Assert.Equal(2, ctx.PendingOrder.Items.Single(i => i.ProductName == "Lawn Suit").Quantity);
         Assert.Null(ctx.ScanCart);
     }

@@ -109,5 +109,26 @@ public class FlowRegressionTests : IDisposable
         Assert.Equal(3, line.Quantity);
     }
 
+    [Fact]
+    public async Task Order_WithNoNameAndNoPhone_IsSavedAsWalkIn_WithoutAskingForThem()
+    {
+        var (engine, db) = await ShopAsync(0);
+        using var _ = db;
+        _ai.Setup(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiMessageAnalysis
+            {
+                Intent = "new_order", IsOrderAttempt = true,
+                Order = new AiOrderDraft { Items = { new AiOrderItemDraft { ProductName = "Shirt", Quantity = 2, MatchedCatalogProductName = "Shirt" } } }
+            });
+
+        await engine.HandleIncomingMessageAsync(Phone, "2 shirt ka order bana do", default);
+        Assert.DoesNotContain(_replies, r => r.Contains("naam missing") || r.Contains("phone number"));
+        await engine.HandleIncomingMessageAsync(Phone, "yes", default);
+
+        var order = await db.Orders.Include(o => o.Customer).Include(o => o.Items).SingleAsync();
+        Assert.Equal("Walk-in", order.Customer!.Name);
+        Assert.Equal(3600m, order.Subtotal);
+    }
+
     public void Dispose() => _dbFactory.Dispose();
 }
