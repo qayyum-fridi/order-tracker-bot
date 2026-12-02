@@ -1313,7 +1313,13 @@ public partial class ConversationEngine
         // A caption naming the type (expense, wages, customer, other) says what the picture is: read it for that type only. "order" continues below.
         if (PictureLabels.TryParseCaption(caption, out var pictureKind, out var pictureNote) && pictureKind != PictureLabels.Order)
         {
-            await ApplyPictureLabelAsync(seller, session, ctx, pictureKind, pictureNote, media.Value, ct);
+            if (await ApplyPictureLabelAsync(seller, session, ctx, pictureKind, pictureNote, media.Value, ct))
+            {
+                // The named type gave nothing (a register sent as "Products"): keep the picture and offer the other types as taps, so one tap re-reads it.
+                RememberPicture(ctx, mediaId);
+                await SendChoicesAsync(fromPhoneNumber, MessageTemplates.Get("voice-confirm.038"),
+                    PictureTypeChoices.Where(c => c.Value != pictureKind).Select(c => new ChoiceOption(c.Label, c.Value)).ToList(), ct);
+            }
             await PersistAsync(session, ctx, ct);
             await RunAutoStepAsync(fromPhoneNumber, ct);
             return;
