@@ -52,6 +52,8 @@ public partial class ConversationEngine
         // never the older keyword router or voice rewrite (they guessed a command from loose words, e.g. "contact number" became a support request).
         var final = image is null && seller.OnboardingComplete && session.State == ConversationState.Idle && CommandParser.TryParse(message) is null;
         var actions = MergeOrderActions(action);
+        // The first action was filler and one real action follows it: that one is the turn's action.
+        if (actions.Count == 1 && !ReferenceEquals(actions[0], action) && action.Also.Contains(actions[0])) action = actions[0];
         if (parkOnly) return image is null && session.State != ConversationState.Idle && await TryParkAsync(seller, session, ctx, actions, message, beforeRun, ct);
 
         // A new request while a YES / NO or a tap is open: keep it, ask the open question again, run it once that is answered (ConversationEngine.Parking.cs).
@@ -151,10 +153,13 @@ public partial class ConversationEngine
     /// The actions of one message in order. Several create_order entries become one, so the draft handler takes them as one order with extra customers
     /// (the same as a typed multi-customer order) instead of each one replacing the draft before it.
     /// </summary>
-    private static List<TurnAction> MergeOrderActions(TurnAction first)
+    internal static List<TurnAction> MergeOrderActions(TurnAction first)
     {
         var all = new List<TurnAction> { first };
         all.AddRange(first.Also);
+        // "help / not my job" next to a real action is filler for the clause the model could not place: running it would add a help text after the answer.
+        var core = all.Where(a => a.Action is not (TurnAction.HelpOrChat or TurnAction.OutOfScope)).ToList();
+        if (core.Count > 0 && core.Count < all.Count) all = core;
         if (all.Count(a => a.Action == TurnAction.CreateOrder) < 2) return all;
         var orders = all.Where(a => a.Action == TurnAction.CreateOrder).SelectMany(a => a.Orders).ToList();
         var merged = new TurnAction { Action = TurnAction.CreateOrder, Orders = orders };

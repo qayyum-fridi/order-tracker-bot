@@ -4188,6 +4188,79 @@
     {"id": "import.template", "entity": "import", "action": "template", "kind": "ImportTemplate", "description": "Send the empty Excel file to fill in for bringing customers or the catalog from an old system.", "examples": ["customers ka import template bhejo", "catalog import file chahiye", "send me the import template for all data", "کسٹمرز کا امپورٹ ٹیمپلیٹ بھیجیں"], "slots": {"what": {}}, "template": "import template {what}"},
     {"id": "support.resolve", "entity": "support", "action": "resolve", "kind": "ResolveSupportQuery", "description": "Mark a buyer question (by its number) as answered.", "examples": ["query 3 resolve ho gaya", "mark query 3 as solved", "سوال 3 حل ہو گیا"], "slots": {"id": {"required": true, "type": "number"}}, "template": "mark {id} resolved"},
     {"id": "support.reply", "entity": "support", "action": "reply", "kind": "ReplySupportQuery", "description": "Write the answer to a buyer question (by its number); the bot drafts it for the seller to forward.", "examples": ["query 3 ka jawab: kal tak mil jayega", "reply to query 3: it ships tomorrow", "سوال 3 کا جواب: کل مل جائے گا"], "slots": {"id": {"required": true, "type": "number"}, "text": {"required": true}}, "template": "reply {id}: {text}"},
-    {"id": "lead.action", "entity": "lead", "action": "update", "kind": "LeadAction", "description": "Update an Instagram comment lead by its number: converted, followed up or dismissed.", "examples": ["lead 5 convert ho gayi", "lead 5 follow up kar liya", "lead 5 dismiss", "لیڈ 5 ختم کر دو"], "slots": {"id": {"required": true, "type": "number"}, "action": {"required": true}}, "template": "lead {id} {action}"}
+    {"id": "lead.action", "entity": "lead", "action": "update", "kind": "LeadAction", "description": "Update an Instagram comment lead by its number: converted, followed up or dismissed.", "examples": ["lead 5 convert ho gayi", "lead 5 follow up kar liya", "lead 5 dismiss", "لیڈ 5 ختم کر دو"], "slots": {"id": {"required": true, "type": "number"}, "action": {"required": true}}, "template": "lead {id} {action}"},
+    {
+      "id": "customfield.add",
+      "entity": "custom_field",
+      "action": "add",
+      "kind": "CustomFieldAdd",
+      "description": "Create a new custom field (an extra detail such as Fabric, Size, Birthday) for products, customers or orders, without values. The seller names the entity (product / customer / order) and the field name; to set a value on one record use customfield.set instead.",
+      "examples": [
+        "product mein new field add karo Fabric",
+        "add field product Fabric",
+        "customer mein birthday ka field banao",
+        "order mein ek naya field add karein Notes"
+      ],
+      "slots": {
+        "entity": {
+          "required": true
+        },
+        "name": {
+          "required": true
+        }
+      },
+      "template": "add field {entity} {name}"
+    },
+    {
+      "id": "customfield.add_values",
+      "entity": "custom_field",
+      "action": "add_values",
+      "kind": "CustomFieldAdd",
+      "description": "Create a new custom field for products, customers or orders together with its allowed values (choices), e.g. field Fabric with values Cotton, Lawn, Silk. Use when the seller names the field and its values.",
+      "examples": [
+        "product mein new field add karo fabric, values cotton lawn silk",
+        "3 piece suit mein new field add karen fabric ki aur uski values hain cotton",
+        "add field product Fabric: Cotton, Lawn, Silk"
+      ],
+      "slots": {
+        "entity": {
+          "required": true
+        },
+        "name": {
+          "required": true
+        },
+        "values": {
+          "required": true
+        }
+      },
+      "template": "add field {entity} {name}: {values}"
+    },
+    {
+      "id": "customfield.set",
+      "entity": "custom_field",
+      "action": "set",
+      "kind": "CustomFieldSet",
+      "description": "Set a custom field's value on one named product, customer or order (e.g. Kurti ka Fabric Cotton hai).",
+      "examples": [
+        "Kurti ka fabric cotton set karo",
+        "set product Kurti Fabric = Cotton",
+        "customer Sara ka birthday 5 May set karo"
+      ],
+      "slots": {
+        "entity": {
+          "required": true
+        },
+        "record": {
+          "required": true
+        },
+        "name": {
+          "required": true
+        },
+        "value": {
+          "required": true
+        }
+      },
+      "template": "set {entity} {record} {name} = {value}"
+    }
   ]
 }
