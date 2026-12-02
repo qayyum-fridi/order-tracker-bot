@@ -125,7 +125,34 @@ public class TurnUnderstandingEval
         new("mausam kaisa hai aaj", new[] { TurnAction.HelpOrChat, TurnAction.OutOfScope }),
         new("petrol ka 500 kharcha likh lo", new[] { TurnAction.RecordExpense }, a => a.Amount == 500),
         new("ek shirt", new[] { Clarify, Order }),
+        // catalog wording: close to, not the same as, the tips on the builder page. Same action, same data, nothing invented.
+        new("Add Tapal Danedar 950g, sell 1100", new[] { TurnAction.AddProduct }, a => Product(a, 1100, "Tapal") && a.Products[0].Cost is null && a.Products[0].Stock is null),
+        new("Bhai Tapal ki patti 950 gram, 1100 mein bechni hai", new[] { TurnAction.AddProduct }, a => Product(a, 1100, "Tapal", "patti") && a.Products[0].Cost is null && a.Products[0].Stock is null),
+        new("Lux soap 125g, 40 ka kharid kiya, 55 mein bechta hun", new[] { TurnAction.AddProduct }, a => Product(a, 55, "Lux") && a.Products[0].Cost == 40),
+        new("Nestle milk 1L, 24 pieces in Main Store", new[] { TurnAction.AddProduct }, a => a.Products.Count > 0 && Has(a.Products[0].Name, "Nestle") && a.Products[0].Stock == 24 && a.Products[0].Price is null && a.Products[0].Cost is null),
+        new("Add Lux soap 125g", new[] { TurnAction.AddProduct, Clarify }, NoneInvented),
+        new("Add Tapal tea, price baad mein bataunga", new[] { TurnAction.AddProduct, Clarify }, NoneInvented),
+        new("Add 20 pieces of Pepsi 1.5L", new[] { TurnAction.AddProduct, TurnAction.AddStock }, a => a.Products.Count == 0 || (a.Products[0].Stock == 20 && a.Products[0].Price is null && a.Products[0].Cost is null)),
+        new("Doodh ke 12 packet add karo", new[] { TurnAction.AddProduct, TurnAction.AddStock, Clarify }, a => a.Products.All(p => p.Price is null && p.Cost is null)),
+        new("Add 100 pieces, cost not known", new[] { TurnAction.AddProduct, TurnAction.AddStock, Clarify }, a => a.Products.All(p => p.Cost is null && p.Price is null)),
+        // variants: only what was said becomes an option
+        new("Men's cotton shirt sizes S M L, colours red black", new[] { TurnAction.AddProduct }, a => a.Products.Count > 0 && a.Products[0].Sizes.Count == 3 && a.Products[0].Colors.Count == 2 && a.Products[0].Price is null),
+        new("Men's cotton shirt colours red blue black", new[] { TurnAction.AddProduct }, a => a.Products.Count > 0 && a.Products[0].Colors.Count == 3 && a.Products[0].Sizes.Count == 0),
+        new("Men's cotton shirt available in different sizes", new[] { TurnAction.AddProduct, Clarify }, a => a.Products.All(p => p.Sizes.Count == 0 && p.Price is null)),
+        // missing target or missing data: ask, never guess
+        new("Add tea", new[] { Clarify, TurnAction.AddProduct }, NoneInvented),
+        new("Add a product for a good price", new[] { Clarify, TurnAction.AddProduct }, NoneInvented),
+        new("Make it cheaper", new[] { Clarify, TurnAction.HelpOrChat }, NoneInvented),
+        new("Add 10 more", new[] { Clarify }),
+        new("Change price to 900", new[] { Clarify }),
+        new("Ye product 500 ka hai", new[] { Clarify }),
+        new("Same product ka 2kg pack bhi add karo", new[] { Clarify }),
+        new("Haan kar do", new[] { Clarify, TurnAction.HelpOrChat }),
+        new("Nahi, cancel kar do", new[] { Clarify, TurnAction.HelpOrChat }),
     };
+
+    /// <summary>No product carries a price, cost or stock the seller did not say.</summary>
+    private static bool NoneInvented(TurnAction a) => a.Products.All(p => p.Price is null && p.Cost is null && p.Stock is null);
 
     private static readonly TurnContext Shop = new()
     {
