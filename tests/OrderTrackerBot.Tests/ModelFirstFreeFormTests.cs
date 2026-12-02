@@ -262,4 +262,18 @@ public class ModelFirstFreeFormTests : IDisposable
         Assert.Null(action.Customer);
         Assert.Equal(2, action.OrderId);
     }
+
+    [Theory]
+    [InlineData("2", 2)]
+    [InlineData("null", 1)]
+    [InlineData("0", 0)]
+    [InlineData("-3", 0)]
+    [InlineData("1.5", 0)]
+    public void OrderQuantity_MissingIsOne_ButAMisreadNumberIsNeverTurnedIntoOne(string quantity, int expected)
+    {
+        var action = OrderTrackerBot.Infrastructure.Ai.OpenAiTurnInterpreter.Parse(
+            "{\"action\":\"create_order\",\"orders\":[{\"customer_name\":\"Ali\",\"items\":[{\"product_name\":\"Shirt\",\"quantity\":" + quantity + ",\"unit_price\":null}]}]}");
+
+        Assert.Equal(expected, Assert.Single(Assert.Single(action!.Orders).Items).Quantity);
+    }
 }

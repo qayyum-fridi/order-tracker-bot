@@ -211,7 +211,9 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
                     {
                         var name = Str(i, "product_name");
                         if (name is null) continue;
-                        var qty = i.TryGetProperty("quantity", out var q) && q.ValueKind == JsonValueKind.Number && q.TryGetInt32(out var qv) && qv > 0 ? qv : 1;
+                        // No quantity written = 1. A number that is not a whole count above zero ("1.5", 0, -2) is a misread: 0 makes the engine refuse the line
+                        // and ask again, instead of drafting a quantity the seller never wrote.
+                        var qty = i.TryGetProperty("quantity", out var q) && q.ValueKind == JsonValueKind.Number ? (q.TryGetInt32(out var qv) && qv > 0 ? qv : 0) : 1;
                         items.Add(new AiOrderItemDraft
                         {
                             ProductName = name, Quantity = qty, StatedUnitPrice = Dec(i, "unit_price"),
