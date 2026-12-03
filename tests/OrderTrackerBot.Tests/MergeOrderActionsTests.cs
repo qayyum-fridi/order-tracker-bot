@@ -158,4 +158,13 @@ public class MergeOrderActionsTests
         ConversationEngine.RepairNamesCopiedFromChat(a, "khaddar shaal hai", new[] { "Bot: 3 Piece Lawn Suit - 3500" });
         Assert.Equal("Khaddar Shawl", a.Products[0].Name);
     }
+
+    [Theory]
+    [InlineData("kurta hai gents ka", "gents kurta")]
+    [InlineData("urta hai gents ka", "gents urta")]
+    [InlineData("Lawn Suit", "Lawn Suit")]
+    [InlineData("Khaddar Shawl", "Khaddar Shawl")]
+    [InlineData("dupatta hai", "dupatta")]
+    public void Spoken_product_names_are_tidied(string said, string expected) =>
+        Assert.Equal(expected, ConversationEngine.TidyProductName(said));
 }
