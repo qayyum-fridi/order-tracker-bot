@@ -47,6 +47,12 @@ public class CustomerAddParserTests
     [InlineData("new customer 123")]
     [InlineData("add customer order Sara")]
     [InlineData("new customer kya hai?")]
+    // A how-to question is not a buyer to save: it saved a customer named "kaise banate" without asking.
+    [InlineData("naya gahak kaise banate hain")]
+    [InlineData("new customer kaise banaun")]
+    [InlineData("customer add kaise karte hain")]
+    [InlineData("naya customer kese banate hain")]
+    [InlineData("نیا کسٹمر کیسے ایڈ کروں")]
     [InlineData("customer add")]
     [InlineData("naye customers kitne aaye")]
     [InlineData("new clients list")]
@@ -59,6 +65,12 @@ public class CustomerAddParserTests
     [InlineData("new customer save karna hai")]
     public void OtherPhrases_AreNotACustomerAdd(string text) =>
         Assert.NotEqual(CommandKind.CustomerAdd, CommandParser.TryParse(text)?.Kind);
+
+    [Theory]
+    [InlineData("customer add kaise karte hain")]
+    [InlineData("customer kaise add karte hain")]
+    public void AHowToQuestionIsNotACustomerLookup(string text) =>
+        Assert.NotEqual(CommandKind.CustomerDetail, CommandParser.TryParse(text)?.Kind);
 
     [Theory]
     [InlineData("mera dost hai jis ka naam Ali hai")]

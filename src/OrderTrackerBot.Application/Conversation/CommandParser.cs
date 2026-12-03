@@ -415,6 +415,8 @@ public static class CommandParser
     private static readonly Regex CustomerAddNameWord = new(@"^[\p{L}\p{M}.'’-]+$", Opts);
     // "naya customer add karna hai" asks to add one; the words left after the prefix are a verb, not a buyer's name.
     private static readonly Regex CustomerAddVerbWord = new(@"^(?:add|karna|karni|karne|krna|karo|kar|save|delete|hatana|likhna)$", Opts);
+    // "naya gahak kaise banate hain" / "customer add kaise karte hain" ask how: those words are neither a new buyer's name nor one to look up.
+    private static readonly Regex AsksHow = new(@"(?<![\p{L}\p{N}])(?:kaise|kese|kaisay|kesay|کیسے)(?![\p{L}\p{N}])", Opts);
     // A comma-separated piece that is only spoken filler ("uska", "اس کا"): not an address.
     private static readonly Regex CustomerAddFillerPiece = new(@"^(?:hai|hain|ہے|ہیں|uska|uski|iska|iski|اس\s+کا|اس\s+کی)$", Opts);
     private static readonly char[] CustomerAddSeparators = { ',', '،', ';', '\n', '|' };
@@ -434,7 +436,7 @@ public static class CommandParser
     private static bool ValidCustomerName(string name)
     {
         // "naya client hai" leaves only "hai" as the name: a spoken filler word alone is not a buyer's name.
-        if (name.Length is < 2 or > 40 || CustomerAddNameBlocked.IsMatch(name) || CustomerAddFillerOnly.IsMatch(name)) return false;
+        if (name.Length is < 2 or > 40 || AsksHow.IsMatch(name) || CustomerAddNameBlocked.IsMatch(name) || CustomerAddFillerOnly.IsMatch(name)) return false;
         var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         return words.Length is >= 1 and <= 4 && words.All(w => CustomerAddNameWord.IsMatch(w)) && !words.Any(w => CustomerAddVerbWord.IsMatch(w));
     }
@@ -2173,7 +2175,7 @@ public static class CommandParser
             return new ParsedCommand { Kind = CommandKind.ForwardedQuery, Text = asker, Text2 = question };
 
         if (!wasQuestion && TryParseCustomerUpdate(message) is { } customerUpdate) return customerUpdate;
-        if ((m = CustomerDetail.Match(message)).Success)
+        if ((m = CustomerDetail.Match(message)).Success && !AsksHow.IsMatch(m.Groups[1].Value))
         {
             var arg = m.Groups[1].Value.Trim();
             return new ParsedCommand { Kind = CommandKind.CustomerDetail, Text = arg, Number = int.TryParse(arg, out var n) ? n : null };

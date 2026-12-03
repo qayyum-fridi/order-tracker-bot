@@ -43,6 +43,7 @@ public class TurnUnderstandingEval
         new("order 12 ka pehla item L size mein kar do", new[] { TurnAction.ExchangeSize }, a => a.OrderId == 12 && a.Value == "L" && a.ItemName is not null),
         new("Sara ke order mein shirt ka size M se L kar dein", new[] { TurnAction.ExchangeSize }, a => a.CustomerName == "Sara" && a.Value == "L" && a.ItemName is not null),
         new("customer kaise add karte hain", new[] { HowTo }, a => a.Topic == TurnAction.AddCustomer),
+        new("naya gahak kaise banate hain", new[] { HowTo }, a => a.Topic == TurnAction.AddCustomer),
         new("order likhne ka tarika kya hai", new[] { HowTo }, a => a.Topic == TurnAction.CreateOrder),
         new("how do I mark an order as delivered", new[] { HowTo }, a => a.Topic == TurnAction.UpdateStatus),
         new("آرڈر کینسل کیسے ہوتا ہے", new[] { HowTo }, a => a.Topic == TurnAction.CancelOrder, Voice: true),
