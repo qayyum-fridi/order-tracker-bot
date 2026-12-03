@@ -206,6 +206,10 @@ public partial class ConversationEngine
         // "help / not my job" next to a real action is filler for the clause the model could not place: running it would add a help text after the answer.
         var core = all.Where(a => a.Action is not (TurnAction.HelpOrChat or TurnAction.OutOfScope)).ToList();
         if (core.Count > 0 && core.Count < all.Count) all = core;
+        // A clarify is meant to be the only action. One beside a real action (whichever comes first) is the model inventing a question
+        // ("stock ya pack ki baat?") after the product it already understood: the real action stands alone.
+        var real = all.Where(a => a.Action != TurnAction.Clarify).ToList();
+        if (real.Count > 0 && real.Count < all.Count) all = real;
         if (all.Count(a => a.Action == TurnAction.CreateOrder) < 2) return all;
         var orders = all.Where(a => a.Action == TurnAction.CreateOrder).SelectMany(a => a.Orders).ToList();
         var merged = new TurnAction { Action = TurnAction.CreateOrder, Orders = orders };

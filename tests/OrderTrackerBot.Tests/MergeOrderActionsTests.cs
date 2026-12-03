@@ -85,4 +85,27 @@ public class MergeOrderActionsTests
         ConversationEngine.RepairSpokenPrices(a, "lawn suit daal do, chabbees sau ka ek para, paintees sau mein bechna hai, bees jorray aaye hain");
         Assert.Equal(500, a.Products[0].Price);
     }
+
+    [Fact]
+    public void Clarify_first_then_a_real_action_leaves_the_real_one()
+    {
+        var real = new TurnAction { Action = TurnAction.AddProduct };
+        real.Products.Add(new AiNewProduct { Name = "shawl", Price = 2200 });
+        var first = new TurnAction { Action = TurnAction.Clarify, Question = "Kya aap is product ka stock ya pack ki baat kar rahe hain?" };
+        first.Also.Add(real);
+        Assert.Same(real, Assert.Single(ConversationEngine.MergeOrderActions(first)));
+    }
+
+    [Fact]
+    public void Clarify_after_a_real_action_is_dropped()
+    {
+        var first = new TurnAction { Action = TurnAction.AddProduct };
+        first.Products.Add(new AiNewProduct { Name = "shawl", Price = 2200 });
+        first.Also.Add(new TurnAction { Action = TurnAction.Clarify, Question = "stock?" });
+        Assert.Equal(TurnAction.AddProduct, Assert.Single(ConversationEngine.MergeOrderActions(first)).Action);
+    }
+
+    [Fact]
+    public void Lone_clarify_is_kept() =>
+        Assert.Single(ConversationEngine.MergeOrderActions(new TurnAction { Action = TurnAction.Clarify, Question = "Kis customer ka number?" }));
 }
