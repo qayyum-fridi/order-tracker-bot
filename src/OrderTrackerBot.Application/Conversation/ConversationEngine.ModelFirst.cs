@@ -38,6 +38,7 @@ public partial class ConversationEngine
             action is null ? 0 : 1 + action.Also.Count, message.Length);
         if (_features.ModelFirst != "on" || action is null) return false;
         action = DropCopiedQuestions(action, context.RecentExchanges);
+        RepairNamesCopiedFromChat(action, message, context.RecentExchanges);
 
         // A picture the model cannot place as a core job (a menu / price list, a catalog page) is read by the picture flow below, which can
         // extract product rows. Answering "not my job" here would drop the photo. Typed text keeps its replies.
@@ -123,6 +124,35 @@ public partial class ConversationEngine
             await RunOrQueueAsync(seller, session, ctx, actions[i], catalog, message, ct, fromScreenshot, guide: final);
         RecordPipelineOutcome(pipeline, ConversationPipelineStage.Execute);
         return true;
+    }
+
+    /// <summary>
+    /// The model sometimes copies a word from the bot's own earlier example lines into a product name the seller did not say ("lawn suit" came back as
+    /// "3 Piece Lawn Suit" because the bot's catalog help shows that example). Leading / trailing words of a product name that the seller's message does not
+    /// contain, but the bot's recent lines do, are dropped. Anything the bot never said is left alone (a spelling the model chose is not touched).
+    /// </summary>
+    internal static void RepairNamesCopiedFromChat(TurnAction action, string message, IReadOnlyList<string> recentExchanges)
+    {
+        static string Norm(string w) => new string(w.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+        var botWords = recentExchanges.Where(l => l.StartsWith("Bot: ", StringComparison.Ordinal))
+            .SelectMany(l => l.Split(' ', StringSplitOptions.RemoveEmptyEntries)).Select(Norm).Where(w => w.Length > 0).ToHashSet();
+        if (botWords.Count == 0) return;
+        var said = message.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(Norm).Where(w => w.Length > 0).ToHashSet();
+        foreach (var a in new[] { action }.Concat(action.Also))
+        {
+            if (a.Action is not (TurnAction.AddProduct or TurnAction.EditProduct or TurnAction.AddStock)) continue;
+            for (var i = 0; i < a.Products.Count; i++)
+            {
+                var tokens = a.Products[i].Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
+                bool Copied(string t) => Norm(t) is { Length: > 0 } n && !said.Contains(n) && botWords.Contains(n);
+                var start = 0;
+                var end = tokens.Count;
+                while (end - start > 1 && Copied(tokens[start])) start++;
+                while (end - start > 1 && Copied(tokens[end - 1])) end--;
+                if (start == 0 && end == tokens.Count) continue;
+                a.Products[i] = a.Products[i].WithName(string.Join(" ", tokens.Skip(start).Take(end - start)));
+            }
+        }
     }
 
     /// <summary>

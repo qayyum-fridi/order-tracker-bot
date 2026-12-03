@@ -146,6 +146,13 @@ public sealed class AiNewProduct
     /// <summary>How many whole packs the seller has (or received).</summary>
     public int? StockPacks { get; init; }
 
+    public AiNewProduct WithName(string name) => new()
+    {
+        Name = name, Price = Price, Cost = Cost, Stock = Stock, Attributes = Attributes, PriceLow = PriceLow, PriceHigh = PriceHigh, Colors = Colors,
+        OldPrice = OldPrice, Sizes = Sizes, PriceWords = PriceWords, CostWords = CostWords, StockWords = StockWords, PriceLowWords = PriceLowWords,
+        PriceHighWords = PriceHighWords, PackName = PackName, PackQty = PackQty, PackCost = PackCost, PackPrice = PackPrice, StockPacks = StockPacks,
+    };
+
     public AiNewProduct WithPrice(decimal price) => new()
     {
         Name = Name, Price = price, Cost = Cost, Stock = Stock, Attributes = Attributes, PriceLow = PriceLow, PriceHigh = PriceHigh, Colors = Colors,

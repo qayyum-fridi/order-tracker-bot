@@ -116,4 +116,36 @@ public class MergeOrderActionsTests
         a.Products.Add(new AiNewProduct { Name = "Lawn Suit", Price = 3500, Cost = 2600, Stock = 20 });
         Assert.Contains("Lawn Suit x 20, Price Rs.3,500, Cost Rs.2,600", ConversationEngine.HeldLabelForTests(a));
     }
+
+    private static TurnAction Named(string name)
+    {
+        var a = new TurnAction { Action = TurnAction.AddProduct };
+        a.Products.Add(new AiNewProduct { Name = name, Price = 3500 });
+        return a;
+    }
+
+    [Fact]
+    public void Words_copied_from_the_bots_example_are_dropped_from_the_name()
+    {
+        var a = Named("3 Piece Lawn Suit");
+        ConversationEngine.RepairNamesCopiedFromChat(a, "lawn suit bhi daal do, bees jorray aaye hain",
+            new[] { "Bot: 3 Piece Lawn Suit - 3500", "Owner: lawn suit bhi daal do" });
+        Assert.Equal("Lawn Suit", a.Products[0].Name);
+    }
+
+    [Fact]
+    public void A_name_the_seller_said_is_kept_whole()
+    {
+        var a = Named("3 Piece Lawn Suit");
+        ConversationEngine.RepairNamesCopiedFromChat(a, "3 piece lawn suit daal do", new[] { "Bot: 3 Piece Lawn Suit - 3500" });
+        Assert.Equal("3 Piece Lawn Suit", a.Products[0].Name);
+    }
+
+    [Fact]
+    public void A_name_the_bot_never_said_is_not_touched()
+    {
+        var a = Named("Khaddar Shawl");
+        ConversationEngine.RepairNamesCopiedFromChat(a, "khaddar shaal hai", new[] { "Bot: 3 Piece Lawn Suit - 3500" });
+        Assert.Equal("Khaddar Shawl", a.Products[0].Name);
+    }
 }
