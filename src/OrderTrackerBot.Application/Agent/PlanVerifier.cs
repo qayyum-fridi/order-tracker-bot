@@ -45,7 +45,7 @@ public sealed class PlanVerifier
 
     // Words that say WHICH field of a product the owner means. The model sometimes puts a cost into price ("Kurti ki cost 900 hai" -> price=900); the number was said,
     // so the amount check passes and a YES would change the selling price. When the message names one field and the plan edits the other, the owner is asked.
-    private static readonly System.Text.RegularExpressions.Regex CostWords = new(
+    internal static readonly System.Text.RegularExpressions.Regex CostWords = new(
         @"(?<![\p{L}\p{N}])(?:cost|costing|lagat|kharid|kharidi|kharida|purchase|buying|خرید|خریداری|لاگت|کوسٹ)(?![\p{L}\p{N}])",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Compiled);
 
