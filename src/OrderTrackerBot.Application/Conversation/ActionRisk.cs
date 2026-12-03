@@ -44,11 +44,16 @@ public static class ActionRisk
         @"(?<![\p{L}\p{N}])(?:nahi|nahin|nhi|mat|galat|wrong|dont|don't|not|نہیں|مت|غلط)(?![\p{L}\p{N}])",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+    // "I don't know / remember it" ("khareed abhi yaad nahi") says a detail is missing, not that the request is taken back.
+    private static readonly Regex NotKnown = new(
+        @"(?<![\p{L}\p{N}])(?:(?:yaad|pata|maloom|malum|یاد|پتا|پتہ|معلوم)\s+(?:nahi|nahin|nhi|نہیں)|(?:nahi|nahin|nhi|نہیں)\s+(?:yaad|pata|maloom|malum|یاد|پتا|پتہ|معلوم))(?![\p{L}\p{N}])",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
     /// <summary>
     /// True when the message says no / don't / wrong anywhere. An action the model read from such a message may be the opposite of what was meant
-    /// ("kurti 5 aur nahi aayi"), so a write that would run without a YES asks first.
+    /// ("kurti 5 aur nahi aayi"), so a write that would run without a YES asks first. "Yaad / pata / maloom nahi" alone does not count.
     /// </summary>
-    public static bool SaysNo(string message) => Negation.IsMatch(message);
+    public static bool SaysNo(string message) => Negation.IsMatch(NotKnown.Replace(message, " "));
 
     /// <summary>True when the step names a money or order-state word, or parses to a risky command.</summary>
     public static bool IsRiskyStep(string step) =>

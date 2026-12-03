@@ -498,6 +498,12 @@ public class ParkAndSpokenTests : IDisposable
     [InlineData("kurti ki قیمت 1500", false)]         // "مت" inside "قیمت" is not a word
     [InlineData("sorry, kurti 5 aur aa gayi", false)]
     [InlineData("kurti 5 aur aa gayi", false)]
+    [InlineData("dupatta sarhay chay sau, tees adad, khareed abhi yaad nahi", false)]
+    [InlineData("kurti 1500 ki, cost pata nahi", false)]
+    [InlineData("kurti 1500 ki, kharid nahi maloom", false)]
+    [InlineData("دوپٹہ 650 کا، خرید یاد نہیں", false)]
+    [InlineData("kharid yaad nahi, aur kurti mat jodna", true)]   // another "no" in the same message still counts
+    [InlineData("kurti 5 aayi ya nahi pata nahi", true)]
     public void SaysNo_MatchesWholeNegationWordsOnly(string message, bool expected) => Assert.Equal(expected, ActionRisk.SaysNo(message));
 
     // ----- An open model YES / NO expires after 10 minutes -----

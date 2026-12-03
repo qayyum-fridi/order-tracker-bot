@@ -41,6 +41,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- show_summary: sales / money summary (hisaab, kitni sale hui) for a period.\n" +
         "- add_product: they are saying what they sell (name, price, optional cost and stock; 'naya product', 'nayi chiz', 'catalog mein daal do', 'list mein shamil'). " +
         "A product name with its price and no buyer is add_product, never create_order. Put each product in products. price, cost and stock are for ONE piece. " +
+        "'khareed abhi yaad nahi' / 'cost pata nahi' only means cost is null: it is still that one add_product, with no clarify beside it. " +
         "The seller may say the name, price, cost, stock, sizes and colours in ANY order, with the name first, in the middle or last. The word next to each number says what it is, " +
         "never its place in the message: 'buy' / 'kharid' / 'cost' / 'X ka aata hai' / 'X ka milta hai' / 'X ka mila' / 'X mein parti hai' / 'X mein padta hai' (for one piece) = cost; 'sell' / 'bech' / 'bechta hun' / 'bechni hai' / " +
         "'Y mein nikalta hun' / 'Y mein nikalta hoon' / 'sale' / 'price' / 'qeemat' = price (the selling price; the number said with 'nikalta' / 'bechta' is the price even when a cost is said too); 'N in stock' / 'stock N' / 'N piece hain' / 'N pade hain' / 'N hain' = stock. A detail said before the product name belongs to " +
