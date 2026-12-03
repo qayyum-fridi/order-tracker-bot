@@ -137,7 +137,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
             $"\nLikely products:\n{catalog}" +
             (context.KnownCustomers.Count > 0 ? "\nCustomers: " + string.Join("; ", context.KnownCustomers) : "") +
             (context.RecentOrders.Count > 0 ? "\nLatest orders:\n" + string.Join("\n", context.RecentOrders) : "") +
-            (context.RecentExchanges.Count > 0 ? "\nRecent chat:\n" + string.Join("\n", context.RecentExchanges) : "") +
+            (context.RecentExchanges.Count > 0 ? "\nRecent chat (background only, to understand an answer or words like 'wohi'; it is already handled: never return an action or a question for something only said there, and never copy a question the Bot asked):\n" + string.Join("\n", context.RecentExchanges) : "") +
             (context.FromVoice ? "\nThe text is a voice note transcript." : "") +
             (context.ConfirmedAction is { Length: > 0 } confirmed
                 ? $"\nThe owner has just confirmed that this message means the action \"{confirmed}\". Return exactly that action, with its fields filled from the message, and score 10."

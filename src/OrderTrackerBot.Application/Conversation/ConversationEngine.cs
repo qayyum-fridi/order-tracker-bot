@@ -371,7 +371,8 @@ public partial class ConversationEngine
         await DropExpiredPickQuestionAsync(seller, session, ctx, ct);
         // The same for a YES / NO the model path asked (payment, expense, price, delete, ...): a YES sent much later must not change anything.
         // A bare YES / NO answered that dead question: the expiry reply is the whole answer, it is not read as a new message.
-        if (await DropExpiredModelConfirmationAsync(seller, session, ctx, ct) && (CommandParser.IsAffirmative(message) || CommandParser.IsNegative(message)))
+        var answersYesNo = CommandParser.IsAffirmative(message) || CommandParser.IsNegative(message);
+        if (await DropExpiredModelConfirmationAsync(seller, session, ctx, answersYesNo, ct) && answersYesNo)
         {
             await PersistAsync(session, ctx, ct);
             return;

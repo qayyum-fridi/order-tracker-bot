@@ -80,6 +80,8 @@ public class TurnUnderstandingEval
         new("شال پچیس سو روپے کی ہے اسے لسٹ میں شامل کر دو", new[] { TurnAction.AddProduct }, a => Product(a, 2500), Voice: true),
         // voice line 4 of docs/voice-test-hard-mvp.md: "khareed yaad nahi" = no cost; the bot also asked about changing the rate
         new("dupatta sarhay chay sau, tees adad, khareed abhi yaad nahi", new[] { TurnAction.AddProduct }, a => Product(a, 650, "dupatta") && a.Products[0].Stock == 30 && a.Products[0].Cost is null && a.Also.Count == 0, Voice: true),
+        // the bot also asked "is dupatte ka rate badalna chahte hain?", about a product this message never names
+        new("peshawari chappal bhi rakhi hai ab", new[] { TurnAction.AddProduct }, a => a.Products.Count > 0 && Has(a.Products[0].Name, "chappal") && a.Products[0].Price is null && a.Also.Count == 0),
         new("add a new item bedsheet for 1200", new[] { TurnAction.AddProduct }, a => Product(a, 1200, "bedsheet")),
         new("میرے پاس ایک نئی چیز آئی ہے چادر بارہ سو کی ہے", new[] { TurnAction.AddProduct }, a => Product(a, 1200), Voice: true),
         new("shirt ka rate ab 2000 hai", new[] { TurnAction.EditProduct }, a => Product(a, 2000, "shirt")),

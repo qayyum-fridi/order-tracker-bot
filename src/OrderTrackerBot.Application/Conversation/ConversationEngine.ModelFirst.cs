@@ -37,6 +37,7 @@ public partial class ConversationEngine
         _logger?.LogInformation("ModelFirst {Mode}: action={Action} actions={Count} length={Length}", _features.ModelFirst, action?.Action ?? "none",
             action is null ? 0 : 1 + action.Also.Count, message.Length);
         if (_features.ModelFirst != "on" || action is null) return false;
+        action = DropCopiedQuestions(action, context.RecentExchanges);
 
         // A picture the model cannot place as a core job (a menu / price list, a catalog page) is read by the picture flow below, which can
         // extract product rows. Answering "not my job" here would drop the photo. Typed text keeps its replies.
@@ -124,6 +125,24 @@ public partial class ConversationEngine
         return true;
     }
 
+    /// <summary>
+    /// The model sometimes returns the bot's own earlier questions from the recent chat as further requests of the new message; each reply then
+    /// carried one more of them. A clarify whose question the bot already sent is dropped when anything else is left. Alone it is kept (a re-ask).
+    /// </summary>
+    private static TurnAction DropCopiedQuestions(TurnAction first, IReadOnlyList<string> recentExchanges)
+    {
+        bool Copied(TurnAction a) => a.Action == TurnAction.Clarify && !string.IsNullOrWhiteSpace(a.Question)
+            && recentExchanges.Any(line => line.StartsWith("Bot: ", StringComparison.Ordinal) && line.Contains(a.Question.Trim(), StringComparison.OrdinalIgnoreCase));
+        var all = new List<TurnAction> { first };
+        all.AddRange(first.Also);
+        var fresh = all.Where(a => !Copied(a)).ToList();
+        if (fresh.Count == 0 || fresh.Count == all.Count) return first;
+        var head = fresh[0];
+        head.Also.Clear();
+        head.Also.AddRange(fresh.Skip(1));
+        return head;
+    }
+
     private void RecordPipelineOutcome(ConversationPipelineResult pipeline, ConversationPipelineStage outcome)
     {
         Trace.ReachedStage(outcome);
@@ -136,7 +155,8 @@ public partial class ConversationEngine
     {
         var shortlist = SoundMatch.Shortlist(message, catalog, c => c.Label, ModelFirstCatalogShortlist);
         // The same context the voice rewrite already reads: latest orders, saved customers with their history, and the last chat lines.
-        var voice = await LoadVoiceContextAsync(seller, catalog, ct);
+        // Chat older than a YES / NO can live is left out: the model took a dead question's product for the new message and asked about it again.
+        var voice = await LoadVoiceContextAsync(seller, catalog, ct, chatSince: _clock.GetUtcNow().UtcDateTime - Safety.SafetyGateway.ConfirmationTtl);
         return new TurnContext
         {
             BusinessName = seller.BusinessName ?? "",

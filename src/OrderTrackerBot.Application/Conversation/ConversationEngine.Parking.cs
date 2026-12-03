@@ -100,8 +100,9 @@ public partial class ConversationEngine
     /// <summary>
     /// Drops an open model YES / NO (<see cref="ConversationState.AwaitingModelStatusConfirmation"/>) asked more than <see cref="Safety.SafetyGateway.ConfirmationTtl"/>
     /// ago, the same limit as a gateway confirmation. Nothing it asked about changes. True when it was dropped.
+    /// A YES / NO is told to send the request again; any other message is read as usual, so it is only told the old question is gone.
     /// </summary>
-    private async Task<bool> DropExpiredModelConfirmationAsync(Seller seller, ConversationSession session, SessionContextData ctx, CancellationToken ct)
+    private async Task<bool> DropExpiredModelConfirmationAsync(Seller seller, ConversationSession session, SessionContextData ctx, bool answersIt, CancellationToken ct)
     {
         if (session.State != ConversationState.AwaitingModelStatusConfirmation || ctx.ModelConfirmAskedAt is not { } asked
             || _clock.GetUtcNow().UtcDateTime - asked <= Safety.SafetyGateway.ConfirmationTtl)
@@ -113,7 +114,7 @@ public partial class ConversationEngine
         ctx.ConfirmationId = null;
         ctx.ModelConfirmAskedAt = null;
         SetState(session, ConversationState.Idle);
-        await ReplyAsync(seller, MessageTemplates.Get("model-confirm.expired"), ct);
+        await ReplyAsync(seller, MessageTemplates.Get(answersIt ? "model-confirm.expired" : "model-confirm.dropped"), ct);
         return true;
     }
 }

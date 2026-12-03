@@ -20,6 +20,7 @@ public class ParkAndSpokenTests : IDisposable
     private readonly List<string> _sent = new();
     private readonly List<string> _spoken = new();
     private readonly Dictionary<string, TurnAction> _model = new();
+    private readonly List<TurnContext> _contexts = new();
     private string _transcript = "";
     private int _notes, _saraId, _bilalId;
     private bool _confirmProducts;
@@ -61,7 +62,7 @@ public class ParkAndSpokenTests : IDisposable
             .ReturnsAsync(new AiMessageAnalysis { Intent = "unclear", AiUnavailable = true });
         var turn = new Mock<ITurnInterpreter>();
         turn.Setup(t => t.UnderstandAsync(It.IsAny<TurnContext>(), It.IsAny<string>(), It.IsAny<AiImageInput?>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((TurnContext _, string text, AiImageInput? _, CancellationToken _) => _model.GetValueOrDefault(text));
+            .ReturnsAsync((TurnContext c, string text, AiImageInput? _, CancellationToken _) => { _contexts.Add(c); return _model.GetValueOrDefault(text); });
         var media = new Mock<IWhatsAppMediaClient>();
         media.Setup(m => m.DownloadAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => ((byte[] Bytes, string MimeType)?)(System.Text.Encoding.UTF8.GetBytes($"note-{++_notes}" + new string('.', 4096)), "audio/ogg"));
@@ -548,6 +549,56 @@ public class ParkAndSpokenTests : IDisposable
 
         Assert.Equal(OrderStatus.Shipped, (await db.Orders.AsNoTracking().SingleAsync(o => o.Id == saraOrder)).Status);
         Assert.DoesNotContain(_sent, m => m == MessageTemplates.Get("model-confirm.expired"));
+    }
+
+    [Fact]
+    public async Task ANewRequest_AfterAModelQuestionExpired_IsNotAskedToBeSentAgain()
+    {
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        await WaitForShippedYesAskedAsync(db, askedMinutesAgo: 11);
+        _model["shirt 5 aur aa gayi"] = ShirtStock();
+
+        await type("shirt 5 aur aa gayi");
+
+        Assert.Contains(_sent, m => m == MessageTemplates.Get("model-confirm.dropped"));
+        Assert.DoesNotContain(_sent, m => m == MessageTemplates.Get("model-confirm.expired"));
+        Assert.Equal(5, await ShirtStockAsync(db));
+    }
+
+    [Fact]
+    public async Task ChatOlderThanAQuestionCanLive_IsNotGivenToTheModelAsRecent()
+    {
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        db.MessageLogs.AddRange(
+            new MessageLog { Phone = Phone, Direction = "inbound", RawText = "purani baat shirt rate", CreatedAt = DateTime.UtcNow.AddMinutes(-11) },
+            new MessageLog { Phone = Phone, Direction = "inbound", RawText = "abhi ki baat", CreatedAt = DateTime.UtcNow.AddMinutes(-2) });
+        await db.SaveChangesAsync();
+
+        await type("peshawari chappal bhi rakhi hai ab");
+
+        var chat = string.Join('|', _contexts[0].RecentExchanges);
+        Assert.Contains("abhi ki baat", chat);
+        Assert.DoesNotContain("purani baat", chat);
+    }
+
+    [Fact]
+    public async Task AnEarlierQuestion_TheModelCopiesFromTheChat_IsNotAskedAgain()
+    {
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        const string old = "Kya aap is dupatte ka rate badalna chahte hain?";
+        db.MessageLogs.Add(new MessageLog { Phone = Phone, Direction = "outbound", RawText = MessageTemplates.Get("model-first.clarify", old) });
+        await db.SaveChangesAsync();
+        var reply = new TurnAction { Action = TurnAction.Clarify, Question = old };
+        reply.Also.Add(ShirtStock());
+        _model["shirt 5 aur aa gayi"] = reply;
+
+        await type("shirt 5 aur aa gayi");
+
+        Assert.Equal(5, await ShirtStockAsync(db));
+        Assert.DoesNotContain(_sent, m => m.Contains(old));
     }
 
     [Fact]

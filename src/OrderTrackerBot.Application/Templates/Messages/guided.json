@@ -28,5 +28,6 @@
   "guided.gateway.stale": "❓ Is order ki halat badal gayi hai. Barae meherbani command dobara likhein.",
   "guided.gateway.expired": "❓ Is ki tasdeeq ka waqt guzar gaya hai. Barae meherbani command dobara likhein.",
   "model-held.001": "❓ Aap ki baat mein \"nahi / mat\" bhi hai, is liye pehle pooch raha hoon: {0}, kya yahi karna hai? Haan ke liye YES likhein, nahi ke liye NO.",
+  "model-confirm.dropped": "⌛ Pichla YES / NO sawal 10 minute se purana ho gaya tha, is liye us par kuch nahi badla.",
   "model-confirm.expired": "⌛ Maaf kijiye, pichla YES / NO sawal 10 minute se purana ho gaya tha, is liye kuch nahi badla. Barae meherbani apni baat dobara likhein."
 }

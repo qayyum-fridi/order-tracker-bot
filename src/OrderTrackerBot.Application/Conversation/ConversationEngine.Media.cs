@@ -434,7 +434,7 @@ public partial class ConversationEngine
     private sealed record VoiceContextData(
         IReadOnlyList<CatalogEntry> Catalog, List<Order> Recent, List<string> KnownCustomers, List<MessageLog> LastMessages, List<string> Exchanges, List<string> CustomerNames);
 
-    private async Task<VoiceContextData> LoadVoiceContextAsync(Seller seller, IReadOnlyList<CatalogEntry>? catalog, CancellationToken ct)
+    private async Task<VoiceContextData> LoadVoiceContextAsync(Seller seller, IReadOnlyList<CatalogEntry>? catalog, CancellationToken ct, DateTime? chatSince = null)
     {
         catalog ??= await LoadCatalogAsync(seller, ct);
         var recent = await _db.Orders.Include(o => o.Customer).Include(o => o.Items)
@@ -444,7 +444,7 @@ public partial class ConversationEngine
             .Where(c => c.SellerId == seller.Id && c.DeletedAt == null)
             .OrderByDescending(c => c.Orders.Max(o => (int?)o.Id)).ThenByDescending(c => c.Id).Take(40).ToListAsync(ct);
         var knownCustomers = customerRows.Select(DescribeCustomerForVoice).ToList();
-        var lastMessages = await _db.MessageLogs.Where(m => m.Phone == seller.WhatsAppPhoneNumber)
+        var lastMessages = await _db.MessageLogs.Where(m => m.Phone == seller.WhatsAppPhoneNumber && (chatSince == null || m.CreatedAt >= chatSince))
             .OrderByDescending(m => m.Id).Take(6).ToListAsync(ct);
         var exchanges = lastMessages.AsEnumerable().Reverse()
             .Select(m => $"{(m.Direction == "outbound" ? "Bot" : "Seller")}: {(m.RawText.Length > 300 ? m.RawText[..300] : m.RawText)}").ToList();
