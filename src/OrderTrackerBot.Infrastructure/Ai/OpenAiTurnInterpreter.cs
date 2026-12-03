@@ -35,6 +35,8 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- update_status: an order that ALREADY exists was shipped, delivered, returned or put back to pending ('order 2 bhej diya', 'Ali ka order nikal gaya', " +
         "'teen number pohnch gaya'); give order_id or customer_name and status. Only when NO product or quantity is named. A message that names a PRODUCT is NEVER this: " +
         "'<customer> ko <number> <product> bhej do / bhej dein / bhejni hain / likh do / chahiye' and 'Ali ka order, do shawl ...' are NEW orders (create_order), even with the word bhej. " +
+        "The same holds when the PRODUCT comes first: 'shawl paanch Sara ko ja rahi hain', 'lawn suit do Ali ko jayenge', '<product> <number> <customer> ko ja rahi hain / bhejni hain / dena hai' " +
+        "name a product and a quantity, so they are NEW orders (create_order) even though 'ja rahi hain' sounds like 'is being shipped'. " +
         "The number before the product is a quantity, never an order number.\n" +
         "- cancel_order: cancel an order; give order_id or customer_name. 'order delete kar do', 'order khatam kar do', 'order radd karo' are cancel_order.\n" +
         "- show_orders: list orders for a period, or pending ones. show_order: details of one order; give order_id.\n" +
@@ -67,7 +69,8 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "with stock (pieces) or stock_packs (whole packs), and nothing else. The product's name is ALWAYS required in products, even when the words are 'maal', 'stock' or 'godown': " +
         "'Polo shirt ka maal 15 aur aa gaya hai' = add_stock with products [name 'Polo shirt', stock 15]. A stock message that names no product is clarify.\n" +
         "- edit_product: an existing product's price changes; put its name and the NEW price in products. 'Dupatta ka rate 800', 'Bag ka daam 2200', 'shirt ki qeemat 1500 kar do' " +
-        "are edit_product. add_product only when the product name is NEW to the shop.\n" +
+        "are edit_product. A price said as a cut ('shawl ab paanch sau kam, satrah sau ki kar do') is ONE edit_product whose price is the NEW price said last (1700): " +
+        "'kar do' / 'ab' with a product and a price is never update_status, and no other entry is added beside it. add_product only when the product name is NEW to the shop.\n" +
         "- show_catalog: show their products.\n" +
         "- delete_product: take an EXISTING product off their list ('Dupatta ab nahi bechti, list se hata do', 'kurti catalog se nikal do', 'shirt band kar do', " +
         "'remove lawn suit', 'شرٹ کو لسٹ سے ہٹا دو'). Put only its name in products. Old orders keep it. Never for an order and never for stock running out.\n" +

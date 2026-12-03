@@ -167,4 +167,13 @@ public class MergeOrderActionsTests
     [InlineData("dupatta hai", "dupatta")]
     public void Spoken_product_names_are_tidied(string said, string expected) =>
         Assert.Equal(expected, ConversationEngine.TidyProductName(said));
+
+    [Fact]
+    public void Dupatta_line_sarhay_chay_sau_is_repaired_to_650()
+    {
+        var a = new TurnAction { Action = TurnAction.AddProduct };
+        a.Products.Add(new AiNewProduct { Name = "dupatta", Price = 600, Stock = 30 });
+        ConversationEngine.RepairSpokenPrices(a, "dupatta sarhay chay sau, tees adad, khareed abhi yaad nahi");
+        Assert.Equal(650, a.Products[0].Price);
+    }
 }

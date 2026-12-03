@@ -35,6 +35,11 @@ public class TurnUnderstandingEval
 
     internal static readonly Case[] Cases =
     {
+        // product first, then the quantity, then the buyer: a new order, never a shipped status (live failure, voice test line 26)
+        new("shawl paanch Sara ko ja rahi hain", new[] { Order }, a => Buyer(a, "Sara")),
+        new("lawn suit do Ali ko jayenge", new[] { Order }, a => Buyer(a, "Ali")),
+        // a price cut said as "N kam, M ki kar do" is one price edit to M, never a status change (live failure, voice test line 27)
+        new("shawl ab paanch sau kam, satrah sau ki kar do", new[] { TurnAction.EditProduct }, a => Product(a, 1700, "shawl")),
         // how-to questions: never run, never a support request (the live failures)
         new("میں نے نئی پراڈکٹ ایڈ کرنی ہے وہ کیسے کر سکتا ہوں؟", new[] { HowTo }, a => a.Topic == TurnAction.AddProduct, Voice: true),
         new("میں پراڈکٹ میں کیسے ایڈ کر سکتا؟", new[] { HowTo }, a => a.Topic == TurnAction.AddProduct, Voice: true),
