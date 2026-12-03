@@ -129,8 +129,11 @@ public partial class ConversationEngine
     /// The model sometimes returns the bot's own earlier questions from the recent chat as further requests of the new message; each reply then
     /// carried one more of them. A clarify whose question the bot already sent is dropped when anything else is left. Alone it is kept (a re-ask).
     /// </summary>
-    private static TurnAction DropCopiedQuestions(TurnAction first, IReadOnlyList<string> recentExchanges)
+    internal static TurnAction DropCopiedQuestions(TurnAction first, IReadOnlyList<string> recentExchanges)
     {
+        // A clarify means nothing was understood, so one riding beside a real action is the model inventing a question ("Sara ka phone number?"
+        // after an address edit); the real action stands alone.
+        if (first.Action != TurnAction.Clarify) first.Also.RemoveAll(a => a.Action == TurnAction.Clarify);
         bool Copied(TurnAction a) => a.Action == TurnAction.Clarify && !string.IsNullOrWhiteSpace(a.Question)
             && recentExchanges.Any(line => line.StartsWith("Bot: ", StringComparison.Ordinal) && line.Contains(a.Question.Trim(), StringComparison.OrdinalIgnoreCase));
         var all = new List<TurnAction> { first };

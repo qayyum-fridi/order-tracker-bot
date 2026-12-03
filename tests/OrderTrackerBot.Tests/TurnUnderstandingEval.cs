@@ -96,6 +96,8 @@ public class TurnUnderstandingEval
         new("03001234567 Bilal Ahmed naam ka customer save kar lo", new[] { TurnAction.AddCustomer }, a => Has(a.Customer?.Name, "Bilal") && Has(a.Customer?.Phone, "03001234567")),
         new("میرا ایک نیا کسٹمر ہے جس کا نام بلال احمد ہے اور وہ گلبرگ میں رہتا ہے", new[] { TurnAction.AddCustomer }, a => a.Customer is not null && a.Customer.Phone is null, Voice: true),
         new("save a customer named Hina Tariq from Faisalabad", new[] { TurnAction.AddCustomer }, a => Has(a.Customer?.Name, "Hina")),
+        new("Sara ghar badal chuki hai, ab DHA Phase Five likhna", new[] { TurnAction.EditCustomer }, a => Named(a, "Sara") && a.Field == "address" && Has(a.Value, "DHA")),
+        new("woh Karachi wale bhai ka number kya tha zara", new[] { TurnAction.ShowCustomer }, a => Named(a, "Ali")),
         new("Sara ka address badal do, ab DHA Phase 5 hai", new[] { TurnAction.EditCustomer }, a => Named(a, "Sara") && a.Field == "address" && Has(a.Value, "DHA")),
         new("Ali Raza ka naya number 03339998877 hai", new[] { TurnAction.EditCustomer }, a => Named(a, "Ali") && a.Field == "phone" && Has(a.Value, "03339998877")),
         new("03339998877 yeh Ali ka phone likh lo", new[] { TurnAction.EditCustomer }, a => Named(a, "Ali") && a.Field == "phone" && Has(a.Value, "03339998877")),
