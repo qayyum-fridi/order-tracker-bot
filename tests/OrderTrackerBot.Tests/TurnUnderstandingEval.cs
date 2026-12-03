@@ -75,6 +75,8 @@ public class TurnUnderstandingEval
         new("kharid 500, Surf Excel 1kg, bech 555, stock 30", new[] { TurnAction.AddProduct }, a => Product(a, 555, "Surf") && a.Products[0].Cost == 500 && a.Products[0].Stock == 30),
         new("colours white black, price 1800, Men's cotton shirt, sizes S M L XL, stock 40", new[] { TurnAction.AddProduct }, a => Product(a, 1800, "shirt") && a.Products[0].Stock == 40 && a.Products[0].Sizes.Count == 4 && a.Products[0].Colors.Count == 2),
         new("Tapal Danedar tea 950g 1100 mein bechta hun, 950 ka aata hai, 20 piece hain", new[] { TurnAction.AddProduct }, a => Product(a, 1100, "Tapal") && a.Products[0].Cost == 950 && a.Products[0].Stock == 20),
+        // voice line 1 of docs/voice-test-hard-mvp.md: "parti" = cost, "nikalta" = selling price; the bot saved the cost as the price
+        new("acha pehli cheez likho, khaddar shawl hai, pandrah sau mein parti hai aur bais sau mein nikalta hoon, barah piece paray hain", new[] { TurnAction.AddProduct }, a => Product(a, 2200, "shawl") && a.Products[0].Cost == 1500 && a.Products[0].Stock == 12, Voice: true),
         new("شال پچیس سو روپے کی ہے اسے لسٹ میں شامل کر دو", new[] { TurnAction.AddProduct }, a => Product(a, 2500), Voice: true),
         new("add a new item bedsheet for 1200", new[] { TurnAction.AddProduct }, a => Product(a, 1200, "bedsheet")),
         new("میرے پاس ایک نئی چیز آئی ہے چادر بارہ سو کی ہے", new[] { TurnAction.AddProduct }, a => Product(a, 1200), Voice: true),
