@@ -183,11 +183,12 @@ public partial class ConversationEngine
         foreach (var stock in actions.Where(a => a.Action == TurnAction.AddStock && a.Products is [{ Stock: > 0 }]))
         {
             var said = stock.Products[0];
-            bool Takes(AiNewProduct p) => p.Stock is null && string.Equals(p.Name.Trim(), said.Name.Trim(), StringComparison.OrdinalIgnoreCase);
+            // The model often fills the stock in the add_product too: the same count then makes the add_stock a duplicate, not a different count.
+            bool Takes(AiNewProduct p) => (p.Stock is null || p.Stock == said.Stock) && string.Equals(p.Name.Trim(), said.Name.Trim(), StringComparison.OrdinalIgnoreCase);
             if (result.FirstOrDefault(a => a.Action == TurnAction.AddProduct && a.Products.Any(Takes)) is not { } added) continue;
             // Changed in place: the action object (its score and further actions) stays the turn's own.
             var at = added.Products.FindIndex(Takes);
-            added.Products[at] = added.Products[at].WithStock(said.Stock, said.StockWords);
+            if (added.Products[at].Stock is null) added.Products[at] = added.Products[at].WithStock(said.Stock, said.StockWords);
             result.Remove(stock);
         }
         return result;
@@ -519,6 +520,7 @@ public partial class ConversationEngine
             .Select(d => d.Length > 10 ? d[^10..] : d).ToHashSet(StringComparer.Ordinal);
         var recordNames = savedCustomers.Select(c => c.Name.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         RepairDictatedPhones(action, message);
+        RepairSpokenPrices(action, message);
         var unquoted = UnquotedFigureTexts(confirmed, action, message, recordAmounts, derivedFigures)
             .Concat(UnquotedDetails(action, message, recordPhones, recordNames)).ToList();
         if (unquoted.Count > 0)
@@ -887,6 +889,30 @@ public partial class ConversationEngine
             .Where(v => !said.Contains(v))
             .Distinct()
             .ToList();
+    }
+
+    /// <summary>
+    /// The model often misreads a price said in Urdu number words ("bais sau" = 2200 came back as 250). When the one price it returned for a new product is not
+    /// among the amounts the seller said, and exactly one said amount is left over (not the cost, the stock, or one the seller took back), that amount is the price.
+    /// Anything less clear is left alone, so the figure check below still asks. The seller sees the draft and says YES before anything is saved.
+    /// </summary>
+    internal static void RepairSpokenPrices(TurnAction action, string message)
+    {
+        if (action.Action != TurnAction.AddProduct || action.Products.Count != 1) return;
+        var product = action.Products[0];
+        var said = SpokenNumbers.Amounts(message);
+        if (product.Price is not { } price || price <= 0 || said.Contains((long)Math.Round(price, MidpointRounding.AwayFromZero))) return;
+        var left = new HashSet<long>(said);
+        left.ExceptWith(SpokenNumbers.RetractedAmounts(message));
+        left.ExceptWith(SpokenNumbers.NegatedAmounts(message));
+        if (product.Stock is { } stock) left.Remove(stock);
+        if (product.Cost is { } cost)
+        {
+            if (!said.Contains((long)Math.Round(cost, MidpointRounding.AwayFromZero))) return; // the cost is unreliable too: do not guess
+            left.Remove((long)Math.Round(cost, MidpointRounding.AwayFromZero));
+        }
+        if (left.Count != 1) return;
+        action.Products[0] = product.WithPrice(left.First());
     }
 
     /// <summary>

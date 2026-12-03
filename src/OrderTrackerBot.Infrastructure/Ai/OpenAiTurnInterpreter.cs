@@ -57,6 +57,12 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "a pack's cost was said. When a range is said, use its HIGHER number for that field. Example: 'tel carton mein aata hai, carton 1000 ka hai, us mein 10 piece, " +
         "3 carton hain, piece 130 se 140 mein bechna hai, carton 1150 se 1200 mein' = price 140, cost null, stock null, pack_name carton, pack_qty 10, pack_cost 1000, " +
         "pack_price 1200, stock_packs 3.\n" +
+        "ONE sentence about ONE new product is exactly ONE add_product entry: its stock goes inside that entry, never a second add_stock entry, and never a clarify entry beside it. " +
+        "NUMBER WORDS: 'N sau' = N x 100 with N from 1 to 99, so read N first: 'pandrah sau' = 1500, 'bais sau' = 2200, 'chabbees sau' = 2600, 'paintees sau' = 3500, 'saintees sau' = 3700, 'atharah sau' = 1800, " +
+        "'barah sau' = 1200, 'nau sau pachaas' = 950; 'sarhay chay sau' = 650, 'dhai sau' = 250, 'dhai hazar' = 2500. Tens: bees 20, tees 30, chalees 40, pachaas 50, saath 60, sattar 70, assi 80, nabbe 90. " +
+        "Units: gyarah 11, barah 12, terah 13, chaudah 14, pandrah 15, solah 16, satrah 17, atharah 18, unnees 19, ikkees 21, bais 22, teis 23, chaubees 24, pachees 25, chhabbees/chabbees 26, sattaees 27, atthaees 28, untees 29, " +
+        "paintees 35, saintees 37, untaalees 39. Never shorten 'bais sau' to 250 or 'paintees sau' to 500. " +
+        "A number the owner takes back ('saintees sau nahi') is not used.\n" +
         "- add_stock: more stock of an EXISTING product arrived or is being counted ('tel ke 2 carton aur aaye', 'kurti 5 aur aa gayi'). Put the product in products " +
         "with stock (pieces) or stock_packs (whole packs), and nothing else. The product's name is ALWAYS required in products, even when the words are 'maal', 'stock' or 'godown': " +
         "'Polo shirt ka maal 15 aur aa gaya hai' = add_stock with products [name 'Polo shirt', stock 15]. A stock message that names no product is clarify.\n" +
