@@ -75,6 +75,11 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- edit_customer: one detail of a saved customer changes; customer_name, field (phone, address, city or name) and value (the new value).\n" +
         "- show_customer: they want a saved customer's details (phone number, address, their orders); customer_name, or null when no name was said (then all customers are listed). " +
         "'Zohaib ka number do', 'kahan rehta hai Hamza', 'Mehwish ka address kya tha' are show_customer, never clarify, when the name is a saved customer.\n" +
+        "A saved customer the seller points at by city, area or relation instead of a name ('woh Karachi wale bhai ka number kya tha', 'Lahore wali baji ka address') is show_customer " +
+        "with customer_name = the ONE customer in Customers whose city matches; clarify only when two or more match or none does.\n" +
+        "- A new address, city or phone for a saved customer ('Sara ghar badal chuki hai, ab DHA Phase Five likhna', 'Sara shift ho gayi, naya address DHA 5') is edit_customer " +
+        "(field address, value = the new place), never a question about her phone number.\n" +
+        "- clarify is always the ONLY action: never add a clarify to also beside another action.\n" +
         "- how_to: they ask HOW to do something ('kaise', 'tarika', 'how do I'). Set topic to the action they ask about. NEVER perform the action itself.\n" +
         "- contact_support: ONLY when they ask to TALK to a person, the support team or the makers of this bot ('kisi insaan se baat karni hai', 'support se baat karao'). " +
         "Asking for a 'contact number', 'phone number' or 'number' is about a CUSTOMER's number, never this: use show_customer when a customer is named, " +
