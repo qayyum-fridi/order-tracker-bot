@@ -79,11 +79,21 @@ public class MergeOrderActionsTests
     }
 
     [Fact]
-    public void Ambiguous_leftovers_are_not_guessed()
+    public void Two_leftovers_are_split_by_the_words_after_each()
     {
         var a = NewProduct(500, null, 20);
-        ConversationEngine.RepairSpokenPrices(a, "lawn suit daal do, chabbees sau ka ek para, paintees sau mein bechna hai, bees jorray aaye hain");
+        ConversationEngine.RepairSpokenPrices(a, "lawn suit bhi daal do, bees jorray aaye hain, chabbees sau ka ek para, saintees sau nahi, paintees sau mein bechna hai");
+        Assert.Equal(3500, a.Products[0].Price);
+        Assert.Equal(2600, a.Products[0].Cost);
+    }
+
+    [Fact]
+    public void Two_leftovers_without_clear_cue_words_are_not_guessed()
+    {
+        var a = NewProduct(500, null, 20);
+        ConversationEngine.RepairSpokenPrices(a, "lawn suit daal do, chabbees sau aur paintees sau, bees jorray aaye hain");
         Assert.Equal(500, a.Products[0].Price);
+        Assert.Null(a.Products[0].Cost);
     }
 
     [Fact]
@@ -148,4 +158,13 @@ public class MergeOrderActionsTests
         ConversationEngine.RepairNamesCopiedFromChat(a, "khaddar shaal hai", new[] { "Bot: 3 Piece Lawn Suit - 3500" });
         Assert.Equal("Khaddar Shawl", a.Products[0].Name);
     }
+
+    [Theory]
+    [InlineData("kurta hai gents ka", "gents kurta")]
+    [InlineData("urta hai gents ka", "gents urta")]
+    [InlineData("Lawn Suit", "Lawn Suit")]
+    [InlineData("Khaddar Shawl", "Khaddar Shawl")]
+    [InlineData("dupatta hai", "dupatta")]
+    public void Spoken_product_names_are_tidied(string said, string expected) =>
+        Assert.Equal(expected, ConversationEngine.TidyProductName(said));
 }

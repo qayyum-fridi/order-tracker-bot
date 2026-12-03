@@ -421,6 +421,25 @@ public static class SpokenNumbers
         return unknown;
     }
 
+    /// <summary>
+    /// Each amount in the text with the words that follow it (up to <paramref name="window"/> words, stopping at the next amount), lower-cased.
+    /// The words after an amount say what it is for ("chabbees sau ka ek para" = cost, "paintees sau mein bechna hai" = price).
+    /// </summary>
+    public static IReadOnlyList<(long Value, IReadOnlyList<string> After)> AmountsWithFollowingWords(string text, int window = 4)
+    {
+        var tokens = Tokens(text);
+        var words = WordSpans(tokens);
+        var all = DigitSpans(tokens).Where(d => !words.Any(w => d.Start >= w.Start && d.End <= w.End)).Concat(words).OrderBy(x => x.Start).ToList();
+        var result = new List<(long, IReadOnlyList<string>)>();
+        for (var i = 0; i < all.Count; i++)
+        {
+            var limit = i + 1 < all.Count ? all[i + 1].Start : tokens.Count;
+            var after = tokens.Skip(all[i].End + 1).Take(Math.Min(window, Math.Max(0, limit - all[i].End - 1))).Select(t => t.ToLowerInvariant()).ToList();
+            result.Add((all[i].Value, after));
+        }
+        return result;
+    }
+
     /// <summary>Every amount in the text, however it was written (digits, number words, or an id dictated digit by digit).</summary>
     public static IReadOnlySet<long> Amounts(string text)
     {
