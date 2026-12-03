@@ -108,4 +108,12 @@ public class MergeOrderActionsTests
     [Fact]
     public void Lone_clarify_is_kept() =>
         Assert.Single(ConversationEngine.MergeOrderActions(new TurnAction { Action = TurnAction.Clarify, Question = "Kis customer ka number?" }));
+
+    [Fact]
+    public void Held_question_shows_price_and_cost_for_a_new_product()
+    {
+        var a = new TurnAction { Action = TurnAction.AddProduct };
+        a.Products.Add(new AiNewProduct { Name = "Lawn Suit", Price = 3500, Cost = 2600, Stock = 20 });
+        Assert.Contains("Lawn Suit x 20, Price Rs.3,500, Cost Rs.2,600", ConversationEngine.HeldLabelForTests(a));
+    }
 }

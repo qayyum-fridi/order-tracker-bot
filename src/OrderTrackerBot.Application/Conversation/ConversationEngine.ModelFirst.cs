@@ -448,15 +448,20 @@ public partial class ConversationEngine
     };
 
     /// <summary>The held question names what it is about: several held writes from one message would otherwise ask in identical words and read as a loop.</summary>
+    internal static string HeldLabelForTests(TurnAction action) => HeldLabel(action);
+
     private static string HeldLabel(TurnAction action)
     {
         var label = ActionLabels.GetValueOrDefault(action.Action, action.Action);
         var about = action.Products.Count > 0
-            ? string.Join(", ", action.Products.Select(p => string.Join(" ", new[] { p.Name }
+            ? string.Join("; ", action.Products.Select(p => string.Join(" ", new[] { p.Name }
                 .Concat(p.Attributes.Values).Concat(p.Colors).Concat(p.Sizes)
                 // A pack count ("2 carton") is not a piece count, so it is shown with its pack word.
                 .Append(p.Stock is { } n ? $"x {n} {p.PackName}".TrimEnd() : "")
-                .Where(x => !string.IsNullOrWhiteSpace(x)))))
+                .Where(x => !string.IsNullOrWhiteSpace(x)))
+                // The seller sees the money figures before saying YES, so a misheard price is caught here, not after the save.
+                + (p.Price is { } price ? $", Price {Formatters.Money(price)}" : "")
+                + (p.Cost is { } cost ? $", Cost {Formatters.Money(cost)}" : "")))
             : action.Customer?.Name ?? action.CustomerName ?? action.Value;
         return string.IsNullOrWhiteSpace(about) ? label : $"{label} ({about})";
     }
