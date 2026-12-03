@@ -950,8 +950,33 @@ public partial class ConversationEngine
             if (!said.Contains((long)Math.Round(cost, MidpointRounding.AwayFromZero))) return; // the cost is unreliable too: do not guess
             left.Remove((long)Math.Round(cost, MidpointRounding.AwayFromZero));
         }
+        else if (left.Count == 2 && CostAndPriceByCueWords(message, left) is { } split)
+        {
+            // Two amounts left and no cost: the words after each one say which is the cost and which the selling price.
+            action.Products[0] = product.WithPrice(split.Price).WithCost(split.Cost);
+            return;
+        }
         if (left.Count != 1) return;
         action.Products[0] = product.WithPrice(left.First());
+    }
+
+    private static readonly HashSet<string> SellCues = new(StringComparer.Ordinal) { "bechna", "bechni", "bechta", "bechti", "bech", "nikalta", "nikalti", "bikta", "bikti", "sale", "price", "qeemat", "rate" };
+    private static readonly HashSet<string> CostCues = new(StringComparer.Ordinal) { "para", "parta", "parti", "padta", "aata", "aati", "milta", "milti", "lagat", "khareed", "kharid", "cost", "buy" };
+
+    /// <summary>The cost and the price when exactly one of the two amounts is followed by a buying word and the other by a selling word; otherwise null.</summary>
+    private static (long Cost, long Price)? CostAndPriceByCueWords(string message, IReadOnlySet<long> two)
+    {
+        long? cost = null, price = null;
+        foreach (var (value, after) in SpokenNumbers.AmountsWithFollowingWords(message))
+        {
+            if (!two.Contains(value)) continue;
+            var isCost = after.Any(CostCues.Contains);
+            var isSell = after.Any(SellCues.Contains);
+            if (isCost == isSell) return null;
+            if (isCost) { if (cost is not null) return null; cost = value; }
+            else { if (price is not null) return null; price = value; }
+        }
+        return cost is { } c && price is { } p ? (c, p) : null;
     }
 
     /// <summary>

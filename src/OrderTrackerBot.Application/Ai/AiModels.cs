@@ -153,6 +153,13 @@ public sealed class AiNewProduct
         PriceHighWords = PriceHighWords, PackName = PackName, PackQty = PackQty, PackCost = PackCost, PackPrice = PackPrice, StockPacks = StockPacks,
     };
 
+    public AiNewProduct WithCost(decimal cost) => new()
+    {
+        Name = Name, Price = Price, Cost = cost, Stock = Stock, Attributes = Attributes, PriceLow = PriceLow, PriceHigh = PriceHigh, Colors = Colors,
+        OldPrice = OldPrice, Sizes = Sizes, PriceWords = PriceWords, CostWords = null, StockWords = StockWords, PriceLowWords = PriceLowWords,
+        PriceHighWords = PriceHighWords, PackName = PackName, PackQty = PackQty, PackCost = PackCost, PackPrice = PackPrice, StockPacks = StockPacks,
+    };
+
     public AiNewProduct WithPrice(decimal price) => new()
     {
         Name = Name, Price = price, Cost = Cost, Stock = Stock, Attributes = Attributes, PriceLow = PriceLow, PriceHigh = PriceHigh, Colors = Colors,
