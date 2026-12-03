@@ -105,11 +105,18 @@ public static class SpokenNumbers
     public static string SpokenDigits(string text)
     {
         var sb = new System.Text.StringBuilder();
+        var afterDigit = false;
         foreach (var raw in System.Text.RegularExpressions.Regex.Split(text.ToLowerInvariant(), @"[^\p{L}\p{Nd}]+"))
         {
             if (raw.Length == 0) continue;
-            if (raw.All(char.IsDigit)) { sb.Append(raw); continue; }
-            if (Words.TryGetValue(raw, out var value) && value is >= 0 and <= 9) sb.Append((int)value);
+            if (raw.All(char.IsDigit)) { sb.Append(raw); afterDigit = raw.Length == 1; continue; }
+            if (Words.TryGetValue(raw, out var value))
+            {
+                if (value is >= 0 and <= 9) { sb.Append((int)value); afterDigit = true; continue; }
+                // A phone said as "zero teen sau" is 0300: "<digit> sau" is that digit and two zeros.
+                if (value == 100 && afterDigit) sb.Append("00");
+            }
+            afterDigit = false;
         }
         return sb.ToString();
     }

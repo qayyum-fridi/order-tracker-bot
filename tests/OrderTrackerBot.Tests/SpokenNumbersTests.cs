@@ -8,6 +8,22 @@ public class SpokenNumbersTests
     private static long[] Words(string text) => SpokenNumbers.WordAmounts(text).OrderBy(x => x).ToArray();
 
     [Theory]
+    [InlineData("number zero teen sau, chaar chaar chaar, paanch paanch, chay chay", "03004445566")]
+    [InlineData("zero teen sau ek do teen chaar paanch chay", "0300123456")]
+    [InlineData("order 5 sau", "500")]
+    [InlineData("teen sau rupay", "300")]
+    public void SpokenDigits_ReadsDigitSauAsDigitAndTwoZeros(string said, string expected)
+        => Assert.Equal(expected, SpokenNumbers.SpokenDigits(said));
+
+    [Fact]
+    public void DictatedPhoneWithSau_IsNotUnquoted()
+    {
+        const string said = "ek pakki gahak hai Sara Khan, number zero teen sau, chaar chaar chaar, paanch paanch, chay chay";
+        var ok = new OrderTrackerBot.Application.Ai.TurnAction { Action = OrderTrackerBot.Application.Ai.TurnAction.AddCustomer, Customer = new() { Name = "Sara Khan", Phone = "03004445566" } };
+        Assert.Empty(ConversationEngine.UnquotedDetails(ok, said));
+    }
+
+    [Theory]
     [InlineData("teen sau", 300)]
     [InlineData("paanch hazar", 5000)]
     [InlineData("do hazar paanch sau", 2500)]
