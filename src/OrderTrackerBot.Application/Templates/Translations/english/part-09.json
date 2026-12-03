@@ -139,6 +139,7 @@
   "voice-confirm.005": "⚠️ The remaining steps that change money or an order were not run, because an order draft is open. Send them again with YES.",
   "model-status.001": "❓ Change order #{0} to {1}? Reply YES to confirm or NO to cancel.",
   "model-amount.001": "❓ Sorry, I did not catch this clearly: {0}. Please type or say it again.",
+  "model-cost.001": "❓ Sorry, I did not catch the cost of {0} clearly. Please type it again, for example: cost 1200.",
   "model-qty.001": "❓ Sorry, I heard quantity {0}, but the order has {1}. Please type or say the correct quantity.",
   "voice-heard.001": "🎤 I heard: \"{0}\"",
   "voice-heard.002": "➡️ Understood: {0}",

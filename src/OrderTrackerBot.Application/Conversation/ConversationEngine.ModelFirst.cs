@@ -1,6 +1,7 @@
 ﻿using OrderTrackerBot.Application.Safety;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using OrderTrackerBot.Application.Agent;
 using OrderTrackerBot.Application.Ai;
 using OrderTrackerBot.Application.Formatting;
 using OrderTrackerBot.Domain.Entities;
@@ -463,6 +464,14 @@ public partial class ConversationEngine
             .Concat(UnquotedDetails(action, message, recordPhones, recordNames)).ToList();
         if (unquoted.Count > 0)
         {
+            // A cost sentence whose figure the model put elsewhere (often the catalog price copied into cost): the reply must not echo that
+            // unsaid figure as if the seller had said it; it asks for the cost line to be typed.
+            if (PlanVerifier.CostWords.IsMatch(message) && SaidNumbers(message).Count > 0)
+            {
+                var costProduct = action.Products.FirstOrDefault()?.Name;
+                await ReplyAsync(seller, MessageTemplates.Get("model-cost.001", costProduct ?? "product"), ct);
+                return true;
+            }
             await ReplyAsync(seller, MessageTemplates.Get("model-amount.001", string.Join(", ", unquoted)), ct);
             return true;
         }
