@@ -36,7 +36,7 @@ public sealed class AiOrderDraft
 {
     public string? CustomerName { get; init; }
     public List<AiOrderItemDraft> Items { get; init; } = new();
-    public string? Phone { get; init; }
+    public string? Phone { get; set; }
     public string? Address { get; init; }
     public string? PaymentMethod { get; init; }
     public string? DiscountCode { get; init; }
@@ -158,7 +158,7 @@ public sealed class AiNewProduct
 public sealed class AiNewCustomer
 {
     public string Name { get; init; } = "";
-    public string? Phone { get; init; }
+    public string? Phone { get; set; }
     public string? Address { get; init; }
     public string? City { get; init; }
 }

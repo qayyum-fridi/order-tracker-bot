@@ -8,6 +8,45 @@ public class SpokenNumbersTests
     private static long[] Words(string text) => SpokenNumbers.WordAmounts(text).OrderBy(x => x).ToArray();
 
     [Theory]
+    [InlineData("number zero teen sau, chaar chaar chaar, paanch paanch, chay chay", "03004445566")]
+    [InlineData("zero teen sau ek do teen chaar paanch chay", "0300123456")]
+    [InlineData("order 5 sau", "500")]
+    [InlineData("teen sau rupay", "300")]
+    public void SpokenDigits_ReadsDigitSauAsDigitAndTwoZeros(string said, string expected)
+        => Assert.Equal(expected, SpokenNumbers.SpokenDigits(said));
+
+    [Theory]
+    [InlineData("Ali Raza ko bhi list mein rakh lo, Saddar Karachi, zero teen do ek, paanch paanch paanch, saat saat, aath aath", "03215557788")]
+    [InlineData("number zero teen sau, chaar chaar chaar, paanch paanch, chay chay", "03004445566")]
+    [InlineData("zero teen double do ek triple paanch saat saat aath aath", "032215557788")]
+    [InlineData("Ali ko do kurti", null)]
+    [InlineData("zero teen do ek", null)]
+    public void DictatedPhone_ReadsTheSpokenNumber(string said, string? expected)
+        => Assert.Equal(expected, SpokenNumbers.DictatedPhone(said));
+
+    [Fact]
+    public void ModelGarbledPhone_IsReplacedByTheDictatedOne()
+    {
+        const string said = "Ali Raza ko bhi list mein rakh lo, Saddar Karachi, zero teen do ek, paanch paanch paanch, saat saat, aath aath";
+        var action = new OrderTrackerBot.Application.Ai.TurnAction
+        {
+            Action = OrderTrackerBot.Application.Ai.TurnAction.AddCustomer,
+            Customer = new() { Name = "Ali Raza", Phone = "03122055378" }
+        };
+        ConversationEngine.RepairDictatedPhones(action, said);
+        Assert.Equal("03215557788", action.Customer!.Phone);
+        Assert.Empty(ConversationEngine.UnquotedDetails(action, said));
+    }
+
+    [Fact]
+    public void DictatedPhoneWithSau_IsNotUnquoted()
+    {
+        const string said = "ek pakki gahak hai Sara Khan, number zero teen sau, chaar chaar chaar, paanch paanch, chay chay";
+        var ok = new OrderTrackerBot.Application.Ai.TurnAction { Action = OrderTrackerBot.Application.Ai.TurnAction.AddCustomer, Customer = new() { Name = "Sara Khan", Phone = "03004445566" } };
+        Assert.Empty(ConversationEngine.UnquotedDetails(ok, said));
+    }
+
+    [Theory]
     [InlineData("teen sau", 300)]
     [InlineData("paanch hazar", 5000)]
     [InlineData("do hazar paanch sau", 2500)]

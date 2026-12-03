@@ -107,7 +107,7 @@ public sealed class TurnAction
 
     /// <summary>edit_customer: one of <see cref="CustomerFields"/>, with <see cref="Value"/> as its new value and <see cref="CustomerName"/> as the customer.</summary>
     public string? Field { get; init; }
-    public string? Value { get; init; }
+    public string? Value { get; set; }
 
     /// <summary>how_to: one of <see cref="HowToTopics"/>.</summary>
     public string? Topic { get; init; }

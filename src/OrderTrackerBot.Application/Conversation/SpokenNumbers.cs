@@ -105,13 +105,42 @@ public static class SpokenNumbers
     public static string SpokenDigits(string text)
     {
         var sb = new System.Text.StringBuilder();
+        var afterDigit = false;
         foreach (var raw in System.Text.RegularExpressions.Regex.Split(text.ToLowerInvariant(), @"[^\p{L}\p{Nd}]+"))
         {
             if (raw.Length == 0) continue;
-            if (raw.All(char.IsDigit)) { sb.Append(raw); continue; }
-            if (Words.TryGetValue(raw, out var value) && value is >= 0 and <= 9) sb.Append((int)value);
+            if (raw.All(char.IsDigit)) { sb.Append(raw); afterDigit = raw.Length == 1; continue; }
+            if (Words.TryGetValue(raw, out var value) && value is >= 0 and <= 9) { sb.Append((int)value); afterDigit = true; continue; }
+            // A phone said as "zero teen sau" is 0300: "<digit> sau" is that digit and two zeros.
+            if (afterDigit && Multipliers.TryGetValue(raw, out var mult) && mult == 100) sb.Append("00");
+            afterDigit = false;
         }
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// The one phone number dictated digit by digit ("zero teen do ek, paanch paanch paanch, saat saat, aath aath", "double"/"triple" repeat,
+    /// "teen sau" is 300): its digits, or null when the text holds no such run or more than one. A mobile is 10 to 12 digits.
+    /// </summary>
+    public static string? DictatedPhone(string text)
+    {
+        var runs = new List<string>();
+        var run = new System.Text.StringBuilder();
+        var afterDigit = false;
+        var repeat = 1;
+        void Flush() { if (run.Length >= 10 && run.Length <= 12) runs.Add(run.ToString()); run.Clear(); afterDigit = false; repeat = 1; }
+        foreach (var raw in System.Text.RegularExpressions.Regex.Split(text.ToLowerInvariant(), @"[^\p{L}\p{Nd}]+"))
+        {
+            if (raw.Length == 0) continue;
+            if (raw is "double" or "triple") { repeat = raw == "double" ? 2 : 3; continue; }
+            if (raw.All(char.IsDigit)) { run.Append(raw); if (raw.Length < 10) afterDigit = raw.Length == 1; else Flush(); repeat = 1; continue; }
+            if (Words.TryGetValue(raw, out var value) && value is >= 0 and <= 9 && value == decimal.Truncate(value))
+            { run.Append(((int)value).ToString()[0], repeat); afterDigit = true; repeat = 1; continue; }
+            if (afterDigit && Multipliers.TryGetValue(raw, out var mult) && mult == 100) { run.Append("00"); afterDigit = false; continue; }
+            Flush();
+        }
+        Flush();
+        return runs.Count == 1 ? runs[0] : null;
     }
 
     // "sadhe teen hazar" = 3,500; "sawa teen hazar" = 3,250; "paune chaar hazar" = 3,750. Spellings vary (saadhe, saṛhay, sāṛhe...).
