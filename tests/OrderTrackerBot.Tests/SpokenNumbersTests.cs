@@ -15,6 +15,29 @@ public class SpokenNumbersTests
     public void SpokenDigits_ReadsDigitSauAsDigitAndTwoZeros(string said, string expected)
         => Assert.Equal(expected, SpokenNumbers.SpokenDigits(said));
 
+    [Theory]
+    [InlineData("Ali Raza ko bhi list mein rakh lo, Saddar Karachi, zero teen do ek, paanch paanch paanch, saat saat, aath aath", "03215557788")]
+    [InlineData("number zero teen sau, chaar chaar chaar, paanch paanch, chay chay", "03004445566")]
+    [InlineData("zero teen double do ek triple paanch saat saat aath aath", "03221555 7788".Replace(" ", ""))]
+    [InlineData("Ali ko do kurti", null)]
+    [InlineData("zero teen do ek", null)]
+    public void DictatedPhone_ReadsTheSpokenNumber(string said, string? expected)
+        => Assert.Equal(expected, SpokenNumbers.DictatedPhone(said));
+
+    [Fact]
+    public void ModelGarbledPhone_IsReplacedByTheDictatedOne()
+    {
+        const string said = "Ali Raza ko bhi list mein rakh lo, Saddar Karachi, zero teen do ek, paanch paanch paanch, saat saat, aath aath";
+        var action = new OrderTrackerBot.Application.Ai.TurnAction
+        {
+            Action = OrderTrackerBot.Application.Ai.TurnAction.AddCustomer,
+            Customer = new() { Name = "Ali Raza", Phone = "03122055378" }
+        };
+        ConversationEngine.RepairDictatedPhones(action, said);
+        Assert.Equal("03215557788", action.Customer!.Phone);
+        Assert.Empty(ConversationEngine.UnquotedDetails(action, said));
+    }
+
     [Fact]
     public void DictatedPhoneWithSau_IsNotUnquoted()
     {

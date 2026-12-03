@@ -515,6 +515,7 @@ public partial class ConversationEngine
         var recordPhones = savedCustomers.Select(c => new string((c.Phone ?? "").Where(char.IsDigit).ToArray())).Where(d => d.Length >= 7)
             .Select(d => d.Length > 10 ? d[^10..] : d).ToHashSet(StringComparer.Ordinal);
         var recordNames = savedCustomers.Select(c => c.Name.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        RepairDictatedPhones(action, message);
         var unquoted = UnquotedFigureTexts(confirmed, action, message, recordAmounts, derivedFigures)
             .Concat(UnquotedDetails(action, message, recordPhones, recordNames)).ToList();
         if (unquoted.Count > 0)
@@ -883,6 +884,19 @@ public partial class ConversationEngine
             .Where(v => !said.Contains(v))
             .Distinct()
             .ToList();
+    }
+
+    /// <summary>
+    /// A phone the seller dictated digit by digit is taken from their words: the model often garbles a long spoken number, and the number
+    /// the seller said is the truth. Only replaces a phone the model returned; adds none, and does nothing when the words hold no single phone.
+    /// </summary>
+    internal static void RepairDictatedPhones(TurnAction action, string message)
+    {
+        if (SpokenNumbers.DictatedPhone(message) is not { } spoken) return;
+        foreach (var order in action.Orders)
+            if (order.Phone is not null) order.Phone = spoken;
+        if (action.Customer?.Phone is not null) action.Customer.Phone = spoken;
+        if (action.Field == "phone" && action.Value is not null) action.Value = spoken;
     }
 
     /// <summary>
