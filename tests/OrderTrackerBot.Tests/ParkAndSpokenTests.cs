@@ -389,7 +389,7 @@ public class ParkAndSpokenTests : IDisposable
 
         await type(NegatedStock);
         Assert.Null(await ShirtStockAsync(db));   // nothing changed yet
-        Assert.Contains(_sent, m => m == MessageTemplates.Get("model-held.001", "Stock barhana"));
+        Assert.Contains(_sent, m => m == MessageTemplates.Get("model-held.001", "Stock barhana (Shirt x 5)"));
         Assert.Equal(ConversationState.AwaitingModelStatusConfirmation, (await db.Sessions.AsNoTracking().SingleAsync()).State);
 
         await type("yes");
@@ -411,6 +411,26 @@ public class ParkAndSpokenTests : IDisposable
     }
 
     [Fact]
+    public async Task TwoHeldWritesFromOneMessage_EachAskNamingTheirItem()
+    {
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        const string message = "shirt 5 aur nahi aayi, dupatta bhi jodo";
+        var action = ShirtStock();
+        action.Also.Add(new TurnAction { Action = TurnAction.AddProduct, Products = { new AiNewProduct { Name = "Dupatta", Price = 500 } } });
+        _model[message] = action;
+
+        await type(message);
+        await type("yes");
+        await type("no");
+
+        Assert.Contains(_sent, m => m.Contains("(Shirt x 5)"));
+        Assert.Contains(_sent, m => m.Contains("(Dupatta)"));
+        Assert.Equal(ConversationState.Idle, (await db.Sessions.AsNoTracking().SingleAsync()).State);
+        Assert.False(await db.Products.AnyAsync(p => p.Name == "Dupatta"));
+    }
+
+    [Fact]
     public async Task AStockWrite_WithoutANegation_StillRunsStraightAway()
     {
         var (db, type, _) = await ShopAsync();
@@ -421,7 +441,7 @@ public class ParkAndSpokenTests : IDisposable
         await type(message);
 
         Assert.Equal(5, await ShirtStockAsync(db));
-        Assert.DoesNotContain(_sent, m => m == MessageTemplates.Get("model-held.001", "Stock barhana"));
+        Assert.DoesNotContain(_sent, m => m.Contains("Stock barhana"));
     }
 
     [Theory]

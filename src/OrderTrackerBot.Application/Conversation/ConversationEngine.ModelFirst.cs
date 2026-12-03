@@ -398,6 +398,20 @@ public partial class ConversationEngine
         TurnAction.AddProduct, TurnAction.AddStock, TurnAction.AddCustomer, TurnAction.RestoreCustomer, TurnAction.CreateCategory,
     };
 
+    /// <summary>The held question names what it is about: several held writes from one message would otherwise ask in identical words and read as a loop.</summary>
+    private static string HeldLabel(TurnAction action)
+    {
+        var label = ActionLabels.GetValueOrDefault(action.Action, action.Action);
+        var about = action.Products.Count > 0
+            ? string.Join(", ", action.Products.Select(p => string.Join(" ", new[] { p.Name }
+                .Concat(p.Attributes.Values).Concat(p.Colors).Concat(p.Sizes)
+                // A pack count ("2 carton") is not a piece count, so it is shown with its pack word.
+                .Append(p.Stock is { } n ? $"x {n} {p.PackName}".TrimEnd() : "")
+                .Where(x => !string.IsNullOrWhiteSpace(x)))))
+            : action.Customer?.Name ?? action.CustomerName ?? action.Value;
+        return string.IsNullOrWhiteSpace(about) ? label : $"{label} ({about})";
+    }
+
     internal const string HeldNegatedKind = "held_negated";
 
     /// <summary>Runs the four core actions with the handlers the typed commands already use. False = not one of them (or not enough detail): the older pipeline answers.</summary>
@@ -413,7 +427,7 @@ public partial class ConversationEngine
         {
             ctx.ModelEdit = new ModelEditData { Kind = HeldNegatedKind, Held = new QueuedModelTurn(Plain(action), message) };
             SetState(session, ConversationState.AwaitingModelStatusConfirmation);
-            await AskYesNoAsync(seller, MessageTemplates.Get("model-held.001", ActionLabels.GetValueOrDefault(action.Action, action.Action)), ct);
+            await AskYesNoAsync(seller, MessageTemplates.Get("model-held.001", HeldLabel(action)), ct);
             return true;
         }
         // A price, cost or delivery charge the model returned must be a figure the seller actually said. Otherwise nothing runs; the seller is asked.
