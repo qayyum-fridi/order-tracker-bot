@@ -249,6 +249,9 @@ public static class SpokenNumbers
         return spans;
     }
 
+    /// <summary>Words that count things: a small number right before one of them is a quantity.</summary>
+    private static readonly HashSet<string> CountWords = new(StringComparer.OrdinalIgnoreCase) { "adad", "piece", "pieces", "pcs", "pc", "jorray", "jorre", "jora", "dana", "dane", "عدد" };
+
     private static List<AmountSpan> WordSpans(IReadOnlyList<string> tokens)
     {
         var spans = new List<AmountSpan>();
@@ -305,6 +308,8 @@ public static class SpokenNumbers
             }
             else if (Words.TryGetValue(word, out var value))
             {
+                // "sarhay chay sau, tees adad": a number right before a counting word is the count (30 pieces), not the tail of the amount before it (680).
+                if (sawMultiplier && i + 1 < tokens.Count && CountWords.Contains(tokens[i + 1])) Flush();
                 StartsNewNumber(value);
                 Take(i);
                 current += value + fraction;
@@ -314,6 +319,7 @@ public static class SpokenNumbers
             }
             else if (word.All(char.IsDigit) && word.Length <= 3 && decimal.TryParse(word, NumberStyles.None, CultureInfo.InvariantCulture, out var digits))
             {
+                if (sawMultiplier && i + 1 < tokens.Count && CountWords.Contains(tokens[i + 1])) Flush();
                 StartsNewNumber(digits);
                 Take(i);
                 current += digits;
