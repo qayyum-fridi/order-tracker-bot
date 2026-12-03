@@ -86,6 +86,7 @@ public class TurnUnderstandingEval
         new("meri cheezein dikhao jo main bechta hun", new[] { TurnAction.ShowCatalog }),
         new("kya kya products hain mere paas", new[] { TurnAction.ShowCatalog }),
         new("میری پروڈکٹس کی لسٹ دکھائیں", new[] { TurnAction.ShowCatalog }, Voice: true),
+        new("kurta hai gents ka, small medium large teeno mein, safaid aur kaala, atharah sau rate, barah sau lagat, total pandrah", new[] { TurnAction.AddProduct }, a => Product(a, 1800, "kurta") && !Has(a.Products[0].Name, "hai") && a.Products[0].Cost == 1200 && a.Products[0].Stock == 15 && a.Products[0].Sizes.Count == 3 && a.Products[0].Colors.Count == 2),
         // customers
         new("naya gahak hai Bilal Ahmed, Gulberg Lahore, 03001234567", new[] { TurnAction.AddCustomer }, a => Has(a.Customer?.Name, "Bilal") && Has(a.Customer?.Phone, "03001234567")),
         new("03001234567 Bilal Ahmed naam ka customer save kar lo", new[] { TurnAction.AddCustomer }, a => Has(a.Customer?.Name, "Bilal") && Has(a.Customer?.Phone, "03001234567")),

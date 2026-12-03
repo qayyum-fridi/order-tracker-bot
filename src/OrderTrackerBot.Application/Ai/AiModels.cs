@@ -145,6 +145,13 @@ public sealed class AiNewProduct
     public decimal? PackPrice { get; init; }
     /// <summary>How many whole packs the seller has (or received).</summary>
     public int? StockPacks { get; init; }
+
+    public AiNewProduct WithStock(int? stock, string? words) => new()
+    {
+        Name = Name, Price = Price, Cost = Cost, Stock = stock, Attributes = Attributes, PriceLow = PriceLow, PriceHigh = PriceHigh, Colors = Colors,
+        OldPrice = OldPrice, Sizes = Sizes, PriceWords = PriceWords, CostWords = CostWords, StockWords = words, PriceLowWords = PriceLowWords,
+        PriceHighWords = PriceHighWords, PackName = PackName, PackQty = PackQty, PackCost = PackCost, PackPrice = PackPrice, StockPacks = StockPacks,
+    };
 }
 
 /// <summary>A buyer the seller is saving before any order; phone, address and city are null when the seller did not say them.</summary>

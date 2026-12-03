@@ -1147,7 +1147,7 @@ public partial class ConversationEngine
     // Price and active flag of the product before the last upsert changed it, so the reply can say what really happened.
     private (decimal Price, bool WasActive)? _upsertBefore;
 
-    private async Task HandleAddProductAsync(Seller seller, ParsedCommand cmd, CancellationToken ct, SessionContextData? ctx = null)
+    private async Task HandleAddProductAsync(Seller seller, ParsedCommand cmd, CancellationToken ct, SessionContextData? ctx = null, List<string>? batch = null)
     {
         var line = cmd.Product ?? new ProductLine(cmd.Text!, cmd.Amount!.Value, "piece", 1);
         if (line.Extras?.Category is { } wantedCategory && !await CategoryKnownAsync(seller, wantedCategory, ct))
@@ -1176,8 +1176,11 @@ public partial class ConversationEngine
                 : $"ℹ️ {label} pehle se catalog mein hai ({Formatters.Money(product.Price)}) — koi tabdeeli nahi.\nPrice badalna ho to naya price likhein, e.g. {product.Name} - {Formatters.Money(product.Price + 100).Replace("Rs.", "").Replace(",", "")}";
         }
         // The how-to tips show once per session (first new piece product); later saves only confirm the product.
-        var showHowTo = ctx is { ProductHowToShown: false } && !updated && existingReply is null && line.UnitType == "piece" && line.UnitQty == 1;
-        await ReplyAsync(seller,
+        var showHowTo = batch is null && ctx is { ProductHowToShown: false } && !updated && existingReply is null && line.UnitType == "piece" && line.UnitQty == 1;
+        // Several lines saved on one YES are listed in one message by the caller; a note per line would bury it.
+        if (batch is not null)
+            batch.Add(existingReply ?? $"• {label} - {Formatters.Money(product.Price)}{ProductDetailsText(product)}{(updated ? " (updated)" : "")}");
+        else await ReplyAsync(seller,
             existingReply is not null ? existingReply
             : updated ? MessageTemplates.Get("commands.033", label, Formatters.Money(product.Price), ProductDetailsText(product))
             : showHowTo ? MessageTemplates.Get("commands.035", label, Formatters.Money(product.Price), ProductDetailsText(product), Industry(seller).FullProduct)
@@ -1187,7 +1190,7 @@ public partial class ConversationEngine
         if (!updated && existingReply is null && variants.Count == 0 && seller.SalesMode == "counter")
             await ReplyAsync(seller, MessageTemplates.Get("counter-tip.001", product.Name), ct);
         // A new variant of a product the catalog already has: name its siblings, so the seller sees the listings were kept apart.
-        if (!updated && variants.Count > 0)
+        if (batch is null && !updated && variants.Count > 0)
             await ReplyAsync(seller, MessageTemplates.Get("variants.004", string.Join(", ", variants.Select(Formatters.ProductMatchLabel))), ct);
 
         if (!showHowTo) return;
@@ -1255,6 +1258,7 @@ public partial class ConversationEngine
         var priceKept = new List<string>();
         // With confirmation on, priced products are shown back and saved only after YES (TryHandlePendingProductAsync).
         var toConfirm = new List<ProductLine>();
+        var unsplitStock = new List<string>();
         foreach (var p in products.Where(p => p.Price is not null))
         {
             // A price the AI read out of free text never silently overwrites a product that already exists: the seller changes prices on purpose.
@@ -1262,7 +1266,11 @@ public partial class ConversationEngine
             var merged = MergeExtras(earlier, ExtrasOf(p));
             var nvHandled = false;
             // One listing, or one per colour / size combination when the seller named several of either for this product.
-            foreach (var line in VariantLines(p.Name, p.Price!.Value, merged))
+            var variantLines = VariantLines(p.Name, p.Price!.Value, merged);
+            if (variantLines.Count > 1 && merged?.Stock is { } total)
+                unsplitStock.Add(MessageTemplates.Get("variants.006", p.Name, total,
+                    Formatters.ProductLabel(new Product { Name = p.Name, Color = variantLines[0].Extras?.Color, Size = variantLines[0].Extras?.Size, UnitType = "piece", UnitQty = 1 })));
+            foreach (var line in variantLines)
             {
                 var sameName = await SameNameListingsAsync(seller, p.Name, "piece", 1, ct);
                 var (current, ambiguous) = ProductVariants.MatchListing(sameName, line.Extras?.Size, line.Extras?.Color);
@@ -1340,6 +1348,7 @@ public partial class ConversationEngine
         if (newlyWaiting.Count > 0) reply += "\n\n" + PriceHowToText(newlyWaiting[0]);
         if (reply.Trim().Length > 0) await ReplyAsync(seller, reply.TrimEnd(), ct);
         if (toConfirm.Count > 0) await AskProductConfirmationAsync(seller, ctx, toConfirm, ct);
+        foreach (var note in unsplitStock) await ReplyAsync(seller, note, ct);
     }
 
     /// <summary>Three ways to send a price, shown wherever the bot waits for one, so the seller knows the right input before trying.</summary>

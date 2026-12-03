@@ -3,5 +3,6 @@
   "variants.002": "❓ \"{0}\" ke kai variants hain. Kaunsa bhejna hai? Number ya poora naam likhein:",
   "variants.003": "Barae meherbani variant ka number likhein (1 se {0} tak) ya uska poora naam.",
   "variants.004": "ℹ️ Is naam ke doosre variants: {0}",
-  "variants.005": "⚠️ \"{0}\" ke kai variants hain. Size ya colour likh kar dobara bhejein, e.g. \"{1}\"."
+  "variants.005": "⚠️ \"{0}\" ke kai variants hain. Size ya colour likh kar dobara bhejein, e.g. \"{1}\".",
+  "variants.006": "ℹ️ \"{0}\" ka total stock {1} variants mein khud nahi baanta, is liye save nahi hoga. Save ke baad har variant ka stock likhein, e.g. \"stock {2} 5\"."
 }

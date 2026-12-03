@@ -144,8 +144,10 @@ public partial class ConversationEngine
         {
             // A line whose name is shared by several variants and names none is not saved blindly: the variants are offered as choices first.
             if (await TryAskVariantChoiceAsync(seller, ctx, pending, ct)) return true;
+            var batch = pending.Count > 1 ? new List<string>() : null;
             foreach (var line in pending)
-                await HandleAddProductAsync(seller, new ParsedCommand { Kind = CommandKind.AddProduct, Text = line.Name, Amount = line.Price, Product = line }, ct, ctx);
+                await HandleAddProductAsync(seller, new ParsedCommand { Kind = CommandKind.AddProduct, Text = line.Name, Amount = line.Price, Product = line }, ct, ctx, batch);
+            if (batch is { Count: > 0 }) await ReplyAsync(seller, MessageTemplates.Get("commands.018", batch.Count, string.Join("\n", batch)), ct);
             // Products are being added after "Add product": the next plain line is the next product, until the seller sends something else.
             if (ctx.ProductChain)
             {

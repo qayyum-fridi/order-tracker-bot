@@ -22,6 +22,7 @@ public class ParkAndSpokenTests : IDisposable
     private readonly Dictionary<string, TurnAction> _model = new();
     private string _transcript = "";
     private int _notes, _saraId, _bilalId;
+    private bool _confirmProducts;
 
     public void Dispose() => _dbFactory.Dispose();
 
@@ -72,7 +73,7 @@ public class ParkAndSpokenTests : IDisposable
         speech.Setup(s => s.IsConfigured).Returns(true);
         speech.Setup(s => s.SynthesizeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Callback<string, CancellationToken>((t, _) => _spoken.Add(t)).ReturnsAsync(new byte[] { 1, 2, 3 });
-        var features = new FeatureOptions { ModelFirst = "on", MvpOnly = true, SpokenReplies = true, ShortcutButtons = false, SuggestionButtons = false };
+        var features = new FeatureOptions { ModelFirst = "on", MvpOnly = true, SpokenReplies = true, ShortcutButtons = false, SuggestionButtons = false, ProductConfirmation = _confirmProducts };
 
         ConversationEngine Engine() => new(db, older.Object, sender.Object, Mock.Of<IFounderAlertNotifier>(), media: media.Object, features: features,
             transcriber: transcriber.Object, turn: turn.Object, speech: speech.Object);
@@ -408,6 +409,50 @@ public class ParkAndSpokenTests : IDisposable
 
         Assert.Null(await ShirtStockAsync(db));
         Assert.Equal(ConversationState.Idle, (await db.Sessions.AsNoTracking().SingleAsync()).State);
+    }
+
+    [Fact]
+    public async Task ATotalStockReturnedAsASecondStep_BelongsToTheNewProduct()
+    {
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        const string message = "naya kurta 1800 ka, total 15";
+        var action = new TurnAction { Action = TurnAction.AddProduct, Products = { new AiNewProduct { Name = "Kurta", Price = 1800 } } };
+        action.Also.Add(new TurnAction { Action = TurnAction.AddStock, Products = { new AiNewProduct { Name = "Kurta", Stock = 15 } } });
+        _model[message] = action;
+
+        await type(message);
+
+        Assert.DoesNotContain(_sent, m => m == MessageTemplates.Get("commands.026", "Kurta"));
+        Assert.Equal(15, (await db.Products.AsNoTracking().SingleAsync(p => p.Name == "Kurta")).StockQty);
+    }
+
+    [Fact]
+    public async Task ANewProductInSeveralVariants_SaysTheTotalStockIsNotSplit_AndSavesWithOneReply()
+    {
+        _confirmProducts = true;
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        const string message = "kurta gents, small medium, safaid aur kaala, 1800, total 15";
+        var action = new TurnAction { Action = TurnAction.AddProduct, Products = { new AiNewProduct
+            { Name = "Kurta", Price = 1800, Sizes = { "small", "medium" }, Colors = { "safaid", "kaala" } } } };
+        action.Also.Add(new TurnAction { Action = TurnAction.AddStock, Products = { new AiNewProduct { Name = "Kurta", Stock = 15 } } });
+        _model[message] = action;
+
+        await type(message);
+        Assert.DoesNotContain(_sent, m => m == MessageTemplates.Get("commands.026", "Kurta"));
+        var note = Assert.Single(_sent, m => m.Contains("total stock 15"));
+
+        var before = _sent.Count;
+        await type("yes");
+        var kurtas = await db.Products.AsNoTracking().Where(p => p.Name == "Kurta").ToListAsync();
+        Assert.Equal(4, kurtas.Count);
+        Assert.Contains("4 products", Assert.Single(_sent.Skip(before), m => m.Contains("Kurta")));
+
+        // The line the note tells the seller to type sets that variant's stock.
+        var line = System.Text.RegularExpressions.Regex.Match(note, "\"(stock [^\"]+)\"").Groups[1].Value;
+        await type(line);
+        Assert.Equal(5, Assert.Single(await db.Products.AsNoTracking().Where(p => p.Name == "Kurta" && p.StockQty != null).ToListAsync()).StockQty);
     }
 
     [Fact]

@@ -151,6 +151,26 @@ public partial class ConversationEngine
     }
 
     /// <summary>
+    /// "..., total pandrah" after a new product sometimes comes back as a second add_stock step. It is that product's stock: run on its own it
+    /// looks for a product that still waits for the seller's YES and answers "nahi mila".
+    /// </summary>
+    private static List<TurnAction> FoldStockIntoNewProducts(List<TurnAction> actions)
+    {
+        var result = new List<TurnAction>(actions);
+        foreach (var stock in actions.Where(a => a.Action == TurnAction.AddStock && a.Products is [{ Stock: > 0 }]))
+        {
+            var said = stock.Products[0];
+            bool Takes(AiNewProduct p) => p.Stock is null && string.Equals(p.Name.Trim(), said.Name.Trim(), StringComparison.OrdinalIgnoreCase);
+            if (result.FirstOrDefault(a => a.Action == TurnAction.AddProduct && a.Products.Any(Takes)) is not { } added) continue;
+            // Changed in place: the action object (its score and further actions) stays the turn's own.
+            var at = added.Products.FindIndex(Takes);
+            added.Products[at] = added.Products[at].WithStock(said.Stock, said.StockWords);
+            result.Remove(stock);
+        }
+        return result;
+    }
+
+    /// <summary>
     /// The actions of one message in order. Several create_order entries become one, so the draft handler takes them as one order with extra customers
     /// (the same as a typed multi-customer order) instead of each one replacing the draft before it.
     /// </summary>
@@ -158,6 +178,7 @@ public partial class ConversationEngine
     {
         var all = new List<TurnAction> { first };
         all.AddRange(first.Also);
+        all = FoldStockIntoNewProducts(all);
         // "help / not my job" next to a real action is filler for the clause the model could not place: running it would add a help text after the answer.
         var core = all.Where(a => a.Action is not (TurnAction.HelpOrChat or TurnAction.OutOfScope)).ToList();
         if (core.Count > 0 && core.Count < all.Count) all = core;
