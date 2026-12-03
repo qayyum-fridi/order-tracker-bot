@@ -471,7 +471,7 @@ public class ParkAndSpokenTests : IDisposable
         await type("no");
 
         Assert.Contains(_sent, m => m.Contains("(Shirt x 5)"));
-        Assert.Contains(_sent, m => m.Contains("(Dupatta)"));
+        Assert.Contains(_sent, m => m.Contains("(Dupatta, Price Rs.500)"));
         Assert.Equal(ConversationState.Idle, (await db.Sessions.AsNoTracking().SingleAsync()).State);
         Assert.False(await db.Products.AnyAsync(p => p.Name == "Dupatta"));
     }
