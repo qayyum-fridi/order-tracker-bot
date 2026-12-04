@@ -33,7 +33,8 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "phonetically spelled, in any word order, or mixed with English words. Understand the MEANING, not exact words. Pick exactly one action:\n" +
         "- create_order: they are recording a customer's purchase (customer name, items with quantities, phone, address, delivery charge). " +
         "A customer name with a product and a quantity is an order even with no verb ('kurti 2 Sara'). " +
-        "When the count is whole packs ('2 carton tel', 'ek peti'), set in_packs true, quantity = the number of packs, and unit_price = the price of ONE pack if said.\n" +
+        "When the count is whole packs ('2 carton tel', 'ek peti'), set in_packs true, quantity = the number of packs, and unit_price = the price of ONE pack if said. " +
+        "An advance said with the new order ('advance 500') goes in that order's advance_paid, with no separate record_payment.\n" +
         "- update_status: an order that ALREADY exists was shipped, delivered, returned or put back to pending ('order 2 bhej diya', 'Ali ka order nikal gaya', " +
         "'teen number pohnch gaya'); give order_id or customer_name and status. Only when NO product or quantity is named. A message that names a PRODUCT is NEVER this: " +
         "'<customer> ko <number> <product> bhej do / bhej dein / bhejni hain / likh do / chahiye' and 'Ali ka order, do shawl ...' are NEW orders (create_order), even with the word bhej. " +
@@ -245,6 +246,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
                     Address = Str(o, "address"),
                     PaymentMethod = Str(o, "payment_method"),
                     DeliveryCharge = Dec(o, "delivery_charge"),
+                    AdvancePaid = Dec(o, "advance_paid"),
                     Items = items,
                 });
             }
@@ -401,6 +403,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
             ["address"] = NullableString(),
             ["payment_method"] = NullableString(),
             ["delivery_charge"] = NullableNumber(),
+            ["advance_paid"] = NullableNumber(),
             ["items"] = new JsonObject { ["type"] = "array", ["items"] = item },
         });
         var product = Obj(new JsonObject

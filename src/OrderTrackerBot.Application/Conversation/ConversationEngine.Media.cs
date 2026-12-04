@@ -40,7 +40,15 @@ public partial class ConversationEngine
         _turnTracked = false;
         _lastReply = null;
         _spokenAnswer = null;
+        _voiceHeard = null;
+        var inboundBefore = await NewestInboundLogIdAsync(fromPhoneNumber, ct);
         await HandleAudioCoreAsync(fromPhoneNumber, mediaId, messageId, replyToId, ct);
+        // Only a note whose steps ran as text has been logged as inbound by now. Every other one is logged here, or it would not open the 24-hour window.
+        if (await NewestInboundLogIdAsync(fromPhoneNumber, ct) == inboundBefore)
+        {
+            _db.MessageLogs.Add(new MessageLog { Phone = fromPhoneNumber, Direction = "inbound", RawText = $"[voice {mediaId}] {_voiceHeard}".TrimEnd() });
+            await _db.SaveChangesAsync(ct);
+        }
         // A voice note that answered the open question lets a parked request (or the rest of a multi-request message) run now.
         await DrainModelQueueAsync(fromPhoneNumber, ct);
         await TrackMissesAsync(fromPhoneNumber, ct);
@@ -65,6 +73,12 @@ public partial class ConversationEngine
         }
         await PersistAsync(seller.Session!, ctx, ct);
     }
+
+    /// <summary>The transcript of the voice note being handled; null when it was not read.</summary>
+    private string? _voiceHeard;
+
+    private async Task<int> NewestInboundLogIdAsync(string phone, CancellationToken ct) =>
+        await _db.MessageLogs.Where(m => m.Phone == phone && m.Direction == "inbound").MaxAsync(m => (int?)m.Id, ct) ?? 0;
 
     /// <summary>Set while a voice note that replies to the last note is handled: the one open order that note made.</summary>
     private int? _voiceCorrectionOrderId;
@@ -107,6 +121,8 @@ public partial class ConversationEngine
         }
 
         var seller = await LoadOrCreateSellerAsync(fromPhoneNumber, ct);
+        // The seller has just written, whether or not the note can be read: what waited for them goes out.
+        await SendPendingNoticesAsync(seller, ct);
         // A voice note sent as a reply to an earlier voice note is usually a correction of it: the earlier note's orders already exist,
         // so nothing is created again. When that note made exactly one open order, the reply is read as a correction of it (edit order N, behind
         // the usual YES); otherwise this is said, not guessed.
@@ -195,6 +211,7 @@ public partial class ConversationEngine
 
         // Typed text and voice transcripts must enter the same parser with the same Unicode, digit and whitespace rules.
         text = InputNormalizationService.Normalize(text, InputModality.Voice).Text;
+        _voiceHeard = text;
         // Same candidate step as typed text (ConversationEngine.cs HandleIncomingCoreAsync): only the transcription differs.
         var voicePipeline = ConversationPipeline.Analyze(text, command: CommandParser.TryParse(text), modality: InputModality.Voice);
         _logger?.LogInformation("ConversationPipeline input={InputKind} stage={Stage} entities={Entities} candidates={Candidates}",

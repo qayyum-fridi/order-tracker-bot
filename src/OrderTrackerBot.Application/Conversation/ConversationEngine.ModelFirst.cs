@@ -971,6 +971,8 @@ public partial class ConversationEngine
         foreach (var order in action.Orders)
         {
             if (order.DeliveryCharge is { } delivery && recordAmounts?.Contains((long)Math.Round(delivery, MidpointRounding.AwayFromZero)) != true) figures.Add(delivery);
+            // Money received is never taken from the shop's records: it must be in the seller's words.
+            if (order.AdvancePaid is { } advance) figures.Add(advance);
             foreach (var item in order.Items)
                 if (item.StatedUnitPrice is { } unitPrice && recordAmounts?.Contains((long)Math.Round(unitPrice, MidpointRounding.AwayFromZero)) != true) figures.Add(unitPrice);
         }
