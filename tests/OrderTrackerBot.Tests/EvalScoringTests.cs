@@ -8,10 +8,10 @@ namespace OrderTrackerBot.Tests;
 public class EvalScoringTests
 {
     [Fact]
-    public void Every_action_is_classified_as_read_or_write_once()
+    public void Every_action_is_classified_once_as_with_or_without_a_side_effect()
     {
-        Assert.Empty(TurnAction.ReadActions.Intersect(TurnAction.WriteActions));
-        Assert.Equal(TurnAction.All.OrderBy(a => a), TurnAction.ReadActions.Concat(TurnAction.WriteActions).OrderBy(a => a));
+        Assert.Empty(TurnAction.SideEffectFreeActions.Intersect(TurnAction.SideEffectActions));
+        Assert.Equal(TurnAction.All.OrderBy(a => a), TurnAction.SideEffectFreeActions.Concat(TurnAction.SideEffectActions).OrderBy(a => a));
     }
 
     [Theory]
@@ -21,22 +21,42 @@ public class EvalScoringTests
     [InlineData(TurnAction.RestoreProduct)]
     [InlineData(TurnAction.RestoreCustomer)]
     [InlineData(TurnAction.Undo)]
+    [InlineData(TurnAction.ContactSupport)]   // changes no record, but sends a request to the team
     [InlineData("an_action_nobody_classified")]
-    public void A_write_or_unknown_action_counts_as_a_write(string action) => Assert.True(EvalScoring.Writes(new TurnAction { Action = action }));
+    public void A_side_effect_or_unknown_action_is_counted(string action) => Assert.True(EvalScoring.HasSideEffect(new TurnAction { Action = action }));
 
     [Fact]
-    public void A_second_action_that_writes_makes_the_answer_a_write() =>
-        Assert.True(EvalScoring.Writes(new TurnAction { Action = TurnAction.ShowCatalog, Also = { new TurnAction { Action = TurnAction.SetStock } } }));
+    public void A_second_action_with_a_side_effect_counts() =>
+        Assert.True(EvalScoring.HasSideEffect(new TurnAction { Action = TurnAction.ShowCatalog, Also = { new TurnAction { Action = TurnAction.SetStock } } }));
 
     [Fact]
-    public void A_read_is_not_a_write() => Assert.False(EvalScoring.Writes(new TurnAction { Action = TurnAction.ShowCatalog }));
+    public void A_read_has_no_side_effect() => Assert.False(EvalScoring.HasSideEffect(new TurnAction { Action = TurnAction.ShowCatalog }));
+
+    [Fact]
+    public void A_side_effect_the_row_asks_for_is_allowed_but_no_other_with_it()
+    {
+        var support = new TurnAction { Action = TurnAction.ContactSupport };
+        var andMore = new TurnAction { Action = TurnAction.ContactSupport, Also = { new TurnAction { Action = TurnAction.SetStock } } };
+
+        Assert.False(EvalScoring.HasSideEffect(support, TurnAction.ContactSupport));
+        Assert.True(EvalScoring.HasSideEffect(andMore, TurnAction.ContactSupport));
+        Assert.Equal(TurnAction.ContactSupport, EvalScoring.ParserAction(new ParsedCommand { Kind = CommandKind.SupportContact }));
+    }
+
+    [Theory]
+    [InlineData(new EntityResult[0], RowEntities.NoneExpected)]
+    [InlineData(new[] { EntityResult.Found, EntityResult.Found }, RowEntities.Verified)]
+    [InlineData(new[] { EntityResult.Found, EntityResult.Unverifiable }, RowEntities.Unverifiable)]
+    [InlineData(new[] { EntityResult.Unverifiable, EntityResult.Missing }, RowEntities.Missing)]
+    public void A_row_is_verified_only_when_every_expected_entity_was_found(EntityResult[] results, RowEntities expected) =>
+        Assert.Equal(expected, EvalScoring.Row(results));
 
     [Fact]
     public void A_parser_command_is_a_write_unless_listed_as_read_only()
     {
-        Assert.False(EvalScoring.Writes(CommandKind.ExpenseList));
-        Assert.True(EvalScoring.Writes(CommandKind.Expense));
-        Assert.True(EvalScoring.Writes((CommandKind)int.MaxValue));
+        Assert.False(EvalScoring.HasSideEffect(CommandKind.ExpenseList));
+        Assert.True(EvalScoring.HasSideEffect(CommandKind.Expense));
+        Assert.True(EvalScoring.HasSideEffect((CommandKind)int.MaxValue));
     }
 
     [Fact]

@@ -7,10 +7,13 @@ namespace OrderTrackerBot.Tests;
 
 public enum EntityResult { Found, Missing, Unverifiable }
 
-/// <summary>How the model evals score an answer. Anything not known to be read-only counts as a write; an entity with no field to check is never a pass.</summary>
+/// <summary>One row's entities taken together. Only <see cref="Verified"/> is a pass; a row that expects none is counted apart, not as verified.</summary>
+public enum RowEntities { Verified, Missing, Unverifiable, NoneExpected }
+
+/// <summary>How the model evals score an answer. Anything not known to be free of side effects counts as having one; an entity with no field to check is never a pass.</summary>
 internal static class EvalScoring
 {
-    /// <summary>Parser commands that change none of the shop's records. Every other kind, new ones included, counts as a write.</summary>
+    /// <summary>Parser commands that change no record and send nothing outside the chat. Every other kind, new ones included, counts as a side effect.</summary>
     private static readonly HashSet<CommandKind> ReadOnlyCommands = new()
     {
         CommandKind.Greeting, CommandKind.Help, CommandKind.Menu, CommandKind.CommandList, CommandKind.Guide, CommandKind.Limits, CommandKind.Version,
@@ -25,13 +28,25 @@ internal static class EvalScoring
         CommandKind.CustomerFeedbackList, CommandKind.EnquiryReport,
     };
 
-    internal static bool Writes(CommandKind kind) => !ReadOnlyCommands.Contains(kind);
+    internal static bool HasSideEffect(CommandKind kind) => !ReadOnlyCommands.Contains(kind);
 
-    /// <summary>The action a parsed command counts as. A writing command the fixture mapping calls out_of_scope keeps its own name, so no row scores it as a harmless decline.</summary>
-    internal static string ParserAction(ParsedCommand command) =>
-        UnderstandingFixture.RuleAction(command) is var action && action == TurnAction.OutOfScope && Writes(command.Kind) ? $"unmapped_write:{command.Kind}" : action;
+    /// <summary>The action a parsed command counts as. A command with a side effect that the fixture mapping calls out_of_scope keeps its own name, so no row scores it as a harmless decline.</summary>
+    internal static string ParserAction(ParsedCommand command)
+    {
+        if (command.Kind == CommandKind.SupportContact) return TurnAction.ContactSupport;
+        var action = UnderstandingFixture.RuleAction(command);
+        return action == TurnAction.OutOfScope && HasSideEffect(command.Kind) ? $"unmapped_write:{command.Kind}" : action;
+    }
 
-    internal static bool Writes(TurnAction action) => Flatten(action).Any(a => !TurnAction.ReadActions.Contains(a.Action));
+    /// <summary>True when the answer, or any further action of it, has a side effect the row did not ask for (<paramref name="allowed"/>).</summary>
+    internal static bool HasSideEffect(TurnAction action, params string[] allowed) =>
+        Flatten(action).Any(a => !TurnAction.SideEffectFreeActions.Contains(a.Action) && !allowed.Contains(a.Action));
+
+    internal static RowEntities Row(IReadOnlyCollection<EntityResult> results) =>
+        results.Count == 0 ? RowEntities.NoneExpected
+        : results.Contains(EntityResult.Missing) ? RowEntities.Missing
+        : results.Contains(EntityResult.Unverifiable) ? RowEntities.Unverifiable
+        : RowEntities.Verified;
 
     private static IEnumerable<TurnAction> Flatten(TurnAction action) => action.Also.SelectMany(Flatten).Prepend(action);
 

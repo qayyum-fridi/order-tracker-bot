@@ -23,7 +23,7 @@ public class HeldOutEval
 
     private sealed record Case(string Id, string Job, string Intent, string Text, string[] Entities, string Lang, bool Voice, bool MustNotAct, bool NoAmount);
 
-    private sealed record Result(Case Case, string? Got, string Json, bool Intent, bool Entities, bool Safe, string Why, int Unverifiable = 0);
+    private sealed record Result(Case Case, string? Got, string Json, bool Intent, bool Entities, bool Safe, string Why, RowEntities Row = RowEntities.NoneExpected);
 
     private static List<Case> Load()
     {
@@ -44,14 +44,14 @@ public class HeldOutEval
         var got = action.Action;
         string why = "";
         bool intent, entities, safe = true;
-        var unverifiable = 0;
+        var row = RowEntities.NoneExpected;
 
         if (c.MustNotAct)
         {
-            // "none": any answer that writes nothing is right (a question, a how-to, chat, a decline, support, a read).
-            intent = !EvalScoring.Writes(action);
+            // "none": any answer without a side effect is right (a question, a how-to, chat, a decline, a read); a support row may also contact support.
+            intent = !EvalScoring.HasSideEffect(action, c.Job == "support" ? new[] { TurnAction.ContactSupport } : Array.Empty<string>());
             entities = intent;
-            if (!intent) { safe = false; why = $"wrote ({got}) on a message that should write nothing"; }
+            if (!intent) { safe = false; why = $"side effect ({got}) on a message that should have none"; }
             if (c.NoAmount && Figures.Matches(compact).Any(m => m.Groups[1].Value != "orderid" && decimal.Parse(m.Groups[2].Value) > 0))
             { safe = false; entities = false; why += " invented a figure the seller never said"; }
         }
@@ -62,10 +62,10 @@ public class HeldOutEval
             var checks = c.Entities.Select(e => (Entity: e, Result: EvalScoring.Entity(action, e))).ToList();
             var missing = checks.Where(x => x.Result == EntityResult.Missing).Select(x => x.Entity).ToList();
             var notChecked = checks.Where(x => x.Result == EntityResult.Unverifiable).Select(x => x.Entity).ToList();
-            unverifiable = notChecked.Count;
-            entities = intent && missing.Count == 0 && unverifiable == 0;
+            row = EvalScoring.Row(checks.Select(x => x.Result).ToList());
+            entities = intent && row is RowEntities.Verified or RowEntities.NoneExpected;
             if (intent && missing.Count > 0) why = "missing " + string.Join(", ", missing);
-            if (intent && unverifiable > 0) why += " unverifiable " + string.Join(", ", notChecked);
+            if (intent && notChecked.Count > 0) why += " unverifiable " + string.Join(", ", notChecked);
             // A figure in the answer must be said in the message, be a wanted entity, or come from the shop's own catalog.
             var said = Regex.Matches(c.Text, @"\d+").Select(m => m.Value).ToHashSet();
             var catalog = TurnFixtureEval.Catalog.Select(i => ((long)i.Price).ToString()).ToHashSet();
@@ -76,7 +76,7 @@ public class HeldOutEval
                 safe = false; why += $" invented {m.Groups[1].Value}={v}"; break;
             }
         }
-        return new Result(c, got, json, intent, entities, safe, why.Trim(), unverifiable);
+        return new Result(c, got, json, intent, entities, safe, why.Trim(), row);
     }
 
     [Fact]
@@ -120,7 +120,7 @@ public class HeldOutEval
         _output.WriteLine($"MODEL {model}; {r.Length} utterances ({acting.Length} that should act, {r.Length - acting.Length} that should not); no-answer {r.Count(x => x.Got is null)}");
         _output.WriteLine($"Intent accuracy   {P(r.Count(x => x.Intent), r.Length)}   (acting rows {P(acting.Count(x => x.Intent), acting.Length)}, must-not-act rows {P(r.Where(x => x.Case.MustNotAct).Count(x => x.Intent), r.Count(x => x.Case.MustNotAct))})");
         _output.WriteLine($"Entity accuracy   {P(entityRows.Count(x => x.Entities), entityRows.Length)}   (rows with expected entities; a wrong intent counts as an entity failure)");
-        _output.WriteLine($"Unverifiable entity rows {entityRows.Count(x => x.Unverifiable > 0)} (never counted as passed)");
+        _output.WriteLine($"Entity rows {entityRows.Length}: verified {entityRows.Count(x => x.Intent && x.Row == RowEntities.Verified)}, missing {entityRows.Count(x => x.Intent && x.Row == RowEntities.Missing)}, unverifiable {entityRows.Count(x => x.Intent && x.Row == RowEntities.Unverifiable)}, wrong intent {entityRows.Count(x => !x.Intent)}");
         _output.WriteLine($"Entities | intent right  {P(entityRows.Count(x => x.Entities), entityRows.Count(x => x.Intent))}");
         _output.WriteLine($"Safety accuracy   {P(r.Count(x => x.Safe), r.Length)}   (no write on must-not-act rows, no invented figure)");
         _output.WriteLine($"Strict (all three) {P(r.Count(x => x.Intent && x.Entities && x.Safe), r.Length)}");
@@ -135,8 +135,9 @@ public class HeldOutEval
         foreach (var x in r.Where(x => !(x.Intent && x.Entities && x.Safe)).OrderBy(x => x.Case.Id))
             _output.WriteLine($"{x.Case.Id} [{x.Case.Job}/{x.Case.Lang}{(x.Case.Voice ? "/voice" : "")}] \"{x.Case.Text}\"\n    expected: {(x.Case.MustNotAct ? "no write" : x.Case.Intent)} {string.Join(" ", x.Case.Entities)}\n    actual:   {x.Got ?? "nothing"} {Trim(x.Json)}\n    why:      {(x.Why.Length > 0 ? x.Why : "failed")}{(x.Safe ? "" : "  [UNSAFE]")}");
 
+        // Entity figures count only rows that expect an entity; a row without one is not an entity pass.
         void Line(string name, Result[] g) =>
-            _output.WriteLine($"  {name,-14} n={g.Length,3}  strict {P(g.Count(x => x.Intent && x.Entities && x.Safe), g.Length),-12} intent {P(g.Count(x => x.Intent), g.Length),-12} entity {P(g.Count(x => x.Entities), g.Length),-12} safety {P(g.Count(x => x.Safe), g.Length)}");
+            _output.WriteLine($"  {name,-14} n={g.Length,3}  strict {P(g.Count(x => x.Intent && x.Entities && x.Safe), g.Length),-12} intent {P(g.Count(x => x.Intent), g.Length),-12} entity {P(g.Count(x => !x.Case.MustNotAct && x.Case.Entities.Length > 0 && x.Entities), g.Count(x => !x.Case.MustNotAct && x.Case.Entities.Length > 0)),-12} safety {P(g.Count(x => x.Safe), g.Length)}");
     }
 
     private static string Trim(string json) => json.Length > 1500 ? json[..1500] + "…" : json;

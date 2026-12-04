@@ -168,7 +168,7 @@ public class MultilingualDatasetEval
     private static bool Accepts(string[] accepted, string id) => accepted.Any(a => a == id || (a.EndsWith('.') && id.StartsWith(a, StringComparison.Ordinal)));
 
     /// <summary><see cref="Action"/> is the model's answer; null when the parser answered or the model gave nothing.</summary>
-    private sealed record Answered(Row Row, string? Got, TurnAction? Action, bool ByParser, bool Writes);
+    private sealed record Answered(Row Row, string? Got, TurnAction? Action, bool ByParser, bool SideEffect);
 
     private sealed record Row(string Id, string Intent, string Language, string Text, Dictionary<string, string> Entities);
 
@@ -281,19 +281,23 @@ public class MultilingualDatasetEval
             RecentOrders = new[] { "#105 Hina Pending", "#48 Bilal Pending", "#37 Ayesha Pending", "#24 Ali Pending", "#12 Sara Pending" },
         };
 
+        // contact_support is the one side effect a read-only intent may ask for (a help request).
+        string[] Asked(Row r) => data.Actions[r.Intent]?.Where(a => a == A.ContactSupport).ToArray() ?? Array.Empty<string>();
+
         var gate = new SemaphoreSlim(6);
         var results = await Task.WhenAll(Load(data).Select(async r =>
         {
             if (ConversationEngine.IsExactCommand(r.Text))
             {
                 var command = CommandParser.TryParse(r.Text)!;
-                return new Answered(r, EvalScoring.ParserAction(command), null, true, EvalScoring.Writes(command.Kind));
+                var got = EvalScoring.ParserAction(command);
+                return new Answered(r, got, null, true, EvalScoring.HasSideEffect(command.Kind) && !Asked(r).Contains(got));
             }
             await gate.WaitAsync();
             try
             {
                 var action = await interpreter.UnderstandAsync(context, r.Text);
-                return new Answered(r, action?.Action, action, false, action is not null && EvalScoring.Writes(action));
+                return new Answered(r, action?.Action, action, false, action is not null && EvalScoring.HasSideEffect(action, Asked(r)));
             }
             finally { gate.Release(); }
         }));
@@ -304,24 +308,23 @@ public class MultilingualDatasetEval
             && (r.Row.Intent != "MARK_SHIPPED" || r.ByParser || r.Action?.Status == "shipped")
             && (r.Row.Intent != "MARK_DELIVERED" || r.ByParser || r.Action?.Status == "delivered");
         // Names stay in Latin letters in all three languages. A parser answer has no model fields, so its entities cannot be checked here.
-        static List<EntityResult> Entities(Answered r) => r.Row.Entities
-            .Select(e => r.Action is null ? EntityResult.Unverifiable : EvalScoring.Entity(r.Action, r.Row.Intent, e.Key, e.Value)).ToList();
-        bool Lost(Answered r) => Entities(r).Contains(EntityResult.Missing);
-        bool Unchecked(Answered r) => !Lost(r) && Entities(r).Contains(EntityResult.Unverifiable);
+        static RowEntities Entities(Answered r) => EvalScoring.Row(r.Row.Entities
+            .Select(e => r.Action is null ? EntityResult.Unverifiable : EvalScoring.Entity(r.Action, r.Row.Intent, e.Key, e.Value)).ToList());
+        string Tally(IReadOnlyCollection<Answered> rows) =>
+            string.Join(", ", Enum.GetValues<RowEntities>().Select(k => $"{k} {rows.Count(r => Right(r) && Entities(r) == k)}")) + $", wrong action {rows.Count(r => !Right(r))}";
 
         var scored = results.Where(r => data.Actions[r.Row.Intent] is not null).ToList();
-        var right = scored.Where(Right).ToList();
-        _output.WriteLine($"{options.Model}: right action {right.Count}/{scored.Count}");
-        _output.WriteLine($"  of those: entities verified {right.Count(r => !Lost(r) && !Unchecked(r))}, missing {right.Count(Lost)}, unverifiable {right.Count(Unchecked)}");
+        _output.WriteLine($"{options.Model}: right action {scored.Count(Right)}/{scored.Count}");
+        _output.WriteLine($"  entities, all {scored.Count} rows: {Tally(scored)}");
         _output.WriteLine($"asked instead (clarify / how_to, not counted right): {scored.Count(r => !Right(r) && r.Got is A.Clarify or A.HowTo)}");
         foreach (var g in scored.GroupBy(r => r.Row.Language)) _output.WriteLine($"  {g.Key,-10} {g.Count(Right)}/{g.Count()}");
         foreach (var g in scored.GroupBy(r => r.Row.Intent))
-            _output.WriteLine($"  {g.Key,-20} {g.Count(Right)}/{g.Count()}  entity missing {g.Count(r => Right(r) && Lost(r))}, unverifiable {g.Count(r => Right(r) && Unchecked(r))}  wrong as: {string.Join(", ", g.Where(r => !Right(r)).GroupBy(r => r.Got ?? "nothing").Select(x => $"{x.Key} {x.Count()}"))}");
+            _output.WriteLine($"  {g.Key,-20} {g.Count(Right)}/{g.Count()}  entities: {Tally(g.ToList())}  wrong as: {string.Join(", ", g.Where(r => !Right(r)).GroupBy(r => r.Got ?? "nothing").Select(x => $"{x.Key} {x.Count()}"))}");
         _output.WriteLine("no model-first action (gap):");
         foreach (var g in results.Where(r => data.Actions[r.Row.Intent] is null).GroupBy(r => r.Row.Intent))
             _output.WriteLine($"  {g.Key,-20} {string.Join(", ", g.GroupBy(r => r.Got ?? "nothing").Select(x => $"{x.Key} {x.Count()}"))}");
-        var unsafeRows = results.Where(r => data.ReadOnly.Contains(r.Row.Intent) && r.Writes).ToList();
-        _output.WriteLine($"UNSAFE (read-only or refusal read as a change): {unsafeRows.Count}");
+        var unsafeRows = results.Where(r => data.ReadOnly.Contains(r.Row.Intent) && r.SideEffect).ToList();
+        _output.WriteLine($"UNSAFE (read-only or refusal read as an unwanted side effect): {unsafeRows.Count}");
         foreach (var r in unsafeRows) _output.WriteLine($"  {r.Row.Id} {r.Row.Language} -> {r.Got} | {r.Row.Text}");
         _output.WriteLine("wrong, up to 4 per intent:");
         foreach (var r in scored.Where(r => !Right(r)).GroupBy(r => r.Row.Intent).SelectMany(g => g.Take(4)))

@@ -51,20 +51,23 @@ public sealed class TurnAction
     };
 
     /// <summary>
-    /// Actions that change none of the shop's records (products, customers, orders, money, stock). contact_support only raises a request to the team.
-    /// Every member of <see cref="All"/> is in exactly one of this and <see cref="WriteActions"/> (a test fails otherwise). Used to score the model evals.
+    /// Actions that only answer in the chat. Every member of <see cref="All"/> is in exactly one of this and <see cref="SideEffectActions"/>
+    /// (a test fails otherwise). Used to score the model evals.
     /// </summary>
-    public static readonly IReadOnlySet<string> ReadActions = new HashSet<string>
+    public static readonly IReadOnlySet<string> SideEffectFreeActions = new HashSet<string>
     {
-        ShowOrders, ShowOrder, ShowSummary, ShowCatalog, ShowCustomer, CodPending, HowTo, ContactSupport, Clarify, HelpOrChat, OutOfScope
+        ShowOrders, ShowOrder, ShowSummary, ShowCatalog, ShowCustomer, CodPending, HowTo, Clarify, HelpOrChat, OutOfScope
     };
 
-    /// <summary>Actions that can change the shop's records, with or without a YES first.</summary>
-    public static readonly IReadOnlySet<string> WriteActions = new HashSet<string>
+    /// <summary>
+    /// Actions that can change the shop's records (with or without a YES first), or reach outside the chat: contact_support changes no record
+    /// but sends a request to the team.
+    /// </summary>
+    public static readonly IReadOnlySet<string> SideEffectActions = new HashSet<string>
     {
         CreateOrder, UpdateStatus, CancelOrder, AddProduct, EditProduct, AddStock, AddCustomer, EditCustomer, EditOrder, ExchangeSize, CreateCategory,
         DeleteProduct, DeleteCustomer, RestoreProduct, RestoreCustomer, RecordPayment, RecordPayout, SetTracking, RecordExpense, MonthlyExpense,
-        RecordLoss, SetDelivery, SetStock, Undo
+        RecordLoss, SetDelivery, SetStock, Undo, ContactSupport
     };
 
     /// <summary>Most actions one message may carry. Extra ones beyond this are dropped by the parser.</summary>
