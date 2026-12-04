@@ -1,0 +1,501 @@
+example_id,intent,sentiment,english,urdu,roman_urdu,entities_json
+V2-001,CREATE_ORDER,neutral,Create a new order,نیا آرڈر بنائیں,Naya order banayein,{}
+V2-002,CREATE_ORDER,positive,I want to place an order,میں آرڈر دینا چاہتا ہوں,Main order dena chahta hoon,{}
+V2-003,CREATE_ORDER,neutral,Add a new customer order,نئے گاہک کا آرڈر شامل کریں,Naye customer ka order shamil karein,{}
+V2-004,CREATE_ORDER,neutral,Start an order for Sara,Sara کا آرڈر شروع کریں,Sara ka order shuru karein,"{""customer"": ""Sara""}"
+V2-005,CREATE_ORDER,positive,Please register this order,براہ کرم یہ آرڈر درج کریں,Bara-e-karam yeh order darj karein,{}
+V2-006,CREATE_ORDER,neutral,Make an order for two products,دو مصنوعات کا آرڈر بنائیں,Do products ka order banayein,{}
+V2-007,CREATE_ORDER,neutral,I have a new sale,میری نئی فروخت ہے,Meri nayi sale hai,{}
+V2-008,CREATE_ORDER,positive,Add this sale to the system,یہ فروخت سسٹم میں شامل کریں,Yeh sale system mein shamil karein,{}
+V2-009,CREATE_ORDER,neutral,Open a fresh order,نیا آرڈر کھولیں,Naya order kholein,{}
+V2-010,CREATE_ORDER,neutral,Record an order for Ali,Ali کا آرڈر ریکارڈ کریں,Ali ka order record karein,"{""customer"": ""Ali""}"
+V2-011,CREATE_ORDER,neutral,Enter a new purchase request,نئی خریداری کی درخواست درج کریں,Nayi khareedari ki darkhwast darj karein,{}
+V2-012,CREATE_ORDER,positive,I need to save a new order,مجھے نیا آرڈر محفوظ کرنا ہے,Mujhe naya order mehfooz karna hai,{}
+V2-013,CREATE_ORDER,neutral,Begin a fresh sale entry,فروخت کا نیا اندراج شروع کریں,Sale ka naya indraj shuru karein,{}
+V2-014,CREATE_ORDER,neutral,Register this customer purchase,گاہک کی یہ خریداری درج کریں,Customer ki yeh khareedari darj karein,{}
+V2-015,CREATE_ORDER,neutral,Create an order with order 12,order 12 کے ساتھ آرڈر بنائیں,order 12 ke sath order banayein,"{""order"": ""12""}"
+V2-016,CREATE_ORDER,positive,Let's enter this order,آئیے یہ آرڈر درج کریں,Aiye yeh order darj karein,{}
+V2-017,CREATE_ORDER,neutral,Add another sale,ایک اور فروخت شامل کریں,Aik aur sale shamil karein,{}
+V2-018,CREATE_ORDER,neutral,I want to record a booking,میں بکنگ درج کرنا چاہتا ہوں,Main booking darj karna chahta hoon,{}
+V2-019,CREATE_ORDER,neutral,Prepare a new customer transaction,گاہک کا نیا لین دین تیار کریں,Customer ka naya lain dain tayyar karein,{}
+V2-020,CREATE_ORDER,neutral,Enter this order now,یہ آرڈر ابھی درج کریں,Yeh order abhi darj karein,{}
+V2-021,CREATE_ORDER,positive,Please start a sale record,براہ کرم فروخت کا ریکارڈ شروع کریں,Bara-e-karam sale ka record shuru karein,{}
+V2-022,CREATE_ORDER,neutral,Make a fresh invoice order,نیا انوائس آرڈر بنائیں,Naya invoice order banayein,{}
+V2-023,CREATE_ORDER,neutral,Add a transaction for Ayesha,Ayesha کا لین دین شامل کریں,Ayesha ka lain dain shamil karein,"{""customer"": ""Ayesha""}"
+V2-024,CREATE_ORDER,neutral,Record this new request as an order,اس نئی درخواست کو آرڈر کے طور پر درج کریں,Is nayi darkhwast ko order ke taur par darj karein,{}
+V2-025,CREATE_ORDER,positive,I am ready to enter a sale,میں فروخت درج کرنے کے لیے تیار ہوں,Main sale darj karne ke liye tayyar hoon,{}
+V2-026,ADD_ORDER_ITEM,neutral,Add Lawn Suit to the order,Lawn Suit آرڈر میں شامل کریں,Lawn Suit order mein shamil karein,"{""product"": ""Lawn Suit""}"
+V2-027,ADD_ORDER_ITEM,neutral,Include one more item,ایک اور چیز شامل کریں,Aik aur cheez shamil karein,{}
+V2-028,ADD_ORDER_ITEM,positive,Add two units of Blue Shirt,Blue Shirt کے دو عدد شامل کریں,Blue Shirt ke do adad shamil karein,"{""product"": ""Blue Shirt""}"
+V2-029,ADD_ORDER_ITEM,neutral,Put this product on the bill,یہ پروڈکٹ بل میں ڈالیں,Yeh product bill mein daalein,{}
+V2-030,ADD_ORDER_ITEM,neutral,Add another product line,ایک اور پروڈکٹ شامل کریں,Aik aur product shamil karein,{}
+V2-031,ADD_ORDER_ITEM,neutral,Include three pieces,تین عدد شامل کریں,Teen adad shamil karein,{}
+V2-032,ADD_ORDER_ITEM,neutral,Add the selected item,منتخب چیز شامل کریں,Muntakhib cheez shamil karein,{}
+V2-033,ADD_ORDER_ITEM,positive,Put Kids Shoes in this order,Kids Shoes اس آرڈر میں شامل کریں,Kids Shoes is order mein shamil karein,"{""product"": ""Kids Shoes""}"
+V2-034,ADD_ORDER_ITEM,neutral,Add five packets,پانچ پیکٹ شامل کریں,Paanch packet shamil karein,{}
+V2-035,ADD_ORDER_ITEM,neutral,Include this item as well,یہ چیز بھی شامل کریں,Yeh cheez bhi shamil karein,{}
+V2-036,ADD_ORDER_ITEM,neutral,Add one carton of Cotton Fabric,Cotton Fabric کا ایک کارٹن شامل کریں,Cotton Fabric ka aik carton shamil karein,"{""product"": ""Cotton Fabric""}"
+V2-037,ADD_ORDER_ITEM,positive,Add the remaining item,باقی چیز شامل کریں,Baqi cheez shamil karein,{}
+V2-038,ADD_ORDER_ITEM,neutral,Put two boxes on this order,اس آرڈر میں دو ڈبے شامل کریں,Is order mein do dabbe shamil karein,{}
+V2-039,ADD_ORDER_ITEM,neutral,Add another quantity of Black Handbag,Black Handbag کی مزید مقدار شامل کریں,Black Handbag ki mazeed miqdaar shamil karein,"{""product"": ""Black Handbag""}"
+V2-040,ADD_ORDER_ITEM,neutral,Include the spare part,اضافی پرزہ شامل کریں,Izafi purza shamil karein,{}
+V2-041,ADD_ORDER_ITEM,neutral,Add the item to order 24,یہ چیز order 24 میں شامل کریں,Yeh cheez order 24 mein shamil karein,"{""order"": ""24""}"
+V2-042,ADD_ORDER_ITEM,neutral,Add a dozen units,ایک درجن عدد شامل کریں,Aik darjan adad shamil karein,{}
+V2-043,ADD_ORDER_ITEM,positive,Include this product too,یہ پروڈکٹ بھی شامل کریں,Yeh product bhi shamil karein,{}
+V2-044,ADD_ORDER_ITEM,neutral,Add one bundle,ایک بنڈل شامل کریں,Aik bundle shamil karein,{}
+V2-045,ADD_ORDER_ITEM,neutral,Add the missing product line,رہ جانے والی پروڈکٹ شامل کریں,Reh jane wali product shamil karein,{}
+V2-046,ADD_ORDER_ITEM,neutral,Add four bottles to the order,آرڈر میں چار بوتلیں شامل کریں,Order mein chaar bottles shamil karein,{}
+V2-047,ADD_ORDER_ITEM,neutral,Add Shawl with its quantity,Shawl اس کی مقدار کے ساتھ شامل کریں,Shawl us ki miqdaar ke sath shamil karein,"{""product"": ""Shawl""}"
+V2-048,ADD_ORDER_ITEM,neutral,Put this stock item in the sale,یہ اسٹاک آئٹم فروخت میں شامل کریں,Yeh stock item sale mein shamil karein,{}
+V2-049,ADD_ORDER_ITEM,neutral,Add another variant,ایک اور قسم شامل کریں,Aik aur qism shamil karein,{}
+V2-050,ADD_ORDER_ITEM,positive,Finish adding the products,پروڈکٹس شامل کرنا مکمل کریں,Products shamil karna mukammal karein,{}
+V2-051,CHANGE_QUANTITY,neutral,Change the quantity to five,مقدار پانچ کر دیں,Miqdaar paanch kar dein,{}
+V2-052,CHANGE_QUANTITY,neutral,Increase Lawn Suit to eight units,Lawn Suit کی مقدار آٹھ کر دیں,Lawn Suit ki miqdaar aath kar dein,"{""product"": ""Lawn Suit""}"
+V2-053,CHANGE_QUANTITY,neutral,Reduce the quantity by two,مقدار دو کم کر دیں,Miqdaar do kam kar dein,{}
+V2-054,CHANGE_QUANTITY,frustrated,You entered the wrong quantity,آپ نے غلط مقدار درج کی ہے,Aap ne ghalat miqdaar darj ki hai,{}
+V2-055,CHANGE_QUANTITY,neutral,Make it three packets instead,اس کے بجائے تین پیکٹ کر دیں,Is ke bajaye teen packet kar dein,{}
+V2-056,CHANGE_QUANTITY,neutral,Set the item count to twelve,چیزوں کی تعداد بارہ کر دیں,Cheezon ki tadaad barah kar dein,{}
+V2-057,CHANGE_QUANTITY,neutral,Update the quantity in order 12,order 12 میں مقدار تبدیل کریں,order 12 mein miqdaar tabdeel karein,"{""order"": ""12""}"
+V2-058,CHANGE_QUANTITY,neutral,There should be six pieces,چھ عدد ہونے چاہئیں,Chhay adad hone chahiyein,{}
+V2-059,CHANGE_QUANTITY,neutral,Remove one unit from the count,تعداد میں سے ایک عدد کم کریں,Tadaad mein se aik adad kam karein,{}
+V2-060,CHANGE_QUANTITY,positive,Correct the count to ten,تعداد درست کر کے دس کر دیں,Tadaad durust kar ke das kar dein,{}
+V2-061,CHANGE_QUANTITY,neutral,Make the quantity half,مقدار آدھی کر دیں,Miqdaar aadhi kar dein,{}
+V2-062,CHANGE_QUANTITY,neutral,Double the number of units,تعداد دوگنی کر دیں,Tadaad dugni kar dein,{}
+V2-063,CHANGE_QUANTITY,neutral,Change two cartons to three,دو کارٹن کو تین کر دیں,Do carton ko teen kar dein,{}
+V2-064,CHANGE_QUANTITY,neutral,Set it to one dozen,مقدار ایک درجن کر دیں,Miqdaar aik darjan kar dein,{}
+V2-065,CHANGE_QUANTITY,frustrated,The entered count is incorrect,درج کی گئی تعداد غلط ہے,Darj ki gayi tadaad ghalat hai,{}
+V2-066,CHANGE_QUANTITY,neutral,Update Blue Shirt to four boxes,Blue Shirt کے چار ڈبے کر دیں,Blue Shirt ke chaar dabbe kar dein,"{""product"": ""Blue Shirt""}"
+V2-067,CHANGE_QUANTITY,neutral,Make it zero,مقدار صفر کر دیں,Miqdaar sifr kar dein,{}
+V2-068,CHANGE_QUANTITY,neutral,Set the quantity back to seven,مقدار دوبارہ سات کر دیں,Miqdaar dobara saat kar dein,{}
+V2-069,CHANGE_QUANTITY,neutral,Change the number from nine to six,تعداد نو سے چھ کر دیں,Tadaad nau se chhay kar dein,{}
+V2-070,CHANGE_QUANTITY,neutral,Only two units are needed,صرف دو عدد درکار ہیں,Sirf do adad darkaar hain,{}
+V2-071,CHANGE_QUANTITY,neutral,Add three more units to the count,تعداد میں مزید تین عدد شامل کریں,Tadaad mein mazeed teen adad shamil karein,{}
+V2-072,CHANGE_QUANTITY,neutral,Set the pack count to twenty,پیکٹوں کی تعداد بیس کر دیں,Packeton ki tadaad bees kar dein,{}
+V2-073,CHANGE_QUANTITY,neutral,Correct Kids Shoes quantity,Kids Shoes کی مقدار درست کریں,Kids Shoes ki miqdaar durust karein,"{""product"": ""Kids Shoes""}"
+V2-074,CHANGE_QUANTITY,neutral,Change the number of bags to four,تھیلوں کی تعداد چار کر دیں,Thailon ki tadaad chaar kar dein,{}
+V2-075,CHANGE_QUANTITY,positive,The quantity is now correct,اب مقدار درست ہے,Ab miqdaar durust hai,{}
+V2-076,CHANGE_PRICE,neutral,Change the price to 500,قیمت 500 کر دیں,Price 500 kar dein,"{""number1"": ""500""}"
+V2-077,CHANGE_PRICE,neutral,Update Lawn Suit price,Lawn Suit کی قیمت تبدیل کریں,Lawn Suit ki price tabdeel karein,"{""product"": ""Lawn Suit""}"
+V2-078,CHANGE_PRICE,frustrated,The price entered is wrong,درج کی گئی قیمت غلط ہے,Darj ki gayi price ghalat hai,{}
+V2-079,CHANGE_PRICE,neutral,Set the new rate to 750,نیا ریٹ 750 رکھیں,Naya rate 750 rakhein,"{""number1"": ""750""}"
+V2-080,CHANGE_PRICE,neutral,Reduce the unit price by 20,فی عدد قیمت 20 کم کریں,Fi adad price 20 kam karein,"{""number1"": ""20""}"
+V2-081,CHANGE_PRICE,neutral,Increase the selling price,فروخت کی قیمت بڑھائیں,Sale ki price barhayein,{}
+V2-082,CHANGE_PRICE,neutral,Replace the old price with 900,پرانی قیمت کی جگہ 900 لکھیں,Purani price ki jagah 900 likhein,"{""number1"": ""900""}"
+V2-083,CHANGE_PRICE,neutral,Make Blue Shirt cost 1200,Blue Shirt کی قیمت 1200 کر دیں,Blue Shirt ki price 1200 kar dein,"{""product"": ""Blue Shirt"", ""number1"": ""1200""}"
+V2-084,CHANGE_PRICE,neutral,The rate should be 85 per piece,فی عدد ریٹ 85 ہونا چاہیے,Fi adad rate 85 hona chahiye,"{""number1"": ""85""}"
+V2-085,CHANGE_PRICE,neutral,Correct the item price,چیز کی قیمت درست کریں,Cheez ki price durust karein,{}
+V2-086,CHANGE_PRICE,neutral,Set the wholesale price to 400,تھوک قیمت 400 رکھیں,Thok price 400 rakhein,"{""number1"": ""400""}"
+V2-087,CHANGE_PRICE,neutral,Use the retail price instead,اس کے بجائے پرچون قیمت استعمال کریں,Is ke bajaye parchoon price istemal karein,{}
+V2-088,CHANGE_PRICE,neutral,Change the price for this order only,صرف اس آرڈر کی قیمت تبدیل کریں,Sirf is order ki price tabdeel karein,{}
+V2-089,CHANGE_PRICE,neutral,Make the new unit rate 65,فی عدد نیا ریٹ 65 کر دیں,Fi adad naya rate 65 kar dein,"{""number1"": ""65""}"
+V2-090,CHANGE_PRICE,frustrated,This is not the agreed price,یہ طے شدہ قیمت نہیں ہے,Yeh tay shuda price nahi hai,{}
+V2-091,CHANGE_PRICE,neutral,Update the price in order 24,order 24 میں قیمت تبدیل کریں,order 24 mein price tabdeel karein,"{""order"": ""24""}"
+V2-092,CHANGE_PRICE,neutral,Set Kids Shoes to 250 each,Kids Shoes کی فی عدد قیمت 250 رکھیں,Kids Shoes ki fi adad price 250 rakhein,"{""product"": ""Kids Shoes"", ""number1"": ""250""}"
+V2-093,CHANGE_PRICE,neutral,The customer gets this price,گاہک کو یہی قیمت دیں,Customer ko yahi price dein,{}
+V2-094,CHANGE_PRICE,neutral,Apply the revised rate,نیا طے شدہ ریٹ لگائیں,Naya tay shuda rate lagayein,{}
+V2-095,CHANGE_PRICE,neutral,Change the amount per carton,فی کارٹن قیمت تبدیل کریں,Fi carton price tabdeel karein,{}
+V2-096,CHANGE_PRICE,neutral,Correct the wholesale rate,تھوک ریٹ درست کریں,Thok rate durust karein,{}
+V2-097,CHANGE_PRICE,neutral,"Set the price to 1,450","قیمت 1,450 کر دیں","Price 1,450 kar dein","{""number1"": ""1450""}"
+V2-098,CHANGE_PRICE,neutral,Use the previous selling rate,پچھلا فروخت کا ریٹ استعمال کریں,Pichla sale rate istemal karein,{}
+V2-099,CHANGE_PRICE,neutral,The product price has changed,پروڈکٹ کی قیمت بدل گئی ہے,Product ki price badal gayi hai,{}
+V2-100,CHANGE_PRICE,positive,The updated price is correct,نئی قیمت درست ہے,Nayi price durust hai,{}
+V2-101,APPLY_DISCOUNT,positive,Give a discount of 10 percent,دس فیصد رعایت دیں,Das feesad riayat dein,"{""number1"": ""10""}"
+V2-102,APPLY_DISCOUNT,neutral,Reduce the total by 200,کل رقم میں سے 200 کم کریں,Kul raqam mein se 200 kam karein,"{""number1"": ""200""}"
+V2-103,APPLY_DISCOUNT,neutral,Apply a discount to Lawn Suit,Lawn Suit پر رعایت لگائیں,Lawn Suit par riayat lagayein,"{""product"": ""Lawn Suit""}"
+V2-104,APPLY_DISCOUNT,neutral,Give this customer a special rate,اس گاہک کو خصوصی ریٹ دیں,Is customer ko khusoosi rate dein,{}
+V2-105,APPLY_DISCOUNT,positive,Take 50 off the bill,بل میں سے 50 کم کر دیں,Bill mein se 50 kam kar dein,"{""number1"": ""50""}"
+V2-106,APPLY_DISCOUNT,neutral,Apply five percent discount,پانچ فیصد رعایت لگائیں,Paanch feesad riayat lagayein,{}
+V2-107,APPLY_DISCOUNT,neutral,Make the final amount 950,آخری رقم 950 کر دیں,Aakhri raqam 950 kar dein,"{""number1"": ""950""}"
+V2-108,APPLY_DISCOUNT,neutral,Reduce the price for bulk buying,زیادہ مقدار خریدنے پر قیمت کم کریں,Zyada miqdaar khareedne par price kam karein,{}
+V2-109,APPLY_DISCOUNT,positive,Give a small concession,تھوڑی رعایت دے دیں,Thori riayat de dein,{}
+V2-110,APPLY_DISCOUNT,neutral,Subtract 100 from the order,آرڈر میں سے 100 منہا کریں,Order mein se 100 manha karein,"{""number1"": ""100""}"
+V2-111,APPLY_DISCOUNT,neutral,Apply the agreed discount,طے شدہ رعایت لگائیں,Tay shuda riayat lagayein,{}
+V2-112,APPLY_DISCOUNT,neutral,Give a discount on two items,دو چیزوں پر رعایت دیں,Do cheezon par riayat dein,{}
+V2-113,APPLY_DISCOUNT,neutral,Reduce Blue Shirt by 15 percent,Blue Shirt کی قیمت 15 فیصد کم کریں,Blue Shirt ki price 15 feesad kam karein,"{""product"": ""Blue Shirt"", ""number1"": ""15""}"
+V2-114,APPLY_DISCOUNT,neutral,Make this a discounted sale,اسے رعایتی فروخت بنائیں,Ise riayati sale banayein,{}
+V2-115,APPLY_DISCOUNT,neutral,Remove 75 from the invoice,انوائس سے 75 کم کریں,Invoice se 75 kam karein,"{""number1"": ""75""}"
+V2-116,APPLY_DISCOUNT,neutral,Give a fixed discount of 300,300 کی مقررہ رعایت دیں,300 ki muqarrara riayat dein,"{""number1"": ""300""}"
+V2-117,APPLY_DISCOUNT,neutral,Apply a seasonal offer,موسمی آفر لگائیں,Mosami offer lagayein,{}
+V2-118,APPLY_DISCOUNT,positive,Give the customer a better deal,گاہک کو بہتر قیمت دیں,Customer ko behtar price dein,{}
+V2-119,APPLY_DISCOUNT,neutral,Lower the invoice total,انوائس کی کل رقم کم کریں,Invoice ki kul raqam kam karein,{}
+V2-120,APPLY_DISCOUNT,neutral,Add a ten-unit concession,دس روپے کی رعایت شامل کریں,Das rupay ki riayat shamil karein,{}
+V2-121,APPLY_DISCOUNT,neutral,Discount only Kids Shoes,صرف Kids Shoes پر رعایت دیں,Sirf Kids Shoes par riayat dein,"{""product"": ""Kids Shoes""}"
+V2-122,APPLY_DISCOUNT,neutral,Give a discount on the whole bill,پورے بل پر رعایت دیں,Poore bill par riayat dein,{}
+V2-123,APPLY_DISCOUNT,neutral,Apply the promotion to this order,اس آرڈر پر پروموشن لگائیں,Is order par promotion lagayein,{}
+V2-124,APPLY_DISCOUNT,neutral,Reduce the payable amount,ادا کی جانے والی رقم کم کریں,Ada ki jane wali raqam kam karein,{}
+V2-125,APPLY_DISCOUNT,positive,The discounted total looks good,رعایت کے بعد کل رقم ٹھیک ہے,Riayat ke baad kul raqam theek hai,{}
+V2-126,REMOVE_ORDER_ITEM,neutral,Remove Lawn Suit from the order,Lawn Suit آرڈر سے نکال دیں,Lawn Suit order se nikaal dein,"{""product"": ""Lawn Suit""}"
+V2-127,REMOVE_ORDER_ITEM,neutral,Delete the second item,دوسری چیز حذف کریں,Doosri cheez hazf karein,{}
+V2-128,REMOVE_ORDER_ITEM,neutral,Take this product off the bill,یہ پروڈکٹ بل سے ہٹا دیں,Yeh product bill se hata dein,{}
+V2-129,REMOVE_ORDER_ITEM,frustrated,I added the wrong item,میں نے غلط چیز شامل کر دی,Main ne ghalat cheez shamil kar di,{}
+V2-130,REMOVE_ORDER_ITEM,neutral,Remove two boxes,دو ڈبے نکال دیں,Do dabbe nikaal dein,{}
+V2-131,REMOVE_ORDER_ITEM,neutral,Delete the extra product line,اضافی پروڈکٹ کی لائن حذف کریں,Izafi product ki line hazf karein,{}
+V2-132,REMOVE_ORDER_ITEM,neutral,Exclude Blue Shirt,Blue Shirt کو شامل نہ رکھیں,Blue Shirt ko shamil na rakhein,"{""product"": ""Blue Shirt""}"
+V2-133,REMOVE_ORDER_ITEM,neutral,Take the spare part out,اضافی پرزہ نکال دیں,Izafi purza nikaal dein,{}
+V2-134,REMOVE_ORDER_ITEM,neutral,Remove the last entry,آخری اندراج ہٹا دیں,Aakhri indraj hata dein,{}
+V2-135,REMOVE_ORDER_ITEM,neutral,Delete one packet from order 12,order 12 سے ایک پیکٹ حذف کریں,order 12 se aik packet hazf karein,"{""order"": ""12""}"
+V2-136,REMOVE_ORDER_ITEM,neutral,This item is not required,یہ چیز درکار نہیں ہے,Yeh cheez darkaar nahi hai,{}
+V2-137,REMOVE_ORDER_ITEM,neutral,Remove the duplicate product,دہرائی گئی پروڈکٹ ہٹا دیں,Dohrayi gayi product hata dein,{}
+V2-138,REMOVE_ORDER_ITEM,neutral,Exclude the damaged item,خراب چیز نکال دیں,Kharab cheez nikaal dein,{}
+V2-139,REMOVE_ORDER_ITEM,neutral,Take Kids Shoes off this invoice,Kids Shoes اس انوائس سے ہٹا دیں,Kids Shoes is invoice se hata dein,"{""product"": ""Kids Shoes""}"
+V2-140,REMOVE_ORDER_ITEM,neutral,Delete the selected line,منتخب لائن حذف کریں,Muntakhib line hazf karein,{}
+V2-141,REMOVE_ORDER_ITEM,neutral,Remove three units from the order,آرڈر سے تین عدد نکال دیں,Order se teen adad nikaal dein,{}
+V2-142,REMOVE_ORDER_ITEM,frustrated,That product should not be here,وہ پروڈکٹ یہاں نہیں ہونی چاہیے,Woh product yahan nahi honi chahiye,{}
+V2-143,REMOVE_ORDER_ITEM,neutral,Remove the incorrect entry,غلط اندراج ہٹا دیں,Ghalat indraj hata dein,{}
+V2-144,REMOVE_ORDER_ITEM,neutral,Delete the unwanted variant,غیر مطلوبہ قسم حذف کریں,Ghair matlooba qism hazf karein,{}
+V2-145,REMOVE_ORDER_ITEM,neutral,Remove the extra carton,اضافی کارٹن نکال دیں,Izafi carton nikaal dein,{}
+V2-146,REMOVE_ORDER_ITEM,neutral,Take the second product out,دوسری پروڈکٹ نکال دیں,Doosri product nikaal dein,{}
+V2-147,REMOVE_ORDER_ITEM,neutral,Remove this item only,صرف یہ چیز ہٹا دیں,Sirf yeh cheez hata dein,{}
+V2-148,REMOVE_ORDER_ITEM,neutral,Delete Cotton Fabric from order 24,Cotton Fabric کو order 24 سے حذف کریں,Cotton Fabric ko order 24 se hazf karein,"{""product"": ""Cotton Fabric"", ""order"": ""24""}"
+V2-149,REMOVE_ORDER_ITEM,neutral,Clear the unwanted order line,غیر ضروری آرڈر لائن صاف کریں,Ghair zaroori order line saaf karein,{}
+V2-150,REMOVE_ORDER_ITEM,positive,The incorrect item is removed,غلط چیز ہٹا دی گئی ہے,Ghalat cheez hata di gayi hai,{}
+V2-151,CANCEL_ORDER,negative,Cancel order 12,order 12 منسوخ کریں,order 12 cancel karein,"{""order"": ""12""}"
+V2-152,CANCEL_ORDER,neutral,I do not want this order anymore,مجھے اب یہ آرڈر نہیں چاہیے,Mujhe ab yeh order nahi chahiye,{}
+V2-153,CANCEL_ORDER,frustrated,Stop this order,یہ آرڈر روک دیں,Yeh order rok dein,{}
+V2-154,CANCEL_ORDER,neutral,Mark this order as cancelled,اس آرڈر کو منسوخ شدہ نشان زد کریں,Is order ko cancelled mark karein,{}
+V2-155,CANCEL_ORDER,neutral,Withdraw the order request,آرڈر کی درخواست واپس لیں,Order ki darkhwast wapas lein,{}
+V2-156,CANCEL_ORDER,negative,The customer changed their mind,گاہک نے اپنا ارادہ بدل لیا ہے,Customer ne apna irada badal liya hai,{}
+V2-157,CANCEL_ORDER,neutral,Cancel the latest booking,تازہ ترین بکنگ منسوخ کریں,Taza tareen booking cancel karein,{}
+V2-158,CANCEL_ORDER,neutral,Do not process this sale,اس فروخت پر کارروائی نہ کریں,Is sale par karwai na karein,{}
+V2-159,CANCEL_ORDER,frustrated,This order was created by mistake,یہ آرڈر غلطی سے بن گیا تھا,Yeh order ghalti se ban gaya tha,{}
+V2-160,CANCEL_ORDER,neutral,Close order 24 without processing,order 24 پر کارروائی کیے بغیر بند کریں,order 24 par karwai kiye baghair band karein,"{""order"": ""24""}"
+V2-161,CANCEL_ORDER,neutral,The buyer has refused the order,خریدار نے آرڈر لینے سے انکار کر دیا ہے,Buyer ne order lene se inkar kar diya hai,{}
+V2-162,CANCEL_ORDER,negative,Cancel the pending sale,زیر التوا فروخت منسوخ کریں,Zair-e-iltewa sale cancel karein,{}
+V2-163,CANCEL_ORDER,neutral,Withdraw this transaction,یہ لین دین واپس لیں,Yeh lain dain wapas lein,{}
+V2-164,CANCEL_ORDER,neutral,Mark the booking as withdrawn,بکنگ واپس لی گئی نشان زد کریں,Booking wapas li gayi mark karein,{}
+V2-165,CANCEL_ORDER,neutral,Stop processing this request,اس درخواست پر کارروائی روک دیں,Is darkhwast par karwai rok dein,{}
+V2-166,CANCEL_ORDER,frustrated,I entered the wrong order,میں نے غلط آرڈر درج کیا ہے,Main ne ghalat order darj kiya hai,{}
+V2-167,CANCEL_ORDER,neutral,Cancel the order for Sara,Sara کا آرڈر منسوخ کریں,Sara ka order cancel karein,"{""customer"": ""Sara""}"
+V2-168,CANCEL_ORDER,neutral,This sale will not go ahead,یہ فروخت آگے نہیں بڑھے گی,Yeh sale aage nahi barhegi,{}
+V2-169,CANCEL_ORDER,neutral,Remove this order from active orders,یہ آرڈر جاری آرڈرز سے ہٹا دیں,Yeh order active orders se hata dein,{}
+V2-170,CANCEL_ORDER,negative,The buyer no longer needs these items,خریدار کو اب ان چیزوں کی ضرورت نہیں,Buyer ko ab in cheezon ki zaroorat nahi,{}
+V2-171,CANCEL_ORDER,neutral,Cancel the unconfirmed order,غیر تصدیق شدہ آرڈر منسوخ کریں,Ghair tasdeeq shuda order cancel karein,{}
+V2-172,CANCEL_ORDER,neutral,Stop this booking request,بکنگ کی یہ درخواست روک دیں,Booking ki yeh darkhwast rok dein,{}
+V2-173,CANCEL_ORDER,neutral,Do not send this order,یہ آرڈر نہ بھیجیں,Yeh order na bhejein,{}
+V2-174,CANCEL_ORDER,frustrated,The order is no longer valid,یہ آرڈر اب قابل عمل نہیں,Yeh order ab qabil-e-amal nahi,{}
+V2-175,CANCEL_ORDER,neutral,Cancel this transaction after confirmation,تصدیق کے بعد یہ لین دین منسوخ کریں,Tasdeeq ke baad yeh lain dain cancel karein,{}
+V2-176,CHECK_ORDER_STATUS,neutral,What is the status of order 12?,order 12 کی کیا صورتحال ہے؟,order 12 ki kya surat-e-haal hai?,"{""order"": ""12""}"
+V2-177,CHECK_ORDER_STATUS,neutral,Show pending orders,زیر التوا آرڈرز دکھائیں,Zair-e-iltewa orders dikhayein,{}
+V2-178,CHECK_ORDER_STATUS,neutral,Which orders are completed?,کون سے آرڈرز مکمل ہو چکے ہیں؟,Kaun se orders mukammal ho chuke hain?,{}
+V2-179,CHECK_ORDER_STATUS,neutral,Is order 24 still open?,کیا order 24 ابھی کھلا ہے؟,Kya order 24 abhi khula hai?,"{""order"": ""24""}"
+V2-180,CHECK_ORDER_STATUS,neutral,Check the latest order progress,تازہ ترین آرڈر کی پیش رفت دیکھیں,Taza tareen order ki pesh raft dekhein,{}
+V2-181,CHECK_ORDER_STATUS,neutral,Find all unfulfilled orders,تمام نامکمل آرڈرز تلاش کریں,Tamam na-mukammal orders talash karein,{}
+V2-182,CHECK_ORDER_STATUS,neutral,Has this order been delivered?,کیا یہ آرڈر پہنچا دیا گیا ہے؟,Kya yeh order pohncha diya gaya hai?,{}
+V2-183,CHECK_ORDER_STATUS,neutral,Show orders awaiting dispatch,روانگی کے منتظر آرڈرز دکھائیں,Rawangi ke muntazir orders dikhayein,{}
+V2-184,CHECK_ORDER_STATUS,neutral,Is the order confirmed?,کیا آرڈر کی تصدیق ہو گئی ہے؟,Kya order ki tasdeeq ho gayi hai?,{}
+V2-185,CHECK_ORDER_STATUS,neutral,Check the status for Ali,Ali کا اسٹیٹس دیکھیں,Ali ka status dekhein,"{""customer"": ""Ali""}"
+V2-186,CHECK_ORDER_STATUS,neutral,Which orders are on hold?,کون سے آرڈرز روکے گئے ہیں؟,Kaun se orders roke gaye hain?,{}
+V2-187,CHECK_ORDER_STATUS,neutral,Show recently updated orders,حال ہی میں تبدیل کیے گئے آرڈرز دکھائیں,Haal hi mein tabdeel kiye gaye orders dikhayein,{}
+V2-188,CHECK_ORDER_STATUS,neutral,Is order 37 complete?,کیا order 37 مکمل ہے؟,Kya order 37 mukammal hai?,"{""order"": ""37""}"
+V2-189,CHECK_ORDER_STATUS,neutral,Find orders that are not delivered,وہ آرڈرز تلاش کریں جو نہیں پہنچے,Woh orders talash karein jo nahi pohnche,{}
+V2-190,CHECK_ORDER_STATUS,neutral,Check whether this order is active,دیکھیں کہ یہ آرڈر جاری ہے یا نہیں,Dekhein ke yeh order jari hai ya nahi,{}
+V2-191,CHECK_ORDER_STATUS,neutral,List orders awaiting payment,ادائیگی کے منتظر آرڈرز کی فہرست دیں,Adaigi ke muntazir orders ki fehrist dein,{}
+V2-192,CHECK_ORDER_STATUS,neutral,Show the order's current stage,آرڈر کا موجودہ مرحلہ دکھائیں,Order ka mojooda marhala dikhayein,{}
+V2-193,CHECK_ORDER_STATUS,neutral,Has dispatch started?,کیا آرڈر روانہ ہو چکا ہے؟,Kya order rawana ho chuka hai?,{}
+V2-194,CHECK_ORDER_STATUS,neutral,Find the delayed orders,تاخیر کا شکار آرڈرز تلاش کریں,Takhir ka shikar orders talash karein,{}
+V2-195,CHECK_ORDER_STATUS,neutral,Is Ayesha's order ready?,کیا Ayesha کا آرڈر تیار ہے؟,Kya Ayesha ka order tayyar hai?,"{""customer"": ""Ayesha""}"
+V2-196,CHECK_ORDER_STATUS,neutral,Show today's order statuses,آج کے آرڈرز کی صورتحال دکھائیں,Aaj ke orders ki surat-e-haal dikhayein,{}
+V2-197,CHECK_ORDER_STATUS,neutral,Check the last order,آخری آرڈر دیکھیں,Aakhri order dekhein,{}
+V2-198,CHECK_ORDER_STATUS,neutral,Which orders need attention?,کن آرڈرز پر توجہ دینے کی ضرورت ہے؟,Kin orders par tawajjo dene ki zaroorat hai?,{}
+V2-199,CHECK_ORDER_STATUS,neutral,Show orders marked as returned,واپس کیے گئے آرڈرز دکھائیں,Wapas kiye gaye orders dikhayein,{}
+V2-200,CHECK_ORDER_STATUS,neutral,Find the status of order 48,order 48 کی صورتحال معلوم کریں,order 48 ki surat-e-haal maloom karein,"{""order"": ""48""}"
+V2-201,RECORD_PAYMENT,positive,Payment received in full,پوری ادائیگی موصول ہو گئی,Poori adaigi mosool ho gayi,{}
+V2-202,RECORD_PAYMENT,neutral,Record a payment of 1500,1500 کی ادائیگی درج کریں,1500 ki adaigi darj karein,"{""number1"": ""1500""}"
+V2-203,RECORD_PAYMENT,neutral,Sara paid 800,Sara نے 800 ادا کیے,Sara ne 800 ada kiye,"{""customer"": ""Sara"", ""number1"": ""800""}"
+V2-204,RECORD_PAYMENT,positive,The cash has been collected,نقد رقم وصول ہو گئی ہے,Naqd raqam wasool ho gayi hai,{}
+V2-205,RECORD_PAYMENT,neutral,Add the bank transfer payment,بینک ٹرانسفر کی ادائیگی درج کریں,Bank transfer ki adaigi darj karein,{}
+V2-206,RECORD_PAYMENT,neutral,Payment came through the wallet,رقم والٹ کے ذریعے موصول ہوئی,Raqam wallet ke zariye mosool hui,{}
+V2-207,RECORD_PAYMENT,neutral,Mark 2000 as received,2000 وصول شدہ درج کریں,2000 wasool shuda darj karein,"{""number1"": ""2000""}"
+V2-208,RECORD_PAYMENT,neutral,Record the amount collected today,آج وصول ہونے والی رقم درج کریں,Aaj wasool hone wali raqam darj karein,{}
+V2-209,RECORD_PAYMENT,positive,The buyer has paid the balance,خریدار نے باقی رقم ادا کر دی ہے,Buyer ne baqi raqam ada kar di hai,{}
+V2-210,RECORD_PAYMENT,neutral,Enter the payment against order 12,order 12 کے مقابل ادائیگی درج کریں,order 12 ke muqable adaigi darj karein,"{""order"": ""12""}"
+V2-211,RECORD_PAYMENT,neutral,Save the received amount,موصول شدہ رقم محفوظ کریں,Mosool shuda raqam mehfooz karein,{}
+V2-212,RECORD_PAYMENT,neutral,Record payment by cheque,چیک کے ذریعے ادائیگی درج کریں,Cheque ke zariye adaigi darj karein,{}
+V2-213,RECORD_PAYMENT,neutral,Add a card payment of 900,کارڈ سے 900 کی ادائیگی شامل کریں,Card se 900 ki adaigi shamil karein,"{""number1"": ""900""}"
+V2-214,RECORD_PAYMENT,positive,The outstanding amount is now paid,بقایا رقم اب ادا ہو چکی ہے,Baqaya raqam ab ada ho chuki hai,{}
+V2-215,RECORD_PAYMENT,neutral,Enter the amount collected from Ali,Ali سے وصول رقم درج کریں,Ali se wasool raqam darj karein,"{""customer"": ""Ali""}"
+V2-216,RECORD_PAYMENT,neutral,Add the deposit received,موصول شدہ پیشگی رقم شامل کریں,Mosool shuda peshgi raqam shamil karein,{}
+V2-217,RECORD_PAYMENT,neutral,Record 300 received against the invoice,انوائس کے مقابل 300 وصول شدہ درج کریں,Invoice ke muqable 300 wasool shuda darj karein,"{""number1"": ""300""}"
+V2-218,RECORD_PAYMENT,neutral,Save the online payment,آن لائن ادائیگی محفوظ کریں,Online adaigi mehfooz karein,{}
+V2-219,RECORD_PAYMENT,positive,The full amount has arrived,پوری رقم آ گئی ہے,Poori raqam aa gayi hai,{}
+V2-220,RECORD_PAYMENT,neutral,Enter today's collection,آج کی وصولی درج کریں,Aaj ki wasooli darj karein,{}
+V2-221,RECORD_PAYMENT,neutral,Record the second installment,دوسری قسط درج کریں,Doosri qist darj karein,{}
+V2-222,RECORD_PAYMENT,neutral,Add the payment received at the shop,دکان پر موصول ہونے والی ادائیگی شامل کریں,Dukan par mosool hone wali adaigi shamil karein,{}
+V2-223,RECORD_PAYMENT,neutral,Mark this invoice as paid after receipt,رقم ملنے کے بعد انوائس ادا شدہ نشان زد کریں,Raqam milne ke baad invoice ada shuda mark karein,{}
+V2-224,RECORD_PAYMENT,neutral,Record 4500 from the customer,گاہک سے 4500 وصول شدہ درج کریں,Customer se 4500 wasool shuda darj karein,"{""number1"": ""4500""}"
+V2-225,RECORD_PAYMENT,positive,Payment entry is complete,ادائیگی کا اندراج مکمل ہے,Adaigi ka indraj mukammal hai,{}
+V2-226,PARTIAL_PAYMENT,neutral,Customer paid only half,گاہک نے صرف آدھی رقم ادا کی,Customer ne sirf aadhi raqam ada ki,{}
+V2-227,PARTIAL_PAYMENT,neutral,Record 500 as a partial payment,500 جزوی ادائیگی کے طور پر درج کریں,500 juzvi adaigi ke taur par darj karein,"{""number1"": ""500""}"
+V2-228,PARTIAL_PAYMENT,neutral,There is still 700 outstanding,ابھی 700 روپے باقی ہیں,Abhi 700 rupay baqi hain,"{""number1"": ""700""}"
+V2-229,PARTIAL_PAYMENT,neutral,Add the first installment,پہلی قسط شامل کریں,Pehli qist shamil karein,{}
+V2-230,PARTIAL_PAYMENT,frustrated,The customer has not paid everything,گاہک نے پوری رقم ادا نہیں کی,Customer ne poori raqam ada nahi ki,{}
+V2-231,PARTIAL_PAYMENT,neutral,Record 1200 received and leave the rest due,1200 وصول شدہ درج کریں اور باقی بقایا رکھیں,1200 wasool shuda darj karein aur baqi baqaya rakhein,"{""number1"": ""1200""}"
+V2-232,PARTIAL_PAYMENT,neutral,Customer will pay the balance later,گاہک باقی رقم بعد میں دے گا,Customer baqi raqam baad mein dega,{}
+V2-233,PARTIAL_PAYMENT,neutral,Add a second payment against the balance,بقایا رقم کے مقابل دوسری ادائیگی شامل کریں,Baqaya raqam ke muqable doosri adaigi shamil karein,{}
+V2-234,PARTIAL_PAYMENT,neutral,Only 300 has been received,صرف 300 موصول ہوئے ہیں,Sirf 300 mosool hue hain,"{""number1"": ""300""}"
+V2-235,PARTIAL_PAYMENT,neutral,Keep the remaining amount pending,باقی رقم زیر التوا رکھیں,Baqi raqam zair-e-iltewa rakhein,{}
+V2-236,PARTIAL_PAYMENT,neutral,Enter the advance payment,پیشگی ادائیگی درج کریں,Peshgi adaigi darj karein,{}
+V2-237,PARTIAL_PAYMENT,neutral,Record a deposit of 25 percent,25 فیصد پیشگی رقم درج کریں,25 feesad peshgi raqam darj karein,"{""number1"": ""25""}"
+V2-238,PARTIAL_PAYMENT,neutral,The invoice is partly settled,انوائس کی جزوی ادائیگی ہو گئی ہے,Invoice ki juzvi adaigi ho gayi hai,{}
+V2-239,PARTIAL_PAYMENT,neutral,Customer paid 1000 out of 2500,گاہک نے 2500 میں سے 1000 ادا کیے,Customer ne 2500 mein se 1000 ada kiye,"{""number1"": ""1000"", ""number2"": ""2500""}"
+V2-240,PARTIAL_PAYMENT,neutral,Leave 400 unpaid,400 روپے غیر ادا شدہ رکھیں,400 rupay ghair ada shuda rakhein,"{""number1"": ""400""}"
+V2-241,PARTIAL_PAYMENT,neutral,Save the received installment,موصول شدہ قسط محفوظ کریں,Mosool shuda qist mehfooz karein,{}
+V2-242,PARTIAL_PAYMENT,neutral,The buyer will clear the rest tomorrow,خریدار باقی رقم کل ادا کرے گا,Buyer baqi raqam kal ada karega,{}
+V2-243,PARTIAL_PAYMENT,neutral,Add the amount paid in advance,پیشگی ادا کی گئی رقم شامل کریں,Peshgi ada ki gayi raqam shamil karein,{}
+V2-244,PARTIAL_PAYMENT,neutral,Keep this order partly paid,اس آرڈر کو جزوی ادا شدہ رکھیں,Is order ko juzvi ada shuda rakhein,{}
+V2-245,PARTIAL_PAYMENT,neutral,Record 60 percent payment,60 فیصد ادائیگی درج کریں,60 feesad adaigi darj karein,"{""number1"": ""60""}"
+V2-246,PARTIAL_PAYMENT,neutral,Some money is still due,کچھ رقم ابھی باقی ہے,Kuch raqam abhi baqi hai,{}
+V2-247,PARTIAL_PAYMENT,neutral,Add the remaining installment when received,باقی قسط ملنے پر شامل کریں,Baqi qist milne par shamil karein,{}
+V2-248,PARTIAL_PAYMENT,neutral,Customer made a small advance,گاہک نے تھوڑی پیشگی رقم دی ہے,Customer ne thori peshgi raqam di hai,{}
+V2-249,PARTIAL_PAYMENT,neutral,Record the payment without closing the balance,بقایا بند کیے بغیر ادائیگی درج کریں,Baqaya band kiye baghair adaigi darj karein,{}
+V2-250,PARTIAL_PAYMENT,neutral,The payment is incomplete,ادائیگی مکمل نہیں ہوئی,Adaigi mukammal nahi hui,{}
+V2-251,CHECK_BALANCE,neutral,How much does Sara owe?,Sara کے ذمے کتنی رقم ہے؟,Sara ke zimme kitni raqam hai?,"{""customer"": ""Sara""}"
+V2-252,CHECK_BALANCE,neutral,Show the outstanding balance,بقایا رقم دکھائیں,Baqaya raqam dikhayein,{}
+V2-253,CHECK_BALANCE,neutral,Check the unpaid invoices,غیر ادا شدہ انوائس دیکھیں,Ghair ada shuda invoices dekhein,{}
+V2-254,CHECK_BALANCE,neutral,What is the remaining amount?,باقی رقم کتنی ہے؟,Baqi raqam kitni hai?,{}
+V2-255,CHECK_BALANCE,neutral,Find the customer's total debt,گاہک کا کل قرض معلوم کریں,Customer ka kul qarz maloom karein,{}
+V2-256,CHECK_BALANCE,neutral,Show all customers with dues,بقایا رکھنے والے تمام گاہک دکھائیں,Baqaya rakhne wale tamam customers dikhayein,{}
+V2-257,CHECK_BALANCE,neutral,How much is still unpaid on order 12?,order 12 پر کتنی رقم باقی ہے؟,order 12 par kitni raqam baqi hai?,"{""order"": ""12""}"
+V2-258,CHECK_BALANCE,neutral,Check the account balance,کھاتے کا بیلنس دیکھیں,Khate ka balance dekhein,{}
+V2-259,CHECK_BALANCE,neutral,List overdue amounts,واجب الادا تاخیر شدہ رقوم کی فہرست دیں,Wajib-ul-ada takhir shuda raqamon ki fehrist dein,{}
+V2-260,CHECK_BALANCE,neutral,Is Ali's account clear?,کیا Ali کا کھاتہ صاف ہے؟,Kya Ali ka khata saaf hai?,"{""customer"": ""Ali""}"
+V2-261,CHECK_BALANCE,neutral,Show the remaining invoice amount,انوائس کی باقی رقم دکھائیں,Invoice ki baqi raqam dikhayein,{}
+V2-262,CHECK_BALANCE,neutral,Find the total receivable,کل وصول طلب رقم معلوم کریں,Kul wasool talab raqam maloom karein,{}
+V2-263,CHECK_BALANCE,neutral,Which buyer has the highest dues?,کس خریدار کے ذمے سب سے زیادہ رقم ہے؟,Kis buyer ke zimme sab se zyada raqam hai?,{}
+V2-264,CHECK_BALANCE,neutral,Check pending customer payments,گاہکوں کی زیر التوا ادائیگیاں دیکھیں,Customers ki zair-e-iltewa adaigiyan dekhein,{}
+V2-265,CHECK_BALANCE,neutral,Show the unpaid total for this month,اس مہینے کی کل غیر ادا شدہ رقم دکھائیں,Is mahine ki kul ghair ada shuda raqam dikhayein,{}
+V2-266,CHECK_BALANCE,neutral,How much credit is left?,کتنا ادھار باقی ہے؟,Kitna udhaar baqi hai?,{}
+V2-267,CHECK_BALANCE,neutral,Find the due amount for Ayesha,Ayesha کی واجب الادا رقم معلوم کریں,Ayesha ki wajib-ul-ada raqam maloom karein,"{""customer"": ""Ayesha""}"
+V2-268,CHECK_BALANCE,neutral,Is there any pending amount?,کیا کوئی رقم باقی ہے؟,Kya koi raqam baqi hai?,{}
+V2-269,CHECK_BALANCE,neutral,Show the customer ledger balance,گاہک کے کھاتے کا بیلنس دکھائیں,Customer ke khate ka balance dikhayein,{}
+V2-270,CHECK_BALANCE,neutral,Check total credit sales outstanding,ادھار فروخت کی کل بقایا رقم دیکھیں,Udhaar sale ki kul baqaya raqam dekhein,{}
+V2-271,CHECK_BALANCE,neutral,Which invoices are partly paid?,کون سی انوائسز جزوی ادا ہوئی ہیں؟,Kaun si invoices juzvi ada hui hain?,{}
+V2-272,CHECK_BALANCE,neutral,Show overdue customer accounts,تاخیر سے ادائیگی کرنے والے گاہکوں کے کھاتے دکھائیں,Takhir se adaigi karne wale customers ke khate dikhayein,{}
+V2-273,CHECK_BALANCE,neutral,Find the balance before today's payment,آج کی ادائیگی سے پہلے کا بیلنس معلوم کریں,Aaj ki adaigi se pehle ka balance maloom karein,{}
+V2-274,CHECK_BALANCE,neutral,How much is Bilal's credit?,Bilal کا ادھار کتنا ہے؟,Bilal ka udhaar kitna hai?,"{""customer"": ""Bilal""}"
+V2-275,CHECK_BALANCE,neutral,Show all outstanding customer balances,تمام گاہکوں کے بقایا بیلنس دکھائیں,Tamam customers ke baqaya balance dikhayein,{}
+V2-276,RECORD_EXPENSE,neutral,Record an expense of 600,600 کا خرچ درج کریں,600 ka kharch darj karein,"{""number1"": ""600""}"
+V2-277,RECORD_EXPENSE,neutral,Add today's electricity bill,آج کا بجلی کا بل شامل کریں,Aaj ka bijli ka bill shamil karein,{}
+V2-278,RECORD_EXPENSE,neutral,Enter shop rent as an expense,دکان کا کرایہ خرچ میں درج کریں,Dukan ka kiraya kharch mein darj karein,{}
+V2-279,RECORD_EXPENSE,neutral,Record fuel spending,ایندھن کا خرچ درج کریں,Eendhan ka kharch darj karein,{}
+V2-280,RECORD_EXPENSE,neutral,Add a delivery expense of 250,250 کا ڈیلیوری خرچ شامل کریں,250 ka delivery kharch shamil karein,"{""number1"": ""250""}"
+V2-281,RECORD_EXPENSE,neutral,Save the packaging cost,پیکنگ کا خرچ محفوظ کریں,Packing ka kharch mehfooz karein,{}
+V2-282,RECORD_EXPENSE,neutral,Record staff wages,عملے کی اجرت درج کریں,Amle ki ujrat darj karein,{}
+V2-283,RECORD_EXPENSE,neutral,Add a repair bill,مرمت کا بل شامل کریں,Marammat ka bill shamil karein,{}
+V2-284,RECORD_EXPENSE,neutral,Enter the internet bill,انٹرنیٹ کا بل درج کریں,Internet ka bill darj karein,{}
+V2-285,RECORD_EXPENSE,neutral,Record 1200 spent on transport,ٹرانسپورٹ پر خرچ کیے گئے 1200 درج کریں,Transport par kharch kiye gaye 1200 darj karein,"{""number1"": ""1200""}"
+V2-286,RECORD_EXPENSE,neutral,Add cleaning supplies cost,صفائی کے سامان کا خرچ شامل کریں,Safai ke saman ka kharch shamil karein,{}
+V2-287,RECORD_EXPENSE,neutral,Enter the office supplies expense,دفتری سامان کا خرچ درج کریں,Daftari saman ka kharch darj karein,{}
+V2-288,RECORD_EXPENSE,neutral,Record a maintenance payment,دیکھ بھال کی ادائیگی درج کریں,Dekh bhaal ki adaigi darj karein,{}
+V2-289,RECORD_EXPENSE,neutral,Add the water bill,پانی کا بل شامل کریں,Pani ka bill shamil karein,{}
+V2-290,RECORD_EXPENSE,neutral,Save the generator fuel expense,جنریٹر کے ایندھن کا خرچ محفوظ کریں,Generator ke eendhan ka kharch mehfooz karein,{}
+V2-291,RECORD_EXPENSE,neutral,Record the warehouse rent,گودام کا کرایہ درج کریں,Godam ka kiraya darj karein,{}
+V2-292,RECORD_EXPENSE,neutral,Add a bank service fee,بینک سروس فیس شامل کریں,Bank service fee shamil karein,{}
+V2-293,RECORD_EXPENSE,neutral,Enter the expense for supplies,سامان کی خریداری کا خرچ درج کریں,Saman ki khareedari ka kharch darj karein,{}
+V2-294,RECORD_EXPENSE,neutral,Record a travel expense,سفر کا خرچ درج کریں,Safar ka kharch darj karein,{}
+V2-295,RECORD_EXPENSE,neutral,Add the mobile bill expense,موبائل بل کا خرچ شامل کریں,Mobile bill ka kharch shamil karein,{}
+V2-296,RECORD_EXPENSE,neutral,Enter a repair cost of 1800,1800 کی مرمت کا خرچ درج کریں,1800 ki marammat ka kharch darj karein,"{""number1"": ""1800""}"
+V2-297,RECORD_EXPENSE,neutral,Save the daily shop expense,دکان کا روزانہ خرچ محفوظ کریں,Dukan ka rozana kharch mehfooz karein,{}
+V2-298,RECORD_EXPENSE,neutral,Record the courier charges,کورئیر کے اخراجات درج کریں,Courier ke ikhrajaat darj karein,{}
+V2-299,RECORD_EXPENSE,neutral,Add the tax payment as an expense,ٹیکس کی ادائیگی خرچ میں شامل کریں,Tax ki adaigi kharch mein shamil karein,{}
+V2-300,RECORD_EXPENSE,neutral,Enter this expense under utilities,یہ خرچ یوٹیلیٹی کے زمرے میں درج کریں,Yeh kharch utility ke zumeray mein darj karein,{}
+V2-301,VIEW_REPORT,neutral,Show today's sales report,آج کی فروخت کی رپورٹ دکھائیں,Aaj ki sale ki report dikhayein,{}
+V2-302,VIEW_REPORT,neutral,How much did we sell this week?,اس ہفتے کتنی فروخت ہوئی؟,Is haftay kitni sale hui?,{}
+V2-303,VIEW_REPORT,neutral,Show the monthly profit report,ماہانہ منافع کی رپورٹ دکھائیں,Mahana munafa ki report dikhayein,{}
+V2-304,VIEW_REPORT,neutral,Compare sales with last month,اس مہینے کی فروخت کا پچھلے مہینے سے موازنہ کریں,Is mahine ki sale ka pichle mahine se muqabla karein,{}
+V2-305,VIEW_REPORT,neutral,List the best-selling products,سب سے زیادہ فروخت ہونے والی پروڈکٹس دکھائیں,Sab se zyada farokht hone wali products dikhayein,{}
+V2-306,VIEW_REPORT,neutral,Show the expense summary,اخراجات کا خلاصہ دکھائیں,Ikhrajaat ka khulasa dikhayein,{}
+V2-307,VIEW_REPORT,neutral,What is the total revenue?,کل آمدنی کتنی ہے؟,Kul aamdani kitni hai?,{}
+V2-308,VIEW_REPORT,neutral,Show the sales trend,فروخت کا رجحان دکھائیں,Sale ka rujhan dikhayein,{}
+V2-309,VIEW_REPORT,neutral,Find the slow-moving products,کم فروخت ہونے والی پروڈکٹس تلاش کریں,Kam farokht hone wali products talash karein,{}
+V2-310,VIEW_REPORT,neutral,Show the profit by product,ہر پروڈکٹ کا منافع دکھائیں,Har product ka munafa dikhayein,{}
+V2-311,VIEW_REPORT,neutral,Give me the cash summary,نقد رقم کا خلاصہ دیں,Naqd raqam ka khulasa dein,{}
+V2-312,VIEW_REPORT,neutral,Show total orders for this month,اس مہینے کے کل آرڈرز دکھائیں,Is mahine ke kul orders dikhayein,{}
+V2-313,VIEW_REPORT,neutral,Which day had the highest sales?,کس دن سب سے زیادہ فروخت ہوئی؟,Kis din sab se zyada sale hui?,{}
+V2-314,VIEW_REPORT,neutral,Show the customer purchase summary,گاہکوں کی خریداری کا خلاصہ دکھائیں,Customers ki khareedari ka khulasa dikhayein,{}
+V2-315,VIEW_REPORT,neutral,Calculate the average order value,اوسط آرڈر کی قیمت معلوم کریں,Ausat order ki price maloom karein,{}
+V2-316,VIEW_REPORT,neutral,Show returns for the last 30 days,گزشتہ 30 دن کی واپسیوں کی رپورٹ دکھائیں,Guzishta 30 din ki wapsiyon ki report dikhayein,{}
+V2-317,VIEW_REPORT,neutral,Give me the weekly expense breakdown,ہفتہ وار اخراجات کی تفصیل دیں,Haftawar ikhrajaat ki tafseel dein,{}
+V2-318,VIEW_REPORT,neutral,Show sales by category,ہر زمرے کے حساب سے فروخت دکھائیں,Har zumeray ke hisaab se sale dikhayein,{}
+V2-319,VIEW_REPORT,neutral,Find the highest-value order,سب سے زیادہ مالیت والا آرڈر تلاش کریں,Sab se zyada maliyat wala order talash karein,{}
+V2-320,VIEW_REPORT,neutral,Show outstanding payments by month,مہینے کے حساب سے بقایا ادائیگیاں دکھائیں,Mahine ke hisaab se baqaya adaigiyan dikhayein,{}
+V2-321,VIEW_REPORT,neutral,What was the gross profit yesterday?,کل مجموعی منافع کتنا تھا؟,Kal majmooi munafa kitna tha?,{}
+V2-322,VIEW_REPORT,neutral,Show the product movement report,پروڈکٹس کی آمدورفت کی رپورٹ دکھائیں,Products ki amad-o-raft ki report dikhayein,{}
+V2-323,VIEW_REPORT,neutral,Compare this week's expenses,اس ہفتے کے اخراجات کا موازنہ کریں,Is haftay ke ikhrajaat ka muqabla karein,{}
+V2-324,VIEW_REPORT,neutral,Show sales for Sara,Sara کی فروخت دکھائیں,Sara ki sale dikhayein,"{""customer"": ""Sara""}"
+V2-325,VIEW_REPORT,neutral,Give me the business summary,کاروبار کا خلاصہ دیں,Karobar ka khulasa dein,{}
+V2-326,CHECK_STOCK,neutral,How many units are in stock?,اسٹاک میں کتنے عدد موجود ہیں؟,Stock mein kitne adad mojood hain?,{}
+V2-327,CHECK_STOCK,neutral,Check Lawn Suit availability,Lawn Suit کی دستیابی دیکھیں,Lawn Suit ki dastiyabi dekhein,"{""product"": ""Lawn Suit""}"
+V2-328,CHECK_STOCK,neutral,Show low-stock items,کم اسٹاک والی چیزیں دکھائیں,Kam stock wali cheezein dikhayein,{}
+V2-329,CHECK_STOCK,neutral,Is Blue Shirt out of stock?,کیا Blue Shirt کا اسٹاک ختم ہو گیا ہے؟,Kya Blue Shirt ka stock khatam ho gaya hai?,"{""product"": ""Blue Shirt""}"
+V2-330,CHECK_STOCK,neutral,Find products with zero quantity,صفر مقدار والی پروڈکٹس تلاش کریں,Sifr miqdaar wali products talash karein,{}
+V2-331,CHECK_STOCK,neutral,Show the warehouse inventory,گودام کا اسٹاک دکھائیں,Godam ka stock dikhayein,{}
+V2-332,CHECK_STOCK,neutral,How many cartons remain?,کتنے کارٹن باقی ہیں؟,Kitne carton baqi hain?,{}
+V2-333,CHECK_STOCK,neutral,Check available stock for sale,فروخت کے لیے دستیاب اسٹاک دیکھیں,Sale ke liye dastiyab stock dekhein,{}
+V2-334,CHECK_STOCK,neutral,Find products below minimum level,کم از کم حد سے نیچے والی پروڈکٹس تلاش کریں,Kam az kam had se neeche wali products talash karein,{}
+V2-335,CHECK_STOCK,neutral,Show the stock count by product,ہر پروڈکٹ کے حساب سے اسٹاک کی تعداد دکھائیں,Har product ke hisaab se stock ki tadaad dikhayein,{}
+V2-336,CHECK_STOCK,neutral,Is there enough stock for order 12?,کیا order 12 کے لیے کافی اسٹاک ہے؟,Kya order 12 ke liye kafi stock hai?,"{""order"": ""12""}"
+V2-337,CHECK_STOCK,neutral,Check remaining bottles,باقی بوتلوں کی تعداد دیکھیں,Baqi bottles ki tadaad dekhein,{}
+V2-338,CHECK_STOCK,neutral,Find items that need restocking,وہ چیزیں تلاش کریں جن کا اسٹاک دوبارہ بھرنا ہے,Woh cheezein talash karein jin ka stock dobara bharna hai,{}
+V2-339,CHECK_STOCK,neutral,Show stock in Main Store,Main Store کا اسٹاک دکھائیں,Main Store ka stock dikhayein,"{""warehouse"": ""Main Store""}"
+V2-340,CHECK_STOCK,neutral,Which products are unavailable?,کون سی پروڈکٹس دستیاب نہیں ہیں؟,Kaun si products dastiyab nahi hain?,{}
+V2-341,CHECK_STOCK,neutral,Check the quantity on hand,موجودہ دستیاب مقدار دیکھیں,Mojooda dastiyab miqdaar dekhein,{}
+V2-342,CHECK_STOCK,neutral,How much stock is reserved?,کتنا اسٹاک مختص ہے؟,Kitna stock makhsoos hai?,{}
+V2-343,CHECK_STOCK,neutral,Show expired stock,زائد المیعاد اسٹاک دکھائیں,Zaid-ul-miyaad stock dikhayein,{}
+V2-344,CHECK_STOCK,neutral,Find the remaining units of Kids Shoes,Kids Shoes کے باقی عدد معلوم کریں,Kids Shoes ke baqi adad maloom karein,"{""product"": ""Kids Shoes""}"
+V2-345,CHECK_STOCK,neutral,Show stock by warehouse location,گودام کی جگہ کے حساب سے اسٹاک دکھائیں,Godam ki jagah ke hisaab se stock dikhayein,{}
+V2-346,CHECK_STOCK,neutral,Check the available sizes,دستیاب سائز دیکھیں,Dastiyab sizes dekhein,{}
+V2-347,CHECK_STOCK,neutral,How many packs are left?,کتنے پیک باقی ہیں؟,Kitne pack baqi hain?,{}
+V2-348,CHECK_STOCK,neutral,Find stock differences,اسٹاک میں فرق معلوم کریں,Stock mein farq maloom karein,{}
+V2-349,CHECK_STOCK,neutral,Show damaged inventory,خراب اسٹاک دکھائیں,Kharab stock dikhayein,{}
+V2-350,CHECK_STOCK,neutral,Check the stock before confirming,تصدیق سے پہلے اسٹاک دیکھیں,Tasdeeq se pehle stock dekhein,{}
+V2-351,ADJUST_STOCK,neutral,Add 20 units to stock,اسٹاک میں 20 عدد شامل کریں,Stock mein 20 adad shamil karein,"{""number1"": ""20""}"
+V2-352,ADJUST_STOCK,neutral,Increase Lawn Suit inventory,Lawn Suit کا اسٹاک بڑھائیں,Lawn Suit ka stock barhayein,"{""product"": ""Lawn Suit""}"
+V2-353,ADJUST_STOCK,neutral,Reduce stock by five,اسٹاک میں سے پانچ عدد کم کریں,Stock mein se paanch adad kam karein,{}
+V2-354,ADJUST_STOCK,neutral,Record newly received stock,نیا موصول شدہ اسٹاک درج کریں,Naya mosool shuda stock darj karein,{}
+V2-355,ADJUST_STOCK,neutral,Add three cartons to Main Store,Main Store میں تین کارٹن شامل کریں,Main Store mein teen carton shamil karein,"{""warehouse"": ""Main Store""}"
+V2-356,ADJUST_STOCK,neutral,Correct the inventory count,اسٹاک کی تعداد درست کریں,Stock ki tadaad durust karein,{}
+V2-357,ADJUST_STOCK,neutral,Increase the available quantity to 50,دستیاب مقدار 50 کر دیں,Dastiyab miqdaar 50 kar dein,"{""number1"": ""50""}"
+V2-358,ADJUST_STOCK,neutral,Remove damaged units from stock,خراب عدد اسٹاک سے نکال دیں,Kharab adad stock se nikaal dein,{}
+V2-359,ADJUST_STOCK,neutral,Add the returned products back to inventory,واپس آنے والی پروڈکٹس دوبارہ اسٹاک میں شامل کریں,Wapas aane wali products dobara stock mein shamil karein,{}
+V2-360,ADJUST_STOCK,neutral,Set the stock count to 100,اسٹاک کی تعداد 100 کر دیں,Stock ki tadaad 100 kar dein,"{""number1"": ""100""}"
+V2-361,ADJUST_STOCK,neutral,Record a stock correction of minus two,اسٹاک میں دو عدد کی کمی درج کریں,Stock mein do adad ki kami darj karein,{}
+V2-362,ADJUST_STOCK,neutral,Transfer ten units into the warehouse,دس عدد گودام میں منتقل کریں,Das adad godam mein muntaqil karein,{}
+V2-363,ADJUST_STOCK,neutral,Add the supplier delivery,سپلائر کی بھیجی ہوئی کھیپ شامل کریں,Supplier ki bheji hui khep shamil karein,{}
+V2-364,ADJUST_STOCK,neutral,Update Blue Shirt stock to 75,Blue Shirt کا اسٹاک 75 کر دیں,Blue Shirt ka stock 75 kar dein,"{""product"": ""Blue Shirt"", ""number1"": ""75""}"
+V2-365,ADJUST_STOCK,neutral,Remove five expired packs,پانچ زائد المیعاد پیک نکال دیں,Paanch zaid-ul-miyaad pack nikaal dein,{}
+V2-366,ADJUST_STOCK,neutral,Increase stock after receiving goods,سامان ملنے کے بعد اسٹاک بڑھائیں,Saman milne ke baad stock barhayein,{}
+V2-367,ADJUST_STOCK,neutral,Adjust the inventory after counting,گنتی کے بعد اسٹاک درست کریں,Ginti ke baad stock durust karein,{}
+V2-368,ADJUST_STOCK,neutral,Add the missing units,رہ جانے والے عدد شامل کریں,Reh jane wale adad shamil karein,{}
+V2-369,ADJUST_STOCK,neutral,Deduct the broken items,ٹوٹی ہوئی چیزیں اسٹاک سے کم کریں,Tooti hui cheezein stock se kam karein,{}
+V2-370,ADJUST_STOCK,neutral,Move stock to another warehouse,اسٹاک دوسرے گودام میں منتقل کریں,Stock doosre godam mein muntaqil karein,{}
+V2-371,ADJUST_STOCK,neutral,Add 12 pieces to Kids Shoes,Kids Shoes میں 12 عدد شامل کریں,Kids Shoes mein 12 adad shamil karein,"{""product"": ""Kids Shoes"", ""number1"": ""12""}"
+V2-372,ADJUST_STOCK,neutral,Correct the stock after a return,واپسی کے بعد اسٹاک درست کریں,Wapsi ke baad stock durust karein,{}
+V2-373,ADJUST_STOCK,neutral,Reduce the inventory to actual count,اسٹاک کو اصل گنتی کے مطابق کم کریں,Stock ko asal ginti ke mutabiq kam karein,{}
+V2-374,ADJUST_STOCK,neutral,Record stock received from Karim Traders,Karim Traders سے موصول شدہ اسٹاک درج کریں,Karim Traders se mosool shuda stock darj karein,"{""supplier"": ""Karim Traders""}"
+V2-375,ADJUST_STOCK,neutral,Save the inventory adjustment,اسٹاک کی تبدیلی محفوظ کریں,Stock ki tabdeeli mehfooz karein,{}
+V2-376,CUSTOMER_LOOKUP,neutral,Find Sara,Sara کو تلاش کریں,Sara ko talash karein,"{""customer"": ""Sara""}"
+V2-377,CUSTOMER_LOOKUP,neutral,Show the customer details,گاہک کی تفصیلات دکھائیں,Customer ki tafseelat dikhayein,{}
+V2-378,CUSTOMER_LOOKUP,neutral,Find customers by phone number,فون نمبر سے گاہک تلاش کریں,Phone number se customer talash karein,{}
+V2-379,CUSTOMER_LOOKUP,neutral,Show this customer's order history,اس گاہک کے آرڈرز کی تاریخ دکھائیں,Is customer ke orders ki tareekh dikhayein,{}
+V2-380,CUSTOMER_LOOKUP,neutral,Find customers with unpaid balances,بقایا رقم والے گاہک تلاش کریں,Baqaya raqam wale customers talash karein,{}
+V2-381,CUSTOMER_LOOKUP,neutral,Open the customer account,گاہک کا کھاتہ کھولیں,Customer ka khata kholein,{}
+V2-382,CUSTOMER_LOOKUP,neutral,Search for a customer using their ID,شناختی نمبر سے گاہک تلاش کریں,Shanakhti number se customer talash karein,{}
+V2-383,CUSTOMER_LOOKUP,neutral,Show recent buyers,حالیہ خریدار دکھائیں,Haaliya buyers dikhayein,{}
+V2-384,CUSTOMER_LOOKUP,neutral,Find the customer linked to order 12,order 12 سے منسلک گاہک تلاش کریں,order 12 se munsalik customer talash karein,"{""order"": ""12""}"
+V2-385,CUSTOMER_LOOKUP,neutral,Show customer contact details,گاہک کے رابطے کی تفصیلات دکھائیں,Customer ke rabte ki tafseelat dikhayein,{}
+V2-386,CUSTOMER_LOOKUP,neutral,Find repeat customers,دوبارہ خریداری کرنے والے گاہک تلاش کریں,Dobara khareedari karne wale customers talash karein,{}
+V2-387,CUSTOMER_LOOKUP,neutral,Show the customer ledger,گاہک کا کھاتہ دکھائیں,Customer ka khata dikhayein,{}
+V2-388,CUSTOMER_LOOKUP,neutral,Search customers by address,پتے کے ذریعے گاہک تلاش کریں,Pate ke zariye customer talash karein,{}
+V2-389,CUSTOMER_LOOKUP,neutral,Find the buyer for this invoice,اس انوائس کا خریدار تلاش کریں,Is invoice ka buyer talash karein,{}
+V2-390,CUSTOMER_LOOKUP,neutral,Show customers added this week,اس ہفتے شامل کیے گئے گاہک دکھائیں,Is haftay shamil kiye gaye customers dikhayein,{}
+V2-391,CUSTOMER_LOOKUP,neutral,Check whether this customer already exists,دیکھیں کہ یہ گاہک پہلے سے موجود ہے یا نہیں,Dekhein ke yeh customer pehle se mojood hai ya nahi,{}
+V2-392,CUSTOMER_LOOKUP,neutral,Find customers with recent orders,حالیہ آرڈرز والے گاہک تلاش کریں,Haaliya orders wale customers talash karein,{}
+V2-393,CUSTOMER_LOOKUP,neutral,Show the buyer's previous purchases,خریدار کی پچھلی خریداری دکھائیں,Buyer ki pichli khareedari dikhayein,{}
+V2-394,CUSTOMER_LOOKUP,neutral,Open Ali's record,Ali کا ریکارڈ کھولیں,Ali ka record kholein,"{""customer"": ""Ali""}"
+V2-395,CUSTOMER_LOOKUP,neutral,Search for a customer account,گاہک کا کھاتہ تلاش کریں,Customer ka khata talash karein,{}
+V2-396,CUSTOMER_LOOKUP,neutral,Find customers who bought Lawn Suit,وہ گاہک تلاش کریں جنہوں نے Lawn Suit خریدا,Woh customers talash karein jinhon ne Lawn Suit khareeda,"{""product"": ""Lawn Suit""}"
+V2-397,CUSTOMER_LOOKUP,neutral,Show the customer purchase frequency,گاہک کتنی بار خریداری کرتا ہے دکھائیں,Customer kitni baar khareedari karta hai dikhayein,{}
+V2-398,CUSTOMER_LOOKUP,neutral,Find the account linked to this phone,اس فون سے منسلک کھاتہ تلاش کریں,Is phone se munsalik khata talash karein,{}
+V2-399,CUSTOMER_LOOKUP,neutral,Show customer records with missing details,نامکمل تفصیلات والے گاہکوں کے ریکارڈ دکھائیں,Na-mukammal tafseelat wale customers ke records dikhayein,{}
+V2-400,CUSTOMER_LOOKUP,neutral,Find the most active customers,سب سے زیادہ سرگرم گاہک تلاش کریں,Sab se zyada sargarm customers talash karein,{}
+V2-401,DELIVERY_UPDATE,neutral,Mark order 12 as dispatched,order 12 کو روانہ شدہ نشان زد کریں,order 12 ko rawana shuda mark karein,"{""order"": ""12""}"
+V2-402,DELIVERY_UPDATE,neutral,The parcel has left the shop,پارسل دکان سے روانہ ہو گیا ہے,Parcel dukan se rawana ho gaya hai,{}
+V2-403,DELIVERY_UPDATE,neutral,Update the tracking number,ٹریکنگ نمبر تبدیل کریں,Tracking number tabdeel karein,{}
+V2-404,DELIVERY_UPDATE,neutral,Add the courier details,کورئیر کی تفصیلات شامل کریں,Courier ki tafseelat shamil karein,{}
+V2-405,DELIVERY_UPDATE,neutral,Mark the order as delivered,آرڈر پہنچا دیا گیا نشان زد کریں,Order pohncha diya gaya mark karein,{}
+V2-406,DELIVERY_UPDATE,frustrated,The shipment is delayed,کھیپ پہنچنے میں تاخیر ہو رہی ہے,Khep pohnchne mein takhir ho rahi hai,{}
+V2-407,DELIVERY_UPDATE,neutral,Enter the delivery date,ڈیلیوری کی تاریخ درج کریں,Delivery ki tareekh darj karein,{}
+V2-408,DELIVERY_UPDATE,neutral,Assign this parcel to a courier,یہ پارسل کورئیر کے حوالے کریں,Yeh parcel courier ke hawale karein,{}
+V2-409,DELIVERY_UPDATE,neutral,The buyer received the package,خریدار کو پارسل مل گیا ہے,Buyer ko parcel mil gaya hai,{}
+V2-410,DELIVERY_UPDATE,neutral,Record a failed delivery attempt,ناکام ڈیلیوری کی کوشش درج کریں,Nakaam delivery ki koshish darj karein,{}
+V2-411,DELIVERY_UPDATE,neutral,Change the delivery address,ڈیلیوری کا پتہ تبدیل کریں,Delivery ka pata tabdeel karein,{}
+V2-412,DELIVERY_UPDATE,neutral,Add shipping charges to the order,آرڈر میں شپنگ کے اخراجات شامل کریں,Order mein shipping ke ikhrajaat shamil karein,{}
+V2-413,DELIVERY_UPDATE,neutral,The parcel is out for delivery,پارسل ڈیلیوری کے لیے نکل چکا ہے,Parcel delivery ke liye nikal chuka hai,{}
+V2-414,DELIVERY_UPDATE,neutral,Record the courier handover,کورئیر کے حوالے کرنے کا اندراج کریں,Courier ke hawale karne ka indraj karein,{}
+V2-415,DELIVERY_UPDATE,neutral,Check the delivery progress,ڈیلیوری کی پیش رفت دیکھیں,Delivery ki pesh raft dekhein,{}
+V2-416,DELIVERY_UPDATE,neutral,Mark the parcel as returned,پارسل واپس شدہ نشان زد کریں,Parcel wapas shuda mark karein,{}
+V2-417,DELIVERY_UPDATE,neutral,The customer requested a new delivery date,گاہک نے نئی ڈیلیوری تاریخ مانگی ہے,Customer ne nayi delivery tareekh mangi hai,{}
+V2-418,DELIVERY_UPDATE,neutral,Update the shipment status to in transit,کھیپ کا اسٹیٹس راستے میں تبدیل کریں,Khep ka status raste mein tabdeel karein,{}
+V2-419,DELIVERY_UPDATE,neutral,Record the delivery confirmation,ڈیلیوری کی تصدیق درج کریں,Delivery ki tasdeeq darj karein,{}
+V2-420,DELIVERY_UPDATE,neutral,Add the parcel reference number,پارسل کا حوالہ نمبر شامل کریں,Parcel ka hawala number shamil karein,{}
+V2-421,DELIVERY_UPDATE,neutral,The courier could not find the address,کورئیر کو پتہ نہیں ملا,Courier ko pata nahi mila,{}
+V2-422,DELIVERY_UPDATE,neutral,Reschedule this shipment,اس کھیپ کی نئی تاریخ مقرر کریں,Is khep ki nayi tareekh muqarrar karein,{}
+V2-423,DELIVERY_UPDATE,neutral,Show all parcels awaiting delivery,ڈیلیوری کے منتظر تمام پارسل دکھائیں,Delivery ke muntazir tamam parcels dikhayein,{}
+V2-424,DELIVERY_UPDATE,neutral,Record the recipient's confirmation,وصول کنندہ کی تصدیق درج کریں,Wasool karne wale ki tasdeeq darj karein,{}
+V2-425,DELIVERY_UPDATE,positive,Delivery is successfully completed,ڈیلیوری کامیابی سے مکمل ہو گئی,Delivery kamyabi se mukammal ho gayi,{}
+V2-426,SUPPLIER_PURCHASE,neutral,Create a purchase order for Karim Traders,Karim Traders کے لیے خریداری کا آرڈر بنائیں,Karim Traders ke liye khareedari ka order banayein,"{""supplier"": ""Karim Traders""}"
+V2-427,SUPPLIER_PURCHASE,neutral,Record goods purchased from the supplier,سپلائر سے خریدا گیا سامان درج کریں,Supplier se khareeda gaya saman darj karein,{}
+V2-428,SUPPLIER_PURCHASE,neutral,Add a supplier invoice,سپلائر کی انوائس شامل کریں,Supplier ki invoice shamil karein,{}
+V2-429,SUPPLIER_PURCHASE,neutral,Check the amount payable to Noor Wholesale,Noor Wholesale کو ادا کی جانے والی رقم دیکھیں,Noor Wholesale ko ada ki jane wali raqam dekhein,"{""supplier"": ""Noor Wholesale""}"
+V2-430,SUPPLIER_PURCHASE,neutral,Record a purchase of 20 cartons,20 کارٹن کی خریداری درج کریں,20 carton ki khareedari darj karein,"{""number1"": ""20""}"
+V2-431,SUPPLIER_PURCHASE,neutral,Add the supplier's delivery to stock,سپلائر کی ڈیلیوری اسٹاک میں شامل کریں,Supplier ki delivery stock mein shamil karein,{}
+V2-432,SUPPLIER_PURCHASE,neutral,Show pending supplier orders,سپلائر کے زیر التوا آرڈرز دکھائیں,Supplier ke zair-e-iltewa orders dikhayein,{}
+V2-433,SUPPLIER_PURCHASE,neutral,Record a purchase return,خریداری کی واپسی درج کریں,Khareedari ki wapsi darj karein,{}
+V2-434,SUPPLIER_PURCHASE,neutral,Add the supplier payment,سپلائر کو کی گئی ادائیگی درج کریں,Supplier ko ki gayi adaigi darj karein,{}
+V2-435,SUPPLIER_PURCHASE,neutral,Find the latest purchase from City Suppliers,City Suppliers سے تازہ ترین خریداری تلاش کریں,City Suppliers se taza tareen khareedari talash karein,"{""supplier"": ""City Suppliers""}"
+V2-436,SUPPLIER_PURCHASE,neutral,Update the supplier purchase rate,سپلائر سے خریداری کا ریٹ تبدیل کریں,Supplier se khareedari ka rate tabdeel karein,{}
+V2-437,SUPPLIER_PURCHASE,neutral,Record the received quantity,موصول ہونے والی مقدار درج کریں,Mosool hone wali miqdaar darj karein,{}
+V2-438,SUPPLIER_PURCHASE,frustrated,The supplier sent fewer units,سپلائر نے کم عدد بھیجے ہیں,Supplier ne kam adad bheje hain,{}
+V2-439,SUPPLIER_PURCHASE,neutral,Enter the supplier's credit purchase,سپلائر سے ادھار خریداری درج کریں,Supplier se udhaar khareedari darj karein,{}
+V2-440,SUPPLIER_PURCHASE,neutral,Show the supplier account statement,سپلائر کے کھاتے کی تفصیل دکھائیں,Supplier ke khate ki tafseel dikhayein,{}
+V2-441,SUPPLIER_PURCHASE,neutral,Record an advance paid to the supplier,سپلائر کو دی گئی پیشگی رقم درج کریں,Supplier ko di gayi peshgi raqam darj karein,{}
+V2-442,SUPPLIER_PURCHASE,neutral,Add a purchase from the local market,مقامی مارکیٹ سے خریداری شامل کریں,Muqami market se khareedari shamil karein,{}
+V2-443,SUPPLIER_PURCHASE,neutral,Check outstanding supplier invoices,سپلائر کی بقایا انوائسز دیکھیں,Supplier ki baqaya invoices dekhein,{}
+V2-444,SUPPLIER_PURCHASE,neutral,Record damaged goods received,موصول ہونے والا خراب سامان درج کریں,Mosool hone wala kharab saman darj karein,{}
+V2-445,SUPPLIER_PURCHASE,neutral,Change the supplier linked to this purchase,اس خریداری سے منسلک سپلائر تبدیل کریں,Is khareedari se munsalik supplier tabdeel karein,{}
+V2-446,SUPPLIER_PURCHASE,neutral,Add the freight cost to the purchase,خریداری میں مال برداری کا خرچ شامل کریں,Khareedari mein maal bardari ka kharch shamil karein,{}
+V2-447,SUPPLIER_PURCHASE,neutral,Show purchases made this month,اس مہینے کی خریداری دکھائیں,Is mahine ki khareedari dikhayein,{}
+V2-448,SUPPLIER_PURCHASE,neutral,Record the supplier's remaining balance,سپلائر کی باقی رقم درج کریں,Supplier ki baqi raqam darj karein,{}
+V2-449,SUPPLIER_PURCHASE,neutral,Create a return request for the supplier,سپلائر کے لیے واپسی کی درخواست بنائیں,Supplier ke liye wapsi ki darkhwast banayein,{}
+V2-450,SUPPLIER_PURCHASE,positive,The supplier delivery matches the order,سپلائر کی ڈیلیوری آرڈر کے مطابق ہے,Supplier ki delivery order ke mutabiq hai,{}
+V2-451,CLARIFY_REQUEST,confused,I meant the other product,میری مراد دوسری پروڈکٹ تھی,Meri murad doosri product thi,{}
+V2-452,CLARIFY_REQUEST,neutral,Which order are you referring to?,آپ کس آرڈر کی بات کر رہے ہیں؟,Aap kis order ki baat kar rahe hain?,{}
+V2-453,CLARIFY_REQUEST,confused,I am not sure which one was selected,مجھے یقین نہیں کہ کون سی چیز منتخب ہوئی تھی,Mujhe yaqeen nahi ke kaun si cheez muntakhib hui thi,{}
+V2-454,CLARIFY_REQUEST,neutral,Please show the available options,براہ کرم دستیاب آپشنز دکھائیں,Bara-e-karam dastiyab options dikhayein,{}
+V2-455,CLARIFY_REQUEST,confused,That is not what I asked for,میں نے یہ نہیں کہا تھا,Main ne yeh nahi kaha tha,{}
+V2-456,CLARIFY_REQUEST,neutral,Do you mean quantity or price?,آپ کی مراد مقدار ہے یا قیمت؟,Aap ki murad miqdaar hai ya price?,{}
+V2-457,CLARIFY_REQUEST,neutral,I meant the total amount,میری مراد کل رقم تھی,Meri murad kul raqam thi,{}
+V2-458,CLARIFY_REQUEST,confused,The command did not work,کمانڈ کام نہیں کر رہی,Command kaam nahi kar rahi,{}
+V2-459,CLARIFY_REQUEST,neutral,Please explain what this result means,براہ کرم بتائیں اس نتیجے کا کیا مطلب ہے,Bara-e-karam batayein is natije ka kya matlab hai,{}
+V2-460,CLARIFY_REQUEST,neutral,Show me an example of the command,مجھے اس کمانڈ کی مثال دکھائیں,Mujhe is command ki misaal dikhayein,{}
+V2-461,CLARIFY_REQUEST,frustrated,You understood the wrong thing,آپ نے غلط بات سمجھی ہے,Aap ne ghalat baat samjhi hai,{}
+V2-462,CLARIFY_REQUEST,neutral,I meant the previous order,میری مراد پچھلا آرڈر تھا,Meri murad pichla order tha,{}
+V2-463,CLARIFY_REQUEST,confused,Which customer should I choose?,مجھے کون سا گاہک منتخب کرنا چاہیے؟,Mujhe kaun sa customer muntakhib karna chahiye?,{}
+V2-464,CLARIFY_REQUEST,neutral,Please repeat the question,براہ کرم سوال دوبارہ پوچھیں,Bara-e-karam sawal dobara poochein,{}
+V2-465,CLARIFY_REQUEST,neutral,I want to change the selected option,میں منتخب آپشن تبدیل کرنا چاہتا ہوں,Main muntakhib option tabdeel karna chahta hoon,{}
+V2-466,CLARIFY_REQUEST,confused,The amount looks different,رقم مختلف نظر آ رہی ہے,Raqam mukhtalif nazar aa rahi hai,{}
+V2-467,CLARIFY_REQUEST,neutral,Explain the difference between these statuses,ان اسٹیٹس کا فرق سمجھائیں,In statuses ka farq samjhayein,{}
+V2-468,CLARIFY_REQUEST,neutral,"I meant the purchase, not the sale",میری مراد خریداری تھی، فروخت نہیں,"Meri murad khareedari thi, sale nahi",{}
+V2-469,CLARIFY_REQUEST,frustrated,This answer does not match my request,یہ جواب میری درخواست کے مطابق نہیں,Yeh jawab meri darkhwast ke mutabiq nahi,{}
+V2-470,CLARIFY_REQUEST,neutral,Please identify the missing information,براہ کرم غائب معلومات بتائیں,Bara-e-karam ghaib maloomat batayein,{}
+V2-471,CLARIFY_REQUEST,confused,I cannot tell which item you mean,مجھے سمجھ نہیں آ رہا کہ آپ کس چیز کی بات کر رہے ہیں,Mujhe samajh nahi aa raha ke aap kis cheez ki baat kar rahe hain,{}
+V2-472,CLARIFY_REQUEST,neutral,Give me the correct command format,مجھے کمانڈ کا درست طریقہ بتائیں,Mujhe command ka durust tareeqa batayein,{}
+V2-473,CLARIFY_REQUEST,neutral,The number should refer to the order,نمبر آرڈر کا ہونا چاہیے,Number order ka hona chahiye,{}
+V2-474,CLARIFY_REQUEST,confused,I selected the wrong customer,میں نے غلط گاہک منتخب کیا,Main ne ghalat customer muntakhib kiya,{}
+V2-475,CLARIFY_REQUEST,neutral,Please confirm which record to update,براہ کرم تصدیق کریں کہ کون سا ریکارڈ تبدیل کرنا ہے,Bara-e-karam tasdeeq karein ke kaun sa record tabdeel karna hai,{}
+V2-476,UNDO_ACTION,worried,Undo the last change,آخری تبدیلی واپس کریں,Aakhri tabdeeli wapas karein,{}
+V2-477,UNDO_ACTION,neutral,Reverse the previous entry,پچھلا اندراج واپس کریں,Pichla indraj wapas karein,{}
+V2-478,UNDO_ACTION,frustrated,"I made a mistake, undo it",مجھ سے غلطی ہوئی، اسے واپس کریں,"Mujh se ghalti hui, ise wapas karein",{}
+V2-479,UNDO_ACTION,neutral,Restore the earlier quantity,پہلے والی مقدار بحال کریں,Pehle wali miqdaar bahaal karein,{}
+V2-480,UNDO_ACTION,neutral,Undo the price update,قیمت کی تبدیلی واپس کریں,Price ki tabdeeli wapas karein,{}
+V2-481,UNDO_ACTION,neutral,Revert the stock adjustment,اسٹاک کی تبدیلی واپس کریں,Stock ki tabdeeli wapas karein,{}
+V2-482,UNDO_ACTION,neutral,Restore the deleted order item,حذف کی گئی آرڈر کی چیز بحال کریں,Hazf ki gayi order ki cheez bahaal karein,{}
+V2-483,UNDO_ACTION,worried,Can you reverse that action?,کیا آپ وہ کارروائی واپس کر سکتے ہیں؟,Kya aap woh karwai wapas kar sakte hain?,{}
+V2-484,UNDO_ACTION,neutral,Undo the last payment entry,ادائیگی کا آخری اندراج واپس کریں,Adaigi ka aakhri indraj wapas karein,{}
+V2-485,UNDO_ACTION,neutral,Restore order 12 to its previous state,order 12 کو پچھلی حالت میں بحال کریں,order 12 ko pichli halat mein bahaal karein,"{""order"": ""12""}"
+V2-486,UNDO_ACTION,neutral,Cancel the last edit,آخری ترمیم واپس کریں,Aakhri tarmeem wapas karein,{}
+V2-487,UNDO_ACTION,neutral,Bring back the removed product,ہٹائی گئی پروڈکٹ واپس لائیں,Hatayi gayi product wapas laayein,{}
+V2-488,UNDO_ACTION,worried,I did not mean to save that,میرا اسے محفوظ کرنے کا ارادہ نہیں تھا,Mera ise mehfooz karne ka irada nahi tha,{}
+V2-489,UNDO_ACTION,neutral,Reverse the previous status change,اسٹیٹس کی پچھلی تبدیلی واپس کریں,Status ki pichli tabdeeli wapas karein,{}
+V2-490,UNDO_ACTION,neutral,Restore the previous discount,پچھلی رعایت بحال کریں,Pichli riayat bahaal karein,{}
+V2-491,HELP_REQUEST,neutral,How do I create an order?,میں آرڈر کیسے بناؤں؟,Main order kaise banaoon?,{}
+V2-492,HELP_REQUEST,neutral,Show me the available commands,دستیاب کمانڈز دکھائیں,Dastiyab commands dikhayein,{}
+V2-493,HELP_REQUEST,confused,I do not understand this feature,مجھے یہ فیچر سمجھ نہیں آ رہا,Mujhe yeh feature samajh nahi aa raha,{}
+V2-494,HELP_REQUEST,neutral,Explain how to record an expense,خرچ درج کرنے کا طریقہ سمجھائیں,Kharch darj karne ka tareeqa samjhayein,{}
+V2-495,HELP_REQUEST,neutral,How can I check today's sales?,میں آج کی فروخت کیسے دیکھ سکتا ہوں؟,Main aaj ki sale kaise dekh sakta hoon?,{}
+V2-496,HELP_REQUEST,frustrated,The bot is not understanding my words,بوٹ میری بات نہیں سمجھ رہا,Bot meri baat nahi samajh raha,{}
+V2-497,HELP_REQUEST,neutral,Give me an example in Roman Urdu,مجھے رومن اردو میں مثال دیں,Mujhe Roman Urdu mein misaal dein,{}
+V2-498,HELP_REQUEST,neutral,Explain the difference between stock and sales,اسٹاک اور فروخت کا فرق سمجھائیں,Stock aur sale ka farq samjhayein,{}
+V2-499,HELP_REQUEST,positive,"Thanks, that explanation helped",شکریہ، اس وضاحت سے مدد ملی,"Shukriya, is wazahat se madad mili",{}
+V2-500,HELP_REQUEST,frustrated,I still cannot complete this task,میں اب بھی یہ کام مکمل نہیں کر پا رہا,Main ab bhi yeh kaam mukammal nahi kar pa raha,{}
