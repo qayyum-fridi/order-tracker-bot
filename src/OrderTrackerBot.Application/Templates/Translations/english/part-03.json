@@ -61,7 +61,7 @@
   "payment.method.prompt": "💳 Send the new payment method (e.g. \"easypaisa, 0300-1234567\")",
   "payment.method.format": "The format is: \"easypaisa, 0300-1234567\" (jazzcash / easypaisa / bank).",
   "engine.001": "ℹ️ That button was for an old question. Type a new order, or type \"menu\".",
-  "engine.002": "ℹ️ That button was for an old order. Type a new order, or type \"menu\".",
+  "engine.002": "ℹ️ That button was for an earlier question, so nothing happened. Send your message again, or type \"menu\".",
   "engine.003": "⚠️ Sorry, a technical problem occurred — your work could not be saved.\nPlease try again in a little while.\n\nYour message is safe, nothing was deleted.{0}",
   "engine.004": "⏳ Your previous message is still being processed. The reply is coming — please wait a minute.",
   "engine.004": "Your account has been closed. To reactivate it, please contact us.",

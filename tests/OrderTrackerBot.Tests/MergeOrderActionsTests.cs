@@ -54,6 +54,34 @@ public class MergeOrderActionsTests
         Assert.Equal(2, ConversationEngine.MergeOrderActions(first).Count);
     }
 
+    [Fact]
+    public void The_same_new_product_read_twice_is_one_product()
+    {
+        var first = NewProduct(2200, 1500, null);
+        first.Also.Add(NewProduct(2200, null, 12));
+        var only = Assert.Single(ConversationEngine.MergeOrderActions(first));
+        var product = Assert.Single(only.Products);
+        Assert.Equal((2200m, 1500m, 12), (product.Price, product.Cost, product.Stock));
+    }
+
+    // Two previews would overwrite each other's pending product, so one YES saved only the last.
+    [Fact]
+    public void Several_new_products_share_one_action()
+    {
+        var first = NewProduct(2200, null, null);
+        first.Also.Add(Named("lawn suit"));
+        var only = Assert.Single(ConversationEngine.MergeOrderActions(first));
+        Assert.Equal(new[] { "khaddar shawl", "lawn suit" }, only.Products.Select(p => p.Name));
+    }
+
+    [Fact]
+    public void The_same_name_at_a_different_price_is_not_merged()
+    {
+        var first = NewProduct(2200, null, null);
+        first.Also.Add(NewProduct(2500, null, null));
+        Assert.Equal(2, Assert.Single(ConversationEngine.MergeOrderActions(first)).Products.Count);
+    }
+
     private static TurnAction NewProduct(decimal? price, decimal? cost, int? stock)
     {
         var a = new TurnAction { Action = TurnAction.AddProduct };

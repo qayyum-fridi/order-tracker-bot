@@ -146,6 +146,33 @@ public sealed class AiNewProduct
     /// <summary>How many whole packs the seller has (or received).</summary>
     public int? StockPacks { get; init; }
 
+    /// <summary>The same product read twice: same name, colours, sizes and attributes, and no number or pack that both give differently.</summary>
+    public bool IsSameListing(AiNewProduct other)
+    {
+        static bool Agree(object? a, object? b) => a is null || b is null || a.Equals(b);
+        return string.Equals(Name.Trim(), other.Name.Trim(), StringComparison.OrdinalIgnoreCase)
+            && Colors.SequenceEqual(other.Colors, StringComparer.OrdinalIgnoreCase) && Sizes.SequenceEqual(other.Sizes, StringComparer.OrdinalIgnoreCase)
+            && Attributes.Count == other.Attributes.Count
+            && Attributes.All(a => other.Attributes.TryGetValue(a.Key, out var v) && string.Equals(a.Value, v, StringComparison.OrdinalIgnoreCase))
+            && Agree(Price, other.Price) && Agree(Cost, other.Cost) && Agree(Stock, other.Stock)
+            && Agree(PriceLow, other.PriceLow) && Agree(PriceHigh, other.PriceHigh) && Agree(OldPrice, other.OldPrice)
+            && Agree(PackName, other.PackName) && Agree(PackQty, other.PackQty) && Agree(PackCost, other.PackCost)
+            && Agree(PackPrice, other.PackPrice) && Agree(StockPacks, other.StockPacks);
+    }
+
+    /// <summary>This product with each detail it lacks taken from <paramref name="other"/>, a second reading of it.</summary>
+    public AiNewProduct FilledFrom(AiNewProduct other) => new()
+    {
+        Name = Name, Attributes = Attributes, Colors = Colors, Sizes = Sizes,
+        Price = Price ?? other.Price, PriceWords = Price is null ? other.PriceWords : PriceWords,
+        Cost = Cost ?? other.Cost, CostWords = Cost is null ? other.CostWords : CostWords,
+        Stock = Stock ?? other.Stock, StockWords = Stock is null ? other.StockWords : StockWords,
+        PriceLow = PriceLow ?? other.PriceLow, PriceLowWords = PriceLow is null ? other.PriceLowWords : PriceLowWords,
+        PriceHigh = PriceHigh ?? other.PriceHigh, PriceHighWords = PriceHigh is null ? other.PriceHighWords : PriceHighWords,
+        OldPrice = OldPrice ?? other.OldPrice, PackName = PackName ?? other.PackName, PackQty = PackQty ?? other.PackQty,
+        PackCost = PackCost ?? other.PackCost, PackPrice = PackPrice ?? other.PackPrice, StockPacks = StockPacks ?? other.StockPacks,
+    };
+
     public AiNewProduct WithName(string name) => new()
     {
         Name = name, Price = Price, Cost = Cost, Stock = Stock, Attributes = Attributes, PriceLow = PriceLow, PriceHigh = PriceHigh, Colors = Colors,

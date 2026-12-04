@@ -156,7 +156,7 @@ public class ConfirmButtonTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "yes", default);
 
         Assert.Equal(1, await OrdersAsync(db));
-        Assert.Contains(_text, t => t.Contains("purane order ka tha"));
+        Assert.Contains(_text, t => t.Contains("purane sawal ka tha"));
     }
 
     [Fact]
@@ -183,7 +183,7 @@ public class ConfirmButtonTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, tap, default);
 
         Assert.Equal(0, await OrdersAsync(db));
-        Assert.Contains(_text, t => t.Contains("purane order ka tha"));
+        Assert.Contains(_text, t => t.Contains("purane sawal ka tha"));
     }
 
     [Fact]

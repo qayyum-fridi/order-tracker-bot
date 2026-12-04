@@ -276,6 +276,26 @@ public partial class ConversationEngine
     }
 
     /// <summary>
+    /// All new products of one message go into the first add_product, so they are shown and saved on one YES: a second preview would replace the
+    /// first one's waiting product. The model sometimes reads the same product twice; those entries become one, keeping every detail either has.
+    /// </summary>
+    private static List<TurnAction> MergeNewProducts(List<TurnAction> actions)
+    {
+        if (actions.FirstOrDefault(a => a.Action == TurnAction.AddProduct) is not { } first) return actions;
+        var products = new List<AiNewProduct>();
+        foreach (var p in actions.Where(a => a.Action == TurnAction.AddProduct).SelectMany(a => a.Products))
+        {
+            var at = products.FindIndex(p.IsSameListing);
+            if (at < 0) products.Add(p);
+            else products[at] = products[at].FilledFrom(p);
+        }
+        // Changed in place: the action object (its score and further actions) stays the turn's own.
+        first.Products.Clear();
+        first.Products.AddRange(products);
+        return actions.Where(a => a.Action != TurnAction.AddProduct || ReferenceEquals(a, first)).ToList();
+    }
+
+    /// <summary>
     /// The actions of one message in order. Several create_order entries become one, so the draft handler takes them as one order with extra customers
     /// (the same as a typed multi-customer order) instead of each one replacing the draft before it.
     /// </summary>
@@ -291,6 +311,7 @@ public partial class ConversationEngine
         // ("stock ya pack ki baat?") after the product it already understood: the real action stands alone.
         var real = all.Where(a => a.Action != TurnAction.Clarify).ToList();
         if (real.Count > 0 && real.Count < all.Count) all = real;
+        all = MergeNewProducts(all);
         if (all.Count(a => a.Action == TurnAction.CreateOrder) < 2) return all;
         var orders = all.Where(a => a.Action == TurnAction.CreateOrder).SelectMany(a => a.Orders).ToList();
         // The merged order is only as sure as the first of its parts.
