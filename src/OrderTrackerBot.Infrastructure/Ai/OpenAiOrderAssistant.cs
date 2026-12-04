@@ -720,44 +720,10 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
         }
     }
 
-    /// <summary>
-    /// POSTs a JSON body and returns a successful response. A dropped connection, 429 or 5xx is tried once more after a short pause
-    /// (the seller is waiting, so only one retry); other 4xx and cancellations fail at once.
-    /// </summary>
-    private async Task<HttpResponseMessage> SendWithRetryAsync(string path, JsonObject body, CancellationToken cancellationToken)
-    {
-        for (var attempt = 1; ; attempt++)
-        {
-            try
-            {
-                using var request = new HttpRequestMessage(HttpMethod.Post, $"{_options.BaseUrl.TrimEnd('/')}/{path}")
-                {
-                    Content = JsonContent.Create(body)
-                };
-                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _options.ApiKey);
-                if (body["model"]?.GetValue<string>() is { } model) request.Options.Set(AiUsageHandler.ModelKey, model);
-                var response = await _httpClient.SendAsync(request, cancellationToken);
-                if (response.IsSuccessStatusCode) return response;
+    private Task<HttpResponseMessage> SendWithRetryAsync(string path, JsonObject body, CancellationToken cancellationToken) =>
+        OpenAiRetry.PostAsync(_httpClient, _options, path, body, body["model"]?.GetValue<string>(), RetryDelay, _logger, cancellationToken);
 
-                var status = response.StatusCode;
-                var retryable = status == (HttpStatusCode)429 || (int)status >= 500;
-                if (!retryable || attempt >= 2)
-                {
-                    try { response.EnsureSuccessStatusCode(); }
-                    finally { response.Dispose(); }
-                }
-                response.Dispose();
-                _logger.LogWarning("OpenAI {Path} answered {Status} — retrying once.", path, (int)status);
-            }
-            catch (HttpRequestException ex) when (attempt < 2 && ex.StatusCode is null)
-            {
-                _logger.LogWarning(ex, "OpenAI {Path} connection failed — retrying once.", path);
-            }
-            await Task.Delay(RetryDelay, cancellationToken);
-        }
-    }
-
-    internal TimeSpan RetryDelay { get; set; } = TimeSpan.FromMilliseconds(400);
+    internal TimeSpan RetryDelay { get; set; } = OpenAiRetry.DefaultDelay;
 
     /// <summary>Output cap for a menu read: a full menu (60 rows) fits well inside it, and a looping answer ends here instead of being cut off mid-JSON.</summary>
     internal const int PictureProductMaxTokens = 4000;

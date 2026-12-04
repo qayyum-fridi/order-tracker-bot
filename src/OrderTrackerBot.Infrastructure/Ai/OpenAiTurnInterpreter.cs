@@ -25,6 +25,8 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         _logger = logger;
     }
 
+    internal TimeSpan RetryDelay { get; set; } = OpenAiRetry.DefaultDelay;
+
     private const string Prompt =
         "You are the understanding step of a WhatsApp shop bot. The user is a small shop owner in Pakistan. Many owners cannot read or " +
         "write well, speak Urdu with a Punjabi accent, and never type English commands. Their text or voice may be misheard, unpunctuated, " +
@@ -167,11 +169,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
                 },
                 ["response_format"] = Schema()
             };
-            using var request = new HttpRequestMessage(HttpMethod.Post, $"{_options.BaseUrl.TrimEnd('/')}/chat/completions") { Content = JsonContent.Create(body) };
-            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _options.ApiKey);
-            request.Options.Set(AiUsageHandler.ModelKey, _options.Model);
-            using var response = await _http.SendAsync(request, cancellationToken);
-            response.EnsureSuccessStatusCode();
+            using var response = await OpenAiRetry.PostAsync(_http, _options, "chat/completions", body, _options.Model, RetryDelay, _logger, cancellationToken);
             var payload = await response.Content.ReadFromJsonAsync<JsonObject>(cancellationToken: cancellationToken);
             var content = payload?["choices"]?[0]?["message"]?["content"]?.GetValue<string>();
             return string.IsNullOrWhiteSpace(content) ? null : Parse(content);
