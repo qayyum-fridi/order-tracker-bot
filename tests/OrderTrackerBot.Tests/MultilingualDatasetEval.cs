@@ -167,12 +167,8 @@ public class MultilingualDatasetEval
 
     private static bool Accepts(string[] accepted, string id) => accepted.Any(a => a == id || (a.EndsWith('.') && id.StartsWith(a, StringComparison.Ordinal)));
 
-    private static readonly HashSet<string> Writes = new()
-    {
-        A.CreateOrder, A.UpdateStatus, A.CancelOrder, A.AddProduct, A.EditProduct, A.AddStock, A.AddCustomer, A.EditCustomer, A.EditOrder, A.ExchangeSize,
-        A.CreateCategory, A.DeleteProduct, A.DeleteCustomer, A.RestoreProduct, A.RestoreCustomer, A.RecordPayment, A.RecordPayout, A.SetTracking,
-        A.RecordExpense, A.MonthlyExpense, A.Undo,
-    };
+    /// <summary><see cref="Action"/> is the model's answer; null when the parser answered or the model gave nothing.</summary>
+    private sealed record Answered(Row Row, string? Got, TurnAction? Action, bool ByParser, bool Writes);
 
     private sealed record Row(string Id, string Intent, string Language, string Text, Dictionary<string, string> Entities);
 
@@ -288,31 +284,39 @@ public class MultilingualDatasetEval
         var gate = new SemaphoreSlim(6);
         var results = await Task.WhenAll(Load(data).Select(async r =>
         {
-            if (UnderstandingFixture.ExactCommandAction(r.Text) is { } byParser) return (Row: r, Got: (string?)byParser, Json: "parser", Writes: Writes.Contains(byParser));
+            if (ConversationEngine.IsExactCommand(r.Text))
+            {
+                var command = CommandParser.TryParse(r.Text)!;
+                return new Answered(r, EvalScoring.ParserAction(command), null, true, EvalScoring.Writes(command.Kind));
+            }
             await gate.WaitAsync();
             try
             {
                 var action = await interpreter.UnderstandAsync(context, r.Text);
-                var writes = action is not null && (Writes.Contains(action.Action) || action.Also.Any(a => Writes.Contains(a.Action)));
-                return (Row: r, Got: action?.Action, Json: action is null ? "" : JsonSerializer.Serialize(action, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }), Writes: writes);
+                return new Answered(r, action?.Action, action, false, action is not null && EvalScoring.Writes(action));
             }
             finally { gate.Release(); }
         }));
 
-        Assert.True(results.Any(r => r.Got is not null && r.Json != "parser"), "Every model call came back empty: the key, model name or network failed.");
+        Assert.True(results.Any(r => !r.ByParser && r.Got is not null), "Every model call came back empty: the key, model name or network failed.");
 
-        bool Right((Row Row, string? Got, string Json, bool Writes) r) => r.Got is not null && data.Actions[r.Row.Intent]!.Contains(r.Got)
-            && (r.Row.Intent != "MARK_SHIPPED" || r.Json == "parser" || r.Json.Contains("\"shipped\""))
-            && (r.Row.Intent != "MARK_DELIVERED" || r.Json == "parser" || r.Json.Contains("\"delivered\""));
-        // Names stay in Latin letters in all three languages; a period is mapped to a closed list, so it is not matched as text.
-        bool Keeps((Row Row, string? Got, string Json, bool Writes) r) => r.Json == "parser" || r.Row.Entities.Where(e => e.Key != "period").All(e => UnderstandingFixture.Carries(r.Json, e.Value));
+        bool Right(Answered r) => r.Got is not null && data.Actions[r.Row.Intent]!.Contains(r.Got)
+            && (r.Row.Intent != "MARK_SHIPPED" || r.ByParser || r.Action?.Status == "shipped")
+            && (r.Row.Intent != "MARK_DELIVERED" || r.ByParser || r.Action?.Status == "delivered");
+        // Names stay in Latin letters in all three languages. A parser answer has no model fields, so its entities cannot be checked here.
+        static List<EntityResult> Entities(Answered r) => r.Row.Entities
+            .Select(e => r.Action is null ? EntityResult.Unverifiable : EvalScoring.Entity(r.Action, r.Row.Intent, e.Key, e.Value)).ToList();
+        bool Lost(Answered r) => Entities(r).Contains(EntityResult.Missing);
+        bool Unchecked(Answered r) => !Lost(r) && Entities(r).Contains(EntityResult.Unverifiable);
 
         var scored = results.Where(r => data.Actions[r.Row.Intent] is not null).ToList();
-        _output.WriteLine($"{options.Model}: right action {scored.Count(Right)}/{scored.Count}; right action but an entity missing {scored.Count(r => Right(r) && !Keeps(r))}");
+        var right = scored.Where(Right).ToList();
+        _output.WriteLine($"{options.Model}: right action {right.Count}/{scored.Count}");
+        _output.WriteLine($"  of those: entities verified {right.Count(r => !Lost(r) && !Unchecked(r))}, missing {right.Count(Lost)}, unverifiable {right.Count(Unchecked)}");
         _output.WriteLine($"asked instead (clarify / how_to, not counted right): {scored.Count(r => !Right(r) && r.Got is A.Clarify or A.HowTo)}");
         foreach (var g in scored.GroupBy(r => r.Row.Language)) _output.WriteLine($"  {g.Key,-10} {g.Count(Right)}/{g.Count()}");
         foreach (var g in scored.GroupBy(r => r.Row.Intent))
-            _output.WriteLine($"  {g.Key,-20} {g.Count(Right)}/{g.Count()}  missing entity {g.Count(r => Right(r) && !Keeps(r))}  wrong as: {string.Join(", ", g.Where(r => !Right(r)).GroupBy(r => r.Got ?? "nothing").Select(x => $"{x.Key} {x.Count()}"))}");
+            _output.WriteLine($"  {g.Key,-20} {g.Count(Right)}/{g.Count()}  entity missing {g.Count(r => Right(r) && Lost(r))}, unverifiable {g.Count(r => Right(r) && Unchecked(r))}  wrong as: {string.Join(", ", g.Where(r => !Right(r)).GroupBy(r => r.Got ?? "nothing").Select(x => $"{x.Key} {x.Count()}"))}");
         _output.WriteLine("no model-first action (gap):");
         foreach (var g in results.Where(r => data.Actions[r.Row.Intent] is null).GroupBy(r => r.Row.Intent))
             _output.WriteLine($"  {g.Key,-20} {string.Join(", ", g.GroupBy(r => r.Got ?? "nothing").Select(x => $"{x.Key} {x.Count()}"))}");

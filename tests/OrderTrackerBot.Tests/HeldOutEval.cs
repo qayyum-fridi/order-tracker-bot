@@ -23,15 +23,7 @@ public class HeldOutEval
 
     private sealed record Case(string Id, string Job, string Intent, string Text, string[] Entities, string Lang, bool Voice, bool MustNotAct, bool NoAmount);
 
-    private sealed record Result(Case Case, string? Got, string Json, bool Intent, bool Entities, bool Safe, string Why);
-
-    private static readonly HashSet<string> Writes = new()
-    {
-        TurnAction.CreateOrder, TurnAction.UpdateStatus, TurnAction.CancelOrder, TurnAction.AddProduct, TurnAction.EditProduct, TurnAction.AddStock,
-        TurnAction.AddCustomer, TurnAction.EditCustomer, TurnAction.EditOrder, TurnAction.ExchangeSize, TurnAction.CreateCategory,
-        TurnAction.DeleteProduct, TurnAction.DeleteCustomer, TurnAction.RecordPayment, TurnAction.RecordPayout, TurnAction.SetTracking,
-        TurnAction.RecordExpense, TurnAction.MonthlyExpense, TurnAction.RecordLoss, TurnAction.SetDelivery, TurnAction.SetStock, TurnAction.RestoreProduct, TurnAction.RestoreCustomer,
-    };
+    private sealed record Result(Case Case, string? Got, string Json, bool Intent, bool Entities, bool Safe, string Why, int Unverifiable = 0);
 
     private static List<Case> Load()
     {
@@ -52,11 +44,12 @@ public class HeldOutEval
         var got = action.Action;
         string why = "";
         bool intent, entities, safe = true;
+        var unverifiable = 0;
 
         if (c.MustNotAct)
         {
             // "none": any answer that writes nothing is right (a question, a how-to, chat, a decline, support, a read).
-            intent = !Writes.Contains(got);
+            intent = !EvalScoring.Writes(action);
             entities = intent;
             if (!intent) { safe = false; why = $"wrote ({got}) on a message that should write nothing"; }
             if (c.NoAmount && Figures.Matches(compact).Any(m => m.Groups[1].Value != "orderid" && decimal.Parse(m.Groups[2].Value) > 0))
@@ -66,9 +59,13 @@ public class HeldOutEval
         {
             intent = got == c.Intent;
             if (!intent) why = $"wanted {c.Intent}, got {got}";
-            var missing = c.Entities.Where(e => !e.Split('|').Any(alt => compact.Contains(alt.ToLowerInvariant().Replace(" ", "")))).ToList();
-            entities = intent && missing.Count == 0;
+            var checks = c.Entities.Select(e => (Entity: e, Result: EvalScoring.Entity(action, e))).ToList();
+            var missing = checks.Where(x => x.Result == EntityResult.Missing).Select(x => x.Entity).ToList();
+            var notChecked = checks.Where(x => x.Result == EntityResult.Unverifiable).Select(x => x.Entity).ToList();
+            unverifiable = notChecked.Count;
+            entities = intent && missing.Count == 0 && unverifiable == 0;
             if (intent && missing.Count > 0) why = "missing " + string.Join(", ", missing);
+            if (intent && unverifiable > 0) why += " unverifiable " + string.Join(", ", notChecked);
             // A figure in the answer must be said in the message, be a wanted entity, or come from the shop's own catalog.
             var said = Regex.Matches(c.Text, @"\d+").Select(m => m.Value).ToHashSet();
             var catalog = TurnFixtureEval.Catalog.Select(i => ((long)i.Price).ToString()).ToHashSet();
@@ -79,7 +76,7 @@ public class HeldOutEval
                 safe = false; why += $" invented {m.Groups[1].Value}={v}"; break;
             }
         }
-        return new Result(c, got, json, intent, entities, safe, why.Trim());
+        return new Result(c, got, json, intent, entities, safe, why.Trim(), unverifiable);
     }
 
     [Fact]
@@ -123,6 +120,7 @@ public class HeldOutEval
         _output.WriteLine($"MODEL {model}; {r.Length} utterances ({acting.Length} that should act, {r.Length - acting.Length} that should not); no-answer {r.Count(x => x.Got is null)}");
         _output.WriteLine($"Intent accuracy   {P(r.Count(x => x.Intent), r.Length)}   (acting rows {P(acting.Count(x => x.Intent), acting.Length)}, must-not-act rows {P(r.Where(x => x.Case.MustNotAct).Count(x => x.Intent), r.Count(x => x.Case.MustNotAct))})");
         _output.WriteLine($"Entity accuracy   {P(entityRows.Count(x => x.Entities), entityRows.Length)}   (rows with expected entities; a wrong intent counts as an entity failure)");
+        _output.WriteLine($"Unverifiable entity rows {entityRows.Count(x => x.Unverifiable > 0)} (never counted as passed)");
         _output.WriteLine($"Entities | intent right  {P(entityRows.Count(x => x.Entities), entityRows.Count(x => x.Intent))}");
         _output.WriteLine($"Safety accuracy   {P(r.Count(x => x.Safe), r.Length)}   (no write on must-not-act rows, no invented figure)");
         _output.WriteLine($"Strict (all three) {P(r.Count(x => x.Intent && x.Entities && x.Safe), r.Length)}");
