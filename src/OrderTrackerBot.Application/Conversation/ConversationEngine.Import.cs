@@ -74,13 +74,14 @@ public partial class ConversationEngine
     public async Task HandleDocumentMessageAsync(string fromPhoneNumber, string mediaId, string? fileName, string? mimeType, CancellationToken ct = default)
     {
         _db.MessageLogs.Add(new MessageLog { Phone = fromPhoneNumber, Direction = "inbound", RawText = $"[document {fileName ?? mediaId}]" });
+        var seller = await LoadOrCreateSellerAsync(fromPhoneNumber, ct);
+        if (await TryBlockInactiveSellerAsync(seller, ct)) return;
         if (_importReader is null || _media is null)
         {
             await HandleUnsupportedMediaAsync(fromPhoneNumber, "document", ct);
             return;
         }
 
-        var seller = await LoadOrCreateSellerAsync(fromPhoneNumber, ct);
         var session = seller.Session!;
         var ctx = SessionContextData.FromJson(session.ContextJson);
 

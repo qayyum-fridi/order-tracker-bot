@@ -27,7 +27,14 @@ public partial class ConversationEngine
         // Meta's send time to the start of handling: WhatsApp delivery, the wait in the seller's queue, and any earlier message.
         if (sentAtUtc is { } sentUtc)
             _logger?.LogInformation("Voice note: {LagMs} ms from WhatsApp's send time to the start of handling", (long)(DateTime.UtcNow - sentUtc).TotalMilliseconds);
-        var startLogId = await NewestActionLogIdAsync((await LoadOrCreateSellerAsync(fromPhoneNumber, ct)).Id, ct);
+        var sender = await LoadOrCreateSellerAsync(fromPhoneNumber, ct);
+        if (sender.Status != SellerStatus.Active)
+        {
+            _db.MessageLogs.Add(new MessageLog { Phone = fromPhoneNumber, Direction = "inbound", RawText = $"[voice {mediaId}]" });
+            await TryBlockInactiveSellerAsync(sender, ct);
+            return;
+        }
+        var startLogId = await NewestActionLogIdAsync(sender.Id, ct);
         _lastAudioHash = null;
         _turnMissed = false;
         _turnTracked = false;
@@ -1236,6 +1243,7 @@ public partial class ConversationEngine
         _sentAtUtc = sentAtUtc;
         _db.MessageLogs.Add(new MessageLog { Phone = fromPhoneNumber, Direction = "inbound", RawText = $"[image {mediaId}] {caption}" });
         var seller = await LoadOrCreateSellerAsync(fromPhoneNumber, ct);
+        if (await TryBlockInactiveSellerAsync(seller, ct)) return;
         var session = seller.Session!;
         var ctx = SessionContextData.FromJson(session.ContextJson);
         // A photo sent after "photo customers" (etc.) is read as that kind, when it has no caption of its own.

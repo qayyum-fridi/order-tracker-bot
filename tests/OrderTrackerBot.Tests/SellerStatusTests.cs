@@ -52,6 +52,56 @@ public class SellerStatusTests : IDisposable
         Assert.Contains(expectedText, reply);
     }
 
+    [Theory]
+    [InlineData(SellerStatus.Disabled)]
+    [InlineData(SellerStatus.Cancelled)]
+    public async Task NonActiveSeller_QueuedActionsDoNotRun(SellerStatus status)
+    {
+        using var db = _dbFactory.CreateContext();
+        await OnboardAsync(db);
+        var seller = await db.Sellers.Include(s => s.Session).FirstAsync();
+        seller.Status = status;
+        var queued = new TurnAction { Action = TurnAction.AddProduct, Products = { new AiNewProduct { Name = "Cap", Price = 500 } } };
+        var ctx = new SessionContextData();
+        ctx.ModelQueue.Add(new QueuedModelTurn(queued, "Cap 500"));
+        seller.Session!.ContextJson = ctx.ToJson();
+        await db.SaveChangesAsync();
+
+        await CreateEngine(db).HandleIncomingMessageAsync(Phone, "yes", default);
+
+        Assert.False(await db.Products.AnyAsync(p => p.Name == "Cap"));
+        Assert.Single(_sent);
+        Assert.True(await db.MessageLogs.AsNoTracking().AnyAsync(m => m.Direction == "inbound" && m.RawText == "yes"));
+    }
+
+    [Theory]
+    [InlineData("voice")]
+    [InlineData("image")]
+    [InlineData("document")]
+    [InlineData("form")]
+    public async Task NonActiveSeller_OtherMessageKinds_GetOnlyTheBlockReply(string kind)
+    {
+        using var db = _dbFactory.CreateContext();
+        await OnboardAsync(db);
+        (await db.Sellers.FirstAsync()).Status = SellerStatus.Disabled;
+        await db.SaveChangesAsync();
+        var products = await db.Products.CountAsync();
+        var inbound = await db.MessageLogs.CountAsync(m => m.Direction == "inbound");
+        var engine = CreateEngine(db);
+
+        await (kind switch
+        {
+            "voice" => engine.HandleAudioMessageAsync(Phone, "m1"),
+            "image" => engine.HandleImageMessageAsync(Phone, "m1", null),
+            "document" => engine.HandleDocumentMessageAsync(Phone, "m1", "a.xlsx", null),
+            _ => engine.HandleFlowSubmissionAsync(Phone, """{"flow_token":"product","name":"Cap","price":"500"}"""),
+        });
+
+        Assert.Contains("abhi band hai", Assert.Single(_sent));
+        Assert.Equal(products, await db.Products.CountAsync());
+        Assert.Equal(inbound + 1, await db.MessageLogs.CountAsync(m => m.Direction == "inbound"));
+    }
+
     [Fact]
     public async Task ActiveSeller_IsProcessedNormally_AfterBeingReEnabled()
     {

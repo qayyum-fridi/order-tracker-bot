@@ -29,7 +29,14 @@ public partial class ConversationEngine
     public async Task HandleFlowSubmissionAsync(string fromPhoneNumber, string responseJson, CancellationToken ct = default)
     {
         var seller = await _db.Sellers.Include(s => s.Session).FirstOrDefaultAsync(s => s.WhatsAppPhoneNumber == fromPhoneNumber, ct);
-        if (seller is null || !seller.OnboardingComplete) return;
+        if (seller is null) return;
+        if (seller.Status != SellerStatus.Active)
+        {
+            _db.MessageLogs.Add(new MessageLog { Phone = fromPhoneNumber, Direction = "inbound", RawText = "[form]" });
+            await TryBlockInactiveSellerAsync(seller, ct);
+            return;
+        }
+        if (!seller.OnboardingComplete) return;
 
         JsonElement root;
         try { root = JsonDocument.Parse(responseJson).RootElement; }

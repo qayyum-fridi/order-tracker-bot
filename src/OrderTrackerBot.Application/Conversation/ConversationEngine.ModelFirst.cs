@@ -58,8 +58,8 @@ public partial class ConversationEngine
         var final = image is null && seller.OnboardingComplete && session.State == ConversationState.Idle
             && (CommandParser.TryParse(message) is not { } typed || CarriesSentence(message, typed));
         var actions = MergeOrderActions(action);
-        // The first action was filler and one real action follows it: that one is the turn's action.
-        if (actions.Count == 1 && !ReferenceEquals(actions[0], action) && action.Also.Contains(actions[0])) action = actions[0];
+        // One action is left after filler was dropped or several orders were merged: that one is the turn's action.
+        if (actions.Count == 1 && !ReferenceEquals(actions[0], action)) action = actions[0];
         if (parkOnly) return image is null && session.State != ConversationState.Idle && await TryParkAsync(seller, session, ctx, actions, message, beforeRun, ct);
 
         // A new request while a YES / NO or a tap is open: keep it, ask the open question again, run it once that is answered (ConversationEngine.Parking.cs).
@@ -293,7 +293,9 @@ public partial class ConversationEngine
         if (real.Count > 0 && real.Count < all.Count) all = real;
         if (all.Count(a => a.Action == TurnAction.CreateOrder) < 2) return all;
         var orders = all.Where(a => a.Action == TurnAction.CreateOrder).SelectMany(a => a.Orders).ToList();
-        var merged = new TurnAction { Action = TurnAction.CreateOrder, Orders = orders };
+        // The merged order is only as sure as the first of its parts.
+        var lead = all.First(a => a.Action == TurnAction.CreateOrder);
+        var merged = new TurnAction { Action = TurnAction.CreateOrder, Orders = orders, Score = lead.Score, Alternatives = lead.Alternatives };
         var result = new List<TurnAction>();
         var placed = false;
         foreach (var a in all)

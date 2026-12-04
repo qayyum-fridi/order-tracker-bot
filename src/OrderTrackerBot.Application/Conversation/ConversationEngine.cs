@@ -123,6 +123,12 @@ public partial class ConversationEngine
         _turnRouteIntent = null;
         _turnGuess = null;
         _agentRun = null;
+        // A disabled or cancelled seller gets the block reply only: no held question, queued action or follow-up runs.
+        if ((await LoadOrCreateSellerAsync(fromPhoneNumber, ct)).Status != SellerStatus.Active)
+        {
+            await HandleIncomingCoreAsync(fromPhoneNumber, rawMessage, ct);
+            return;
+        }
         await ReportCutOffQueuedTurnAsync(fromPhoneNumber, ct);
         await LearnFromMissTapAsync(fromPhoneNumber, rawMessage, ct);
         _confirmedCommand = false;
@@ -219,13 +225,7 @@ public partial class ConversationEngine
         // The log keeps the seller's own text (audit); only invisible characters are dropped, as before normalization was added.
         _db.MessageLogs.Add(new MessageLog { Phone = fromPhoneNumber, Direction = "inbound", RawText = TextHygiene.StripInvisible(rawMessage ?? string.Empty).Trim() });
         var seller = await LoadOrCreateSellerAsync(fromPhoneNumber, ct);
-        if (seller.Status != SellerStatus.Active)
-        {
-            await ReplyAsync(seller, seller.Status == SellerStatus.Cancelled
-                ? MessageTemplates.Get("engine.004")
-                : MessageTemplates.Get("engine.005"), ct);
-            return;
-        }
+        if (await TryBlockInactiveSellerAsync(seller, ct)) return;
         await SendWelcomeBackIfDueAsync(seller, previousInboundAt, ct);
         await SendPendingNoticesAsync(seller, ct);
         // Every text counts against the seller's hourly text cap and USD budget, before any AI call can be made for it.
@@ -540,6 +540,16 @@ public partial class ConversationEngine
         }
 
         await PersistAsync(session, ctx, ct);
+    }
+
+    /// <summary>A disabled or cancelled seller gets the block reply and nothing else, whatever they sent. Saves the reply and the inbound log row.</summary>
+    private async Task<bool> TryBlockInactiveSellerAsync(Seller seller, CancellationToken ct)
+    {
+        if (seller.Status == SellerStatus.Active) return false;
+        _translator.Seller = seller;
+        await ReplyAsync(seller, MessageTemplates.Get(seller.Status == SellerStatus.Cancelled ? "engine.004" : "engine.005"), ct);
+        await _db.SaveChangesAsync(ct);
+        return true;
     }
 
     private async Task<Seller> LoadOrCreateSellerAsync(string phone, CancellationToken ct)

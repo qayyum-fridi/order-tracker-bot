@@ -63,6 +63,24 @@ public class ModelFirstFreeFormTests : IDisposable
     }
 
     [Fact]
+    public async Task Two_order_actions_in_one_message_keep_both_customers()
+    {
+        static TurnAction Order(string name) => new()
+        {
+            Action = TurnAction.CreateOrder,
+            Orders = { new AiOrderDraft { CustomerName = name, Items = { new AiOrderItemDraft { ProductName = "Shirt", Quantity = 1 } } } },
+        };
+        var first = Order("Bilal");
+        first.Also.Add(Order("Hamza"));
+
+        await SayAsync("Bilal ko 1 shirt aur Hamza ko 1 shirt", first);
+
+        var sent = string.Concat(_sent);
+        Assert.Contains("Bilal", sent);
+        Assert.Contains("1 aur order bhi", sent);
+    }
+
+    [Fact]
     public async Task Sentence_a_broad_rule_matches_is_answered_by_the_model()
     {
         await SayAsync("bill Sara ko mat bhejna", new TurnAction { Action = TurnAction.Clarify, Question = "Kya Sara ka bill rokna hai?" });
