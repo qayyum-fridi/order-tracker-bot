@@ -122,7 +122,7 @@ public class FlowRegressionTests : IDisposable
             });
 
         await engine.HandleIncomingMessageAsync(Phone, "2 shirt ka order bana do", default);
-        Assert.DoesNotContain(_replies, r => r.Contains("naam missing") || r.Contains("phone number"));
+        Assert.DoesNotContain(_replies, r => r.Contains("Customer ka naam kya hai") || r.Contains("phone number"));
         await engine.HandleIncomingMessageAsync(Phone, "yes", default);
 
         var order = await db.Orders.Include(o => o.Customer).Include(o => o.Items).SingleAsync();

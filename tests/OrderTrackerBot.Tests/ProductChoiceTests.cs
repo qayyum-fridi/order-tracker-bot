@@ -81,7 +81,7 @@ public class ProductChoiceTests : IDisposable
         Assert.Equal(0, await db.Orders.CountAsync());                    // the half-made order is not saved
         _sent.Clear();
         await engine.HandleIncomingMessageAsync(Phone, "Shawl - 900", default);   // and the seller is no longer stuck
-        Assert.Contains(_sent, m => m.Contains("Shawl") && (m.Contains("add ho gaya") || m.Contains("Added:")));
+        Assert.Contains(_sent, m => m.Contains("Shawl") && (m.Contains("add ho gaya") || m.Contains("Add ho gaya:")));
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public class ProductChoiceTests : IDisposable
         _sent.Clear();
         await engine.HandleIncomingMessageAsync(Phone, "Shirt - 1800", default);
         Assert.Contains(_sent, m => m.Contains("pehle se catalog mein hai") && m.Contains("koi tabdeeli nahi"));
-        Assert.DoesNotContain(_sent, m => m.Contains("price updated"));
+        Assert.DoesNotContain(_sent, m => m.Contains("price updated") || m.Contains("price badal gayi"));
 
         _sent.Clear();
         await engine.HandleIncomingMessageAsync(Phone, "Shirt - 1900", default);

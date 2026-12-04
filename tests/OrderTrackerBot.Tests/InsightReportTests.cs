@@ -627,7 +627,7 @@ public class InsightReportTests : IDisposable
 
         var reply = await AskAsync("is hafte ki sale pichle hafte se kaisi hai");
 
-        Assert.Contains("Is hafta bamuqabla pichle hafta", reply);
+        Assert.Contains("Is hafta aur pichle hafta ka muqabla", reply);
         Assert.Contains("Pichla hafta poora:", reply);
     }
 

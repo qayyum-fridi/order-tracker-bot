@@ -40,5 +40,5 @@
   "enquiries.006": "ℹ️ No question has been noted in {0}. To note one, write: \"enquiry Shirt blue\" or \"buyer asked Lawn Suit\".",
   "enquiries.007": "\n\nℹ️ {0} questions do not name a product, so they are not counted separately.",
   "enquiries.008": "• Product not recognised ({0} questions)",
-  "receipt-settings.035": "ℹ️ {0} has no saved email. First write: \"<name> ka email customer@mail.com\", then \"email receipt {1} to buyer\"."
+  "receipt-settings.035": "ℹ️ {0} has no saved email. First write: \"{0} ka email customer@mail.com\", then \"email receipt {1} to buyer\"."
 }

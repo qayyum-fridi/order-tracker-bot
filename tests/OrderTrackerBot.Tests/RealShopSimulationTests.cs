@@ -84,7 +84,7 @@ public class RealShopSimulationTests : IDisposable
         if (string.IsNullOrWhiteSpace(reply)) return "SILENT";
         if (reply.Contains("samajh nahi aaya", StringComparison.OrdinalIgnoreCase) || reply.Contains("Maazrat", StringComparison.OrdinalIgnoreCase)) return "NOT UNDERSTOOD";
         if (reply.Contains("nahi mila", StringComparison.OrdinalIgnoreCase) || reply.Contains("nahi hua", StringComparison.OrdinalIgnoreCase)) return "REFUSED / NOT FOUND";
-        if (reply.Contains('?') || reply.Contains("Reply", StringComparison.OrdinalIgnoreCase)) return "ASKED";
+        if (reply.Contains('?') || reply.Contains("Reply", StringComparison.OrdinalIgnoreCase) || reply.Contains("YES", StringComparison.Ordinal)) return "ASKED";
         if (reply.Contains('✅')) return "DONE";
         return "ANSWERED";
     }

@@ -181,7 +181,7 @@ public class MockupFeatureTests : IDisposable
         var engine = await OnboardAsync(db);
 
         await engine.HandleIncomingMessageAsync(Phone, "Sugar 5 kg - 500", default);
-        Assert.Contains(_sent, m => m.Contains("Added: Sugar (5 kg) - Rs.500"));
+        Assert.Contains(_sent, m => m.Contains("Add ho gaya: Sugar (5 kg) - Rs.500"));
         var sugar = await db.Products.FirstAsync(p => p.Name == "Sugar");
         Assert.Equal("kg", sugar.UnitType);
         Assert.Equal(5m, sugar.UnitQty);
@@ -785,8 +785,8 @@ public class MockupFeatureTests : IDisposable
     }
 
     [Theory]
-    [InlineData(10, "bohat chhota ya khaali")]
-    [InlineData(ConversationEngine.MaxVoiceBytes + 1, "bohat lamba")]
+    [InlineData(10, "bohot chhota ya khaali")]
+    [InlineData(ConversationEngine.MaxVoiceBytes + 1, "bohot lamba")]
     public async Task VoiceNote_EmptyOrOversized_IsNotTranscribed(int size, string reply)
     {
         using var db = _dbFactory.CreateContext();
@@ -2354,7 +2354,7 @@ public class MockupFeatureTests : IDisposable
 
         // A price change waits for YES: nothing is touched yet.
         Assert.Equal(ConversationState.AwaitingVoiceConfirmation, (await db.Sessions.FirstAsync()).State);
-        Assert.Contains(_sent, m => m.Contains("Yeh karoon? Reply YES ya NO."));
+        Assert.Contains(_sent, m => m.Contains("Yeh karoon? YES ya NO likhein."));
         Assert.Equal(1800m, (await db.OrderItems.AsNoTracking().FirstAsync(i => i.OrderId == order.Id)).UnitPrice);
         await voice.HandleIncomingMessageAsync(Phone, "yes", default);
 
@@ -2925,7 +2925,7 @@ public class MockupFeatureTests : IDisposable
 
         await engine.HandleIncomingMessageAsync(Phone, "yes", default);
         Assert.Equal(2, await db.Orders.CountAsync());
-        Assert.Contains(_sent, m => m.Contains("2 orders saved"));
+        Assert.Contains(_sent, m => m.Contains("2 orders save ho gaye"));
     }
 
     [Theory]
@@ -3021,7 +3021,7 @@ public class MockupFeatureTests : IDisposable
 
         var feedback = await db.CustomerFeedbacks.FirstAsync();
         Assert.NotNull(feedback.OrderId);
-        Assert.Contains(_sent, m => m.Contains($"feedback saved against Order #{feedback.OrderId} (Ayesha)"));
+        Assert.Contains(_sent, m => m.Contains($"Order #{feedback.OrderId} (Ayesha) ka feedback save ho gaya"));
     }
 
     [Fact]
@@ -3107,7 +3107,7 @@ public class MockupFeatureTests : IDisposable
 
         var second = await db.Orders.OrderByDescending(o => o.Id).FirstAsync();
         Assert.Equal(1620m, second.Total);
-        Assert.Contains(_sent, m => m.Contains("Loyalty discount applied") && m.Contains("Rs.180 off"));
+        Assert.Contains(_sent, m => m.Contains("Loyalty discount lag gaya") && m.Contains("Rs.180 off"));
     }
 
     [Fact]
@@ -3211,7 +3211,7 @@ public class MockupFeatureTests : IDisposable
 
         await engine.HandleIncomingMessageAsync(Phone, question, default);
 
-        Assert.DoesNotContain(_sent, m => m.Contains("marked as PAID") || m.Contains("{0}"));
+        Assert.DoesNotContain(_sent, m => m.Contains("ki payment mil gayi") || m.Contains("{0}"));
     }
 
     [Fact]
@@ -3224,7 +3224,7 @@ public class MockupFeatureTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "Lawn Suit bech diya Sara ko", default);
 
         Assert.Contains(_sent, m => m.Contains("walkin Lawn Suit 1"));
-        Assert.DoesNotContain(_sent, m => m.Contains("marked as PAID"));
+        Assert.DoesNotContain(_sent, m => m.Contains("ki payment mil gayi"));
     }
 
     [Fact]

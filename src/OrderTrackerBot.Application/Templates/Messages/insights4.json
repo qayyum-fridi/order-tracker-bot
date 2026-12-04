@@ -8,7 +8,7 @@
   "insights4.007": "🚚 {0} ke andar aur baahar — {1}\n\n{2}\n{3}\n\nPayment par asar: bot yeh alag se nahi ginta — \"cancel by payment method\" se COD aur advance ka muqabla dekhein.",
   "insights4.008": "💳 Cancel aur payment ({0}): is dauran koi order nahi.",
   "insights4.009": "💳 Cancel aur return — payment ke tareeqe ke hisab se, {0}\n\n{1}",
-  "insights4.010": "💵 Drawer ka farq ({0}): is dauran koi drawer band nahi hua. Band karne ke liye: drawer close <gine hue paise>.",
+  "insights4.010": "💵 Drawer ka farq ({0}): is dauran koi drawer band nahi hua. Band karne ke liye: drawer close 12000.",
   "insights4.011": "💵 Drawer ka farq — {0} ({1} din/shift)\n\n{2}\n\nKul kami (sirf kam wale): {3}\nKul farq (kami minus zyada): {4}{5}\n{6}",
   "insights4.012": "⚠️ {0}Delivered magar paisa nahi mila — {1} orders, {2}\n\n{3}{4}\n\nPaisa milne par: \"order 12 paid\". Courier se aana ho to \"payout pending\" dekhein.",
   "insights4.013": "✅ Bazar mein aap ka koi paisa nahi phansa — sab orders ki raqam mil chuki.",

@@ -1,6 +1,6 @@
 ﻿{
-  "howto.addentry": "✏️ Ye teen cheezein is tarah likhein:\n\n📦 Product (naam, price, aur stock):\nLawn Suit - 3500, cost 2500, stock 10\n\n👤 Customer (naam, phone, address):\ncustomer add Sara, Model Town, 03001234567\n\n🧾 Order (customer, item, tadad):\nSara, Lawn Suit 2\n\nMadad ke liye \"guide\" ya \"menu\" likhein.",
-  "howto.discount": "🎟️ Discount code banane ke liye copy karke bhejein:\n\ncreate discount: EID10, 10 percent, expires 15 days\n\nYa flat amount:\ncreate discount: WELCOME50, Rs.50 flat\n\nYa seedha sirf code ka naam bhejein (e.g. EID10) — main value pooch loon ga. \"cancel\" likh kar ruk sakte hain.",
+  "howto.addentry": "✏️ Yeh teen cheezein is tarah likhein:\n\n📦 Product (naam, price, aur stock):\nLawn Suit - 3500, cost 2500, stock 10\n\n👤 Customer (naam, phone, address):\ncustomer add Sara, Model Town, 03001234567\n\n🧾 Order (customer, item, tadad):\nSara, Lawn Suit 2\n\nMadad ke liye \"guide\" ya \"menu\" likhein.",
+  "howto.discount": "🎟️ Discount code banane ke liye copy karke bhejein:\n\ncreate discount: EID10, 10 percent, expires 15 days\n\nYa flat amount:\ncreate discount: WELCOME50, Rs.50 flat\n\nYa seedha sirf code ka naam bhejein (jaise EID10) — main value pooch loon ga. \"cancel\" likh kar ruk sakte hain.",
   "howto.payment": "💳 Payment method save karne ke liye likhein:\n\nadd payment: jazzcash, 0300-1234567\nadd payment: easypaisa, 0300-1234567",
   "howto.expense": "💸 Kharcha save karne ke liye likhein:\n\nexpense 500 packaging\nkharcha 800 petrol\n\nKharche dekhne ke liye: expenses\nHafte ka: expenses this week",
   "howto.wage": "👷 Mulazim ki tankhwah save karne ke liye likhein:\n\nAli ki 5000 dihari\nAli ko 3 din 1500\nwage Ali 5000\n\nTankhwahein dekhne ke liye: wages",
@@ -11,10 +11,10 @@
   "change-help.expense": "✏️ Kharcha badalne ke liye pehle number dekhein (expenses likhein), phir:\n\nexpense edit 12 800 packaging\n\nHatane ke liye:\nexpense delete 12",
   "change-help.wage": "ℹ️ Tankhwah badalne ya hatane ka command abhi nahi hai. Galat entry ki jagah sahi entry likhein.\n\nTankhwahein dekhne ke liye: wages",
   "change-help.loss": "ℹ️ Nuqsan badalne ya hatane ka command abhi nahi hai. Galat entry ki jagah sahi entry likhein.\n\nNuqsan dekhne ke liye: losses",
-  "intent.howto": "✏️ Ye kaam is tarah likhein:\n\n{0}\n\nMenu ke liye: menu",
-  "guide.howto.line": "✏️ Ye kaam is tarah karein:\n\n{0}\n\nAur madad ke liye \"guide\" ya \"menu\" likhein. Kisi insaan se baat karni ho to \"support\" likhein.",
-  "guide.howto.example": "{0}\nMisaal: {1}",
+  "intent.howto": "✏️ Yeh kaam is tarah likhein:\n\n{0}\n\nMenu ke liye: menu",
+  "guide.howto.line": "✏️ Yeh kaam is tarah karein:\n\n{0}\n\nAur madad ke liye \"guide\" ya \"menu\" likhein. Kisi insaan se baat karni ho to \"support\" likhein.",
+  "guide.howto.example": "{0}\nJaise: {1}",
   "guide.howto.guess": "🙏 Pakka nahi keh sakta, shayad aap yeh poochh rahe hain:\n\n{0}\n\nAur madad ke liye \"guide\" ya \"menu\" likhein. Kisi insaan se baat karni ho to \"support\" likhein.",
-  "guide.howto.none": "🙏 Maaf kijiye, mujhe is kaam ka tareeqa nahi mila. Poori rehnumai ke liye \"guide\" likhein, saari options ke liye \"menu\" likhein, ya hamari team se baat karne ke liye \"support\" likhein.",
+  "guide.howto.none": "🙏 Maaf kijiye, mujhe is kaam ka tareeqa nahi mila. Poori madad ke liye \"guide\" likhein, saari options ke liye \"menu\" likhein, ya hamari team se baat karne ke liye \"support\" likhein.",
   "miss-choices.001": "Maaf kijiye, yeh poori tarah samajh nahi aaya. Kya aap yeh kehna chahte hain? Neeche se chunein 👇"
 }

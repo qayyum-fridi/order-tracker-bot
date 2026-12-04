@@ -108,7 +108,7 @@ public class SetupCompletionTests : IDisposable
 
         Assert.False((await db.Sellers.SingleAsync()).OnboardingComplete);
         Assert.Empty(await db.Expenses.ToListAsync());
-        Assert.Contains(_sent, m => m.Contains("order darj nahi ho sakta"));
+        Assert.Contains(_sent, m => m.Contains("order save nahi ho sakta"));
     }
 
     [Fact]

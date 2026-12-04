@@ -10,14 +10,14 @@
   "insights8.009": "🎟️ Discount aur order ka size ({0}): is dauran koi order nahi.",
   "insights8.010": "🎟️ Discount aur order ka size ({0}): kisi category mein discount wale aur bina discount wale kam az kam 3-3 orders nahi — muqabla nahi ban saka.",
   "insights8.011": "🎟️ Discount ke saath bade order — {0}\n\n{1}\n\nOrder ki category = us ki sab se bari line ki category. Yeh sirf muqabla hai: discount ki wajah se order bara hua, yeh sabit nahi.",
-  "insights8.012": "↩️ Discount aur return ({0}): muqabla ke liye dono qisam ke bheje gaye orders chahiye — discount wale {1}, baqi {2}.",
+  "insights8.012": "↩️ Discount aur return ({0}): muqabla ke liye dono qism ke bheje gaye orders chahiye — discount wale {1}, baqi {2}.",
   "insights8.013": "↩️ Discount aur return — {0}\n\nDiscount wale orders: {1} bheje, {2} wapas → {3}\nBina discount: {4} bheje, {5} wapas → {6}\n{7}{8}",
   "insights8.014": "Pichle 3 mahine mein kiraya, bijli ya supplier ki payment ke kharche darj nahi. Likhein, jaise: \"expense 40000 kiraya\", \"expense 12000 bijli\", \"expense 150000 supplier\".",
   "insights8.015": "💵 Agle mahine ki 5 tareekh ({0}) tak — {1} din baqi\n\n{2}{3}Kul zaroorat: {4} → roz kam az kam {5} wasooli\nAbhi roz ki wasooli (pichle 30 din, paid orders): {6} → {7}\n\nYeh wasooli (paisa haath mein) ka hisaab hai, munafa nahi; hisaab aap ke likhe hue kharchon par hai.{8}",
   "insights8.016": "⏱️ Paisa kitne din mein mila ({0}): koi paid order nahi.",
   "insights8.017": "⏱️ Paisa kitne din mein haath aaya — {0}\n\n{1}\n{2}\n{3}\n\nWaqt wo hai jab aap ne \"paid\" ya payout likha; bank mein asal paisa kab aaya, yeh bot nahi dekhta.",
-  "insights8.018": "💳 Advance aur order ka size ({0}): dono qisam ke orders chahiye — advance/wallet {1}, COD {2}.",
-  "insights8.019": "💳 Advance bamuqabla COD — {0}\n\nAdvance / wallet / bank: {1} orders · har order ki average {2}\nCOD / cash: {3} orders · har order ki average {4}\n→ advance wale orders {5} hain ({6})",
+  "insights8.018": "💳 Advance aur order ka size ({0}): dono qism ke orders chahiye — advance/wallet {1}, COD {2}.",
+  "insights8.019": "💳 Advance aur COD ka muqabla — {0}\n\nAdvance / wallet / bank: {1} orders · har order ki average {2}\nCOD / cash: {3} orders · har order ki average {4}\n→ advance wale orders {5} hain ({6})",
   "insights8.020": "✅ Pichle {0} din mein koi cancel, return ya kharab maal nahi.",
   "insights8.021": "🕳️ Nuqsan ka hisaab — pichle {0} din\n\nBhejne se pehle cancel: {1} orders ({2} ki sale nahi hui, paisa ka nuqsan nahi)\nWapas aaye / bhej kar cancel: {3} orders ({4} ki sale) — courier par gaya {5}{6}\nKharab / gum maal: {7} piece, cost {8}\n\nPakka naqd nuqsan: {9} (courier + kharab maal)\nWapas aaya maal agar theek ho to stock mein wapas chadh jata hai, is liye uski cost nuqsan nahi ginti."
 }

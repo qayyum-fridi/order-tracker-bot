@@ -171,7 +171,7 @@ public class ExpenseEngineTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "undo", default);
 
         Assert.Empty(db.Expenses);
-        Assert.Contains(_sent, m => m.Contains("Reverted") && m.Contains("Rs.500"));
+        Assert.Contains(_sent, m => m.Contains("Wapas ho gaya") && m.Contains("Rs.500"));
     }
 
     [Fact]

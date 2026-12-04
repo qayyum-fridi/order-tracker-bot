@@ -1,5 +1,5 @@
 {
-  "counter-return.001": "⚠️ \"{0}\" is not in the catalog. Check the product name, then type \"return <name> <qty>\".",
+  "counter-return.001": "⚠️ \"{0}\" is not in the catalog. Check the product name, then type \"return Lawn Suit 1\".",
   "counter-return.002": "✅ Return saved: {0} x{1} = {2}. Refund: {3}.\n{4}",
   "counter-return.003": "ℹ️ The drawer is closed, so the cash refund was not written to it. Type \"cash out\" after you open the drawer.",
   "counter-return.004": "⚠️ Please type the product name and quantity, for example \"return Shirt 1\".",

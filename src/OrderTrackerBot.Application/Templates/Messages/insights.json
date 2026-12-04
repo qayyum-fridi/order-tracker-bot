@@ -16,7 +16,7 @@
   "insights.015": "Barae meherbani product ka naam likhein, jaise: \"Polo Shirt ka report\" — is mein is mahine ka pichle mahine se muqabla milta hai. Products dekhne ke liye \"catalog\" likhein.",
   "insights.016": "👥 Naye customers ({0}): is dauran kisi customer ka order nahi.",
   "insights.017": "👥 Customers — {0}\n\nNaye customers (pehla order is dauran): {1}\nPurane customers jo wapas aaye: {2}\n{3}",
-  "insights.018": "📊 Is {0} bamuqabla pichle {1}\n\nIs {2} ab tak: {3} ({4} orders)\nPichle {5} isi waqt tak: {6} ({7} orders) → {8}\nPichla {9} poora: {10} ({11} orders)\n\nSale mein delivery shamil hai; cancel aur return shamil nahi.",
+  "insights.018": "📊 Is {0} aur pichle {1} ka muqabla\n\nIs {2} ab tak: {3} ({4} orders)\nPichle {5} isi waqt tak: {6} ({7} orders) → {8}\nPichla {9} poora: {10} ({11} orders)\n\nSale mein delivery shamil hai; cancel aur return shamil nahi.",
   "insights.019": "👥 {0} customers (kul {1} mein se) ne pichle {2} din se order nahi kiya:\n\n{3}{4}\n\nSab se zyada kharidari karne wale pehle hain. \"customer 1\" likh kar detail dekhein.",
   "insights.020": "👥 Top customers ({0}): is dauran kisi customer ka order nahi.",
   "insights.021": "🏆 Sab se bade customers — {0}\n\n{1}\n\nKul {2} customers, sale {3}. \"customer 1\" likh kar detail dekhein.",

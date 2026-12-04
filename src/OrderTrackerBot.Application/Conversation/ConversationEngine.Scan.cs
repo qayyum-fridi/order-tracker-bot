@@ -97,7 +97,7 @@ public partial class ConversationEngine
         if (product is null)
         {
             await ReplyAsync(seller,
-                MessageTemplates.Get("scan.005", word, word, word), ct);
+                MessageTemplates.Get("scan.005", word, word), ct);
             return;
         }
         await AddScannedProductAsync(seller, ctx, product, ct);

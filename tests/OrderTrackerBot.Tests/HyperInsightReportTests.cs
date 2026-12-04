@@ -337,7 +337,7 @@ public class HyperInsightReportTests : IDisposable
 
         var reply = await AskAsync("kya mere kharche meri cash sales se zyada ho rahe hain net cash flow positive hai ya negative");
 
-        Assert.Contains("Kul wasooli (paid orders): Rs.5,000", reply);
+        Assert.Contains("Kul mila paisa (paid orders): Rs.5,000", reply);
         Assert.Contains("cash (COD / dukaan par): Rs.2,000", reply);
         Assert.Contains("Net cash flow (kul wasooli − kharche): Rs.3,500", reply);
         Assert.Contains("Sirf cash wasooli − kharche: Rs.500", reply);

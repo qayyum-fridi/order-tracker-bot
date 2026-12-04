@@ -611,7 +611,7 @@ public class CustomFieldTests : IDisposable
         Assert.Contains(_sent, m => m.Contains("Ghalti ho to \"undo\""));
         await engine.HandleIncomingMessageAsync(Phone, "undo", default); // first value -> removed again
         Assert.Empty(await db.CustomFieldValues.ToListAsync());
-        Assert.Contains(_sent, m => m.Contains("Reverted") && m.Contains("hata di"));
+        Assert.Contains(_sent, m => m.Contains("Wapas ho gaya") && m.Contains("hata di"));
 
         await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Fabric = Cotton", default);
         await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Fabric = Lawn", default);

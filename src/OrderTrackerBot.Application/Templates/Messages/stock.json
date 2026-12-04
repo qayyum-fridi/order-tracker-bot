@@ -4,5 +4,5 @@
   "stock.003": "✅ {0} ka stock ab track nahi hoga.",
   "stock.004": "✅ {0} — stock: {1}. Har order par khud kam hoga.",
   "stock.005": "\"{0}\" se kai products milte hain: {1} — poora naam likhein.",
-  "stock.006": "📉 Stock alert:\n{0}\n\nNaya stock add karne ke liye: \"stock <product ka naam> +10\""
+  "stock.006": "📉 Stock alert:\n{0}\n\nNaya stock add karne ke liye: \"stock Lawn Suit +10\""
 }

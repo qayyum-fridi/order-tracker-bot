@@ -27,11 +27,11 @@
   "receipt-settings.026": "📧 {0} No. {1} (Order #{2}) {3} par bhej di.{4}",
   "receipt-settings.027": "🖨️ Thermal printer se receipt print karna\n\n1️⃣ Printer ke roll ke mutabiq size set karein:\n• 80mm roll (aam, 3 inch): receipt size 80mm\n• 58mm roll (chota, 2 inch): receipt size 58mm\n• Sada A4/A5 printer: receipt size A4 ya A5\n\n2️⃣ \"receipt 12\" likhein — PDF aayegi.\n\n3️⃣ PDF khol kar Share / Print karein:\n• Bluetooth thermal printer: Android par RawBT ya \"Bluetooth Print\" app mein share karein, printer pair karein, Print dabayein.\n• WiFi/USB printer: phone ki Print service (Settings → Printing) ya printer ki apni app.\n• Computer par: email ali@shop.com set karein, phir \"email receipt 12\" — email kholkar print karein.\n\n4️⃣ Pehle ek test receipt chhapein. Kat jaye ya chhoti aaye to 80mm/58mm dobara check karein, aur print app mein \"Actual size\" chunein (\"Fit to page\" nahi).\n\nApni line: receipt footer ... · Order ka note: note 12 ... · Sab settings: receipt settings\n\nℹ️ Bot printer se seedha nahi jud sakta — print aapke phone/computer ki app se hota hai.",
   "receipt-settings.028": "Header likhein, jaise: receipt header Gulberg Branch · Est. 2015",
-  "receipt-settings.029": "🧾 Abhi header: \"{0}\"\nBadalne ke liye: receipt header <line>  (hatane ke liye: receipt header off)",
+  "receipt-settings.029": "🧾 Abhi header: \"{0}\"\nBadalne ke liye: receipt header Ayesha Collections  (hatane ke liye: receipt header off)",
   "receipt-settings.030": "Contact likhein, jaise: receipt contact 0300-1234567 · ali@shop.com · Gulberg, Lahore",
-  "receipt-settings.031": "📞 Abhi contact: \"{0}\"\nBadalne ke liye: receipt contact <line>  (hatane ke liye: receipt contact off)",
+  "receipt-settings.031": "📞 Abhi contact: \"{0}\"\nBadalne ke liye: receipt contact 03001234567  (hatane ke liye: receipt contact off)",
   "receipt-settings.032": "Order #{0} par koi note nahi. Likhein: note {1} gift wrap",
-  "receipt-settings.035": "ℹ️ {0} ka email saved nahi hai. Pehle likhein: \"naam ka email customer@mail.com\", phir \"email receipt {1} to buyer\".",
+  "receipt-settings.035": "ℹ️ {0} ka email saved nahi hai. Pehle likhein: \"{0} ka email customer@mail.com\", phir \"email receipt {1} to buyer\".",
   "receipt-settings.033": "📝 Order #{0}: {1}",
   "receipt-settings.034": "Tax invoice"
 }

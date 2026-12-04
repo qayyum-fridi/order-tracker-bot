@@ -326,7 +326,7 @@ public class ConversationEngineTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "catalog", default);
 
         Assert.Equal(ConversationState.Idle, (await db.Sessions.FirstAsync()).State);
-        Assert.Contains(_sentMessages, m => m.Contains("Pichla adhoora order mansookh kar diya"));
+        Assert.Contains(_sentMessages, m => m.Contains("Pichla adhoora order cancel kar diya"));
         Assert.Contains(_sentMessages, m => m.Contains("Aapka Catalog"));
     }
 
@@ -1207,7 +1207,7 @@ public class ConversationEngineTests : IDisposable
         Assert.Equal(OrderPaymentMethod.Cod, order.PaymentMethod);
         Assert.Equal(new DateTime(2026, 9, 28), order.DeliveryDate!.Value.Date);
         Assert.Equal(("Instagram", "Gift wrap chahiye"), (order.OrderSource, order.Notes));
-        Assert.Contains(_sentMessages, m => m.Contains("Order saved") && m.Contains("delivery 28 Sep"));
+        Assert.Contains(_sentMessages, m => m.Contains("Order save ho gaya") && m.Contains("delivery 28 Sep"));
     }
 
     [Fact]
@@ -1758,8 +1758,8 @@ public class ConversationEngineTests : IDisposable
 
         await engine.HandleIncomingMessageAsync(Phone, "Ayesha 2 lawn suit aur 1 kurti, 0300-1234567, Gulberg Lahore", default);
 
-        Assert.Contains(_sentMessages, m => m.Contains("AI service available nahi"));
-        Assert.DoesNotContain(_sentMessages, m => m.Contains("Maazrat, samajh nahi aaya"));
+        Assert.Contains(_sentMessages, m => m.Contains("abhi main yeh order parh nahi pa raha"));
+        Assert.DoesNotContain(_sentMessages, m => m.Contains("Maaf kijiye, samajh nahi aaya"));
         Assert.False((await db.Sellers.FirstAsync()).OnboardingComplete);
         Assert.Equal(ConversationState.OnboardingAddProduct, (await db.Sessions.FirstAsync()).State);
     }
@@ -2463,7 +2463,7 @@ public class ConversationEngineTests : IDisposable
         Assert.Contains("Business Setup — Ayesha Collections", buttons[0]);
         Assert.Contains("Language: Roman Urdu", buttons[0]);
         Assert.Contains(_sentMessages, m => m.Contains("Naya payment method bhejein"));
-        Assert.Contains(_sentMessages, m => m.Contains("Easypaisa") && m.Contains("saved"));
+        Assert.Contains(_sentMessages, m => m.Contains("Easypaisa") && m.Contains("save ho gaya"));
     }
 
     [Fact]

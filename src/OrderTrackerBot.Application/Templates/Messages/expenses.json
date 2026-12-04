@@ -1,9 +1,9 @@
 {
   "expenses.001": "Kharcha 0 se zyada hona chahiye. Jaise: \"expense 500 packaging\"",
   "expenses.002": "✅ Kharcha note: {0} — {1}\nIs maah ka total kharcha: {2}\nGhalti ho to \"undo\" · Hisaab: \"monthly net\"",
-  "expenses.003": "↩️ Reverted — kharcha {0} ({1}) hata diya.",
+  "expenses.003": "↩️ Wapas ho gaya — kharcha {0} ({1}) hata diya.",
   "expenses.004": "🧾 Kharcha ({0}): koi kharcha record nahi.\n\nShuru karne ke liye: \"expense 500 packaging\"",
-  "expenses.005": "🧾 Kharcha ({0}) — {1}\n\n{2}{3}\n\nTotal: {4}\nBadalne ke liye \"expense edit <#number> <rakam>\", hatane ke liye \"expense delete <#number>\". Ghalti ho to \"undo\".",
+  "expenses.005": "🧾 Kharcha ({0}) — {1}\n\n{2}{3}\n\nTotal: {4}\nBadalne ke liye \"expense edit 12 800\", hatane ke liye \"expense delete 12\". Ghalti ho to \"undo\".",
   "expenses.006": "📊 {0} — {1}\n\nSales: {2} ({3} orders)\nKharcha: {4} ({5})\n{6}{7}{8} Net: {9}{10}{11}",
   "expenses.007": "Nuqsan (cost, net mein shamil nahi): {0} ({1})\n",
   "expenses.008": "\n\nSab se zyada kharcha:\n{0}",
@@ -13,8 +13,8 @@
   "expenses.012": "#{0} wala kharcha nahi mila. Kharche dekhne ke liye \"expenses\" likhein.",
   "expenses.013": "✏️ Kharcha #{0} badal diya: {1} — {2}.\nGhalti ho to \"undo\".",
   "expenses.014": "🗑️ Kharcha #{0} hata diya: {1} — {2}.\nGhalti ho to \"undo\".",
-  "expenses.015": "↩️ Reverted — hata hua kharcha wapas kar diya: {0} — {1}.",
-  "expenses.016": "↩️ Reverted — kharcha #{0} purani rakam par wapas: {1} — {2}.",
+  "expenses.015": "↩️ Wapas ho gaya — hata hua kharcha wapas kar diya: {0} — {1}.",
+  "expenses.016": "↩️ Wapas ho gaya — kharcha #{0} purani rakam par wapas: {1} — {2}.",
   "expenses.017": "Maaf kijiye, tareekh samajh nahi aayi, is liye kharcha save nahi kiya. Tareekh aaj se pehle ki aur 400 din ke andar ki honi chahiye. Jaise: \"expense 500 chai on 28/11\"",
   "expenses.018": "✅ Kharcha note: {0} — {1}\n{3} ka total kharcha: {2}\nGhalti ho to \"undo\" · Hisaab: \"monthly net\"",
   "expenses.019": "✅ {0} kharche save ho gaye:\n{1}\nHisaab: \"monthly net\" · List aur ek ek kharcha hatane ke liye: \"expenses\""

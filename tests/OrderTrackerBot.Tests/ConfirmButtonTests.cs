@@ -92,7 +92,7 @@ public class ConfirmButtonTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "reset account", default);
 
         Assert.DoesNotContain(_buttons, b => b.Body.Contains("poora data"));
-        Assert.Contains(_text, m => m.Contains("poora data") && m.Contains("Reply YES"));
+        Assert.Contains(_text, m => m.Contains("poora data") && m.Contains("YES likhein"));
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public class ConfirmButtonTests : IDisposable
         var draft = Assert.Single(_buttons, b => b.Body.Contains("Confirm order"));
         Assert.Equal(new[] { "✅ Save", "✏️ Edit", "❌ Cancel" }, draft.Labels);
         Assert.All(draft.Labels, l => Assert.True(l.Length <= 20));
-        Assert.DoesNotContain("Reply YES", draft.Body);
+        Assert.DoesNotContain("YES likhein", draft.Body);
         Assert.Contains("Shirt", draft.Body);
     }
 
@@ -206,7 +206,7 @@ public class ConfirmButtonTests : IDisposable
         await DraftAsync(db, buttons: false);
 
         Assert.Empty(_buttons);
-        Assert.Contains(_text, t => t.Contains("Reply YES to save"));
+        Assert.Contains(_text, t => t.Contains("Save ke liye YES"));
     }
 
     public void Dispose() => _dbFactory.Dispose();

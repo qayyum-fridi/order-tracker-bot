@@ -71,7 +71,7 @@ public class EditModeTrapTests : IDisposable
 
         await engine.HandleIncomingMessageAsync(Phone, "1 = 3000", default);
 
-        Assert.Contains(_sent, m => m.Contains("bohat zyada") && m.Contains("price 1 = 3000"));
+        Assert.Contains(_sent, m => m.Contains("bohot zyada") && m.Contains("price 1 = 3000"));
         Assert.Equal(1, (await db.OrderItems.AsNoTracking().SingleAsync(i => i.OrderId == id)).Quantity);
         Assert.Equal(ConversationState.AwaitingOrderEdit, await StateAsync(db));
     }

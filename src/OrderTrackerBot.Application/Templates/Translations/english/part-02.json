@@ -1,7 +1,7 @@
 {
   "order-flow.001": "{0} I only help manage orders and sales.\nWhen you need it, type \"menu\".",
   "order-flow.002": "📝 I found {0} separate orders:\n\n{1}\n\nConfirm {2}? Reply YES, or send a number to confirm just one.",
-  "order-flow.003": "Something is unclear — 2 separate orders (each item separate) or one order with both?\n\n1️⃣ 2 separate orders\n2️⃣ 1 order, all items",
+  "order-flow.003": "Are these 2 separate orders, or 1 order?\n\n1️⃣ 2 separate orders (each item separate)\n2️⃣ 1 order, all items",
   "order-flow.004": "{0}\n\n💡 Are you referring to any of these products? Pick below:",
   "order-flow.005": "⚠️ Price difference: your catalog has {0} at {1}, but you wrote {2}. Which price should I use?",
   "order-flow.006": "The customer's name is missing — what is it?",
@@ -116,7 +116,7 @@
   "guidance.014": "The actions understood from your voice are listed above — YES to run them, NO to stop.",
   "guidance.015": "Write a discount code, for example \"create discount: EID10, 10 percent, expires 15 days\".",
   "guidance.016": "Write a payment method, for example \"add payment: jazzcash, 0300-1234567\".",
-  "guidance.017": "The bot is waiting for your answer. Please answer the question above, or write \"cancel\" to stop.",
+  "guidance.017": "Please answer the question above first, or write \"cancel\" to stop.",
   "guide.001": "📖 Where would you like to start the guide?",
   "guide.002": "📖 Saving an Order\n{0}",
   "guide.003": "ℹ️ Okay. Whenever you need it, type \"guide\".",

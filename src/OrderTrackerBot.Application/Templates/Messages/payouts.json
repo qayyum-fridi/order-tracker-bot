@@ -1,6 +1,6 @@
 {
   "payouts.001": "🏦 Koi payout baqi nahi.\nCOD order delivered hone par agar \"Cash collect ho gaya?\" ka jawab \"no\" ho (courier ne paise rakhe), to wo yahan aata hai.\nPayout aane par: payout 11700 TCS orders 1 2 3 fee 300  ·  Pichle payouts: payouts",
-  "payouts.002": "🏦 Payout baqi — total {0} ({1} orders)\n\n{2}\n\nPayout aane par: payout <rakam> {3} orders {4} fee <charges>\nCash seedha mil gaya ho to: payout skip <order numbers>",
+  "payouts.002": "🏦 Payout baqi — total {0} ({1} orders)\n\n{2}\n\nPayout aane par: payout 11700 {3} orders {4} fee 200\nCash seedha mil gaya ho to: payout skip 12 13",
   "payouts.003": "Abhi koi payout record nahi. Likhein: payout 11700 TCS orders 1 2 3 fee 300",
   "payouts.004": "🏦 Pichle payouts:\n{0}\n\nGalti ho to: payout undo",
   "payouts.005": "Rakam theek nahi lagti — jaise: payout 11700 TCS orders 1 2 3 fee 300",

@@ -1171,7 +1171,7 @@ public partial class ConversationEngine
             var hasDetails = line.Extras is not null;
             existingReply =
                 !was.WasActive ? $"✅ {label} pehle catalog mein tha (band tha), wapas chalu: {Formatters.Money(product.Price)}{ProductDetailsText(product)}"
-                : was.Price != product.Price ? $"✅ {label} pehle se catalog mein hai — price updated: {Formatters.Money(was.Price)} → {Formatters.Money(product.Price)}{ProductDetailsText(product)}"
+                : was.Price != product.Price ? MessageTemplates.Get("catalog.price.changed", label, Formatters.Money(was.Price), Formatters.Money(product.Price), ProductDetailsText(product))
                 : hasDetails ? $"✅ {label} pehle se catalog mein hai (price wohi: {Formatters.Money(product.Price)}) — details update:{ProductDetailsText(product)}"
                 : $"ℹ️ {label} pehle se catalog mein hai ({Formatters.Money(product.Price)}) — koi tabdeeli nahi.\nPrice badalna ho to naya price likhein, e.g. {product.Name} - {Formatters.Money(product.Price + 100).Replace("Rs.", "").Replace(",", "")}";
         }

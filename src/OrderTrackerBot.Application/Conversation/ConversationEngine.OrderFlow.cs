@@ -772,14 +772,14 @@ public partial class ConversationEngine
             lines.Add(advance >= pending.Total ? $"Advance: {Formatters.Money(advance)} — poora paid" : $"Advance: {Formatters.Money(advance)} · Baqi: {Formatters.Money(pending.Total - advance)}");
         if (extras is { Count: > 0 }) lines.AddRange(extras);
         lines.Add("");
-        lines.Add("Reply YES to save, ya EDIT to fix.");
+        lines.Add(ConfirmTypedHint);
         return string.Join("\n", lines);
     }
 
     // Labels double as the typed commands they stand for (a tap arrives as its label; the translating sender maps translated labels back).
     internal static readonly string[] ConfirmButtonLabels = { "✅ Save", "✏️ Edit", "❌ Cancel" };
     private static readonly string[] ConfirmButtonCommands = { "yes", "edit", "cancel" };
-    private static readonly string ConfirmTypedHint = MessageTemplates.Get("order-flow.050");
+    private static string ConfirmTypedHint => MessageTemplates.Get("order-flow.050");
     private const int MaxButtonBodyLength = 1000;
 
     /// <summary>The order draft with Save / Edit / Cancel taps; plain text with the typed hint when buttons are off or the draft is too long for a button message.</summary>
