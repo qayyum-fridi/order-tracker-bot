@@ -36,6 +36,7 @@
     <None Update="Fixtures\understanding-cases.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures\free-form-cases.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures\heldout-cases.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures\multilingual-intents.csv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

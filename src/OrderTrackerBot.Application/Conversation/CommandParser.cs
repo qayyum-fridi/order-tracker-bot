@@ -1138,6 +1138,8 @@ public static class CommandParser
     private static readonly Regex MarkStatus = new(@"^(?:mark|order|آرڈر)\s+(\d+)\s+(.+)$", Opts);
     // "mark #12 delivered": the real order id, never a position in the last list (what the bot's own buttons send).
     private static readonly Regex MarkStatusById = new(@"^(?:mark|order|آرڈر)\s+#(\d+)\s+(.+)$", Opts);
+    // "set order 48 status to delivered": a status change written with "set"; without this the custom-field rule takes it.
+    private static readonly Regex SetOrderStatus = new(@"^set\s+order\s+(?<h>#)?(?<n>\d+)\s+status\s+(?:(?:to|as)\s+)?(?<s>[^=:]+?)[.!۔]*$", Opts);
     private const string DoneWords = @"(?:\s+(?:ho\s*(?:gaya|gya|gaye|gai|gayi)|kar\s+(?:diya|dia|do|dein|den)|ہو\s+گیا(?:\s+ہے)?|کر\s+(?:دیا|دو|دیں)))?";
     private static readonly Regex ShippedPhrase = new(@"^(?:shipped?" + DoneWords + @"|bhej\s*(?:diya|dia|di|do)|شپ" + DoneWords + @"|بھیج\s+(?:دیا|دو))$", Opts);
     private static readonly Regex DeliveredPhrase = new(@"^(?:deliver(?:ed)?" + DoneWords + @"|(?:pohanch|pahunch|pohnch)\s+gaya|ڈیلیور" + DoneWords + @"|پہنچ\s+گیا"
@@ -1560,7 +1562,7 @@ public static class CommandParser
     // A short request to start something ("naya expense bana do", "expense add karna hai"), not a statement about it ("ek naya product hai").
     private static readonly Regex NotCreateHelpRequest = new(NotActionWords + @"|(?<!\p{L})(?:ye|yeh|jo|ke|ki|ek)(?!\p{L})|(?<!(?:karna|karni|karne|likhna|likhni|likhein|likho) )(?<!\p{L})hai(?!\p{L})", Opts);
     // Nouns that belong to another command when they are the subject of an order sentence.
-    private static readonly Regex NotNewOrderRequest = new(NotActionWords + @"|(?<!\p{L})hai(?!\p{L})|(?<!\p{L})(?:report|reports|expenses?|stock|discount|profit|munafa|margin|cost|products?|catalog|customers?|walk-?in|counter)(?!\p{L})|رپورٹ|کسٹمر|گاہک", Opts);
+    private static readonly Regex NotNewOrderRequest = new(NotActionWords + @"|(?<!\p{L})hai(?!\p{L})|(?<!\p{L})(?:update|parcel|delivery|report|reports|expenses?|stock|discount|profit|munafa|margin|cost|products?|catalog|customers?|walk-?in|counter)(?!\p{L})|رپورٹ|کسٹمر|گاہک|اپ\s*ڈیٹ|پارسل|ڈیلیوری", Opts);
     private static bool IsNewOrderRequest(string message) =>
         message.Length <= 120 && NewOrderNoun.IsMatch(message) && NewOrderVerb.IsMatch(message) && !NotNewOrderRequest.IsMatch(message);
 
@@ -2006,6 +2008,8 @@ public static class CommandParser
                 : view.Groups["l"].Success ? "latest" : view.Groups["r"].Success ? "reset" : view.Groups["last"].Success ? "last" : "page:" + view.Groups["pg"].Value };
         if (Catalog.IsMatch(message)) return new ParsedCommand { Kind = CommandKind.Catalog };
         if (ShareCatalog.IsMatch(message)) return new ParsedCommand { Kind = CommandKind.ShareCatalog };
+        if ((m = SetOrderStatus.Match(message)).Success && StatusFromPhrase(m.Groups["s"].Value) is { } setStatus)
+            return new ParsedCommand { Kind = CommandKind.MarkStatus, Number = int.Parse(m.Groups["n"].Value), Text = setStatus, Text2 = m.Groups["h"].Success ? "id" : null };
         if (TryParseCustomField(message) is { } customField) return customField;
         if ((m = MenuCategory.Match(message)).Success)
             return new ParsedCommand { Kind = CommandKind.MenuCategory, Text = m.Groups[1].Value.ToLowerInvariant() };
@@ -2288,6 +2292,8 @@ public static class CommandParser
     private static readonly Regex NounViewVerb = new(@"(?<!\p{L})(?:show|list|view|display|see|dikhao|dikhayen|dikhaen|dekho|dekhna|dekhein|dekhen|dekhni|dekh|saare|sare|sab|all)(?!\p{L})|دکھا\p{L}*|دکھائ\p{L}*|دیکھ\p{L}*|لسٹ|فہرست|سب", Opts);
     private static readonly Regex NounEditVerb = new(@"(?<!\p{L})(?:edit|update|change|modify|badlo|badlein|badalna|badal\p{L}*|theek|sudhar\p{L}*|tabdeel\p{L}*|tabdil\p{L}*)(?!\p{L})|ترمیم\p{L}*|تبدیل\p{L}*|بدل\p{L}*|اپڈیٹ|درست\p{L}*|ٹھیک|سدھار\p{L}*", Opts);
     private static readonly Regex NounDeleteVerb = new(@"(?<!\p{L})(?:delete|remove|hatao|hata\p{L}*|mitao|mita\p{L}*|khatam|nikal\p{L}*|nikalo)(?!\p{L})|حذف|ہٹا\p{L}*|مٹا\p{L}*|نکال\p{L}*|خارج\p{L}*", Opts);
+    // "add Shoes to my product list", "customer list mein Bilal search karein": the list is where, not what to show.
+    private static readonly Regex NounAddOrSearchVerb = new(@"(?<!\p{L})(?:add|shamil|search|find|talash|dhoond\p{L}*|dhund\p{L}*)(?!\p{L})|شامل|تلاش|ڈھونڈ", Opts);
     // A question, a statement about the noun, or a number: not a plain request, so it goes to the AI or another rule.
     private static readonly Regex NotNounActionRequest = new(@"\p{Nd}|[?؟]|(?<!\p{L})(?:kitn\p{L}*|kya|kab|kaun\p{L}*|ye|yeh|jo|ke|ki|ek|hain|kehna|kehte|chahte|chahti|chahta|chahiye)(?!\p{L})|(?<!(?:karna|karni|karne|karein|karo|dikhao|dikhayen|likhna|likhni|likhein|likho|dekhna|dekhni|dekhein|dekho|hatana|hatani|badalna|badalni|edit|delete) )(?<!\p{L})hai(?!\p{L})", Opts);
 
@@ -2297,7 +2303,7 @@ public static class CommandParser
         var topics = CreateHelpNouns.Where(n => n.Noun.IsMatch(message)).Select(n => n.Topic).Distinct().ToList();
         if (topics.Count != 1) return null;
         var topic = topics[0];
-        if (NounViewVerb.IsMatch(message))
+        if (NounViewVerb.IsMatch(message) && !NounAddOrSearchVerb.IsMatch(message))
         {
             var listing = topic switch
             {
