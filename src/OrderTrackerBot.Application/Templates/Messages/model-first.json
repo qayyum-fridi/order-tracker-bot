@@ -37,6 +37,7 @@
   "model-edit.006": "{0} ki quantity {1} karein",
   "model-edit.007": "{0} ka rate {1} karein",
   "model-edit.008": "{0} nikal dein",
+  "model-edit.012": "Order ke saman par {0} discount",
   "model-edit.009": "{0} x{1} add karein",
   "pack.001": "❓ {0} ke ek carton mein kitne piece aate hain? Barae meherbani bata dein, jaise: \"ek carton mein 10 piece\".",
   "pack.002": "❓ {0} ke kitne piece ya carton aaye hain? Barae meherbani ginti bata dein.",

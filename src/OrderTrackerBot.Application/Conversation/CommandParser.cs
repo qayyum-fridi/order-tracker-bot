@@ -612,6 +612,9 @@ public static class CommandParser
         @"$|^(?:edit|ایڈٹ)\s+آرڈر(?:\s*(?<n>\d+))?$|^آرڈر\s*(?<n>\d+)\s+(?:تبدیل|بدلیں|ایڈٹ|درست)(?:\s+کریں)?$", Opts);
 
     // "ok" and "theek hai" are agreement, not "save": in edit mode they keep the order open (see TryHandleEditModeWordsAsync).
+    // "discount 300" / "discount 10%" on a saved order; "discount 0" takes it off.
+    private static readonly Regex EditDiscount = new(
+        @"^(?:discount|chhoot|riayat|رعایت|ڈسکاؤنٹ)\s*[:=-]?\s*(?:rs\.?\s*)?(?<n>\d{1,7}(?:\.\d+)?)\s*(?<pct>%|percent|feesad|فیصد)?$", Opts);
     private static readonly Regex EditDone = new(@"^(?:done|bas|save|ho\s+gaya|ہو\s+گیا|بس)[.!]*$", Opts);
     private static readonly Regex EditQty = new(@"^(?:(?:qty|quantity|tadaad|item)\s*#?(?<i>\d+)\s*(?:=|:|ko|to|->)?\s*|#?(?<i>\d+)\s*(?:=|ko|to|->)\s*)(?<q>\d+)$", Opts);
     private static readonly Regex EditPrice = new(@"^(?:price|rate|qeemat|قیمت)\s*#?(?<i>\d+)\s*(?:=|:|ko|to|->)?\s*(?:rs\.?\s*)?(?<a>\d+(?:\.\d+)?)$", Opts);
@@ -638,6 +641,11 @@ public static class CommandParser
         instruction = new OrderEditInstruction("done");
         if (EditDone.IsMatch(text)) return true;
         if (TryParseDeliveryAmount(text, out var delivery)) { instruction = new("delivery", Amount: delivery); return true; }
+        if ((m = EditDiscount.Match(text)).Success)
+        {
+            instruction = new("discount", Amount: decimal.Parse(m.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture), Text: m.Groups["pct"].Success ? "%" : null);
+            return true;
+        }
         if ((m = EditPrice.Match(text)).Success) { instruction = new("price", int.Parse(m.Groups["i"].Value), Amount: decimal.Parse(m.Groups["a"].Value, System.Globalization.CultureInfo.InvariantCulture)); return true; }
         if ((m = EditQty.Match(text)).Success) { instruction = new("qty", int.Parse(m.Groups["i"].Value), int.Parse(m.Groups["q"].Value)); return true; }
         if ((m = EditRemove.Match(text)).Success) { instruction = new("remove", int.Parse(m.Groups["i"].Value)); return true; }

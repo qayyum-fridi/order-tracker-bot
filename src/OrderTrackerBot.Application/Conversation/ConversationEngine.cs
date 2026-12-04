@@ -1021,7 +1021,7 @@ public sealed class FeatureOptions
     /// <summary>The "📥 Purana data" button on the first setup screen. Off = the button is hidden (MVP); typing "purana data" / "import" still works.</summary>
     public bool OldDataImport { get; set; } = true;
 
-    /// <summary>MVP cut: the features that are off for now (discounts, loyalty, payments, payouts, drawer, labels, Instagram, import, walk-in, forms, scan) answer one "not available yet" reply when typed, not only hidden from menus. Off in code so existing tests keep their behaviour; on in appsettings.</summary>
+    /// <summary>MVP cut: the features that are off for now (loyalty, payments, payouts, drawer, labels, Instagram, import, walk-in, forms, scan) answer one "not available yet" reply when typed, not only hidden from menus. Off in code so existing tests keep their behaviour; on in appsettings.</summary>
     public bool MvpOnly { get; set; }
 
     /// <summary>The AI order reader may answer cancel_order / undo (run through the intent router), and is told to read number words as digits. Off in code and in appsettings until measured.</summary>

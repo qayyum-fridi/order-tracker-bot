@@ -99,7 +99,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- edit_order: change the items of an order that ALREADY exists. 'Hamza ke order mein 1 chappal aur daal do', 'nau number mein lawn teen hazar', " +
         "'order 3 mein kurti ki quantity 2 kar do', 'Ali ke order se shirt nikal do' are edit_order, never create_order, when an existing order is named or numbered. " +
         "'Sara ke order mein lawn suit ka rate 3000'). Give order_id (or customer_name) and edit_lines: one line per change, op set_quantity (item, quantity), " +
-        "set_price (item, price), remove (item), or add (item = product name, quantity). A new order is create_order, never edit_order.\n" +
+        "set_price (item, price), remove (item), add (item = product name, quantity), or discount (money off that order: price = the rupees off, or quantity = the percent off; item null). A new order is create_order, never edit_order.\n" +
         "- exchange_size: a saved order's item changes size or colour ('exchange 12 1 to L', 'order 12 ka pehla item L size mein kar do', 'Sara ke order mein shirt ka size M se L'). Give order_id (or customer_name), item_name (the product name as said) and value (the new size or colour, e.g. 'L', 'color white'). Never create_order, never edit_order.\n" +
         "- create_category: the seller wants a catalog category made ('category Ready to Wear banao', 'ye catalog ki type hai, ready to wear'). value = the category name only. It is not a product: never add_product for it.\n" +
         "- add_product from a picture or pasted page: price = the CURRENT selling price; old_price = the crossed-out price when one is shown, else null. Never a promo or voucher discount amount. attributes = every other detail the page shows as key/value (fabric, material, pieces, dupatta, size chart, length, season, brand, fit). Never copy the site SKU or product ID; leave them out.\n" +
@@ -132,7 +132,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- set_delivery: the delivery charge changes ('delivery 300 kar do', 'order 12 ki delivery 250', 'naye orders ki delivery free'). amount = the charge, 0 when free. " +
         "order_id or customer_name only when the owner means one existing order; both null = the usual charge for new orders. A delivery charge said while recording a new order " +
         "stays in that order's delivery_charge. Money the courier paid is record_payout.\n" +
-        "- out_of_scope: a shop task this bot does not do yet (discounts, profit reports, recording purchases from a supplier as money or a bill).\n" +
+        "- out_of_scope: a shop task this bot does not do yet (making discount codes by voice, profit reports, recording purchases from a supplier as money or a bill).\n" +
         "Never invent a number, name or phone that is not in the text. Use null for anything not said. " +
         "order_id is ONLY the order number the owner said ('order 3', 'teen number wala', 'تین نمبر آرڈر' = 3); when they named a customer and no number, " +
         "leave order_id null and give customer_name. Never pick an order_id from the list of latest orders yourself. " +
@@ -146,7 +146,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "CLOSE PAIRS: 'order 12 mein 1 shirt aur daal do' / 'add a shirt to Ali's order' = edit_order add; the same items for a buyer with no existing order mentioned = create_order. " +
         "'Ali ne 1200 diye, baqi rehta hai' / 'advance' / 'partial payment' = record_payment with amount 1200 and paid_in_full false; 'poora paisa de diya' / 'full payment' / 'hisaab clear' = paid_in_full true. " +
         "'quantity 3 kar do' / '3 piece kar do' = edit_order set_quantity; 'rate 3000 kar do' on a named order = edit_order set_price; a price change with no order = edit_product. " +
-        "'stock aaya' = add_stock; 'stock N kar do' / 'stock kam karo' = set_stock; 'stock kharab / zaya hua' = record_loss.\n" +
+        "'Ali ke order pe 200 kam karo' / 'order 12 pe 10 percent discount' = edit_order discount; 'rate kam karo' with no order = edit_product. 'stock aaya' = add_stock; 'stock N kar do' / 'stock kam karo' = set_stock; 'stock kharab / zaya hua' = record_loss.\n" +
         "MESSY TEXT: typos and misspellings are the same words ('shrt' = shirt, 'odr' = order, 'cathalog' = catalog, 'shiped' = shipped); read the meaning. " +
         "Emoji carry no meaning on their own (📦, ✅, 🙏, 👍): ignore them and read the words.\n" +
         "SURENESS: for every entry give score = how sure you are, from 0 to 10, that its action is what the owner means (10 = certain, 5 = it could easily be something else, 0 = a guess), " +

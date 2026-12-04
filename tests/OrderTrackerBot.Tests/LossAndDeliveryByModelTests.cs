@@ -113,6 +113,27 @@ public class LossAndDeliveryByModelTests : IDisposable
         Assert.Equal(expected, (await db.Products.AsNoTracking().SingleAsync()).StockQty);
     }
 
+    [Theory]
+    [InlineData("Sara wale parcel pe 400 ki chhoot de do", 400, null, 3600)]
+    [InlineData("Sara wale parcel pe 10 feesad chhoot de do", null, 10, 3600)]
+    public async Task ADiscountOnACustomersOrder_AsksYes_AndUndoTakesItOff(string text, int? rupees, int? percent, int total)
+    {
+        var (db, say) = await ShopAsync();
+        using var _ = db;
+        _model[text] = new TurnAction { Action = TurnAction.EditOrder, CustomerName = "Sara", OrderEdits = [new AiOrderEdit { Op = "discount", Price = rupees, Quantity = percent }] };
+
+        await say(text);
+        Assert.Equal(4000, (await db.Orders.AsNoTracking().SingleAsync(o => o.Id == _saraOrder)).Total);
+        await say("yes");
+        Assert.Equal(total, (await db.Orders.AsNoTracking().SingleAsync(o => o.Id == _saraOrder)).Total);
+        await say("done");
+        await say("undo");
+
+        var order = await db.Orders.AsNoTracking().SingleAsync(o => o.Id == _saraOrder);
+        Assert.Equal(4000, order.Total);
+        Assert.Null(order.DiscountCode);
+    }
+
     [Fact]
     public async Task UsualDeliveryCharge_ChangesOnlyAfterYes()
     {

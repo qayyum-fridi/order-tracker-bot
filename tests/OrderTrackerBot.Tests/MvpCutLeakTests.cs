@@ -53,46 +53,14 @@ public class MvpCutLeakTests : IDisposable
     }
 
     [Fact]
-    public async Task AddDiscount_HowTo_AnswersTheCutReply_AndTheNextMessageCreatesNoDiscount()
+    public async Task Discounts_AreNotCut()
     {
         var (db, engine) = await SetupAsync();
         using var _ = db;
 
-        await engine.HandleIncomingMessageAsync(Phone, "add discount", default);
-        await engine.HandleIncomingMessageAsync(Phone, "EID10, 10 percent", default);
+        await engine.HandleIncomingMessageAsync(Phone, "create discount: EID10 10%", default);
 
-        Assert.Equal(Cut, _sent[0]);
-        Assert.Empty(await db.Discounts.ToListAsync());
-        Assert.NotEqual(ConversationState.AwaitingDiscountDetails, (await db.Sessions.SingleAsync()).State);
-    }
-
-    [Fact]
-    public async Task AiDiscountIntent_DoesNotOpenTheDiscountFlow()
-    {
-        var (db, engine) = await SetupAsync();
-        using var _ = db;
-        _ai.Setup(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new AiMessageAnalysis { Intent = "create_discount" });
-
-        await engine.HandleIncomingMessageAsync(Phone, "Eid ke liye customers ko discount wala offer chahiye mujhe", default);
-        await engine.HandleIncomingMessageAsync(Phone, "EID10, 10 percent", default);
-
-        Assert.Contains(Cut, _sent);
-        Assert.Empty(await db.Discounts.ToListAsync());
-        Assert.NotEqual(ConversationState.AwaitingDiscountDetails, (await db.Sessions.SingleAsync()).State);
-    }
-
-    [Fact]
-    public async Task DiscountState_LeftFromBeforeTheCut_CreatesNoDiscount()
-    {
-        var (db, engine) = await SetupAsync(state: ConversationState.AwaitingDiscountDetails);
-        using var _ = db;
-
-        await engine.HandleIncomingMessageAsync(Phone, "EID10, 10 percent", default);
-
-        Assert.Equal(Cut, Assert.Single(_sent));
-        Assert.Empty(await db.Discounts.ToListAsync());
-        Assert.Equal(ConversationState.Idle, (await db.Sessions.SingleAsync()).State);
+        Assert.Equal("EID10", (await db.Discounts.SingleAsync()).Code);
     }
 
     [Fact]

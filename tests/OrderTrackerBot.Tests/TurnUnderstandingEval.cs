@@ -70,6 +70,9 @@ public class TurnUnderstandingEval
         // stock corrected, not added
         new("kurti ka stock 100 kar do", new[] { TurnAction.SetStock }, a => a.Products.Count == 1 && a.Products[0].Stock == 100 && a.Value != "reduce"),
         new("Lawn Suit ke stock mein se 5 kam karein", new[] { TurnAction.SetStock, TurnAction.RecordLoss }, a => a.Products.Count == 1 && a.Products[0].Stock == 5),
+        // discount on a saved order
+        new("order 12 pe 200 rupay kam kar do", new[] { TurnAction.EditOrder }, a => a.OrderEdits.Count == 1 && a.OrderEdits[0].Op == "discount" && a.OrderEdits[0].Price == 200),
+        new("order 12 par 10 feesad riayat dein", new[] { TurnAction.EditOrder }, a => a.OrderEdits.Count == 1 && a.OrderEdits[0].Op == "discount" && a.OrderEdits[0].Quantity == 10),
         // catalog
         new("ek naya product daalna hai shawl 2500 ka", new[] { TurnAction.AddProduct }, a => Product(a, 2500, "shawl")),
         new("2500 ki hai shawl, catalog mein daal do", new[] { TurnAction.AddProduct }, a => Product(a, 2500, "shawl")),

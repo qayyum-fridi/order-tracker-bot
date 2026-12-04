@@ -33,7 +33,7 @@ public class MvpOnlyRepliesTests : IDisposable
 
     public void Dispose() => _dbFactory.Dispose();
 
-    // One message per cut feature: discounts, loyalty, payments link, payouts, drawer, labels, Instagram, import, walk-in, forms, scan.
+    // One message per cut feature: loyalty, payments link, payouts, drawer, labels, Instagram, import, walk-in, forms, scan.
     public static IEnumerable<object[]> CutFeatureMessages() => new[]
     {
         new object[] { "loyal customers" },

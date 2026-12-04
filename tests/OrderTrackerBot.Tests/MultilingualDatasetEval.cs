@@ -101,7 +101,7 @@ public class MultilingualDatasetEval
         ["ADD_ORDER_ITEM"] = new[] { A.EditOrder },
         ["CHANGE_QUANTITY"] = new[] { A.EditOrder },
         ["CHANGE_PRICE"] = new[] { A.EditProduct, A.EditOrder },
-        ["APPLY_DISCOUNT"] = null,
+        ["APPLY_DISCOUNT"] = new[] { A.EditOrder },
         ["REMOVE_ORDER_ITEM"] = new[] { A.EditOrder },
         ["CANCEL_ORDER"] = new[] { A.CancelOrder },
         ["CHECK_ORDER_STATUS"] = new[] { A.ShowOrders, A.ShowOrder, A.ShowCustomer },

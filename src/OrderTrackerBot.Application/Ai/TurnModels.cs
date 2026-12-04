@@ -57,7 +57,7 @@ public sealed class TurnAction
     public static readonly IReadOnlyList<string> CustomerFields = new[] { "phone", "address", "city", "name" };
 
     /// <summary>edit_order: one change to a saved order's items. set_quantity / set_price / remove name an item; add names a product and a quantity.</summary>
-    public static readonly IReadOnlyList<string> OrderEditOps = new[] { "set_quantity", "remove", "add", "set_price" };
+    public static readonly IReadOnlyList<string> OrderEditOps = new[] { "set_quantity", "remove", "add", "set_price", "discount" };
 
     /// <summary>exchange_size: the item of a saved order whose size or colour changes, as the seller named the product. The new variant is <see cref="Value"/>.</summary>
     public string? ItemName { get; init; }

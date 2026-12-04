@@ -57,6 +57,22 @@ public partial class ConversationEngine
                 continue;
             }
 
+            if (edit.Op == "discount")
+            {
+                // price = rupees off, quantity = percent off; the figure must be one the seller said.
+                var percent = edit.Price is null && edit.Quantity is not null;
+                var off = edit.Price ?? edit.Quantity;
+                if (off is not > 0 || (percent && off > 100) || (!percent && off > order.Subtotal) || !said.Contains((long)Math.Round(off.Value, MidpointRounding.AwayFromZero)))
+                {
+                    await ReplyAsync(seller, bad, ct);
+                    return;
+                }
+                var figure = off.Value.ToString("0.##", CultureInfo.InvariantCulture);
+                lines.Add($"discount {figure}{(percent ? "%" : "")}");
+                described.Add(MessageTemplates.Get("model-edit.012", percent ? figure + "%" : Formatters.Money(off.Value)));
+                continue;
+            }
+
             var index = FindItemIndex(items, edit.Item);
             if (index is null)
             {

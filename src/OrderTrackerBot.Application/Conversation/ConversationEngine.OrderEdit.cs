@@ -19,7 +19,7 @@ public partial class ConversationEngine
 
     private sealed record EditSnapshotItem(int? ProductId, string Name, decimal UnitPrice, int Quantity, decimal? UnitCost = null);
     private sealed record EditSnapshot(List<EditSnapshotItem> Items, decimal Subtotal, decimal DiscountAmount, decimal DeliveryCharge,
-        decimal Total, OrderPaymentMethod PaymentMethod, string? CustomerName, string? CustomerPhone, string? CustomerAddress);
+        decimal Total, OrderPaymentMethod PaymentMethod, string? CustomerName, string? CustomerPhone, string? CustomerAddress, string? DiscountCode = null);
 
     private async Task StartOrderEditAsync(Seller seller, ConversationSession session, SessionContextData ctx, int? number, CancellationToken ct)
     {
@@ -132,7 +132,7 @@ public partial class ConversationEngine
             return;
         }
 
-        if (IsDispatched(order) && change.Kind is ("qty" or "price" or "remove" or "add" or "delivery"))
+        if (IsDispatched(order) && change.Kind is ("qty" or "price" or "remove" or "add" or "delivery" or "discount"))
         {
             await ReplyAsync(seller, DispatchedLockText(order), ct);
             return;
@@ -378,6 +378,17 @@ public partial class ConversationEngine
             case "name":
                 order.Customer!.Name = change.Text!;
                 return (true, $"Customer ka naam \"{change.Text}\" kar diya.");
+            case "discount":
+            {
+                var value = change.Amount!.Value;
+                var subtotal = order.Items.Sum(i => i.UnitPrice * i.Quantity);
+                var percent = change.Text == "%";
+                if (percent ? value > 100 : value > subtotal)
+                    return (false, MessageTemplates.Get("order-edit.034", Formatters.Money(subtotal)));
+                order.DiscountAmount = percent ? Math.Round(subtotal * value / 100m, 2) : value;
+                order.DiscountCode = order.DiscountAmount > 0 ? ManualDiscountCode : null;
+                return (true, order.DiscountAmount > 0 ? $"Discount {Formatters.Money(order.DiscountAmount)} laga diya." : "Discount hata diya.");
+            }
             case "delivery":
                 order.DeliveryCharge = change.Amount!.Value;
                 return (true, change.Amount > 0 ? $"Delivery {Formatters.Money(change.Amount.Value)} kar di." : "Free delivery kar di.");
@@ -409,7 +420,7 @@ public partial class ConversationEngine
     private static EditSnapshot Snapshot(Order order) => new(
         order.Items.OrderBy(i => i.Id).Select(i => new EditSnapshotItem(i.ProductId, i.ProductNameSnapshot, i.UnitPrice, i.Quantity, i.UnitCost)).ToList(),
         order.Subtotal, order.DiscountAmount, order.DeliveryCharge, order.Total, order.PaymentMethod,
-        order.Customer?.Name, order.Customer?.Phone, order.Customer?.Address);
+        order.Customer?.Name, order.Customer?.Phone, order.Customer?.Address, order.DiscountCode);
 
     /// <summary>Undo of a whole edit session: puts items, amounts, payment method and the customer's details back.</summary>
     private async Task UndoOrderEditAsync(Seller seller, ActionLog log, CancellationToken ct)
@@ -428,6 +439,8 @@ public partial class ConversationEngine
             order.Items.Add(new OrderItem { ProductId = item.ProductId, ProductNameSnapshot = item.Name, UnitPrice = item.UnitPrice, UnitCost = item.UnitCost, Quantity = item.Quantity });
         order.Subtotal = snapshot.Subtotal;
         order.DiscountAmount = snapshot.DiscountAmount;
+        // A snapshot logged before the code was kept carries none: the order keeps the code it has.
+        order.DiscountCode = snapshot.DiscountCode ?? (snapshot.DiscountAmount > 0 ? order.DiscountCode : null);
         order.DeliveryCharge = snapshot.DeliveryCharge;
         order.Total = snapshot.Total;
         order.PaymentMethod = snapshot.PaymentMethod;

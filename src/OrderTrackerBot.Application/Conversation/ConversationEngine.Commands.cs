@@ -149,8 +149,7 @@ public partial class ConversationEngine
 
     /// <summary>MVP cut (see <c>FeatureOptions.MvpOnly</c>): commands of the features that are off for now. They answer one reply and do not run.</summary>
     private bool IsOutOfMvp(CommandKind kind) => _features.MvpOnly && kind is
-        CommandKind.CreateDiscount or CommandKind.DiscountList or CommandKind.DiscountPerformance
-        or CommandKind.CreateLoyalty or CommandKind.LoyalCustomers
+        CommandKind.CreateLoyalty or CommandKind.LoyalCustomers
         or CommandKind.PaymentLink or CommandKind.AddPaymentMethod
         // Payout (courier COD settlements) is part of the MVP: online COD sellers lose money there.
         or CommandKind.CashDrawer or CommandKind.CashMovement
@@ -165,10 +164,10 @@ public partial class ConversationEngine
 
     /// <summary>
     /// The one MVP-cut check for a parsed command: its kind is off, or it is the how-to that opens an off feature's flow
-    /// ("add discount" -> discount details, "payment add karna hai" -> payment method, loyalty).
+    /// ("payment add karna hai" -> payment method, loyalty).
     /// </summary>
     private bool IsOutOfMvp(ParsedCommand cmd) =>
-        IsOutOfMvp(cmd.Kind) || (_features.MvpOnly && cmd.Kind == CommandKind.HowTo && cmd.Text is "discount" or "payment" or "loyalty");
+        IsOutOfMvp(cmd.Kind) || (_features.MvpOnly && cmd.Kind == CommandKind.HowTo && cmd.Text is "payment" or "loyalty");
 
     /// <summary>True when this typed text (a menu row id, a quick-bar label, a button) would only answer the MVP-cut reply, so it is not offered.</summary>
     private bool IsCutCommandText(string text) =>
