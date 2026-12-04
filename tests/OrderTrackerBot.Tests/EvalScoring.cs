@@ -11,6 +11,11 @@ public enum EntityResult { Found, Missing, Unverifiable }
 public enum RowEntities { Verified, Missing, Unverifiable, NoneExpected }
 
 /// <summary>How the model evals score an answer. Anything not known to be free of side effects counts as having one; an entity with no field to check is never a pass.</summary>
+/// <remarks>
+/// Known limits, not covered by this class: the 300-message eval (TurnFixtureEval, UnderstandingEval) still reads unmapped parser commands as
+/// out_of_scope in its own mapping and looks for entities in the serialised answer; HeldOutEval's invented-figure check is still text-based and
+/// does not look at stock, quantity, delivery charge or advance.
+/// </remarks>
 internal static class EvalScoring
 {
     /// <summary>Parser commands that change no record and send nothing outside the chat. Every other kind, new ones included, counts as a side effect.</summary>
@@ -27,6 +32,42 @@ internal static class EvalScoring
         CommandKind.LossList, CommandKind.WageList, CommandKind.StaffList, CommandKind.DiscountList, CommandKind.LoyalCustomers,
         CommandKind.CustomerFeedbackList, CommandKind.EnquiryReport,
     };
+
+    /// <summary>
+    /// Every parser command not listed above: counted as having a side effect. Listed only so that a new <see cref="CommandKind"/> fails a test until
+    /// someone decides which of the two it is. Add it above only after following its handler, nested calls included, and finding no record write and
+    /// nothing sent outside the chat.
+    /// </summary>
+    private static readonly HashSet<CommandKind> SideEffectCommands = new()
+    {
+        CommandKind.Start, CommandKind.CategoryCreate, CommandKind.AddProduct, CommandKind.AddProductsBulk, CommandKind.ShareCatalog,
+        CommandKind.MenuCategory, CommandKind.EditProduct, CommandKind.MarkStatus, CommandKind.MarkAllPendingShipped,
+        CommandKind.MarkAllTodayDelivered, CommandKind.CancelOrder, CommandKind.Undo, CommandKind.UndoNote, CommandKind.PaymentLink,
+        CommandKind.AddPaymentMethod, CommandKind.AddTracking, CommandKind.FuzzyStatusUpdate, CommandKind.CreateDiscount, CommandKind.CreateLoyalty,
+        CommandKind.Feedback, CommandKind.SupportContact, CommandKind.ResetAccount, CommandKind.Broadcast, CommandKind.DeleteProduct,
+        CommandKind.PriceTiers, CommandKind.DeleteCustomer, CommandKind.RestoreCustomer, CommandKind.CampaignStatus, CommandKind.UpdateBusinessInfo,
+        CommandKind.Subscribe, CommandKind.SupportQueries, CommandKind.ResolveSupportQuery, CommandKind.ReplySupportQuery, CommandKind.ForwardedQuery,
+        CommandKind.ConnectInstagram, CommandKind.DisconnectInstagram, CommandKind.CommentLeads, CommandKind.LeadAction, CommandKind.Receipt,
+        CommandKind.BrandingHelp, CommandKind.Export, CommandKind.Shortcuts, CommandKind.DeliveryCharge, CommandKind.EditOrder,
+        CommandKind.StatusPicker, CommandKind.Stock, CommandKind.Expense, CommandKind.StaffAdd, CommandKind.StaffRemove, CommandKind.PhotoImport,
+        CommandKind.PhotoKind, CommandKind.BuyerEnquiry, CommandKind.ExpenseEdit, CommandKind.ExpenseDelete, CommandKind.Loss, CommandKind.Wage,
+        CommandKind.CustomerUpdate, CommandKind.SizeExchange, CommandKind.CustomerAdd, CommandKind.CustomFieldAdd, CommandKind.CustomFieldRemove,
+        CommandKind.CustomFieldList, CommandKind.CustomFieldSet, CommandKind.CustomFieldOption, CommandKind.CustomFieldOptionRemove,
+        CommandKind.CustomFieldVisibility, CommandKind.CustomFieldPickLast, CommandKind.OrderPayment, CommandKind.OrderDeliveryCharge,
+        CommandKind.OrderCourierFee, CommandKind.SupplierSet, CommandKind.TaxSettings, CommandKind.OrderTaxWithheld, CommandKind.RemoveBranding,
+        CommandKind.DiscountPerformance, CommandKind.ClientLogin, CommandKind.ClientLogout, CommandKind.SetupCheck, CommandKind.Industry,
+        CommandKind.GuideLater, CommandKind.ChangeLanguage, CommandKind.BusinessSetup, CommandKind.PaymentMethodPrompt,
+        CommandKind.ImportCatalogSheet, CommandKind.ImportTemplate, CommandKind.ReceiptSettings, CommandKind.ReceiptDesign, CommandKind.ReceiptSize,
+        CommandKind.ReceiptFooter, CommandKind.ReceiptHeader, CommandKind.ReceiptContact, CommandKind.OrderNote, CommandKind.SetEmail,
+        CommandKind.EmailReceipt, CommandKind.EmailExport, CommandKind.EmailSummary, CommandKind.ShippingLabel, CommandKind.BusinessLabel,
+        CommandKind.LabelSize, CommandKind.Scan, CommandKind.BarcodeSet, CommandKind.CashDrawer, CommandKind.CashMovement, CommandKind.Payout,
+        CommandKind.WalkInSale, CommandKind.OrderForCustomer, CommandKind.NewCustomerOrder, CommandKind.CustomerPaid, CommandKind.CustomerPartPayment,
+        CommandKind.RecurringExpense, CommandKind.PricePicker, CommandKind.DailyCloseTime, CommandKind.CounterReturn,
+    };
+
+    /// <summary>Kinds not in exactly one of the two lists.</summary>
+    internal static IEnumerable<CommandKind> UnreviewedCommands() =>
+        Enum.GetValues<CommandKind>().Where(k => ReadOnlyCommands.Contains(k) == SideEffectCommands.Contains(k));
 
     internal static bool HasSideEffect(CommandKind kind) => !ReadOnlyCommands.Contains(kind);
 

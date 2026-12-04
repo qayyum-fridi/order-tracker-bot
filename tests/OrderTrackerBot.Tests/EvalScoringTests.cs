@@ -66,6 +66,9 @@ public class EvalScoringTests
         Assert.Equal("out_of_scope", EvalScoring.ParserAction(new ParsedCommand { Kind = CommandKind.ExpenseList }));
     }
 
+    [Fact]
+    public void Every_parser_command_has_been_reviewed() => Assert.Empty(EvalScoring.UnreviewedCommands());
+
     private static TurnAction Order(int quantity) => new()
     {
         Action = TurnAction.CreateOrder, Score = 10, OrderId = 12,
