@@ -137,6 +137,21 @@ public class ModelFirstFreeFormTests : IDisposable
     }
 
     [Fact]
+    public async Task OutOfScope_keyword_match_is_asked_before_it_runs()
+    {
+        await SayAsync("woh customers wali cheez", new TurnAction { Action = TurnAction.OutOfScope });
+
+        Assert.Contains("Kya aap yeh keh rahe hain: \"customers\"", Assert.Single(_sent));
+
+        _sent.Clear();
+        await Engine().HandleIncomingMessageAsync(Phone, "yes", default);
+
+        Assert.Contains(_sent, s => s.Contains("Sara Khan"));
+        Assert.DoesNotContain(_sent, s => s.Contains("Kya aap yeh keh rahe hain") || s.Contains("AI is waqt"));
+        OlderPipelineWasNotAsked();
+    }
+
+    [Fact]
     public async Task New_customer_is_saved_with_what_was_said()
     {
         await SayAsync("naya gahak hai Bilal Ahmed, Gulberg Lahore, 03001234567",

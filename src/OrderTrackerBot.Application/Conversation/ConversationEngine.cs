@@ -125,6 +125,7 @@ public partial class ConversationEngine
         _agentRun = null;
         await ReportCutOffQueuedTurnAsync(fromPhoneNumber, ct);
         await LearnFromMissTapAsync(fromPhoneNumber, rawMessage, ct);
+        _confirmedCommand = false;
         // An answer to "did you mean ...?": Yes continues with the corrected message, No has already sent the usual options.
         var (answered, corrected) = await TakeWordFixAnswerAsync(fromPhoneNumber, rawMessage, ct);
         if (corrected is not null) rawMessage = corrected;
@@ -693,6 +694,12 @@ public partial class ConversationEngine
 
         // A scanner types a product's barcode as a message: a code that is some product's barcode goes to the scan cart.
         if (await TryHandleScannedCodeAsync(seller, ctx, message, ct)) return;
+
+        if (_confirmedCommand && CommandParser.TryParse(message) is { } accepted)
+        {
+            await ExecuteCommandAsync(seller, session, ctx, accepted, ct);
+            return;
+        }
 
         if (await TryModelFirstAsync(seller, session, ctx, message, ct)) return;
 

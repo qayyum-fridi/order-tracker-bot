@@ -19,6 +19,9 @@ public partial class ConversationEngine
     internal const string WordFixYes = "✅ Haan, sahi hai";
     internal const string WordFixNo = "❌ Nahi";
 
+    /// <summary>This turn's message is a command the seller just accepted from a "do you mean ...?" question.</summary>
+    private bool _confirmedCommand;
+
     /// <summary>A single misspelt keyword: the typed word, the keyword it means, the message with that word corrected, and the intent (null when unclear).</summary>
     internal sealed record WordFixCandidate(string From, string To, string Corrected, string? Intent);
 
@@ -109,7 +112,7 @@ public partial class ConversationEngine
         var accepted = text == WordFixYes || CommandParser.IsAffirmative(text);
         var declined = !accepted && (text == WordFixNo || CommandParser.IsNegative(text));
         // The seller's answer to an AI guess says whether the guess at this confidence was right (a one-word "did you mean" has no router confidence).
-        if (fix.From.Length == 0 && fix.Intent is not null && (accepted || declined))
+        if (fix.From.Length == 0 && fix.Confidence > 0 && fix.Intent is not null && (accepted || declined))
         {
             _db.RouterDecisions.Add(new RouterDecision { IntentId = fix.Intent, Confidence = fix.Confidence, Outcome = accepted ? "guess_yes" : "guess_no" });
             await _db.SaveChangesAsync(ct);
@@ -121,6 +124,8 @@ public partial class ConversationEngine
                 _turnRouteIntent = fix.Intent;
                 _turnVotes.AddRange(await LearnedKeywordLog.AddVotesAsync(_db, seller.Id, new[] { fix.From.ToLowerInvariant() }, fix.Intent, ct));
             }
+            // A suggested command is already the command: the seller's Yes runs it, with no second reading of its words.
+            _confirmedCommand = fix.From.Length == 0;
             return (true, fix.Corrected);
         }
         if (text == WordFixNo || CommandParser.IsNegative(text))

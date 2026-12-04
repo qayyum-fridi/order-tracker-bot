@@ -101,7 +101,7 @@ public partial class ConversationEngine
             if (action.Action == TurnAction.OutOfScope && image is null)
             {
                 // No action of the model's list fits, but the catalog has far more commands: it may place the message; failing that, offer the closest actions the model scored.
-                if (await TryRunRoutedIntentAsync(seller, session, ctx, message, ct))
+                if (await TryRunRoutedIntentAsync(seller, session, ctx, message, ct, askOnKeywordMatch: true))
                 {
                     RecordModelDecision(action.Action, action.Score, "mf_catalog");
                     return true;

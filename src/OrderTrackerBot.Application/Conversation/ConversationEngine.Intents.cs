@@ -22,7 +22,8 @@ public partial class ConversationEngine
 
     /// <summary>What the router decided for one message: a typed command to run, or the line the seller should type (<c>Help</c>).</summary>
     /// <summary><see cref="Reply"/> is a finished seller message (a how-to answer); otherwise <see cref="Help"/> is the line to type, shown with <c>intent.howto</c>.</summary>
-    private sealed record RoutedIntent(string? Command, string? Help, string? Reply = null);
+    /// <summary><see cref="KeywordIntent"/> names the intent when words alone picked the command, with no model reading the message.</summary>
+    private sealed record RoutedIntent(string? Command, string? Help, string? Reply = null, string? KeywordIntent = null);
 
     /// <summary>The message the seller gets for a routed intent that runs no command.</summary>
     private static string RoutedReply(RoutedIntent routed) => routed.Reply ?? MessageTemplates.Get("intent.howto", routed.Help!);
@@ -135,7 +136,7 @@ public partial class ConversationEngine
         var built = IntentCatalog.Build(intent, new Dictionary<string, string>());
         if (built.Command is null || CommandParser.TryParse(built.Command) is not { } parsed || parsed.Kind.ToString() != intent.Kind) return null;
         if (ActionRisk.RiskyCommands.Contains(parsed.Kind)) return new RoutedIntent(null, built.Command);
-        return new RoutedIntent(built.Command, null);
+        return new RoutedIntent(built.Command, null, KeywordIntent: intent.Id);
     }
 
     /// <summary>True when the message carries one of the how-to words (the keywords of the guide.howto entry): "kaise", "how do I", "طریقہ"...</summary>
@@ -247,9 +248,16 @@ public partial class ConversationEngine
     }
 
     /// <summary>Text path: runs the routed command, or sends its how-to. False when the catalog did not place the message.</summary>
-    private async Task<bool> TryRunRoutedIntentAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
+    /// <param name="askOnKeywordMatch">The understanding call already said none of its actions fits: a command picked by words alone is offered as a Yes / No, not run.</param>
+    private async Task<bool> TryRunRoutedIntentAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct,
+        bool askOnKeywordMatch = false)
     {
         if (await RouteIntentAsync(message, ct, seller) is not { } routed) return false;
+        if (askOnKeywordMatch && routed is { Command: { } suggested, KeywordIntent: { } intentId })
+        {
+            _turnGuess = (suggested, intentId, 0);
+            return await TrySuggestAiGuessAsync(seller, session, ctx, message, ct);
+        }
         if (routed.Command is not null && CommandParser.TryParse(routed.Command) is { } command)
             await ExecuteCommandAsync(seller, session, ctx, command, ct);
         else
