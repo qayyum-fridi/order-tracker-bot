@@ -60,6 +60,10 @@ public static class ActionSchema
                 missing.Add("product and quantity");
                 break;
 
+            case TurnAction.SetStock when action.Products.Count == 0 || action.Products[0].Stock is null:
+                missing.Add("product and stock");
+                break;
+
             case TurnAction.SetDelivery when action.Amount is null:
                 missing.Add("delivery charge");
                 break;

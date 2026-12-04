@@ -67,6 +67,9 @@ public class TurnUnderstandingEval
         new("Lawn Suit کے 3 عدد ضائع ہو گئے", new[] { TurnAction.RecordLoss }, a => a.Products.Count == 1 && a.Products[0].Stock == 3, Voice: true),
         new("naye parcels pe ab 250 delivery lena", new[] { TurnAction.SetDelivery }, a => a.Amount == 250 && a.OrderId is null && a.CustomerName is null),
         new("Sara wale parcel ka delivery kharcha 300 lagao", new[] { TurnAction.SetDelivery }, a => a.Amount == 300 && a.CustomerName is not null),
+        // stock corrected, not added
+        new("kurti ka stock 100 kar do", new[] { TurnAction.SetStock }, a => a.Products.Count == 1 && a.Products[0].Stock == 100 && a.Value != "reduce"),
+        new("Lawn Suit ke stock mein se 5 kam karein", new[] { TurnAction.SetStock, TurnAction.RecordLoss }, a => a.Products.Count == 1 && a.Products[0].Stock == 5),
         // catalog
         new("ek naya product daalna hai shawl 2500 ka", new[] { TurnAction.AddProduct }, a => Product(a, 2500, "shawl")),
         new("2500 ki hai shawl, catalog mein daal do", new[] { TurnAction.AddProduct }, a => Product(a, 2500, "shawl")),

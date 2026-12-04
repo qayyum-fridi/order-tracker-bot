@@ -441,6 +441,7 @@ public partial class ConversationEngine
         TurnAction.RestoreProduct => action.Products.Count > 0 && !string.IsNullOrWhiteSpace(action.Products[0].Name),
         TurnAction.RestoreCustomer => !string.IsNullOrWhiteSpace(action.CustomerName),
         TurnAction.RecordLoss => SaidLoss(action, message),
+        TurnAction.SetStock => SaidStock(action, message),
         // With an order number or a customer from the model, that order must be found: a miss never turns into a change of the usual charge.
         TurnAction.SetDelivery => SaidDelivery(action, message)
                                   && (IsDefaultDelivery(action) || await ModelTrackingOrderAsync(seller, action, message, ct) is not null),
@@ -450,6 +451,11 @@ public partial class ConversationEngine
     /// <summary>A product is named and the pieces written off are a count the seller said.</summary>
     private static bool SaidLoss(TurnAction action, string message) =>
         action.Products is [{ Stock: > 0 and var pieces } lost, ..] && !string.IsNullOrWhiteSpace(lost.Name) && SaidNumbers(message).Contains(pieces);
+
+    /// <summary>A product is named and the figure was said; a total of 0 needs a "zero" word or a said zero, and taking off 0 is nothing.</summary>
+    private static bool SaidStock(TurnAction action, string message) =>
+        action.Products is [{ Stock: { } count } counted, ..] && !string.IsNullOrWhiteSpace(counted.Name)
+        && (count > 0 ? SaidNumbers(message).Contains(count) : action.Value != "reduce" && (FreeWord.IsMatch(message) || SaidNumbers(message).Contains(0)));
 
     private static readonly System.Text.RegularExpressions.Regex FreeWord = new(
         @"(?<![\p{L}])(?:free|muft|zero|sifar|مفت|فری|صفر)(?![\p{L}])",
@@ -907,6 +913,20 @@ public partial class ConversationEngine
                 await AskYesNoAsync(seller, MessageTemplates.Get("model-loss.001", pieces, Formatters.ProductLabel(lost)), ct);
                 return true;
 
+            case TurnAction.SetStock when SaidStock(action, message):
+                // A count correction overwrites the figure, so it waits for YES with the old and new stock shown.
+                var (stocked, stockedVariants) = await FindProductMatchAsync(seller, action.Products[0].Name, ct);
+                if (stocked is null && stockedVariants.Count > 1) { await ReplyVariantChoiceAsync(seller, action.Products[0].Name, stockedVariants, ct); return true; }
+                if (stocked is null) { await ReplyAsync(seller, MessageTemplates.Get("commands.022", action.Products[0].Name), ct); return true; }
+                var said = action.Products[0].Stock!.Value;
+                var reduce = action.Value == "reduce";
+                if (reduce && stocked.StockQty is null) { await ReplyAsync(seller, MessageTemplates.Get("guided.stock"), ct); return true; }
+                var after = reduce ? Math.Max(0, stocked.StockQty!.Value - said) : said;
+                ctx.ModelEdit = new ModelEditData { Kind = TurnAction.SetStock, Name = Formatters.ProductLabel(stocked), ProductId = stocked.Id, Amount = reduce ? -said : said, Value = reduce ? "add" : "set" };
+                SetState(session, ConversationState.AwaitingModelStatusConfirmation);
+                await AskYesNoAsync(seller, MessageTemplates.Get("model-stock.001", Formatters.ProductLabel(stocked), stocked.StockQty?.ToString() ?? "-", after), ct);
+                return true;
+
             case TurnAction.SetDelivery when SaidDelivery(action, message) && IsDefaultDelivery(action):
                 ctx.ModelEdit = new ModelEditData { Kind = TurnAction.SetDelivery, Amount = action.Amount };
                 SetState(session, ConversationState.AwaitingModelStatusConfirmation);
@@ -1236,6 +1256,12 @@ public partial class ConversationEngine
             {
                 if (await _db.Products.AnyAsync(p => p.Id == edit.ProductId && p.SellerId == seller.Id && p.IsActive, ct))
                     await HandleLossAsync(seller, new ParsedCommand { Kind = CommandKind.Loss, Text = edit.Name, Amount = written, Text2 = edit.Value }, ct);
+                else await ReplyAsync(seller, MessageTemplates.Get("commands.022", edit.Name), ct);
+            }
+            else if (edit.Kind == TurnAction.SetStock && edit.Amount is { } figure)
+            {
+                if (await _db.Products.AnyAsync(p => p.Id == edit.ProductId && p.SellerId == seller.Id && p.IsActive, ct))
+                    await HandleStockAsync(seller, new ParsedCommand { Kind = CommandKind.Stock, Text = edit.Name, Text2 = edit.Value, Amount = figure }, ct);
                 else await ReplyAsync(seller, MessageTemplates.Get("commands.022", edit.Name), ct);
             }
             else if (edit.Kind == TurnAction.SetDelivery && edit.Amount is { } fee)

@@ -54,6 +54,7 @@ public partial class ConversationEngine
         [TurnAction.MonthlyExpense] = "Mahana kharcha",
         [TurnAction.RecordLoss] = "Kharab stock",
         [TurnAction.SetDelivery] = "Delivery charge",
+        [TurnAction.SetStock] = "Stock durust karna",
         [TurnAction.HowTo] = "Tarika janna",
     };
 

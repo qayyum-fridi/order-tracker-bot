@@ -96,6 +96,23 @@ public class LossAndDeliveryByModelTests : IDisposable
         Assert.Empty(await db.Losses.ToListAsync());
     }
 
+    [Theory]
+    [InlineData("godown ginne ke baad Kurti sirf 4 nikli hain", 4, "set", 4)]
+    [InlineData("Kurti ki ginti mein se 3 ghata dena", 3, "reduce", 7)]
+    public async Task AStockCorrection_AsksYes_ThenOverwritesOrReduces_NeverAdds(string text, int figure, string value, int expected)
+    {
+        var (db, say) = await ShopAsync();
+        using var _ = db;
+        _model[text] = new TurnAction { Action = TurnAction.SetStock, Products = [new AiNewProduct { Name = "Kurti", Stock = figure }], Value = value };
+
+        await say(text);
+        Assert.Contains(MessageTemplates.Get("model-stock.001", "Kurti", "10", expected), _sent);
+        Assert.Equal(10, (await db.Products.AsNoTracking().SingleAsync()).StockQty);
+        await say("yes");
+
+        Assert.Equal(expected, (await db.Products.AsNoTracking().SingleAsync()).StockQty);
+    }
+
     [Fact]
     public async Task UsualDeliveryCharge_ChangesOnlyAfterYes()
     {

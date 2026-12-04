@@ -67,9 +67,11 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "Units: gyarah 11, barah 12, terah 13, chaudah 14, pandrah 15, solah 16, satrah 17, atharah 18, unnees 19, ikkees 21, bais 22, teis 23, chaubees 24, pachees 25, chhabbees/chabbees 26, sattaees 27, atthaees 28, untees 29, " +
         "paintees 35, saintees 37, untaalees 39. Never shorten 'bais sau' to 250 or 'paintees sau' to 500. " +
         "A number the owner takes back ('saintees sau nahi') is not used.\n" +
-        "- add_stock: more stock of an EXISTING product arrived or is being counted ('tel ke 2 carton aur aaye', 'kurti 5 aur aa gayi'). Put the product in products " +
+        "- add_stock: MORE stock of an EXISTING product arrived ('tel ke 2 carton aur aaye', 'kurti 5 aur aa gayi'). Put the product in products " +
         "with stock (pieces) or stock_packs (whole packs), and nothing else. The product's name is ALWAYS required in products, even when the words are 'maal', 'stock' or 'godown': " +
         "'Polo shirt ka maal 15 aur aa gaya hai' = add_stock with products [name 'Polo shirt', stock 15]. A stock message that names no product is clarify.\n" +
+        "- set_stock: the stock figure of an EXISTING product is corrected, not added to. 'shirt ka stock 100 kar do', 'ginti ke baad kurti 75 hain' = products [name, stock = the new total], value 'set'. " +
+        "'stock mein se 5 kam karo', 'kurti 5 kam kar do' = stock 5, value 'reduce'. Damaged or lost pieces are record_loss. A stock figure with no product named is clarify.\n" +
         "- edit_product: an existing product's price changes; put its name and the NEW price in products. 'Dupatta ka rate 800', 'Bag ka daam 2200', 'shirt ki qeemat 1500 kar do' " +
         "are edit_product. add_product only when the product name is NEW to the shop.\n" +
         "- show_catalog: show their products.\n" +
@@ -144,7 +146,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "CLOSE PAIRS: 'order 12 mein 1 shirt aur daal do' / 'add a shirt to Ali's order' = edit_order add; the same items for a buyer with no existing order mentioned = create_order. " +
         "'Ali ne 1200 diye, baqi rehta hai' / 'advance' / 'partial payment' = record_payment with amount 1200 and paid_in_full false; 'poora paisa de diya' / 'full payment' / 'hisaab clear' = paid_in_full true. " +
         "'quantity 3 kar do' / '3 piece kar do' = edit_order set_quantity; 'rate 3000 kar do' on a named order = edit_order set_price; a price change with no order = edit_product. " +
-        "'stock aaya' = add_stock; 'stock kharab / zaya hua' = record_loss.\n" +
+        "'stock aaya' = add_stock; 'stock N kar do' / 'stock kam karo' = set_stock; 'stock kharab / zaya hua' = record_loss.\n" +
         "MESSY TEXT: typos and misspellings are the same words ('shrt' = shirt, 'odr' = order, 'cathalog' = catalog, 'shiped' = shipped); read the meaning. " +
         "Emoji carry no meaning on their own (📦, ✅, 🙏, 👍): ignore them and read the words.\n" +
         "SURENESS: for every entry give score = how sure you are, from 0 to 10, that its action is what the owner means (10 = certain, 5 = it could easily be something else, 0 = a guess), " +
@@ -311,7 +313,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         // The model fills fields that do not belong to its action (a customer block on a "show" action, an order on a status change).
         // Only the fields of the chosen action are kept, so nothing is run or checked from a stray one.
         if (action != TurnAction.CreateOrder) orders.Clear();
-        if (action is not (TurnAction.AddProduct or TurnAction.EditProduct or TurnAction.AddStock or TurnAction.DeleteProduct or TurnAction.RestoreProduct or TurnAction.RecordLoss))
+        if (action is not (TurnAction.AddProduct or TurnAction.EditProduct or TurnAction.AddStock or TurnAction.DeleteProduct or TurnAction.RestoreProduct or TurnAction.RecordLoss or TurnAction.SetStock))
             products.Clear();
         // A product to remove or bring back is its name only: a price or stock the model copied from the catalog is not part of it.
         if (action is TurnAction.DeleteProduct or TurnAction.RestoreProduct) products = products.Select(p => new AiNewProduct { Name = p.Name }).ToList();
@@ -319,7 +321,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         if (action != TurnAction.EditOrder) orderEdits.Clear();
         var itemName = action == TurnAction.ExchangeSize ? Str(root, "item_name") : null;
         // Stock that arrived is a product's name and a count; a price the model copied from the catalog is not part of it.
-        if (action is TurnAction.AddStock or TurnAction.RecordLoss)
+        if (action is TurnAction.AddStock or TurnAction.RecordLoss or TurnAction.SetStock)
             products = products.Select(p => new AiNewProduct { Name = p.Name, Stock = p.Stock, StockPacks = p.StockPacks }).ToList();
 
         return new TurnAction
