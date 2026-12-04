@@ -1,6 +1,9 @@
+using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using OrderTrackerBot.Application.Abstractions;
+using OrderTrackerBot.Infrastructure.Export;
 
 namespace OrderTrackerBot.Infrastructure.Catalog;
 
@@ -14,6 +17,8 @@ public class CatalogSheetImporter : ICatalogSheetImporter
 {
     private static readonly Regex SheetId = new(@"/spreadsheets/d/([A-Za-z0-9_-]+)", RegexOptions.Compiled);
     private static readonly Regex Gid = new(@"[?&]gid=(\d+)", RegexOptions.Compiled);
+
+    private static readonly Regex NameBreaks = new(@"[\s,;|]+", RegexOptions.Compiled);
 
     private readonly HttpClient _httpClient;
     private readonly ILogger<CatalogSheetImporter> _logger;
@@ -45,14 +50,15 @@ public class CatalogSheetImporter : ICatalogSheetImporter
         }
 
         var lines = new List<string>();
-        foreach (var row in csv.Split('\n'))
+        // Quoted cells ("1,500", "Rice, Basmati") are one cell each; a download that is not text gives no rows.
+        var sheets = ImportCsvReader.Read(Encoding.UTF8.GetBytes(csv), null);
+        foreach (var row in sheets?.SelectMany(s => s.Rows) ?? Enumerable.Empty<ImportGridRow>())
         {
-            var cols = row.Split(',');
-            if (cols.Length < 2) continue;
-            var name = cols[0].Trim().Trim('"');
-            var priceText = cols[1].Trim().Trim('"');
-            if (name.Length == 0 || !decimal.TryParse(priceText, out var price)) continue;
-            lines.Add($"{name} - {price}");
+            if (row.Cells.Count < 2) continue;
+            // A comma or line break inside the name would be read as the start of the product's details.
+            var name = string.Join(' ', NameBreaks.Split(row.Cells[0]).Where(part => part.Length > 0));
+            if (name.Length == 0 || !decimal.TryParse(row.Cells[1], NumberStyles.Number, CultureInfo.InvariantCulture, out var price)) continue;
+            lines.Add(string.Create(CultureInfo.InvariantCulture, $"{name} - {price}"));
         }
 
         return lines;

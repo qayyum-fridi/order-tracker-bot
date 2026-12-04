@@ -19,13 +19,15 @@ internal sealed class ImportGridBuilder
 
     public ImportGridBuilder(string name) => _name = name.Length > MaxNameLength ? name[..MaxNameLength] + "…" : name;
 
-    public void Add(int number, IReadOnlyList<string> cells)
+    /// <summary>False when the row was not kept: the sheet is full, or the row is blank.</summary>
+    public bool Add(int number, IReadOnlyList<string> cells)
     {
-        if (_rows.Count >= MaxRows) return;
+        if (_rows.Count >= MaxRows) return false;
         var count = Math.Min(cells.Count, MaxColumns);
         while (count > 0 && cells[count - 1].Length == 0) count--;
-        if (count == 0) return;
+        if (count == 0) return false;
         _rows.Add(new ImportGridRow(number, cells.Take(count).ToList()));
+        return true;
     }
 
     public ImportGridSheet Build() => new(_name, _rows);

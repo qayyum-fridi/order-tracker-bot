@@ -9,6 +9,10 @@ namespace OrderTrackerBot.Infrastructure.Export;
 /// <summary>OpenDocument spreadsheets (.ods: LibreOffice, Google Sheets "Download as", Numbers via export). Streams content.xml one row at a time, with DTDs refused; repeated empty rows / columns are skipped, not expanded.</summary>
 internal static class ImportOdsReader
 {
+    // Repeats make a tiny file expand, so the whole file is capped too, not only each sheet.
+    private const int MaxSheets = 200;
+    private const int MaxTotalRows = 2 * ImportGridBuilder.MaxRows;
+
     private static readonly XNamespace Table = "urn:oasis:names:tc:opendocument:xmlns:table:1.0";
     private static readonly XNamespace Office = "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
     private static readonly XNamespace Text = "urn:oasis:names:tc:opendocument:xmlns:text:1.0";
@@ -21,6 +25,7 @@ internal static class ImportOdsReader
         var builders = new List<ImportGridBuilder>();
         ImportGridBuilder? current = null;
         var rowNumber = 0;
+        var kept = 0;
         reader.MoveToContent();
         while (!reader.EOF)
         {
@@ -28,6 +33,7 @@ internal static class ImportOdsReader
             {
                 if (reader.LocalName == "table")
                 {
+                    if (builders.Count >= MaxSheets) throw new InvalidDataException("Too many sheets.");
                     current = new ImportGridBuilder(reader.GetAttribute("name", Table.NamespaceName) ?? $"Sheet{builders.Count + 1}");
                     builders.Add(current);
                     rowNumber = 0;
@@ -38,7 +44,8 @@ internal static class ImportOdsReader
                     var row = (XElement)XNode.ReadFrom(reader); // moves the reader past the row
                     var cells = Cells(row);
                     if (cells.Any(c => c.Length > 0))
-                        for (var i = 0; i < Math.Min(repeat, ImportGridBuilder.MaxRows); i++) current.Add(rowNumber + i + 1, cells);
+                        for (var i = 0; i < Math.Min(repeat, ImportGridBuilder.MaxRows) && current.Add(rowNumber + i + 1, cells); i++)
+                            if (++kept > MaxTotalRows) throw new InvalidDataException("Too many rows.");
                     rowNumber += repeat;
                     continue;
                 }

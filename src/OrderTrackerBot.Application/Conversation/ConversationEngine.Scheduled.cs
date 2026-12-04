@@ -34,7 +34,7 @@ public partial class ConversationEngine
             await ReportScheduledIssueAsync(null, "purge processed webhook ids", ex, ct);
         }
 
-        var sellers = await _db.Sellers.Where(s => s.OnboardingComplete).ToListAsync(ct);
+        var sellers = await _db.Sellers.Where(s => s.OnboardingComplete && s.Status == SellerStatus.Active).ToListAsync(ct);
         foreach (var seller in sellers)
         {
             try
@@ -168,15 +168,17 @@ public partial class ConversationEngine
     private async Task ProactiveReplyAsync(Seller seller, string text, CancellationToken ct)
     {
         if (await WithinServiceWindowAsync(seller, ct)) await ReplyAsync(seller, text, ct);
-        else QueueProactiveNotice(seller, text);
+        else await QueueProactiveNoticeAsync(seller, text, ct);
     }
 
     /// <summary>
     /// Keeps the text in the seller's session. Meta would refuse it after the window, so the reminder used to be lost for good.
     /// The session is saved with the scheduler's own SaveChanges. Only the last few are kept, so a long gap cannot grow the session without limit.
     /// </summary>
-    private void QueueProactiveNotice(Seller seller, string text)
+    private async Task QueueProactiveNoticeAsync(Seller seller, string text, CancellationToken ct)
     {
+        // Loaded only now, not with the seller list: a copy read at the start of a long run could overwrite what the chat saved since.
+        seller.Session ??= await _db.Sessions.FirstOrDefaultAsync(s => s.SellerId == seller.Id, ct);
         if (seller.Session is null)
         {
             _logger?.LogWarning("Proactive message for seller {SellerId} not kept: no session", seller.Id);
@@ -237,6 +239,6 @@ public partial class ConversationEngine
         var total = netSales.ToString("#,0.##", CultureInfo.InvariantCulture);
         var sent = await _sender.SendTemplateMessageAsync(seller.WhatsAppPhoneNumber,
             new[] { active.Count.ToString(CultureInfo.InvariantCulture), total }, WhatsAppTemplateKeys.Weekly, ct);
-        if (!sent) QueueProactiveNotice(seller, text);
+        if (!sent) await QueueProactiveNoticeAsync(seller, text, ct);
     }
 }

@@ -167,7 +167,7 @@ public partial class ConversationEngine
         var reminder = MessageTemplates.Get("billing.006", daysLeft, orders.Count, Formatters.Money(orders.Sum(o => o.Total)), customers, PlansText);
         // Buttons are a session message too: outside the 24-hour window the same text waits for the seller's next message, as plain text.
         if (await WithinServiceWindowAsync(seller, ct)) await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, reminder, PlanButtons, ct);
-        else QueueProactiveNotice(seller, reminder);
+        else await QueueProactiveNoticeAsync(seller, reminder, ct);
         seller.TrialReminderSentAt = DateTime.UtcNow;
     }
 }
