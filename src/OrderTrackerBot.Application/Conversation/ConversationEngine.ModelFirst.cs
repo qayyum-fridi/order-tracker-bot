@@ -555,16 +555,6 @@ public partial class ConversationEngine
         List<CatalogEntry> catalog, string message, CancellationToken ct, bool fromScreenshot, bool confirmed = false, AiImageInput? image = null)
     {
         Trace.SelectAction(action.Action);
-        // The message also says no / don't / wrong: the model may have read the opposite of what was meant ("kurti 5 aur nahi aayi"). A write that would
-        // run straight away waits for YES instead. A product screenshot or pasted page is shown for YES anyway (below), so it is not held twice.
-        var shownForYes = action.Action == TurnAction.AddProduct && (fromScreenshot || IsPastedProductBlock(message));
-        if (!confirmed && !shownForYes && UnconfirmedWrites.Contains(action.Action) && ActionRisk.SaysNo(message))
-        {
-            ctx.ModelEdit = new ModelEditData { Kind = HeldNegatedKind, Held = new QueuedModelTurn(Plain(action), message) };
-            SetState(session, ConversationState.AwaitingModelStatusConfirmation);
-            await AskYesNoAsync(seller, MessageTemplates.Get("model-held.001", HeldLabel(action)), ct);
-            return true;
-        }
         // A price, cost or delivery charge the model returned must be a figure the seller actually said. Otherwise nothing runs; the seller is asked.
         // Figures and details taken from the shop's own records are not "unsaid": the catalog price of an item, the usual delivery charge,
         // and a saved customer's name and phone ("Bilal ko do kurti" comes back as Bilal Ahmed, his number and Rs.1800 each).
@@ -575,6 +565,7 @@ public partial class ConversationEngine
         // A product that comes in a carton / box: the per-piece cost, stock and price are worked out here from what the seller said about the pack.
         var saidNumbers = SaidNumbers(message);
         var derivedFigures = new List<decimal>();
+        var asRead = action;
         if (action.Action == TurnAction.AddProduct)
         {
             var perPiece = action.Products.Select(p => ProductPack.FromModel(p, saidNumbers)).ToList();
@@ -610,7 +601,8 @@ public partial class ConversationEngine
             .Select(d => d.Length > 10 ? d[^10..] : d).ToHashSet(StringComparer.Ordinal);
         var recordNames = savedCustomers.Select(c => c.Name.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         RepairDictatedPhones(action, message);
-        RepairSpokenPrices(action, message);
+        // A per-piece price worked out from a pack is never among the said amounts: it is not a misread, and the pack price must not replace it.
+        if (!(action.Products is [{ Price: { } piece }] && derivedFigures.Contains(piece))) RepairSpokenPrices(action, message);
         var unquoted = UnquotedFigureTexts(confirmed, action, message, recordAmounts, derivedFigures)
             .Concat(UnquotedDetails(action, message, recordPhones, recordNames)).ToList();
         if (unquoted.Count > 0)
@@ -627,6 +619,18 @@ public partial class ConversationEngine
             return true;
         }
 
+        // The message also says no / don't / wrong: the model may have read the opposite of what was meant ("kurti 5 aur nahi aayi"). A write that would
+        // run straight away waits for YES instead. A product screenshot or pasted page was already shown for YES (above).
+        // Asked only after the number repairs and the figure check above, so the question shows the figures that will be saved.
+        if (!confirmed && UnconfirmedWrites.Contains(action.Action) && ActionRisk.SaysNo(message))
+        {
+            // Figures worked out from a pack are not in the seller's words, so the YES run must work them out again from the action as read.
+            var held = derivedFigures.Count == 0 ? action : asRead;
+            ctx.ModelEdit = new ModelEditData { Kind = HeldNegatedKind, Held = new QueuedModelTurn(Plain(held), message) };
+            SetState(session, ConversationState.AwaitingModelStatusConfirmation);
+            await AskYesNoAsync(seller, MessageTemplates.Get("model-held.001", HeldLabel(action)), ct);
+            return true;
+        }
         var orderId = SaidOrderId(action, message);
         switch (action.Action)
         {
@@ -994,7 +998,10 @@ public partial class ConversationEngine
         if (product.Price is not { } price || price <= 0 || said.Contains((long)Math.Round(price, MidpointRounding.AwayFromZero))) return;
         var left = new HashSet<long>(said);
         left.ExceptWith(SpokenNumbers.RetractedAmounts(message));
-        left.ExceptWith(SpokenNumbers.NegatedAmounts(message));
+        var refused = SpokenNumbers.NegatedAmounts(message);
+        // Several refused amounts and no cost: whatever is left may well be the cost, so it is not taken as the price.
+        if (product.Cost is null && refused.Count > 1) return;
+        left.ExceptWith(refused);
         if (product.Stock is { } stock) left.Remove(stock);
         if (product.Cost is { } cost)
         {

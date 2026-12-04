@@ -278,6 +278,12 @@ public static class SpokenNumbers
 
         void Take(int index) { if (start < 0) start = index; last = index; }
 
+        // One amount holds hundreds once: another "N sau" after them is the next amount, even with the comma lost ("paintees sau, saintees sau").
+        void EndBeforeAnotherHundred(int numberAt)
+        {
+            if (current >= 100 && numberAt + 1 < tokens.Count && Multipliers.TryGetValue(tokens[numberAt + 1], out var m) && m == 100) Flush();
+        }
+
         for (var i = 0; i < tokens.Count; i++)
         {
             var word = tokens[i];
@@ -294,6 +300,7 @@ public static class SpokenNumbers
             }
             else if (FractionWords.TryGetValue(word, out var part))
             {
+                EndBeforeAnotherHundred(i + 1);
                 Take(i);
                 fraction = part;
                 sawNumber = true;
@@ -305,6 +312,7 @@ public static class SpokenNumbers
             }
             else if (Words.TryGetValue(word, out var value))
             {
+                EndBeforeAnotherHundred(i);
                 StartsNewNumber(value);
                 Take(i);
                 current += value + fraction;
@@ -314,6 +322,7 @@ public static class SpokenNumbers
             }
             else if (word.All(char.IsDigit) && word.Length <= 3 && decimal.TryParse(word, NumberStyles.None, CultureInfo.InvariantCulture, out var digits))
             {
+                EndBeforeAnotherHundred(i);
                 StartsNewNumber(digits);
                 Take(i);
                 current += digits;
@@ -484,8 +493,12 @@ public static class SpokenNumbers
         "mat", "nahi", "nahin", "nahee", "nai", "na", "مت", "نہیں"
     };
 
+    // Words that list amounts together, so one refusal covers them all ("500 ya 600 nahi").
+    private static readonly HashSet<string> AmountJoiners = new(StringComparer.OrdinalIgnoreCase) { "aur", "ya", "or", "and", "اور", "یا" };
+
     /// <summary>
     /// Amounts the seller refused without naming a replacement: "Paanch hazaar mat karna" or "500 nahi chahiye" (a negation within three words after the amount).
+    /// With another amount in between, the refusal is that one's ("paintees sau, saintees sau nahi" refuses only 3700), unless the two are joined by aur / ya.
     /// A rewrite must not set one of them. Amounts taken back with a replacement are in <see cref="RetractedAmounts"/> instead.
     /// </summary>
     public static IReadOnlySet<long> NegatedAmounts(string text)
@@ -493,10 +506,15 @@ public static class SpokenNumbers
         var tokens = Tokens(text);
         var retracted = RetractedAmounts(text);
         var negated = new HashSet<long>();
-        foreach (var span in DigitSpans(tokens).Concat(WordSpans(tokens)))
+        var spans = DigitSpans(tokens).Concat(WordSpans(tokens)).ToList();
+        foreach (var span in spans)
         {
             if (retracted.Contains(span.Value)) continue;
-            if (Enumerable.Range(span.End + 1, 3).Any(k => k < tokens.Count && NegationMarkers.Contains(tokens[k]))) negated.Add(span.Value);
+            var marker = Enumerable.Range(span.End + 1, 3).FirstOrDefault(k => k < tokens.Count && NegationMarkers.Contains(tokens[k]), -1);
+            if (marker < 0) continue;
+            var next = spans.Where(t => t.Start > span.End && t.Start < marker).OrderBy(t => t.Start).Select(t => (int?)t.Start).FirstOrDefault();
+            if (next is { } start && !(start > span.End + 1 && tokens.Skip(span.End + 1).Take(start - span.End - 1).All(AmountJoiners.Contains))) continue;
+            negated.Add(span.Value);
         }
         return negated;
     }

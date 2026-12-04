@@ -88,6 +88,41 @@ public class MergeOrderActionsTests
     }
 
     [Fact]
+    public void A_refusal_after_the_price_does_not_take_the_price_with_it()
+    {
+        var a = NewProduct(500, null, 20);
+        ConversationEngine.RepairSpokenPrices(a, "lawn suit, chabbees sau ka ek para, paintees sau mein bechna hai, saintees sau nahi");
+        Assert.Equal(3500, a.Products[0].Price);
+        Assert.Equal(2600, a.Products[0].Cost);
+    }
+
+    [Fact]
+    public void Two_refused_amounts_do_not_leave_the_other_one_as_the_price()
+    {
+        var a = NewProduct(500, null, 20);
+        ConversationEngine.RepairSpokenPrices(a, "lawn suit, chabbees sau, 3500 ya 3700 nahi");
+        Assert.Equal(500, a.Products[0].Price);
+        Assert.Null(a.Products[0].Cost);
+    }
+
+    [Theory]
+    [InlineData("paintees sau, saintees sau nahi", new long[] { 3700 })]
+    [InlineData("3500 3700 nahi", new long[] { 3700 })]
+    [InlineData("3500 aur 3700 nahi", new long[] { 3500, 3700 })]
+    [InlineData("500 ya 600 nahi chahiye", new long[] { 500, 600 })]
+    [InlineData("paanch hazaar mat karna", new long[] { 5000 })]
+    public void A_refusal_belongs_to_the_nearest_amount_unless_amounts_are_joined(string text, long[] refused) =>
+        Assert.Equal(refused, SpokenNumbers.NegatedAmounts(text).OrderBy(v => v).ToArray());
+
+    [Theory]
+    [InlineData("paintees sau, saintees sau", new long[] { 3500, 3700 })]
+    [InlineData("paanch sau sadhe teen sau", new long[] { 350, 500 })]
+    [InlineData("do hazar paanch sau", new long[] { 2500 })]
+    [InlineData("ek lakh do sau", new long[] { 100200 })]
+    public void Amounts_said_back_to_back_stay_separate(string text, long[] amounts) =>
+        Assert.Equal(amounts, SpokenNumbers.WordAmounts(text).OrderBy(v => v).ToArray());
+
+    [Fact]
     public void Two_leftovers_without_clear_cue_words_are_not_guessed()
     {
         var a = NewProduct(500, null, 20);

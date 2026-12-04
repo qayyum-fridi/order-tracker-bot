@@ -461,7 +461,7 @@ public class ParkAndSpokenTests : IDisposable
     {
         var (db, type, _) = await ShopAsync();
         using var _db = db;
-        const string message = "shirt 5 aur nahi aayi, dupatta bhi jodo";
+        const string message = "shirt 5 aur nahi aayi, dupatta 500 ka bhi jodo";
         var action = ShirtStock();
         action.Also.Add(new TurnAction { Action = TurnAction.AddProduct, Products = { new AiNewProduct { Name = "Dupatta", Price = 500 } } });
         _model[message] = action;
@@ -474,6 +474,72 @@ public class ParkAndSpokenTests : IDisposable
         Assert.Contains(_sent, m => m.Contains("(Dupatta, Price Rs.500)"));
         Assert.Equal(ConversationState.Idle, (await db.Sessions.AsNoTracking().SingleAsync()).State);
         Assert.False(await db.Products.AnyAsync(p => p.Name == "Dupatta"));
+    }
+
+    // ----- Number repair runs before the held question: the seller approves the figures that are saved -----
+
+    private const string NegatedLawnSuit = "lawn suit bhi daal do, bees jorray aaye hain, chabbees sau ka ek para, saintees sau nahi, paintees sau mein bechna hai";
+    private static TurnAction MisreadLawnSuit() => new() { Action = TurnAction.AddProduct, Products = { new AiNewProduct { Name = "Lawn Suit", Price = 500, Stock = 20 } } };
+
+    [Fact]
+    public async Task AHeldNewProduct_AsksWithTheRepairedFigures_AndYesSavesThemOnce()
+    {
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        _model[NegatedLawnSuit] = MisreadLawnSuit();
+
+        await type(NegatedLawnSuit);
+        Assert.Contains(_sent, m => m == MessageTemplates.Get("model-held.001", "Product jodna (Lawn Suit x 20, Price Rs.3,500, Cost Rs.2,600)"));
+        Assert.False(await db.Products.AnyAsync(p => p.Name == "Lawn Suit"));
+
+        await type("yes");
+        await type("yes");
+        var saved = await db.Products.AsNoTracking().SingleAsync(p => p.Name == "Lawn Suit");
+        Assert.Equal((3500m, 2600m, 20), (saved.Price, saved.CostPrice, saved.StockQty));
+    }
+
+    [Fact]
+    public async Task AHeldNewProduct_AnsweredNo_SavesNothing()
+    {
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        _model[NegatedLawnSuit] = MisreadLawnSuit();
+
+        await type(NegatedLawnSuit);
+        await type("no");
+
+        Assert.False(await db.Products.AnyAsync(p => p.Name == "Lawn Suit"));
+    }
+
+    [Fact]
+    public async Task AFigureThatCannotBeRepaired_IsAskedAbout_NotOfferedForYes()
+    {
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        const string message = "udhaar nahi, lawn suit daal do, chabbees sau aur paintees sau";
+        _model[message] = MisreadLawnSuit();
+
+        await type(message);
+
+        Assert.Contains(_sent, m => m == MessageTemplates.Get("model-amount.001", "500"));
+        Assert.DoesNotContain(_sent, m => m.Contains("Product jodna"));
+        Assert.Equal(ConversationState.Idle, (await db.Sessions.AsNoTracking().SingleAsync()).State);
+        Assert.False(await db.Products.AnyAsync(p => p.Name == "Lawn Suit"));
+    }
+
+    [Fact]
+    public async Task AHeldCartonProduct_AsksWithThePerPieceFigure_AndYesSavesIt()
+    {
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        const string message = "juice ka carton 12 ka, 600 mein bechta hun, udhaar nahi";
+        _model[message] = new TurnAction { Action = TurnAction.AddProduct, Products = { new AiNewProduct { Name = "Juice", PackName = "carton", PackQty = 12, PackPrice = 600 } } };
+
+        await type(message);
+        Assert.Contains(_sent, m => m.Contains("Price Rs.50)"));
+
+        await type("yes");
+        Assert.Equal(50m, (await db.Products.AsNoTracking().SingleAsync(p => p.Name == "Juice")).Price);
     }
 
     [Fact]
