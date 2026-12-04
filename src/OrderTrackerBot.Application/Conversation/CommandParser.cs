@@ -1561,8 +1561,8 @@ public static class CommandParser
     private const string NotActionWords = @"\p{Nd}|[?؟]|(?<!\p{L})(?:edit|cancel|khatam|khtam|radd|mark|status|delete|undo|receipt|label|summary|list|kitn\p{L}*|kya|kab|kaun\p{L}*|show|dikhao|dekh\p{L}*|search|find|talash|khoj|dhoond\p{L}*|dhund\p{L}*|remove|hata\p{L}*|track\p{L}*|return\p{L}*|wapas|shipped|delivered|paid|advance|bhej\p{L}*|forward|export|total|courier|payout)(?!\p{L})|(?<!\p{L})(?:chahte|chahti|chahta|chahiye|hain|kehna|kehte)(?!\p{L})|ترمیم|منسوخ|حذف|دکھ|کیا|کتن|کب|کون|رسید|لیبل|خلاصہ|فہرست|ختم|تلاش|ڈھونڈ|کھوج";
     // A short request to start something ("naya expense bana do", "expense add karna hai"), not a statement about it ("ek naya product hai").
     private static readonly Regex NotCreateHelpRequest = new(NotActionWords + @"|(?<!\p{L})(?:ye|yeh|jo|ke|ki|ek)(?!\p{L})|(?<!(?:karna|karni|karne|likhna|likhni|likhein|likho) )(?<!\p{L})hai(?!\p{L})", Opts);
-    // Nouns that belong to another command when they are the subject of an order sentence.
-    private static readonly Regex NotNewOrderRequest = new(NotActionWords + @"|(?<!\p{L})hai(?!\p{L})|(?<!\p{L})(?:update|parcel|delivery|report|reports|expenses?|stock|discount|profit|munafa|margin|cost|products?|catalog|customers?|walk-?in|counter)(?!\p{L})|رپورٹ|کسٹمر|گاہک|اپ\s*ڈیٹ|پارسل|ڈیلیوری", Opts);
+    // Nouns that belong to another command when they are the subject of an order sentence; "update" and "free" (delivery) change one, they do not start one.
+    private static readonly Regex NotNewOrderRequest = new(NotActionWords + @"|(?<!\p{L})hai(?!\p{L})|(?<!\p{L})(?:update|free|report|reports|expenses?|stock|discount|profit|munafa|margin|cost|products?|catalog|customers?|walk-?in|counter)(?!\p{L})|رپورٹ|کسٹمر|گاہک|اپ\s*ڈیٹ|فری|مفت", Opts);
     private static bool IsNewOrderRequest(string message) =>
         message.Length <= 120 && NewOrderNoun.IsMatch(message) && NewOrderVerb.IsMatch(message) && !NotNewOrderRequest.IsMatch(message);
 
