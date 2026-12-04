@@ -124,7 +124,13 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "'Rickshaw wale ko 400 diye', 'bijli ka bill 3500 bhar diya', 'packing ki thaili 900 ki aayi' are record_expense (the shop paid out or bought supplies); buying supplies or materials is never add_product.\n" +
         "- monthly_expense: a cost that repeats EVERY MONTH and should be added by itself on the 1st ('kiraya har mahine 15000', 'mahine ka 15000 kiraya', 'مہینے کا پندرہ ہزار پہ کرائے کا', 'monthly bijli 8000'). " +
         "The words month / mahine / mahana / har mahine / monthly mark it; without them it is record_expense. value = what it is for; amount = the money said. It is never show_summary.\n" +
-        "- out_of_scope: a shop task this bot does not do yet (discounts, profit reports).\n" +
+        "- record_loss: pieces of the shop's OWN stock were damaged, stained, torn, spoiled or lost ('2 kurti kharab ho gayi', 'teen shirt zaya ho gayin', 'ek suit phat gaya'). " +
+        "One entry in products: name and stock = the pieces lost; value = the reason in one word when said. It is never add_stock, delete_product or record_expense. " +
+        "A parcel a CUSTOMER sent back is update_status returned, not record_loss.\n" +
+        "- set_delivery: the delivery charge changes ('delivery 300 kar do', 'order 12 ki delivery 250', 'naye orders ki delivery free'). amount = the charge, 0 when free. " +
+        "order_id or customer_name only when the owner means one existing order; both null = the usual charge for new orders. A delivery charge said while recording a new order " +
+        "stays in that order's delivery_charge. Money the courier paid is record_payout.\n" +
+        "- out_of_scope: a shop task this bot does not do yet (discounts, profit reports, recording purchases from a supplier as money or a bill).\n" +
         "Never invent a number, name or phone that is not in the text. Use null for anything not said. " +
         "order_id is ONLY the order number the owner said ('order 3', 'teen number wala', 'تین نمبر آرڈر' = 3); when they named a customer and no number, " +
         "leave order_id null and give customer_name. Never pick an order_id from the list of latest orders yourself. " +
@@ -135,6 +141,10 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "SEVERAL REQUESTS: one message may ask for more than one thing ('Ali ka order bhej do aur Sara ka phone 0300...'). Return each one as its own entry in " +
         "actions, in the order the owner said them, up to 5. A single request is one entry. Every entry is complete on its own: its own action, order_id, customer and fields. " +
         "A new buyer with items ('new customer Asim, phone 0300..., 2 shirt') is create_order first (the buyer is saved with the order); add_customer only when no items are named.\n" +
+        "CLOSE PAIRS: 'order 12 mein 1 shirt aur daal do' / 'add a shirt to Ali's order' = edit_order add; the same items for a buyer with no existing order mentioned = create_order. " +
+        "'Ali ne 1200 diye, baqi rehta hai' / 'advance' / 'partial payment' = record_payment with amount 1200 and paid_in_full false; 'poora paisa de diya' / 'full payment' / 'hisaab clear' = paid_in_full true. " +
+        "'quantity 3 kar do' / '3 piece kar do' = edit_order set_quantity; 'rate 3000 kar do' on a named order = edit_order set_price; a price change with no order = edit_product. " +
+        "'stock aaya' = add_stock; 'stock kharab / zaya hua' = record_loss.\n" +
         "MESSY TEXT: typos and misspellings are the same words ('shrt' = shirt, 'odr' = order, 'cathalog' = catalog, 'shiped' = shipped); read the meaning. " +
         "Emoji carry no meaning on their own (📦, ✅, 🙏, 👍): ignore them and read the words.\n" +
         "SURENESS: for every entry give score = how sure you are, from 0 to 10, that its action is what the owner means (10 = certain, 5 = it could easily be something else, 0 = a guess), " +
@@ -301,7 +311,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         // The model fills fields that do not belong to its action (a customer block on a "show" action, an order on a status change).
         // Only the fields of the chosen action are kept, so nothing is run or checked from a stray one.
         if (action != TurnAction.CreateOrder) orders.Clear();
-        if (action is not (TurnAction.AddProduct or TurnAction.EditProduct or TurnAction.AddStock or TurnAction.DeleteProduct or TurnAction.RestoreProduct))
+        if (action is not (TurnAction.AddProduct or TurnAction.EditProduct or TurnAction.AddStock or TurnAction.DeleteProduct or TurnAction.RestoreProduct or TurnAction.RecordLoss))
             products.Clear();
         // A product to remove or bring back is its name only: a price or stock the model copied from the catalog is not part of it.
         if (action is TurnAction.DeleteProduct or TurnAction.RestoreProduct) products = products.Select(p => new AiNewProduct { Name = p.Name }).ToList();
@@ -309,7 +319,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         if (action != TurnAction.EditOrder) orderEdits.Clear();
         var itemName = action == TurnAction.ExchangeSize ? Str(root, "item_name") : null;
         // Stock that arrived is a product's name and a count; a price the model copied from the catalog is not part of it.
-        if (action == TurnAction.AddStock)
+        if (action is TurnAction.AddStock or TurnAction.RecordLoss)
             products = products.Select(p => new AiNewProduct { Name = p.Name, Stock = p.Stock, StockPacks = p.StockPacks }).ToList();
 
         return new TurnAction
@@ -330,7 +340,9 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
             Question = Str(root, "question"),
             OrderEdits = orderEdits,
             // An amount is carried only for money actions (payment, payout, expense); on any other action it is dropped.
-            Amount = action is TurnAction.RecordPayment or TurnAction.RecordPayout or TurnAction.RecordExpense or TurnAction.MonthlyExpense && Dec(root, "amount") is > 0 and var paid ? paid : null,
+            // A delivery charge may be 0 (free); every other amount is above 0.
+            Amount = action is TurnAction.RecordPayment or TurnAction.RecordPayout or TurnAction.RecordExpense or TurnAction.MonthlyExpense or TurnAction.SetDelivery
+                     && Dec(root, "amount") is { } paid && (paid > 0 || action == TurnAction.SetDelivery) ? paid : null,
             PaidInFull = action == TurnAction.RecordPayment && root.TryGetProperty("paid_in_full", out var full) && full.ValueKind == JsonValueKind.True,
             Courier = action is TurnAction.RecordPayout or TurnAction.SetTracking ? Str(root, "courier") : null,
             Score = root.TryGetProperty("score", out var scoreEl) && scoreEl.ValueKind == JsonValueKind.Number && scoreEl.TryGetInt32(out var score) ? Math.Clamp(score, 0, 10) : null,

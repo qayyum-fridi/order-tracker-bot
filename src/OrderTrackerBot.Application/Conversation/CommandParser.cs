@@ -1567,12 +1567,12 @@ public static class CommandParser
     private const string NotActionWords = @"\p{Nd}|[?؟]|(?<!\p{L})(?:edit|cancel|khatam|khtam|radd|mark|status|delete|undo|receipt|label|summary|list|kitn\p{L}*|kya|kab|kaun\p{L}*|show|dikhao|dekh\p{L}*|search|find|talash|khoj|dhoond\p{L}*|dhund\p{L}*|remove|hata\p{L}*|track\p{L}*|return\p{L}*|wapas|shipped|delivered|paid|advance|bhej\p{L}*|forward|export|total|courier|payout)(?!\p{L})|(?<!\p{L})(?:chahte|chahti|chahta|chahiye|hain|kehna|kehte)(?!\p{L})|ترمیم|منسوخ|حذف|دکھ|کیا|کتن|کب|کون|رسید|لیبل|خلاصہ|فہرست|ختم|تلاش|ڈھونڈ|کھوج";
     // A short request to start something ("naya expense bana do", "expense add karna hai"), not a statement about it ("ek naya product hai").
     private static readonly Regex NotCreateHelpRequest = new(NotActionWords + @"|(?<!\p{L})(?:ye|yeh|jo|ke|ki|ek)(?!\p{L})|(?<!(?:karna|karni|karne|likhna|likhni|likhein|likho) )(?<!\p{L})hai(?!\p{L})"
-        + @"|(?<!\p{L})(?:transaction|purchase|khareedari|lain\s+dain|delivery|date|maloom)(?!\p{L})|خریداری|لین\s+دین|قرض|معلوم|ڈیلیوری", Opts);
+        + @"|(?<!\p{L})(?:transaction|purchase|khareedari|lain\s+dain|delivery|date|maloom|bill|بل)(?!\p{L})|خریداری|لین\s+دین|قرض|معلوم|ڈیلیوری", Opts);
     // Nouns that belong to another command when they are the subject of an order sentence; "update" and "free" (delivery) change one, they do not start one.
     private static readonly Regex NotNewOrderRequest = new(NotActionWords + @"|(?<!\p{L})hai(?!\p{L})|(?<!\p{L})(?:update|free|report|reports|expenses?|stock|discount|profit|munafa|margin|cost|products?|catalog|customers?|walk-?in|counter)(?!\p{L})|رپورٹ|کسٹمر|گاہک|اپ\s*ڈیٹ|فری|مفت|"
         // an existing order ("to the order", "اس آرڈر میں"), its price / lines / shipping, a supplier purchase, a delivery mark or a restore
         + @"(?:to|in|on|from)\s+the\s+order|order\s+(?:mein|me)(?!\p{L})|آرڈر\s+میں|(?<!\p{L})(?:is|us)\s+order\s+(?:ki|ko|ka|par|se)(?!\p{L})|اس\s+آرڈر\s+(?:کی|کو|کا|پر|سے)"
-        + @"|(?<!\p{L})(?:price|shipping|charges|ikhrajaat|purchase|khareedari|line|saaf|hazf|bahaal)(?!\p{L})|قیمت|شپنگ|اخراجات|خریداری|لائن|صاف|بحال|پہنچ|نشان", Opts);
+        + @"|(?<!\p{L})(?:price|shipping|charges|ikhrajaat|purchase|khareedari|line|saaf|hazf|bahaal|close|band|baghair|بند|بغیر)(?!\p{L})|قیمت|شپنگ|اخراجات|خریداری|لائن|صاف|بحال|پہنچ|نشان", Opts);
     private static bool IsNewOrderRequest(string message) =>
         message.Length <= 120 && NewOrderNoun.IsMatch(message) && NewOrderVerb.IsMatch(message) && !NotNewOrderRequest.IsMatch(message);
 

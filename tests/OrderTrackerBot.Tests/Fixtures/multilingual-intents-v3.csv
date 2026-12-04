@@ -1,0 +1,51 @@
+example_id,intent,english,urdu,roman_urdu,entities_json
+V3-501,CREATE_ORDER,Start a fresh order for customer Sara.,کسٹمر Sara کا نیا آرڈر شروع کریں۔,Sara ka naya order shuru kar dein.,"{""cust"": ""Sara""}"
+V3-502,CREATE_ORDER,I have another sale to enter.,ایک اور فروخت درج کرنی ہے۔,Ek aur sale enter karni hai.,{}
+V3-503,CREATE_ORDER,Make an order and leave the items pending.,آرڈر بنائیں اور آئٹمز ابھی شامل نہ کریں۔,"Order bana dein, items abhi add na karein.",{}
+V3-504,CREATE_ORDER,Open a new bill for customer Ali.,کسٹمر Ali کا نیا بل بنائیں۔,Ali ka naya bill bana dein.,"{""cust"": ""Ali""}"
+V3-505,CREATE_ORDER,Let's record this transaction separately.,اس لین دین کو الگ درج کریں۔,Is transaction ko alag record kar lein.,{}
+V3-506,ADD_ORDER_ITEM,Put one more unit of Lawn Suit on this bill.,اس بل میں Lawn Suit کا ایک اور یونٹ شامل کریں۔,Is bill mein Lawn Suit ka aik aur unit daal dein.,"{""prod"": ""Lawn Suit""}"
+V3-507,ADD_ORDER_ITEM,This order also includes Blue Shirt.,اس آرڈر میں Blue Shirt بھی شامل ہے۔,Is order mein Blue Shirt bhi shamil hai.,"{""prod"": ""Blue Shirt""}"
+V3-508,ADD_ORDER_ITEM,Don't forget to add Kids Shoes.,Kids Shoes شامل کرنا نہ بھولیں۔,Kids Shoes add karna mat bhoolna.,"{""prod"": ""Kids Shoes""}"
+V3-509,ADD_ORDER_ITEM,Add the remaining product to the current order.,باقی پروڈکٹ موجودہ آرڈر میں شامل کریں۔,Baqi product current order mein add kar dein.,{}
+V3-510,ADD_ORDER_ITEM,Include Cotton Fabric as an extra item.,Cotton Fabric کو اضافی آئٹم کے طور پر شامل کریں۔,Cotton Fabric ko extra item ke taur par shamil karein.,"{""prod"": ""Cotton Fabric""}"
+V3-511,CHANGE_QUANTITY,Make the quantity of Lawn Suit three instead.,Lawn Suit کی مقدار تین کر دیں۔,Lawn Suit ki quantity teen kar dein.,"{""prod"": ""Lawn Suit""}"
+V3-512,CHANGE_QUANTITY,We need two fewer units of Blue Shirt.,Blue Shirt کے دو یونٹ کم کر دیں۔,Blue Shirt ke do unit kam kar dein.,"{""prod"": ""Blue Shirt""}"
+V3-513,CHANGE_QUANTITY,The quantity entered is too high; set it to four.,درج شدہ مقدار زیادہ ہے؛ اسے چار کر دیں۔,"Quantity zyada enter hui hai, chaar kar dein.",{}
+V3-514,CHANGE_QUANTITY,Increase Kids Shoes by another five units.,Kids Shoes کی مقدار میں مزید پانچ یونٹ بڑھائیں۔,Kids Shoes mein mazeed paanch unit barha dein.,"{""prod"": ""Kids Shoes""}"
+V3-515,CHANGE_QUANTITY,Only half that quantity is required.,اس مقدار کا صرف آدھا حصہ درکار ہے۔,Itni quantity ka sirf aadha chahiye.,{}
+V3-516,CHANGE_PRICE,The listed price for Lawn Suit is outdated.,Lawn Suit کی درج قیمت پرانی ہے۔,Lawn Suit ki lagi hui price purani hai.,"{""prod"": ""Lawn Suit""}"
+V3-517,CHANGE_PRICE,Use 750 as the new unit price.,نئی فی یونٹ قیمت 750 رکھیں۔,Nayi per-unit price 750 rakh dein.,"{""number1"": ""750""}"
+V3-518,CHANGE_PRICE,"That amount should be lower, set it to 680.",یہ رقم کم ہونی چاہیے، اسے 680 کر دیں۔,"Yeh amount kam hona chahiye, 680 kar dein.","{""number1"": ""680""}"
+V3-519,CHANGE_PRICE,Correct the price; I entered the wrong figure.,قیمت درست کریں؛ مجھ سے غلط رقم درج ہوئی ہے۔,"Price theek kar dein, ghalat amount enter ho gaya tha.",{}
+V3-520,CHANGE_PRICE,The customer agreed to the revised rate.,کسٹمر نئی طے شدہ قیمت پر راضی ہے۔,Customer revised rate par razi hai.,{}
+V3-521,APPLY_DISCOUNT,Take 100 off the final bill.,آخری بل میں سے 100 کم کریں۔,Final bill mein se 100 minus kar dein.,"{""number1"": ""100""}"
+V3-522,APPLY_DISCOUNT,Give this order a five percent reduction.,اس آرڈر پر پانچ فیصد رعایت دیں۔,Is order par five percent discount laga dein.,{}
+V3-523,APPLY_DISCOUNT,The customer qualifies for a special discount.,کسٹمر خصوصی رعایت کا اہل ہے۔,Customer special discount ka haqdar hai.,{}
+V3-524,APPLY_DISCOUNT,"Reduce the total a little, but keep the item prices unchanged.",کل رقم کچھ کم کریں، لیکن آئٹمز کی قیمتیں نہ بدلیں۔,"Total thora kam karein, lekin items ki prices same rakhein.",{}
+V3-525,APPLY_DISCOUNT,Apply the agreed concession to this bill.,اس بل پر طے شدہ رعایت لاگو کریں۔,Is bill par agreed discount laga dein.,{}
+V3-526,REMOVE_ORDER_ITEM,Blue Shirt was added by mistake; take it out.,Blue Shirt غلطی سے شامل ہوا تھا؛ اسے نکال دیں۔,"Blue Shirt ghalti se add hua tha, hata dein.","{""prod"": ""Blue Shirt""}"
+V3-527,REMOVE_ORDER_ITEM,This product is no longer needed in the order.,اب اس آرڈر میں یہ پروڈکٹ درکار نہیں۔,Ab order mein yeh product nahi chahiye.,{}
+V3-528,REMOVE_ORDER_ITEM,Remove the extra line from the bill.,بل سے اضافی آئٹم والی سطر ہٹا دیں۔,Bill se extra item wali line hata dein.,{}
+V3-529,REMOVE_ORDER_ITEM,Leave Kids Shoes out of this transaction.,Kids Shoes کو اس لین دین سے خارج رکھیں۔,Kids Shoes ko is transaction se nikaal dein.,"{""prod"": ""Kids Shoes""}"
+V3-530,REMOVE_ORDER_ITEM,I selected the wrong product; remove that selection.,میں نے غلط پروڈکٹ منتخب کی؛ اسے ہٹا دیں۔,"Ghalat product select ho gaya, usay remove kar dein.",{}
+V3-531,CANCEL_ORDER,This sale is not going ahead anymore.,یہ فروخت اب نہیں ہو رہی۔,Yeh sale ab nahi ho rahi.,{}
+V3-532,CANCEL_ORDER,Close this order without completing it.,یہ آرڈر مکمل کیے بغیر بند کر دیں۔,Is order ko complete kiye baghair close kar dein.,{}
+V3-533,CANCEL_ORDER,The buyer has backed out; cancel the order.,خریدار نے ارادہ بدل لیا ہے؛ آرڈر منسوخ کریں۔,"Buyer ne irada badal liya hai, order cancel kar dein.",{}
+V3-534,CANCEL_ORDER,We should not process this bill.,ہمیں اس بل پر کارروائی نہیں کرنی چاہیے۔,Is bill ko process nahi karna chahiye.,{}
+V3-535,CANCEL_ORDER,Stop this order from moving forward.,اس آرڈر کو آگے بڑھنے سے روک دیں۔,Is order ko aage process hone se rok dein.,{}
+V3-536,CHECK_ORDER_STATUS,Has this order moved to dispatch yet?,کیا یہ آرڈر روانگی کے مرحلے تک پہنچ گیا ہے؟,Kya yeh order dispatch tak pohanch gaya hai?,{}
+V3-537,CHECK_ORDER_STATUS,Tell me what stage order 12 is at.,بتائیں order 12 کس مرحلے میں ہے۔,Bata dein order 12 kis stage par hai.,"{""ord"": ""12""}"
+V3-538,CHECK_ORDER_STATUS,Is this bill still open or already closed?,کیا یہ بل ابھی کھلا ہے یا بند ہو چکا ہے؟,Yeh bill abhi open hai ya close ho gaya?,{}
+V3-539,CHECK_ORDER_STATUS,Check whether the order has been delivered.,معلوم کریں کہ آرڈر پہنچا دیا گیا ہے یا نہیں۔,Check karein order deliver hua hai ya nahi.,{}
+V3-540,CHECK_ORDER_STATUS,I need the latest update on order 24.,مجھے order 24 کی تازہ ترین صورتحال چاہیے۔,order 24 ka latest update chahiye.,"{""ord"": ""24""}"
+V3-541,RECORD_PAYMENT,The full amount has arrived for order 12.,order 12 کی پوری رقم وصول ہو گئی ہے۔,order 12 ki poori payment mil gayi hai.,"{""ord"": ""12""}"
+V3-542,RECORD_PAYMENT,"Mark 2,500 as received against this bill.","اس بل کے مقابلے میں 2,500 وصول شدہ درج کریں۔",Is bill ke against 2500 received mark kar dein.,"{""number1"": ""2500""}"
+V3-543,RECORD_PAYMENT,Cash has been handed over for the order.,آرڈر کی رقم نقد ادا کر دی گئی ہے۔,Order ki payment cash mein de di gayi hai.,{}
+V3-544,RECORD_PAYMENT,Record the transfer that just came in.,ابھی موصول ہونے والی بینک ٹرانسفر درج کریں۔,Abhi jo bank transfer aayi hai woh record kar dein.,{}
+V3-545,RECORD_PAYMENT,The outstanding amount is now settled.,باقی واجب الادا رقم اب ادا ہو چکی ہے۔,Baqi payment ab clear ho gayi hai.,{}
+V3-546,PARTIAL_PAYMENT,They paid some of it; the rest is pending.,کچھ رقم ادا ہو گئی ہے؛ باقی ابھی واجب الادا ہے۔,"Kuch payment ho gayi hai, baqi pending hai.",{}
+V3-547,PARTIAL_PAYMENT,"Add 1,200 received and leave the balance unpaid.","1,200 وصول شدہ درج کریں اور باقی رقم غیر ادا شدہ رہنے دیں۔","1200 received add karein, baqi unpaid rehne dein.","{""number1"": ""1200""}"
+V3-548,PARTIAL_PAYMENT,Only the advance has been collected so far.,ابھی صرف پیشگی رقم وصول ہوئی ہے۔,Abhi sirf advance mila hai.,{}
+V3-549,PARTIAL_PAYMENT,The customer has paid less than the total.,کسٹمر نے کل رقم سے کم ادائیگی کی ہے۔,Customer ne total se kam payment ki hai.,{}
+V3-550,PARTIAL_PAYMENT,Record this installment; another one will follow.,یہ قسط درج کریں؛ ایک اور قسط بعد میں آئے گی۔,"Yeh installment record kar lein, doosri baad mein aaye gi.",{}

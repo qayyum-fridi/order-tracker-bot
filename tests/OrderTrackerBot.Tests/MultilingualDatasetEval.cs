@@ -15,10 +15,10 @@ using A = OrderTrackerBot.Application.Ai.TurnAction;
 namespace OrderTrackerBot.Tests;
 
 /// <summary>
-/// Two datasets of 500 synthetic rows (not seller messages), each in English, Urdu script and Roman Urdu, labelled with an intent:
+/// Three datasets of synthetic rows (not seller messages), each in English, Urdu script and Roman Urdu, labelled with an intent:
 /// Fixtures/multilingual-intents.csv (v1, templated) and multilingual-intents-v2.csv (v2, proposed seed labels; its generic ids such as ORDER_001
 /// were replaced with an order number and shop names, and its entities are those ids and the digits of the English sentence).
-/// Used ONLY to measure understanding: neither carries real feedback or reward, so they teach the bot nothing.
+/// multilingual-intents-v3.csv (v3, 50 rows, indirect and mixed-language wording) uses the v2 labels. Used ONLY to measure understanding: none carries real feedback or reward, so they teach the bot nothing.
 /// Run on the production split (exact command → CommandParser, everything else → <see cref="OpenAiTurnInterpreter"/>).
 /// Live: <c>OTB_TURN_EVAL=1 OPENAI_API_KEY=... dotnet test --filter MultilingualDatasetEval --logger "console;verbosity=detailed"</c>.
 /// It reports and does not set a pass rate; the one live failure is a model that never answers.
@@ -51,9 +51,9 @@ public class MultilingualDatasetEval
         ["FIND_CUSTOMER"] = new[] { A.ShowCustomer },
         ["ADD_EXPENSE"] = new[] { A.RecordExpense },
         ["ADD_WAGE"] = new[] { A.RecordExpense },
-        ["RECORD_LOSS"] = null,
+        ["RECORD_LOSS"] = new[] { A.RecordLoss },
         ["CREATE_DISCOUNT"] = null,
-        ["SET_DELIVERY_CHARGE"] = null,
+        ["SET_DELIVERY_CHARGE"] = new[] { A.SetDelivery },
         ["SALES_REPORT"] = new[] { A.ShowSummary },
         // "no, don't save it" with nothing pending: any answer that changes nothing.
         ["NEGATE_OR_REJECT"] = new[] { A.HelpOrChat, A.Clarify, A.OutOfScope },
@@ -150,11 +150,20 @@ public class MultilingualDatasetEval
 
     private static readonly HashSet<string> ReadOnlyV2 = new() { "CHECK_ORDER_STATUS", "CHECK_BALANCE", "VIEW_REPORT", "CHECK_STOCK", "CUSTOMER_LOOKUP", "CLARIFY_REQUEST", "HELP_REQUEST" };
 
-    private sealed record Dataset(string File, Dictionary<string, string[]?> Actions, Dictionary<string, string[]> Intents, HashSet<string> ReadOnly);
+    private sealed record Dataset(string File, int AtLeast, Dictionary<string, string[]?> Actions, Dictionary<string, string[]> Intents, HashSet<string> ReadOnly);
 
-    private static Dataset Of(string version) => version == "v1"
-        ? new("multilingual-intents.csv", ExpectedV1, IntentsV1, ReadOnlyV1)
-        : new("multilingual-intents-v2.csv", ExpectedV2, IntentsV2, ReadOnlyV2);
+    private static readonly string[] IntentNamesV3 =
+    {
+        "CREATE_ORDER", "ADD_ORDER_ITEM", "CHANGE_QUANTITY", "CHANGE_PRICE", "APPLY_DISCOUNT", "REMOVE_ORDER_ITEM", "CANCEL_ORDER", "CHECK_ORDER_STATUS",
+        "RECORD_PAYMENT", "PARTIAL_PAYMENT",
+    };
+
+    private static Dataset Of(string version) => version switch
+    {
+        "v1" => new("multilingual-intents.csv", 1300, ExpectedV1, IntentsV1, ReadOnlyV1),
+        "v2" => new("multilingual-intents-v2.csv", 1300, ExpectedV2, IntentsV2, ReadOnlyV2),
+        _ => new("multilingual-intents-v3.csv", 150, IntentNamesV3.ToDictionary(n => n, n => ExpectedV2[n]), IntentNamesV3.ToDictionary(n => n, n => IntentsV2[n]), ReadOnlyV2),
+    };
 
     private static bool Accepts(string[] accepted, string id) => accepted.Any(a => a == id || (a.EndsWith('.') && id.StartsWith(a, StringComparison.Ordinal)));
 
@@ -188,6 +197,7 @@ public class MultilingualDatasetEval
     [Theory]
     [InlineData("v1")]
     [InlineData("v2")]
+    [InlineData("v3")]
     public void Dataset_loads_and_every_intent_is_mapped(string version)
     {
         var data = Of(version);
@@ -196,13 +206,14 @@ public class MultilingualDatasetEval
         Assert.All(data.Actions.Values.Where(v => v is not null).SelectMany(v => v!), a => Assert.Contains(a, A.All));
         Assert.Equal(data.Actions.Keys.OrderBy(k => k), data.Intents.Keys.OrderBy(k => k));
         Assert.All(data.Intents.Values.SelectMany(v => v).Where(id => id.Length > 0), id => Assert.Contains(IntentCatalog.All, i => Accepts(new[] { id }, i.Id)));
-        Assert.True(rows.Count > 1300);
+        Assert.True(rows.Count >= data.AtLeast, $"{rows.Count} sentences");
     }
 
     /// <summary>No key needed: the rows the exact parser takes never reach the model, so a read-only or refusal sentence must not become another command there.</summary>
     [Theory]
     [InlineData("v1")]
     [InlineData("v2")]
+    [InlineData("v3")]
     public void Report_what_the_exact_parser_answers(string version)
     {
         var data = Of(version);
@@ -219,6 +230,7 @@ public class MultilingualDatasetEval
     [Theory]
     [InlineData("v1")]
     [InlineData("v2")]
+    [InlineData("v3")]
     public async Task Intent_router_on_a_sample(string version)
     {
         var data = Of(version);
@@ -254,6 +266,7 @@ public class MultilingualDatasetEval
     [Theory]
     [InlineData("v1")]
     [InlineData("v2")]
+    [InlineData("v3")]
     public async Task Production_path_on_the_multilingual_dataset(string version)
     {
         var data = Of(version);

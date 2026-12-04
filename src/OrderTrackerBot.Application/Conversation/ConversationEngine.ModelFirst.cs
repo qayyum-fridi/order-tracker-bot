@@ -440,8 +440,32 @@ public partial class ConversationEngine
                                   && await ModelTrackingOrderAsync(seller, action, message, ct) is not null,
         TurnAction.RestoreProduct => action.Products.Count > 0 && !string.IsNullOrWhiteSpace(action.Products[0].Name),
         TurnAction.RestoreCustomer => !string.IsNullOrWhiteSpace(action.CustomerName),
+        TurnAction.RecordLoss => SaidLoss(action, message),
+        // With an order number or a customer from the model, that order must be found: a miss never turns into a change of the usual charge.
+        TurnAction.SetDelivery => SaidDelivery(action, message)
+                                  && (IsDefaultDelivery(action) || await ModelTrackingOrderAsync(seller, action, message, ct) is not null),
         _ => false,
     };
+
+    /// <summary>A product is named and the pieces written off are a count the seller said.</summary>
+    private static bool SaidLoss(TurnAction action, string message) =>
+        action.Products is [{ Stock: > 0 and var pieces } lost, ..] && !string.IsNullOrWhiteSpace(lost.Name) && SaidNumbers(message).Contains(pieces);
+
+    private static readonly System.Text.RegularExpressions.Regex FreeWord = new(
+        @"(?<![\p{L}])(?:free|muft|zero|sifar|مفت|فری|صفر)(?![\p{L}])",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>The delivery charge is a figure the seller said; 0 needs a "free" word or a said zero.</summary>
+    private static bool SaidDelivery(TurnAction action, string message) => action.Amount switch
+    {
+        0 => FreeWord.IsMatch(message) || SaidNumbers(message).Contains(0),
+        { } charge => SaidNumbers(message).Contains((long)Math.Round(charge, MidpointRounding.AwayFromZero)),
+        _ => false,
+    };
+
+    private static bool IsDefaultDelivery(TurnAction action) => action.OrderId is null && string.IsNullOrWhiteSpace(action.CustomerName);
+
+    private static string DeliveryText(decimal charge) => charge > 0 ? Formatters.Money(charge) : "free";
 
     private static string Compact(string text) => new(text.Where(c => !char.IsWhiteSpace(c) && c != '-').ToArray());
 
@@ -872,6 +896,34 @@ public partial class ConversationEngine
                     expenseNote, Formatters.Money(action.Amount.Value)), ct);
                 return true;
 
+            case TurnAction.RecordLoss when SaidLoss(action, message):
+                // Stock is written off only after YES, against the one product the question names.
+                var (lost, lostVariants) = await FindProductMatchAsync(seller, action.Products[0].Name, ct);
+                if (lost is null && lostVariants.Count > 1) { await ReplyVariantChoiceAsync(seller, action.Products[0].Name, lostVariants, ct); return true; }
+                if (lost is null) { await ReplyAsync(seller, MessageTemplates.Get("commands.022", action.Products[0].Name), ct); return true; }
+                var pieces = action.Products[0].Stock!.Value;
+                ctx.ModelEdit = new ModelEditData { Kind = TurnAction.RecordLoss, Name = Formatters.ProductLabel(lost), ProductId = lost.Id, Amount = pieces, Value = action.Value?.Trim() };
+                SetState(session, ConversationState.AwaitingModelStatusConfirmation);
+                await AskYesNoAsync(seller, MessageTemplates.Get("model-loss.001", pieces, Formatters.ProductLabel(lost)), ct);
+                return true;
+
+            case TurnAction.SetDelivery when SaidDelivery(action, message) && IsDefaultDelivery(action):
+                ctx.ModelEdit = new ModelEditData { Kind = TurnAction.SetDelivery, Amount = action.Amount };
+                SetState(session, ConversationState.AwaitingModelStatusConfirmation);
+                await AskYesNoAsync(seller, MessageTemplates.Get("model-delivery.001", DeliveryText(action.Amount!.Value)), ct);
+                return true;
+
+            case TurnAction.SetDelivery when SaidDelivery(action, message) && await ModelTrackingOrderAsync(seller, action, message, ct) is { } charged:
+                if (IsDispatched(charged))
+                {
+                    await ReplyAsync(seller, MessageTemplates.Get("delivery.002", charged.Id, Formatters.Status(charged.Status), charged.Id), ct);
+                    return true;
+                }
+                ctx.ModelEdit = new ModelEditData { Kind = TurnAction.SetDelivery, OrderId = charged.Id, Amount = action.Amount };
+                SetState(session, ConversationState.AwaitingModelStatusConfirmation);
+                await AskYesNoAsync(seller, MessageTemplates.Get("model-delivery.002", charged.Id, charged.Customer?.Name, DeliveryText(action.Amount!.Value)), ct);
+                return true;
+
             case TurnAction.RecordPayout when action.Amount is > 0:
                 var courier = string.IsNullOrWhiteSpace(action.Courier) ? "Courier" : action.Courier.Trim();
                 ctx.ModelEdit = new ModelEditData { Kind = TurnAction.RecordPayout, Name = courier, Amount = action.Amount };
@@ -1180,6 +1232,22 @@ public partial class ConversationEngine
                 await HandleExpenseAsync(seller, new ParsedCommand { Kind = CommandKind.Expense, Text = edit.Name, Amount = spent }, ct);
             else if (edit.Kind == TurnAction.MonthlyExpense && edit.Amount is { } monthly)
                 await HandleRecurringExpenseAsync(seller, ctx, new ParsedCommand { Kind = CommandKind.RecurringExpense, Text = edit.Name.ToLowerInvariant(), Amount = monthly }, ct);
+            else if (edit.Kind == TurnAction.RecordLoss && edit.Amount is { } written)
+            {
+                if (await _db.Products.AnyAsync(p => p.Id == edit.ProductId && p.SellerId == seller.Id && p.IsActive, ct))
+                    await HandleLossAsync(seller, new ParsedCommand { Kind = CommandKind.Loss, Text = edit.Name, Amount = written, Text2 = edit.Value }, ct);
+                else await ReplyAsync(seller, MessageTemplates.Get("commands.022", edit.Name), ct);
+            }
+            else if (edit.Kind == TurnAction.SetDelivery && edit.Amount is { } fee)
+            {
+                if (edit.OrderId is { } chargedId)
+                {
+                    // A real order id, never a position in the last list.
+                    ctx.LastListOrderIds = null;
+                    await HandleOrderDeliveryChargeAsync(seller, ctx, chargedId, fee, ct);
+                }
+                else await HandleDeliveryChargeAsync(seller, fee, ct);
+            }
             else if (edit.Kind == TurnAction.RecordPayout && edit.Amount is { } payout)
                 await HandlePayoutAsync(seller, new ParsedCommand { Kind = CommandKind.Payout, Text = "record", Amount = payout, Text2 = edit.Name }, ct);
             else if (edit.Kind == TurnAction.SetTracking && edit.OrderId is { } trackedId

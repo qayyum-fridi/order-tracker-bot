@@ -55,6 +55,14 @@ public static class ActionSchema
             case TurnAction.RecordExpense or TurnAction.MonthlyExpense when string.IsNullOrWhiteSpace(action.Value) || action.Amount is not > 0:
                 missing.Add("expense and amount");
                 break;
+
+            case TurnAction.RecordLoss when action.Products.Count == 0 || action.Products[0].Stock is not > 0:
+                missing.Add("product and quantity");
+                break;
+
+            case TurnAction.SetDelivery when action.Amount is null:
+                missing.Add("delivery charge");
+                break;
         }
         return missing;
     }

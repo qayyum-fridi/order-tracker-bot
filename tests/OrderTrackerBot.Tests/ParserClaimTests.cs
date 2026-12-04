@@ -81,6 +81,9 @@ public class ParserClaimTests
     [InlineData("Show the customer ledger")]
     [InlineData("گاہک کا کھاتہ دکھائیں")]
     [InlineData("Dukan par mosool hone wali adaigi shamil karein")]
+    [InlineData("Open a new bill for customer Ali.")]
+    [InlineData("کسٹمر Ali کا نیا بل بنائیں۔")]
+    [InlineData("یہ آرڈر مکمل کیے بغیر بند کر دیں۔")]
     public void Detailed_sentence_is_left_to_the_model(string message) => Assert.False(ConversationEngine.IsExactCommand(message), CommandParser.TryParse(message)?.Kind.ToString());
 
     // The neighbours the narrowed rules must keep.
@@ -94,6 +97,7 @@ public class ParserClaimTests
     [InlineData("set order 12 Gift = yes", CommandKind.CustomFieldSet)]
     [InlineData("set order 12 status = packed", CommandKind.CustomFieldSet)]
     [InlineData("set order 12", CommandKind.CustomFieldSet)]
+    [InlineData("نیا آرڈر بنا دیں", CommandKind.NewOrderHelp)]
     [InlineData("Show the expense summary", CommandKind.ExpenseList)]
     [InlineData("find chini", CommandKind.Catalog)]
     [InlineData("show my products", CommandKind.Catalog)]

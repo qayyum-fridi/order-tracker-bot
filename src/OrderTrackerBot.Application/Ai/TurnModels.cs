@@ -30,6 +30,8 @@ public sealed class TurnAction
     public const string SetTracking = "set_tracking";
     public const string RecordExpense = "record_expense";
     public const string MonthlyExpense = "monthly_expense";
+    public const string RecordLoss = "record_loss";
+    public const string SetDelivery = "set_delivery";
     public const string RestoreProduct = "restore_product";
     public const string RestoreCustomer = "restore_customer";
     public const string HowTo = "how_to";
@@ -44,7 +46,7 @@ public sealed class TurnAction
     {
         CreateOrder, UpdateStatus, CancelOrder, ShowOrders, ShowOrder, ShowSummary, AddProduct, EditProduct, AddStock, ShowCatalog,
         AddCustomer, EditCustomer, EditOrder, ExchangeSize, CreateCategory, ShowCustomer, DeleteProduct, DeleteCustomer, RestoreProduct, RestoreCustomer,
-        RecordPayment, CodPending, RecordPayout, SetTracking, RecordExpense, MonthlyExpense, HowTo, ContactSupport, Clarify, Undo, HelpOrChat, OutOfScope
+        RecordPayment, CodPending, RecordPayout, SetTracking, RecordExpense, MonthlyExpense, RecordLoss, SetDelivery, HowTo, ContactSupport, Clarify, Undo, HelpOrChat, OutOfScope
     };
 
     /// <summary>Most actions one message may carry. Extra ones beyond this are dropped by the parser.</summary>
@@ -129,6 +131,9 @@ public sealed class TurnAction
 
     /// <summary>record_payment / record_payout: the money received, as said; null when no amount was said.</summary>
     public decimal? Amount { get; init; }
+
+    // record_loss: the product and the pieces written off are in Products (name, stock); Value is the reason.
+    // set_delivery: Amount is the charge (0 = free); with no order number and no customer it is the usual charge for new orders.
 
     /// <summary>record_payment: the whole balance came in ("poora paisa aa gaya", "COD aa gaya") and no amount was said.</summary>
     public bool PaidInFull { get; init; }

@@ -64,6 +64,16 @@ public partial class ConversationEngine
                 await ReplyAsync(seller, MessageTemplates.Get("guided.product.price", action.Products[0].Name.Trim()), ct);
                 return true;
 
+            case TurnAction.RecordLoss:
+                if (beforeAsk is not null) await beforeAsk();
+                await ReplyAsync(seller, MessageTemplates.Get("guided.loss"), ct);
+                return true;
+
+            case TurnAction.SetDelivery:
+                if (beforeAsk is not null) await beforeAsk();
+                await ReplyAsync(seller, MessageTemplates.Get("guided.delivery"), ct);
+                return true;
+
             default:
                 return false;
         }

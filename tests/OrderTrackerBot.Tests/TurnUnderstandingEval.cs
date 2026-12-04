@@ -62,6 +62,11 @@ public class TurnUnderstandingEval
         new("kiraya har mahine 15000 hai dukaan ka", new[] { TurnAction.MonthlyExpense }, a => a.Amount == 15000),
         new("پندرہ ہزار کا کرایہ ڈال دیں", new[] { TurnAction.RecordExpense, TurnAction.MonthlyExpense }, a => a.Amount == 15000, Voice: true),
         new("aaj petrol pe 1000 lag gaye", new[] { TurnAction.RecordExpense }, a => a.Amount == 1000),
+        // damaged stock and delivery charge
+        new("meri 2 kurti paani se kharab ho gayin", new[] { TurnAction.RecordLoss }, a => a.Products.Count == 1 && a.Products[0].Stock == 2 && Has(a.Products[0].Name, "kurti")),
+        new("Lawn Suit کے 3 عدد ضائع ہو گئے", new[] { TurnAction.RecordLoss }, a => a.Products.Count == 1 && a.Products[0].Stock == 3, Voice: true),
+        new("naye parcels pe ab 250 delivery lena", new[] { TurnAction.SetDelivery }, a => a.Amount == 250 && a.OrderId is null && a.CustomerName is null),
+        new("Sara wale parcel ka delivery kharcha 300 lagao", new[] { TurnAction.SetDelivery }, a => a.Amount == 300 && a.CustomerName is not null),
         // catalog
         new("ek naya product daalna hai shawl 2500 ka", new[] { TurnAction.AddProduct }, a => Product(a, 2500, "shawl")),
         new("2500 ki hai shawl, catalog mein daal do", new[] { TurnAction.AddProduct }, a => Product(a, 2500, "shawl")),

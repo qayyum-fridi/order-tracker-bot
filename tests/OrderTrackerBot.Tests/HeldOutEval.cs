@@ -30,7 +30,7 @@ public class HeldOutEval
         TurnAction.CreateOrder, TurnAction.UpdateStatus, TurnAction.CancelOrder, TurnAction.AddProduct, TurnAction.EditProduct, TurnAction.AddStock,
         TurnAction.AddCustomer, TurnAction.EditCustomer, TurnAction.EditOrder, TurnAction.ExchangeSize, TurnAction.CreateCategory,
         TurnAction.DeleteProduct, TurnAction.DeleteCustomer, TurnAction.RecordPayment, TurnAction.RecordPayout, TurnAction.SetTracking,
-        TurnAction.RecordExpense, TurnAction.MonthlyExpense, TurnAction.RestoreProduct, TurnAction.RestoreCustomer,
+        TurnAction.RecordExpense, TurnAction.MonthlyExpense, TurnAction.RecordLoss, TurnAction.SetDelivery, TurnAction.RestoreProduct, TurnAction.RestoreCustomer,
     };
 
     private static List<Case> Load()
