@@ -72,7 +72,7 @@ internal static class UnderstandingFixture
     /// a loose keyword rule or no command at all goes to the model. Returns the parser's action, or null when the model answers.
     /// </summary>
     internal static string? ExactCommandAction(string text) =>
-        CommandParser.TryParse(text) is { } parsed && !ConversationEngine.LooseRuleKinds.Contains(parsed.Kind) ? RuleAction(parsed) : null;
+        ConversationEngine.IsExactCommand(text) ? RuleAction(text) : null;
 
     /// <summary>A field the answer must carry (a phone, a price, a name). Phones match with or without the +92 / 92 form, spaces and dashes ignored.</summary>
     internal static bool Carries(string serialised, string mustContain)

@@ -27,7 +27,7 @@ public partial class ConversationEngine
         message = InputTextNormalizer.Normalize(message);
         if (_turnInterpreter is null || _features.ModelFirst is not ("shadow" or "on")) return false;
         // Exact typed commands ("orders today", "mark 3 shipped") keep their fast path; loose keyword rules are asked about. A picture is never an exact command.
-        if (image is null && CommandParser.TryParse(message) is { } exact && !LooseRuleKinds.Contains(exact.Kind)) return false;
+        if (image is null && IsExactCommand(message)) return false;
 
         var catalog = await LoadCatalogAsync(seller, ct);
         var context = await BuildTurnContextAsync(seller, catalog, message, fromVoice, null, ct);
@@ -54,7 +54,8 @@ public partial class ConversationEngine
 
         // An idle, set-up seller whose words are no typed command gets the whole answer from this one call: a question, a how-to or "not yet",
         // never the older keyword router or voice rewrite (they guessed a command from loose words, e.g. "contact number" became a support request).
-        var final = image is null && seller.OnboardingComplete && session.State == ConversationState.Idle && CommandParser.TryParse(message) is null;
+        var final = image is null && seller.OnboardingComplete && session.State == ConversationState.Idle
+            && (CommandParser.TryParse(message) is not { } typed || CarriesSentence(message, typed));
         var actions = MergeOrderActions(action);
         // The first action was filler and one real action follows it: that one is the turn's action.
         if (actions.Count == 1 && !ReferenceEquals(actions[0], action) && action.Also.Contains(actions[0])) action = actions[0];

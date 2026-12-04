@@ -63,6 +63,15 @@ public class ModelFirstFreeFormTests : IDisposable
     }
 
     [Fact]
+    public async Task Sentence_a_broad_rule_matches_is_answered_by_the_model()
+    {
+        await SayAsync("bill Sara ko mat bhejna", new TurnAction { Action = TurnAction.Clarify, Question = "Kya Sara ka bill rokna hai?" });
+
+        Assert.Equal("❓ Kya Sara ka bill rokna hai?", Assert.Single(_sent));
+        OlderPipelineWasNotAsked();
+    }
+
+    [Fact]
     public async Task HowTo_question_gets_the_way_to_do_it_and_changes_nothing()
     {
         await SayAsync("میں پراڈکٹ میں کیسے ایڈ کر سکتا؟", new TurnAction { Action = TurnAction.HowTo, Topic = TurnAction.AddProduct });

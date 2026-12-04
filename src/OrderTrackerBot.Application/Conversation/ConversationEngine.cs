@@ -772,6 +772,36 @@ public partial class ConversationEngine
         CommandKind.Insight, CommandKind.FuzzyStatusUpdate, CommandKind.CustomerOrderLookup, CommandKind.ProductReport, CommandKind.CustomerSearch, CommandKind.OrderSearch, CommandKind.HowTo
     };
 
+    /// <summary>A typed command that runs without the understanding call: a parser match that is neither a loose rule nor a sentence a broad rule swallowed.</summary>
+    internal static bool IsExactCommand(string message) =>
+        CommandParser.TryParse(message) is { } command && !LooseRuleKinds.Contains(command.Kind) && !CarriesSentence(message, command);
+
+    /// <summary>The most words a free argument (a name, a note, a search) has in a typed command; more reads as a sentence.</summary>
+    private const int MaxFreeArgumentWords = 3;
+
+    // "expense 500 ...", "expense: ...": the amount or a colon right after the command word is typed syntax, so its note may be any length.
+    private static readonly Regex AnchoredArgument = new(@"^\S+\s*(?::|(?:rs\.?\s*)?\d)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// "customer ...", "bill ...", "expense ...", "search ..." accept any text after the command word. A long or comma-broken argument
+    /// is what the seller is saying, not a name: the understanding call reads it. Judged by shape only, with no word list.
+    /// </summary>
+    private static bool CarriesSentence(string message, ParsedCommand command)
+    {
+        var text = message.Trim();
+        var argument = command.Kind switch
+        {
+            CommandKind.CustomerDetail or CommandKind.Receipt or CommandKind.Expense => command.Text,
+            // "catalog search ..." / "products find ..." names the catalog, so it is typed syntax.
+            CommandKind.Catalog when command.Text?.StartsWith("q:", StringComparison.Ordinal) == true
+                && !text.StartsWith("catalog", StringComparison.OrdinalIgnoreCase) && !text.StartsWith("products", StringComparison.OrdinalIgnoreCase) => command.Text[2..],
+            _ => null,
+        };
+        if (argument is null || AnchoredArgument.IsMatch(text)) return false;
+        return argument.Contains(',') || argument.Contains('،')
+            || argument.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length > MaxFreeArgumentWords;
+    }
+
     // Phase 4 of the dynamic-understanding plan: report and list commands only (they change nothing), so a wrong "no" from the AI costs a re-read by the order reader, never data.
     private static readonly HashSet<CommandKind> ReadOnlyReportKinds = new()
     {
