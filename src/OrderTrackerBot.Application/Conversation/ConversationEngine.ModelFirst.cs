@@ -36,7 +36,8 @@ public partial class ConversationEngine
         // Metadata only: the message holds customer names and phone numbers, so its text is never logged.
         _logger?.LogInformation("ModelFirst {Mode}: action={Action} actions={Count} length={Length}", _features.ModelFirst, action?.Action ?? "none",
             action is null ? 0 : 1 + action.Also.Count, message.Length);
-        if (_features.ModelFirst != "on" || action is null) return false;
+        if (_features.ModelFirst != "on") return false;
+        if (action is null) return image is null && await TryReportAiDownAsync(seller, session, ctx, message, beforeRun, ct);
         action = DropCopiedQuestions(action, context.RecentExchanges);
         RepairNamesCopiedFromChat(action, message, context.RecentExchanges);
         TidySpokenProductNames(action);
@@ -125,6 +126,23 @@ public partial class ConversationEngine
         for (var i = 0; i < actions.Count; i++)
             await RunOrQueueAsync(seller, session, ctx, actions[i], catalog, message, ct, fromScreenshot, guide: final);
         RecordPipelineOutcome(pipeline, ConversationPipelineStage.Execute);
+        return true;
+    }
+
+    /// <summary>
+    /// The understanding call gave nothing (no key, network, quota, an unreadable reply). An idle seller whose words are no typed command is told so;
+    /// the older readers and keyword rules do not guess in its place. Typed commands and phrases this seller taught still run, and a seller who is
+    /// mid-flow or in onboarding is left to that step.
+    /// </summary>
+    private async Task<bool> TryReportAiDownAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message,
+        Func<Task>? beforeRun, CancellationToken ct)
+    {
+        if (!seller.OnboardingComplete || session.State != ConversationState.Idle) return false;
+        if (CommandParser.TryParse(message) is { } typed ? !CarriesSentence(message, typed) : LearnedCommandFor(ctx, message) is not null) return false;
+        if (_issues is not null) await _issues.ReportAsync(Abstractions.IssueCodes.UnderstandingUnavailable, seller.WhatsAppPhoneNumber, null, null, ct);
+        await RecordUnplacedAsync(seller, "model_ai_unavailable", message, null, null, ct);
+        if (beforeRun is not null) await beforeRun();
+        await ReplyAsync(seller, MessageTemplates.Get("model-first.unavailable"), ct);
         return true;
     }
 

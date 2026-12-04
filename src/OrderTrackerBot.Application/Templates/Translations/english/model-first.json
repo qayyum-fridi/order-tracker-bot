@@ -2,6 +2,7 @@
   "model-first.clarify": "❓ {0}",
   "model-first.help": "🙂 I keep your shop's records. Just say or type it, for example:\n\n🛒 Order: {1}\n📦 New product: {0}\n👤 New customer: give the name, phone and address\n📋 \"show today's orders\" or \"today's summary\"",
   "model-first.scope": "🙏 Sorry, I do not do that yet. Right now I can:\n\n🛒 Record an order: {1}\n📦 Keep a product: {0}\n👤 Keep and show customers\n📋 Show orders and today's summary\n\n💡 Type \"commands\" for the full list.",
+  "model-first.unavailable": "⚠️ Sorry, the AI is not working right now, so nothing was saved or changed for this message. Please send it again in a little while, or type a direct command such as \"orders today\" or \"catalog\".",
   "model-first.unclear": "🙏 Sorry, I did not understand all of that. Please say or type it again with a little more detail, for example:\n\n🛒 Order: {1}\n📦 New product: {0}\n\n💡 Type \"commands\" for the full list.",
   "model-first.pick": "🤔 I am not sure what you want to do. Pick one:",
   "model-first.decline": "🙏 I cannot do that yet. Did you mean one of these?",

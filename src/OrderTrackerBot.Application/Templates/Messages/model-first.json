@@ -2,6 +2,7 @@
   "model-first.clarify": "❓ {0}",
   "model-first.help": "🙂 Jee, main aap ki dukaan ka hisaab rakhta hoon. Bas bol dein ya likh dein, jaise:\n\n🛒 Order: {1}\n📦 Naya product: {0}\n👤 Naya customer: naam, phone aur pata bata dein\n📋 \"aaj ke order dikhao\" ya \"aaj ka hisaab\"",
   "model-first.scope": "🙏 Maaf kijiye, yeh kaam abhi main nahi karta. Abhi main yeh kar sakta hoon:\n\n🛒 Order likhna: {1}\n📦 Product rakhna: {0}\n👤 Customer rakhna aur dikhana\n📋 Order aur aaj ka hisaab dikhana\n\n💡 Poori list ke liye \"commands\" likhein.",
+  "model-first.unavailable": "⚠️ Maaf kijiye, AI is waqt kaam nahi kar raha, is liye is message par kuch save ya tabdeel nahi hua. Barae meherbani thodi der baad dobara bhejein, ya seedhi command likhein, jaise \"orders today\" ya \"catalog\".",
   "model-first.unclear": "🙏 Maaf kijiye, poori baat samajh nahi aayi. Barae meherbani thoda khol kar dobara bol dein ya likh dein, jaise:\n\n🛒 Order: {1}\n📦 Naya product: {0}\n\n💡 Poori list ke liye \"commands\" likhein.",
   "model-first.pick": "🤔 Pakka nahi hua ke aap kya karna chahte hain. Neeche se ek chunein:",
   "model-first.decline": "🙏 Yeh kaam abhi main nahi karta. Kya aap in mein se kuch karna chahte hain?",

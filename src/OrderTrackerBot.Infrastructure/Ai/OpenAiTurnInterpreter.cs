@@ -10,7 +10,7 @@ namespace OrderTrackerBot.Infrastructure.Ai;
 
 /// <summary>
 /// One OpenAI call that turns a message (typed or a voice transcript) into a <see cref="TurnAction"/>: a closed action plus typed fields.
-/// Strict JSON schema, so the reply is always parseable. Any failure returns null and the caller keeps the older pipeline.
+/// Strict JSON schema, so the reply is always parseable. Any failure returns null; the caller tells an idle seller the AI is unavailable.
 /// </summary>
 public sealed class OpenAiTurnInterpreter : ITurnInterpreter
 {
@@ -182,7 +182,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Turn interpreter failed; the older pipeline answers.");
+            _logger.LogWarning(ex, "Turn interpreter failed.");
             return null;
         }
     }

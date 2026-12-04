@@ -71,6 +71,26 @@ public class ModelFirstFreeFormTests : IDisposable
         OlderPipelineWasNotAsked();
     }
 
+    [Theory]
+    [InlineData("Ali bhai ka hisaab zara dekh lena")]
+    [InlineData("bill Sara ko mat bhejna")]   // a broad rule matches it: not run as a receipt just because the AI is down
+    public async Task AI_down_is_said_and_nothing_weaker_guesses(string message)
+    {
+        await Engine().HandleIncomingMessageAsync(Phone, message, default);   // the interpreter answers null
+
+        Assert.Contains("AI is waqt kaam nahi kar raha", Assert.Single(_sent));
+        OlderPipelineWasNotAsked();
+    }
+
+    [Fact]
+    public async Task AI_down_leaves_typed_commands_working()
+    {
+        await Engine().HandleIncomingMessageAsync(Phone, "catalog", default);
+
+        Assert.Contains("Shirt", string.Concat(_sent));
+        Assert.DoesNotContain(_sent, s => s.Contains("AI is waqt"));
+    }
+
     [Fact]
     public async Task HowTo_question_gets_the_way_to_do_it_and_changes_nothing()
     {
