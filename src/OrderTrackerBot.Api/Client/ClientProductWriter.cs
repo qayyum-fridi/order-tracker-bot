@@ -12,7 +12,9 @@ namespace OrderTrackerBot.Api.Client;
 public sealed record ClientProductInput(
     string? Name, decimal? Price, decimal? PriceA, decimal? PriceB, decimal? PriceC, string? UnitType, decimal? UnitQty,
     string? Category, string? Size, string? Color, string? Sku, int? StockQty, decimal? CostPrice, bool? IsActive,
-    string? DefaultPriceGroup, string? ItemKind);
+    string? DefaultPriceGroup, string? ItemKind,
+    // True when the form's stock field was left as loaded: the stored count stays, so sales made meanwhile are not undone.
+    bool? KeepStock = null);
 
 /// <summary>Outcome of a product write. Status is the HTTP status to return; Id is set when the product was saved.</summary>
 public sealed record ProductWriteResult(int? Id, int Status, string? Error);
@@ -95,7 +97,7 @@ public sealed class ClientProductWriter(AppDbContext db)
         product.Color = Clean(input.Color);
         product.Sku = sku;
         product.Barcode = barcode;
-        product.StockQty = input.StockQty;
+        if (product.Id == 0 || input.KeepStock != true) product.StockQty = input.StockQty;
         product.CostPrice = input.CostPrice is { } cost ? Math.Round(cost, 2) : null;
         product.DefaultPriceGroup = Clean(input.DefaultPriceGroup)?.ToUpperInvariant();
         product.ItemKind = Clean(input.ItemKind)?.ToLowerInvariant() ?? "sale";

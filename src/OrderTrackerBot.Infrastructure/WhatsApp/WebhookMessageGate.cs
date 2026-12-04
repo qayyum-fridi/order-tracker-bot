@@ -15,9 +15,13 @@ namespace OrderTrackerBot.Infrastructure.WhatsApp;
 /// a restart. The claim uses its own DbContext so it never flushes half-done changes from an earlier failed message.</item>
 /// </list>
 /// A message whose handling throws stays claimed: the seller already got the error reply and can resend.
+/// A claim that cannot be written is retried, then thrown: it is a failure to report, never a duplicate.
 /// </summary>
 public sealed class WebhookMessageGate
 {
+    private const int ClaimAttempts = 3;
+    private static readonly TimeSpan ClaimRetryDelay = TimeSpan.FromMilliseconds(200);
+
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> SenderLocks = new();
     private readonly IServiceScopeFactory _scopes;
 
@@ -46,17 +50,22 @@ public sealed class WebhookMessageGate
     private async Task<bool> TryClaimAsync(string? messageId, CancellationToken ct)
     {
         if (string.IsNullOrEmpty(messageId)) return true;
-        using var scope = _scopes.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
-        db.ProcessedWebhookMessages.Add(new ProcessedWebhookMessage { MessageId = messageId });
-        try
+        for (var attempt = 1; ; attempt++)
         {
-            await db.SaveChangesAsync(ct);
-            return true;
-        }
-        catch (DbUpdateException)
-        {
-            return false;
+            using var scope = _scopes.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
+            db.ProcessedWebhookMessages.Add(new ProcessedWebhookMessage { MessageId = messageId });
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                return true;
+            }
+            catch (DbUpdateException)
+            {
+                if (await db.ProcessedWebhookMessages.AsNoTracking().AnyAsync(p => p.MessageId == messageId, ct)) return false;
+                if (attempt == ClaimAttempts) throw;
+            }
+            await Task.Delay(ClaimRetryDelay * attempt, ct);
         }
     }
 }

@@ -35,9 +35,12 @@ public sealed class SaveTransactionTests : IDisposable
     private AppDbContext CreateContext() =>
         new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).AddInterceptors(_failures).Options);
 
+    private ConversationEngine NewEngine(AppDbContext db) =>
+        new(db, _ai.Object, _sender.Object, Mock.Of<IFounderAlertNotifier>(), null, Mock.Of<IWhatsAppMediaClient>());
+
     private async Task<ConversationEngine> OnboardAsync(AppDbContext db, int shirtStock)
     {
-        var engine = new ConversationEngine(db, _ai.Object, _sender.Object, Mock.Of<IFounderAlertNotifier>(), null, Mock.Of<IWhatsAppMediaClient>());
+        var engine = NewEngine(db);
         foreach (var m in new[] { "start", "Roman Urdu", "Setup shuru karein", "Ayesha Collections", "Lahore, Clothing, @ayesha.collections", "Lawn Suit - 3500", "Shirt - 1800", "done" })
             await engine.HandleIncomingMessageAsync(Phone, m, default);
         var shirt = await db.Products.FirstAsync(p => p.Name == "Shirt");
@@ -116,6 +119,48 @@ public sealed class SaveTransactionTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "yes", default);
 
         Assert.Equal((2, 2, 8), await StoredAsync("Sara", "Bilal"));
+    }
+
+    private async Task SetShirtStockElsewhereAsync(int qty)
+    {
+        using var other = CreateContext();
+        (await other.Products.FirstAsync(p => p.Name == "Shirt")).StockQty = qty;
+        await other.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task StockWrite_OverAChangeMadeElsewhere_IsRefused_NotOverwritten()
+    {
+        using var db = CreateContext();
+        await OnboardAsync(db, shirtStock: 10);
+        using var stale = CreateContext();
+        var shirt = await stale.Products.FirstAsync(p => p.Name == "Shirt");
+
+        await SetShirtStockElsewhereAsync(4);
+        shirt.StockQty -= 1;
+
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => stale.SaveChangesAsync());
+        Assert.Equal(4, (await StoredAsync()).ShirtStock);
+    }
+
+    [Fact]
+    public async Task ConfirmedOrder_RacingAStockEdit_SavesNothing_AndCanBeConfirmedAgain()
+    {
+        using var db = CreateContext();
+        await OnboardAsync(db, shirtStock: 10);
+        AiReads(Draft("Sara", "03001112222"));
+        await NewEngine(db).HandleIncomingMessageAsync(Phone, "Sara 1 shirt 03001112222", default);
+
+        // The engine's context already holds the shirt at 10 when another writer sets 4.
+        using var racing = CreateContext();
+        await racing.Products.ToListAsync();
+        await SetShirtStockElsewhereAsync(4);
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => NewEngine(racing).HandleIncomingMessageAsync(Phone, "yes", default));
+        Assert.Equal((0, 0, 4), await StoredAsync("Sara"));
+
+        using var fresh = CreateContext();
+        await NewEngine(fresh).HandleIncomingMessageAsync(Phone, "yes", default);
+        Assert.Equal((1, 1, 3), await StoredAsync("Sara"));
     }
 
     /// <summary>Throws on the Nth save that writes a changed product (a stock change). 0 = never.</summary>

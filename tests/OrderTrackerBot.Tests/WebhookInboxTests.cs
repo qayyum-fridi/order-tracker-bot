@@ -78,6 +78,18 @@ public class WebhookInboxTests : IDisposable
     }
 
     [Fact]
+    public async Task A_failed_write_is_not_reported_as_a_duplicate_so_Meta_retries()
+    {
+        using (var db = _dbFactory.CreateContext())
+            await db.Database.ExecuteSqlRawAsync(
+                "CREATE TRIGGER fail_pending BEFORE INSERT ON PendingWebhookMessages BEGIN SELECT RAISE(ABORT, 'disk full'); END;");
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => _inbox.AcceptAsync(Text("wamid.1")));
+
+        Assert.False(_queue.Reader(WebhookWorkQueue.LaneFor(Phone)).TryRead(out _));
+    }
+
+    [Fact]
     public async Task A_full_queue_refuses_and_forgets_the_message_so_a_later_retry_works()
     {
         for (var i = 0; i < 1000; i++) Assert.Equal(InboxResult.Accepted, await _inbox.AcceptAsync(Text($"fill-{i}")));

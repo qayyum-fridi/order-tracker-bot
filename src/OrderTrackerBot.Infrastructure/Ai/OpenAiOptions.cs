@@ -38,6 +38,15 @@ public class OpenAiOptions
     /// </summary>
     public Dictionary<string, AiTokenRate> Prices { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Estimated USD all sellers together may spend on AI in a rolling hour / 24 hours. At the cap no further call is made until older
+    /// spend ages out (typed commands keep working). 0 = no cap. See <see cref="AiSpendGuard"/>.
+    /// </summary>
+    public decimal ShopUsdPerHour { get; set; }
+    public decimal ShopUsdPerDay { get; set; }
+    /// <summary>What a successful call counts toward the shop caps when it cannot be priced (no usage reported, or a model without a rate).</summary>
+    public decimal UnpricedCallUsd { get; set; } = 0.015m;
+
     public string TranscriptionPrompt { get; set; } =
         "Pakistani seller order bot. Roman Urdu aur English. Ayesha, 2 lawn suit, 03001234567, Gulberg Lahore, delivery 250, advance 500. mark 3 shipped. orders today.";
 }

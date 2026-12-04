@@ -7,7 +7,7 @@ using OrderTrackerBot.Infrastructure.Persistence;
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile("whatsapp-templates.json", optional: true, reloadOnChange: true);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(options => options.Filters.Add<OrderTrackerBot.Api.ConcurrencyConflictFilter>());
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddInfrastructure(builder.Configuration);

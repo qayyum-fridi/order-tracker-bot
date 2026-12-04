@@ -1,4 +1,10 @@
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using OrderTrackerBot.Api;
+using OrderTrackerBot.Application.Abstractions;
+using OrderTrackerBot.Infrastructure.Alerts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -97,6 +103,54 @@ public class BackupTests : IDisposable
         var outcome = await Manager().RestoreIfNeededAsync(_db, default);
 
         Assert.Equal(RestoreResult.NotNeeded, outcome.Result);
+    }
+
+    private WebApplication App(ErrorLogWriter? writer = null)
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.Configuration["ConnectionStrings:Default"] = $"Data Source={_db}";
+        builder.Services.AddSingleton(Manager());
+        builder.Services.AddSingleton(Mock.Of<IIssueReporter>());
+        if (writer is not null) builder.Services.AddSingleton(writer);
+        return builder.Build();
+    }
+
+    [Fact]
+    public async Task Startup_stops_when_a_missing_database_cannot_be_checked_against_the_backups()
+    {
+        _storage.Throw = true;
+
+        await Assert.ThrowsAnyAsync<InvalidOperationException>(() => BackupStartup.RestoreIfNeededAsync(App()));
+
+        Assert.False(File.Exists(_db));
+    }
+
+    [Fact]
+    public async Task Startup_stops_when_no_backup_is_usable()
+    {
+        await _storage.UploadAsync(BackupOptions.FilePrefix + "20260101-000000.db.gz", new MemoryStream("junk"u8.ToArray()), default);
+
+        await Assert.ThrowsAnyAsync<InvalidOperationException>(() => BackupStartup.RestoreIfNeededAsync(App()));
+
+        Assert.False(File.Exists(_db));
+    }
+
+    [Fact]
+    public async Task Startup_continues_on_a_fresh_install() => await BackupStartup.RestoreIfNeededAsync(App());
+
+    [Fact]
+    public async Task The_error_log_is_flushed_before_startup_stops()
+    {
+        _storage.Throw = true;
+        var buffer = new ErrorLogBuffer();
+        buffer.Add(new ErrorLogEntry(DateTime.UtcNow, "OTB-5004", "restore failed", IssueSeverity.Error, null, null, null, null));
+        var mailer = new Mock<IErrorMailer>();
+        var writer = new ErrorLogWriter(buffer, Options.Create(new ErrorLogOptions { Directory = Path.Combine(_dir, "logs") }),
+            NullLogger<ErrorLogWriter>.Instance, mailer: mailer.Object);
+
+        await Assert.ThrowsAnyAsync<InvalidOperationException>(() => BackupStartup.RestoreIfNeededAsync(App(writer: writer)));
+
+        mailer.Verify(m => m.SendAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

@@ -79,6 +79,7 @@ public static class DependencyInjection
 
         services.AddHttpClient<IWhatsAppSender, WhatsAppSender>().ConfigurePrimaryHttpMessageHandler(KeepAliveHandler);
         // Every AI client is metered: each attempt's time, tokens and estimated cost go to the current message's trace.
+        services.AddSingleton<AiSpendGuard>();
         services.AddTransient<AiUsageHandler>();
         services.AddHttpClient<IAiOrderAssistant, OpenAiOrderAssistant>(c => c.Timeout = TimeSpan.FromSeconds(30)).ConfigurePrimaryHttpMessageHandler(KeepAliveHandler)
             .AddHttpMessageHandler<AiUsageHandler>();

@@ -57,6 +57,34 @@ public sealed class ClientProductWriterTests : IDisposable
     }
 
     [Fact]
+    public async Task An_edit_that_keeps_stock_does_not_put_a_stale_count_back()
+    {
+        var seller = await SellerAsync("923000000150");
+        var id = (await _writer.CreateAsync(seller.Id, Input(stock: 10), default)).Id!.Value;
+        var product = await _db.Products.SingleAsync(p => p.Id == id);
+        product.StockQty = 7; // sold in chat after the form was opened
+        await _db.SaveChangesAsync();
+
+        var result = await _writer.UpdateAsync(seller.Id, id, Input(name: "Lawn Suit New", stock: 10) with { KeepStock = true }, default);
+
+        Assert.Equal(200, result.Status);
+        Assert.Equal(("Lawn Suit New", 7), (product.Name, product.StockQty));
+    }
+
+    [Fact]
+    public async Task An_edit_that_changes_stock_sets_it()
+    {
+        var seller = await SellerAsync("923000000151");
+        var id = (await _writer.CreateAsync(seller.Id, Input(stock: 10) with { KeepStock = true }, default)).Id!.Value;
+        var product = await _db.Products.SingleAsync(p => p.Id == id);
+        Assert.Equal(10, product.StockQty); // a new product has no stored count to keep
+
+        await _writer.UpdateAsync(seller.Id, id, Input(stock: 25), default);
+
+        Assert.Equal(25, product.StockQty);
+    }
+
+    [Fact]
     public async Task Missing_name_and_bad_choices_are_refused_with_a_clear_reason()
     {
         var seller = await SellerAsync("923000000102");

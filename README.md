@@ -220,7 +220,8 @@ With `Backup:Enabled=true` (Sqlite only) the app uploads a gzip snapshot of the 
 **before the database is opened**, it checks the file with `PRAGMA integrity_check`; if the file is corrupt or missing it is
 replaced by the newest backup that downloads and passes its own integrity check (the damaged file is kept next to it as
 `<db>.corrupt-<time>`) and the founder gets alert `OTB-5003`. Other codes: `OTB-5002` backup failed (alerted at most every 6 h),
-`OTB-5004` corrupt and no usable backup. A healthy database never contacts Drive at start. A fresh install with no backups just
+`OTB-5004` corrupt or missing and not restorable: **the app then refuses to start** (also when Drive cannot be reached), so it
+never carries on with an empty database. To start anyway, restore a file by hand or set `BACKUP_ENABLED=false`. A healthy database never contacts Drive at start. A fresh install with no backups just
 creates a new database. The database also runs in WAL mode (`Database:SqliteWal`, default on).
 
 One-time setup (about 10 minutes):
@@ -252,6 +253,13 @@ Hourly caps per seller, rolling one hour, in memory (a restart resets them). Tex
 estimate (`MediaLimits:TextUsd` 0.002, `VoiceUsd` 0.015, `ImageUsd` 0.01): these are estimates, not the OpenAI bill, so check them against the price page.
 At the default numbers the three count caps add up to about $0.90, so the budget only binds if the estimates are too low. Over a limit the seller is told
 to wait N minutes, and no paid call is made. Logo/banner pictures are not counted.
+
+**Shop-wide cap.** All sellers together may spend `OPENAI_SHOP_USD_PER_HOUR` (2.00) per rolling hour and `OPENAI_SHOP_USD_PER_DAY` (10.00)
+per 24 hours (`OpenAi:ShopUsdPerHour` / `ShopUsdPerDay`, 0 = no cap). At a cap no AI call is sent until older spend ages out: typed
+commands keep working, other messages and voice notes get the usual "AI unavailable" handling. The founder gets `OTB-3005` at 80% and
+`OTB-3006` at the cap, each at most hourly. Spend is estimated from `OpenAi:Prices`; a successful call that cannot be priced counts
+`OpenAi:UnpricedCallUsd` (0.015). A restart reads the last day back from `AiCallLogs` (calls made outside a seller's message are not
+logged there). Each app instance counts only its own calls.
 
 ## Error log (CSV, Google Drive, email)
 

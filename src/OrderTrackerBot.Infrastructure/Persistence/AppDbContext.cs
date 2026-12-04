@@ -196,6 +196,8 @@ public class AppDbContext : DbContext, IAppDbContext
 
         modelBuilder.Entity<Product>(e =>
         {
+            // A stock write made from an outdated count (chat and dashboard at once) fails instead of overwriting the other one.
+            e.Property(p => p.StockQty).IsConcurrencyToken();
             e.Property(p => p.Price).HasColumnType("decimal(18,2)");
             e.Property(p => p.CostPrice).HasColumnType("decimal(18,2)");
             e.Property(p => p.UnitQty).HasColumnType("decimal(18,3)");

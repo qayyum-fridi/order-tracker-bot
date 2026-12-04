@@ -19,6 +19,8 @@ services:
       WhatsApp__VerifyToken: "${WHATSAPP_VERIFY_TOKEN}"
       WhatsApp__AppSecret: "${WHATSAPP_APP_SECRET}"
       OpenAi__ApiKey: "${OPENAI_API_KEY}"
+      OpenAi__ShopUsdPerHour: "${OPENAI_SHOP_USD_PER_HOUR:-2.00}"
+      OpenAi__ShopUsdPerDay: "${OPENAI_SHOP_USD_PER_DAY:-10.00}"
       OpenAi__Model: "${OPENAI_MODEL:-gpt-4o-mini}"
       OpenAi__TranscriptionModel: "${OPENAI_TRANSCRIPTION_MODEL:-gpt-transcribe}"
       OpenAi__VoiceModel: "${OPENAI_VOICE_MODEL:-gpt-4o}"

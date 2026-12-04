@@ -130,9 +130,9 @@ Database__Provider=SqlServer ASPNETCORE_ENVIRONMENT=Production dotnet ef migrati
 # check: same env, dotnet ef migrations has-pending-model-changes
 ```
 
-As of 2026-11-19 `has-pending-model-changes` reports changes with no migration: `Sellers.SalesMode`, `Products.Barcode`,
-`Discounts.Category`, and the tables `Categories`, `CounterReturns`, `CustomFields` and `CustomFieldValues`. Everything else in the model is covered by `SqlServerBaseline`
-and the migrations after it. Per the earlier notes, no migration has been applied to a live SQL Server yet (not verifiable from the repo).
+As of 2026-12-04 `has-pending-model-changes` is clean: `AddCountersCategoriesCustomFields` covers the last gap, and on SQL Server
+LocalDB the schema built by all migrations matched the model (empty database, and upgrade / rollback / upgrade with rows). Per the
+earlier notes, no migration has been applied to a live SQL Server yet (not verifiable from the repo).
 
 ## Deployment
 

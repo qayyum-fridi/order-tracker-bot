@@ -13,10 +13,10 @@ public class WebhookMessageGateTests : IDisposable
     public void Dispose() => _dbFactory.Dispose();
 
     // A fresh service provider = a fresh app process sharing the same database.
-    private WebhookMessageGate NewGate()
+    private WebhookMessageGate NewGate(Action? onNewContext = null)
     {
         var services = new ServiceCollection();
-        services.AddScoped<IAppDbContext>(_ => _dbFactory.CreateContext());
+        services.AddScoped<IAppDbContext>(_ => { onNewContext?.Invoke(); return _dbFactory.CreateContext(); });
         return new WebhookMessageGate(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
     }
 
@@ -55,6 +55,40 @@ public class WebhookMessageGateTests : IDisposable
         var ranAgain = false;
         Assert.False(await gate.RunOnceAsync("923003", "wamid.C", () => { ranAgain = true; return Task.CompletedTask; }, default));
         Assert.False(ranAgain);
+    }
+
+    private void Sql(string sql)
+    {
+        using var db = _dbFactory.CreateContext();
+        db.Database.ExecuteSqlRaw(sql);
+    }
+
+    private const string FailClaims =
+        "CREATE TRIGGER fail_claim BEFORE INSERT ON ProcessedWebhookMessages BEGIN SELECT RAISE(ABORT, 'database is locked'); END;";
+
+    [Fact]
+    public async Task FailedClaimWrite_IsNotTreatedAsAlreadyProcessed()
+    {
+        Sql(FailClaims);
+        var ran = false;
+
+        await Assert.ThrowsAsync<DbUpdateException>(() =>
+            NewGate().RunOnceAsync("923005", "wamid.E", () => { ran = true; return Task.CompletedTask; }, default));
+
+        Assert.False(ran);
+    }
+
+    [Fact]
+    public async Task BriefClaimFailure_IsRetried_AndTheMessageRuns()
+    {
+        Sql(FailClaims);
+        var attempts = 0;
+        var gate = NewGate(() => { if (++attempts == 2) Sql("DROP TRIGGER fail_claim;"); });
+        var runs = 0;
+
+        Assert.True(await gate.RunOnceAsync("923006", "wamid.F", () => { runs++; return Task.CompletedTask; }, default));
+
+        Assert.Equal(1, runs);
     }
 
     [Fact]

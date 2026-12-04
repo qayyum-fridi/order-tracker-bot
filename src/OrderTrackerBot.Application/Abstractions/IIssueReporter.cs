@@ -24,6 +24,8 @@ public static class IssueCodes
     public static readonly IssueCode VoiceNoteFailed = new("OTB-1005", "Voice note processing failed", IssueSeverity.Error);
     public static readonly IssueCode AgentPlanFailed = new("OTB-3003", "Planner step failed; the message was handled the usual way", IssueSeverity.Warning);
     public static readonly IssueCode UnderstandingUnavailable = new("OTB-3004", "The understanding call gave no answer; the seller was told to resend", IssueSeverity.Error);
+    public static readonly IssueCode AiSpendNearCap = new("OTB-3005", "Shop-wide AI spend is near its cap", IssueSeverity.Warning);
+    public static readonly IssueCode AiSpendCapReached = new("OTB-3006", "Shop-wide AI spend cap reached; AI calls are paused", IssueSeverity.Error);
     public static readonly IssueCode InstagramCommentFailed = new("OTB-4001", "Instagram comment processing failed", IssueSeverity.Error);
     public static readonly IssueCode ScheduledJobFailed = new("OTB-5001", "Scheduled job run failed", IssueSeverity.Error);
     public static readonly IssueCode WebhookMessageInterrupted = new("OTB-5005", "A WhatsApp message was cut off by a restart; the seller was asked to resend", IssueSeverity.Warning);

@@ -78,7 +78,9 @@ public sealed class WebhookInbox
             }
             catch (DbUpdateException)
             {
-                return InboxResult.Duplicate; // already accepted: a Meta retry
+                // Only a stored row proves a Meta retry. Any other failed write must surface, so Meta gets no 200 and sends it again.
+                if (await db.PendingWebhookMessages.AnyAsync(m => m.MessageId == message.Id, ct)) return InboxResult.Duplicate;
+                throw;
             }
         }
 

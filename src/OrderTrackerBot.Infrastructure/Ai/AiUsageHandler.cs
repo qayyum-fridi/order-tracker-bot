@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
 using OrderTrackerBot.Application.Conversation;
@@ -8,7 +9,8 @@ namespace OrderTrackerBot.Infrastructure.Ai;
 /// <summary>
 /// Sits in front of every AI HTTP client. Each attempt (retries and failures included) is timed and, when the answer reports token usage,
 /// priced from <see cref="OpenAiOptions.Prices"/>, then added to the current message's <see cref="ConversationTrace"/>. Outside a message
-/// (no current trace) it does nothing. It only reads the answer; what the client receives is unchanged.
+/// (no current trace) nothing is traced. It only reads the answer; what the client receives is unchanged.
+/// Every call also counts toward the shop-wide caps (<see cref="AiSpendGuard"/>); at a cap the call is not sent and the client gets a 403.
 /// </summary>
 public sealed class AiUsageHandler : DelegatingHandler
 {
@@ -17,12 +19,22 @@ public sealed class AiUsageHandler : DelegatingHandler
 
     private readonly OpenAiOptions _options;
 
-    public AiUsageHandler(IOptions<OpenAiOptions> options) => _options = options.Value;
+    private readonly AiSpendGuard? _spend;
+
+    public AiUsageHandler(IOptions<OpenAiOptions> options, AiSpendGuard? spend = null)
+    {
+        _options = options.Value;
+        _spend = spend;
+    }
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
+        // Refused before anything is sent, so it costs nothing; every client already treats a 4xx as "AI unavailable".
+        if (_spend is not null && !await _spend.AllowAsync(cancellationToken))
+            return new HttpResponseMessage(HttpStatusCode.Forbidden) { RequestMessage = request, ReasonPhrase = "Shop AI spend cap reached" };
+
         var trace = ConversationTrace.Current;
-        if (trace is null) return await base.SendAsync(request, cancellationToken);
+        if (trace is null && _spend is null) return await base.SendAsync(request, cancellationToken);
 
         request.Options.TryGetValue(ModelKey, out var model);
         var endpoint = Endpoint(request.RequestUri);
@@ -43,9 +55,12 @@ public sealed class AiUsageHandler : DelegatingHandler
         finally
         {
             var ms = (int)Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-            trace.RecordApiCall(new AiApiCall(
-                endpoint, model, ms, response is null ? 0 : (int)response.StatusCode,
-                tokens?.Prompt, tokens?.Completion, tokens is { } t ? EstimateUsd(_options.Prices, model, t.Prompt, t.Completion) : null));
+            var usd = tokens is { } t ? EstimateUsd(_options.Prices, model, t.Prompt, t.Completion) : null;
+            trace?.RecordApiCall(new AiApiCall(
+                endpoint, model, ms, response is null ? 0 : (int)response.StatusCode, tokens?.Prompt, tokens?.Completion, usd));
+            // Only a POST that answered is paid for (the warm-up GET is not).
+            if (_spend is not null && request.Method == HttpMethod.Post && response is { IsSuccessStatusCode: true })
+                await _spend.RecordAsync(usd);
         }
     }
 
