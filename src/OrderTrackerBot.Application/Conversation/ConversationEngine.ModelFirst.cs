@@ -624,6 +624,7 @@ public partial class ConversationEngine
             .Select(d => d.Length > 10 ? d[^10..] : d).ToHashSet(StringComparer.Ordinal);
         var recordNames = savedCustomers.Select(c => c.Name.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         RepairDictatedPhones(action, message);
+        DropUnknownCost(action, message);
         // A per-piece price worked out from a pack is never among the said amounts: it is not a misread, and the pack price must not replace it.
         if (!(action.Products is [{ Price: { } piece }] && derivedFigures.Contains(piece))) RepairSpokenPrices(action, message);
         var unquoted = UnquotedFigureTexts(confirmed, action, message, recordAmounts, derivedFigures)
@@ -1008,6 +1009,19 @@ public partial class ConversationEngine
             .Where(v => !said.Contains(v))
             .Distinct()
             .ToList();
+    }
+
+    /// <summary>
+    /// "khareed abhi yaad nahi": the seller has no cost to give, yet the model sometimes fills one in, and that unsaid figure would stop the whole
+    /// product. With one product its cost is dropped; with several, only a cost the seller did not say.
+    /// </summary>
+    internal static void DropUnknownCost(TurnAction action, string message)
+    {
+        if (action.Action != TurnAction.AddProduct || !ActionRisk.SaysCostUnknown(message)) return;
+        var said = SpokenNumbers.Amounts(message);
+        for (var i = 0; i < action.Products.Count; i++)
+            if (action.Products[i].Cost is { } cost && (action.Products.Count == 1 || !said.Contains((long)Math.Round(cost, MidpointRounding.AwayFromZero))))
+                action.Products[i] = action.Products[i].WithCost(null);
     }
 
     /// <summary>

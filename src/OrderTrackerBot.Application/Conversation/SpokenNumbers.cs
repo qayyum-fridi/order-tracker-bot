@@ -208,7 +208,13 @@ public static class SpokenNumbers
         "nahi", "nahin", "nahee", "nai", "no", "mat", "matlab", "sorry", "galat", "نہیں", "نہی", "مت", "مطلب", "غلط"
     };
 
-    private static string Normalize(string text) => ExpandThousands(GroupedDigits.Replace(AsciiDigits(StripMarks(text)), ""));
+    // "chay sau, tees adad": a comma and then a number with its count word is a count, not the rest of the amount (it would read 680). The tokens
+    // have no commas, so a word that is no number is put there to end the amount.
+    private static readonly Regex CountAfterComma = new(@"[,،](?=\s*[\p{L}\p{N}]+\s+(?:adad|pieces?|pcs|dana|daane|daanay|jora|jori|joray|jorray|sets?|عدد|پیس|دانے|جوڑے)(?![\p{L}]))",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    private static string Normalize(string text) =>
+        CountAfterComma.Replace(ExpandThousands(GroupedDigits.Replace(AsciiDigits(StripMarks(text)), "")), " qtybreak ");
 
     private static List<string> Tokens(string text) => FuzzyNumberWords(Token.Matches(Normalize(text)).Select(m => m.Value).ToList());
 
@@ -459,6 +465,20 @@ public static class SpokenNumbers
         all.UnionWith(words.Select(s => s.Value));
         all.UnionWith(DictatedSpans(tokens).Select(s => s.Value));
         return all;
+    }
+
+    // Words that may stand beside a price that is the whole answer ("nau sau pachaas rupay").
+    private static readonly HashSet<string> PriceAnswerWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "rs", "pkr", "rupay", "rupaye", "rupees", "ka", "ki", "mein", "me", "hai", "price", "rate", "qeemat", "روپے", "کا", "کی", "میں", "ہے", "قیمت",
+    };
+
+    /// <summary>The amount when the text is one spoken or written amount and nothing else ("nau sau pachaas", "paintis sau rupay"); otherwise null.</summary>
+    public static long? LoneAmount(string text)
+    {
+        var tokens = Tokens(text);
+        if (tokens.Any(t => !(IsNumberWord(t) || IsMultiplier(t) || PriceAnswerWords.Contains(t) || t.All(char.IsDigit)))) return null;
+        return Amounts(text) is { Count: 1 } one ? one.Single() : null;
     }
 
     /// <summary>How many words after the negation a corrected amount may appear. A correction spoken in words ("char sau bees") may follow a short

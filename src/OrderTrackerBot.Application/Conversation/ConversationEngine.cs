@@ -654,6 +654,12 @@ public partial class ConversationEngine
             && Regex.IsMatch(header, @"(phone|mobile|number|contact)", RegexOptions.IgnoreCase);
     }
 
+    private static decimal? ReadPriceAnswer(string message) =>
+        BareAmount.Match(message.Trim()) is { Success: true } bare
+        && decimal.TryParse(bare.Groups["n"].Value.Replace(",", ""), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var digits)
+            ? digits > 0 ? digits : null
+            : SpokenNumbers.LoneAmount(message.Trim().TrimEnd('.', '!', '۔'));
+
     private async Task HandleIdleCoreAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
         var decision = TurnGate.DecideTyped(message);
@@ -687,9 +693,8 @@ public partial class ConversationEngine
             return;
         }
 
-        // Waiting for the price of ONE new product and the seller sends just an amount ("9000", "Rs. 9,000"): that is its price. Plain code, no AI guess.
-        if (ctx.PendingPriceProducts is { Count: 1 } waiting && BareAmount.Match(message.Trim()) is { Success: true } bare
-            && decimal.TryParse(bare.Groups["n"].Value.Replace(",", ""), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var amount) && amount > 0)
+        // Waiting for the price of ONE new product and the seller sends just an amount ("9000", "Rs. 9,000", "nau sau pachaas"): that is its price. Plain code, no AI guess.
+        if (ctx.PendingPriceProducts is { Count: 1 } waiting && ReadPriceAnswer(message) is { } amount)
         {
             await HandleNewProductsAsync(seller, ctx, new[] { new AiNewProduct { Name = waiting[0], Price = amount } }, message, ct);
             return;

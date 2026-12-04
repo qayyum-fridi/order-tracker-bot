@@ -159,6 +159,7 @@ public class ProductChoiceTests : IDisposable
     [InlineData("9000", 9000)]
     [InlineData("Rs. 9,000", 9000)]
     [InlineData("9000 rupay", 9000)]
+    [InlineData("nau sau pachaas", 950)]
     public async Task ABareAmount_AnswersTheWaitingNewProductsPrice(string reply, int price)
     {
         using var db = _dbFactory.CreateContext();

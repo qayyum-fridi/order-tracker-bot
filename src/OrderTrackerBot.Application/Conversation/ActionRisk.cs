@@ -49,6 +49,10 @@ public static class ActionRisk
         @"(?<![\p{L}\p{N}])(?:(?:yaad|pata|maloom|malum|یاد|پتا|پتہ|معلوم)\s+(?:nahi|nahin|nhi|نہیں)|(?:nahi|nahin|nhi|نہیں)\s+(?:yaad|pata|maloom|malum|یاد|پتا|پتہ|معلوم))(?![\p{L}\p{N}])",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+    /// <summary>True when one clause names the cost and says it is not known or remembered ("khareed abhi yaad nahi", "cost pata nahi").</summary>
+    public static bool SaysCostUnknown(string message) =>
+        message.Split(',', '.', ';', '\n', '،', '۔').Any(clause => NotKnown.IsMatch(clause) && Agent.PlanVerifier.CostWords.IsMatch(clause));
+
     /// <summary>
     /// True when the message says no / don't / wrong anywhere. An action the model read from such a message may be the opposite of what was meant
     /// ("kurti 5 aur nahi aayi"), so a write that would run without a YES asks first. "Yaad / pata / maloom nahi" alone does not count.

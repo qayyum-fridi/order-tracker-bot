@@ -82,6 +82,51 @@ public class MergeOrderActionsTests
         Assert.Equal(2, Assert.Single(ConversationEngine.MergeOrderActions(first)).Products.Count);
     }
 
+    // Seen live: the model invented a cost of 300 for "khareed abhi yaad nahi", and the unsaid figure stopped the whole product.
+    [Theory]
+    [InlineData("dupatta sarhay chay sau, tees adad, khareed abhi yaad nahi", 650, 300)]
+    [InlineData("dupatta sarhay chay sau, tees adad, cost pata nahi", 300, 650)]
+    public void A_cost_the_seller_does_not_know_is_not_taken_from_the_model(string message, int price, int cost)
+    {
+        var a = NewProduct(price, cost, 30);
+        ConversationEngine.DropUnknownCost(a, message);
+        ConversationEngine.RepairSpokenPrices(a, message);
+        Assert.Equal(650, a.Products[0].Price);
+        Assert.Null(a.Products[0].Cost);
+        Assert.Empty(ConversationEngine.UnquotedAmounts(a, message));
+    }
+
+    [Theory]
+    [InlineData("shawl bais sau, cost pandrah sau, supplier ka naam yaad nahi")]
+    [InlineData("shawl bais sau, cost pandrah sau")]
+    public void A_stated_cost_is_kept(string message)
+    {
+        var a = NewProduct(2200, 1500, null);
+        ConversationEngine.DropUnknownCost(a, message);
+        Assert.Equal(1500, a.Products[0].Cost);
+    }
+
+    [Fact]
+    public void A_count_after_a_comma_is_not_added_to_the_price()
+    {
+        const string said = "dupatta sarhay chay sau, tees adad, khareed abhi yaad nahi";
+        Assert.Equal(new long[] { 650 }, SpokenNumbers.Amounts(said));
+        Assert.Contains(30, SpokenNumbers.SmallCounts(said));
+    }
+
+    [Theory]
+    [InlineData("nau sau pachaas", 950)]
+    [InlineData("paintis sau rupay", 3500)]
+    [InlineData("تین ہزار روپے", 3000)]
+    public void A_message_that_is_only_a_spoken_amount_is_read(string text, long amount) => Assert.Equal(amount, SpokenNumbers.LoneAmount(text));
+
+    [Theory]
+    [InlineData("nau sau pachaas ka order")]
+    [InlineData("chappal nau sau")]
+    [InlineData("nau sau, hazar nahi")]
+    [InlineData("paanch sau chay sau")]
+    public void A_sentence_is_not_a_lone_amount(string text) => Assert.Null(SpokenNumbers.LoneAmount(text));
+
     private static TurnAction NewProduct(decimal? price, decimal? cost, int? stock)
     {
         var a = new TurnAction { Action = TurnAction.AddProduct };
