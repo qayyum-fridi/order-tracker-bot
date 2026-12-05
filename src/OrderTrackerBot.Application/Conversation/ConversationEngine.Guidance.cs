@@ -40,7 +40,8 @@ public partial class ConversationEngine
         ConversationState.AwaitingClarificationChoice or ConversationState.AwaitingOrderGroupingChoice or ConversationState.AwaitingRuntimeFilterChoice
             or ConversationState.AwaitingBroadcastAudienceChoice or ConversationState.AwaitingBroadcastChannelChoice or ConversationState.AwaitingReceiptOrderChoice
             or ConversationState.AwaitingSupportQueryPick => MessageTemplates.Get("guidance.012"),
-        ConversationState.AwaitingCancelConfirmation or ConversationState.AwaitingBulkStatusConfirmation or ConversationState.AwaitingDuplicateOrderConfirmation
+        ConversationState.AwaitingDuplicateOrderConfirmation => MessageTemplates.Get("guidance.dup"),
+        ConversationState.AwaitingCancelConfirmation or ConversationState.AwaitingBulkStatusConfirmation
             or ConversationState.AwaitingCodCollectedConfirmation or ConversationState.AwaitingResetConfirmation or ConversationState.AwaitingDeleteCustomerConfirmation
             or ConversationState.AwaitingLoyaltyDiscountConfirmation or ConversationState.AwaitingSupportReplyConfirmation
             or ConversationState.AwaitingImportConfirmation => MessageTemplates.Get("guidance.013"),
