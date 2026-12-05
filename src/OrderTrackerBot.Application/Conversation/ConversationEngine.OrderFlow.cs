@@ -1818,7 +1818,7 @@ public partial class ConversationEngine
             return;
         }
 
-        await ReplyAsync(seller, MessageTemplates.Get("order-flow.019"), ct);
+        await AskDuplicateAsync(seller, MessageTemplates.Get("order-flow.019"), ct);
     }
 
     /// <summary>
