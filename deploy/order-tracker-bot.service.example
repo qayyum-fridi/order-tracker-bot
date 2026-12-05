@@ -21,9 +21,9 @@ User=www-data
 Environment=ASPNETCORE_ENVIRONMENT=Production
 # aitutor uses 127.0.0.1:5000 - this bot uses 5001 so nginx can route both by subdomain.
 Environment=ASPNETCORE_URLS=http://127.0.0.1:5001
-Environment=Database__Provider=SqlServer
-# Same SQL Server container ai-tutor already uses (127.0.0.1:1433) - just a different database name.
-Environment=ConnectionStrings__Default=Server=127.0.0.1,1433;Database=OrderTrackerBot;User Id=sa;Password=REPLACE_ME;TrustServerCertificate=true
+# Pilot: Sqlite (no SQL Server migration has been applied to a live server; Drive backups are Sqlite-only).
+Environment=Database__Provider=Sqlite
+Environment=ConnectionStrings__Default=Data Source=/var/lib/order-tracker-bot/ordertrackerbot.db
 Environment=WhatsApp__PhoneNumberId=REPLACE_ME
 Environment=WhatsApp__AccessToken=REPLACE_ME
 Environment=WhatsApp__VerifyToken=REPLACE_ME
