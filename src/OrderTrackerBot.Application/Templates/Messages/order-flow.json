@@ -73,6 +73,15 @@
   "order-flow.edit.004": "❓ Order mein item {0} nahi hai. Is order mein {1} item hain.",
   "order-flow.edit.005": "ℹ️ Aakhri item hata nahi sakte. Poora order \"cancel\" karke naya bhejein.",
   "order-flow.edit.006": "❓ Quantity 1 se {0} ke beech honi chahiye.",
+  "order-flow.edit.010": "✏️ Kya badalna hai? Neeche se chunein. Draft wahi rahega, badalne ke baad dobara dikhega.",
+  "order-flow.edit.011": "👤 Customer ka naya naam likhein.",
+  "order-flow.edit.012": "📞 Naya phone number likhein (10 se 13 digits).",
+  "order-flow.edit.013": "📍 Naya address likhein.",
+  "order-flow.edit.014": "💳 Payment likhein: cod, bank, jazzcash, easypaisa, card",
+  "order-flow.edit.015": "🔢 Naya quantity likhein (1 se {0}).",
+  "order-flow.edit.016": "🔢 Kaun sa item? Item number aur naya quantity likhein, jaise: 2 3\n{0}",
+  "order-flow.edit.017": "🗑️ Kaun sa item hatana hai? Sirf number likhein.\n{0}",
+  "order-flow.edit.018": "❓ Samajh nahi aaya. Sirf number likhein, jaise: {0}",
   "order-flow.suggest.list": "Yeh milte julte products hain:\n{0}",
   "order-flow.undo.hint": "↩️ Wapas karna ho to \"undo\" likhein."
 }

@@ -4,5 +4,14 @@
   "order-flow.edit.003": "❓ That payment was not understood. Use one of: cod, bank, jazzcash, easypaisa, card",
   "order-flow.edit.004": "❓ The order has no item {0}. It has {1} items.",
   "order-flow.edit.005": "ℹ️ The last item cannot be removed. Type \"cancel\" and send the whole order again.",
-  "order-flow.edit.006": "❓ The quantity must be between 1 and {0}."
+  "order-flow.edit.006": "❓ The quantity must be between 1 and {0}.",
+  "order-flow.edit.010": "✏️ What do you want to change? Pick below. The draft is kept and shown again after the change.",
+  "order-flow.edit.011": "👤 Type the new customer name.",
+  "order-flow.edit.012": "📞 Type the new phone number (10 to 13 digits).",
+  "order-flow.edit.013": "📍 Type the new address.",
+  "order-flow.edit.014": "💳 Type the payment: cod, bank, jazzcash, easypaisa, card",
+  "order-flow.edit.015": "🔢 Type the new quantity (1 to {0}).",
+  "order-flow.edit.016": "🔢 Which item? Type the item number and the new quantity, e.g.: 2 3\n{0}",
+  "order-flow.edit.017": "🗑️ Which item to remove? Type just the number.\n{0}",
+  "order-flow.edit.018": "❓ Not understood. Type just the number, e.g.: {0}"
 }
