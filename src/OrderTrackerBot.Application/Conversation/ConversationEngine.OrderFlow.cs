@@ -271,8 +271,7 @@ public partial class ConversationEngine
         {
             ctx.PendingOrder = drafts[0];
             SetState(session, ConversationState.AwaitingOrderGroupingChoice);
-            await ReplyAsync(seller,
-                MessageTemplates.Get("order-flow.003"), ct);
+            await AskGroupingAsync(seller, MessageTemplates.Get("order-flow.003"), ct);
             return;
         }
 
@@ -1344,7 +1343,7 @@ public partial class ConversationEngine
             case "ProductChoice":
             {
                 // "1", or "2" optionally followed by the existing product's name ("2 lawn suit"): sellers often send both at once.
-                var choice = System.Text.RegularExpressions.Regex.Match(message.Trim(), @"^([12])(?:\s+(.+))?$");
+                var choice = System.Text.RegularExpressions.Regex.Match(ChoiceAnswer.Parse(message) is { } bareAnswer ? bareAnswer.ToString() : message.Trim(), @"^([12])(?:\s+(.+))?$");
                 if (choice.Success && choice.Groups[1].Value == "1" && !choice.Groups[2].Success)
                 {
                     ctx.PendingMissingField = "NewProductPrice";
@@ -1374,7 +1373,8 @@ public partial class ConversationEngine
                     await ReplyAsync(seller, MessageTemplates.Get("order-flow.018"), ct);
                     return;
                 }
-                await ReplyAsync(seller, MessageTemplates.Get("order-flow.019"), ct);
+                // Say again what 1 and 2 are, instead of leaving the seller to scroll up.
+                await ReplyAsync(seller, MessageTemplates.Get("order-flow.019") + "\n\n" + MessageTemplates.Get("order-flow.049", ctx.PendingNewProductName ?? "") + "\n\n" + MessageTemplates.Get("order-flow.retry.exit"), ct);
                 return;
             }
 
@@ -1575,18 +1575,30 @@ public partial class ConversationEngine
         ApplyCatalogEntry(item, entry);
     }
 
+    /// <summary>Taps for "separate orders or one order?": the first is answer 1, the second answer 2. Labels fit 20 characters.</summary>
+    internal static readonly string[] GroupingButtonLabels = { "Alag alag orders", "1 order, sab items" };
+
+    private Task AskGroupingAsync(Seller seller, string text, CancellationToken ct)
+    {
+        _lastReply = text;
+        return _features.ConfirmButtons && text.Length <= MaxButtonBodyLength
+            ? _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, text, GroupingButtonLabels, ct)
+            : _sender.SendTextMessageAsync(seller.WhatsAppPhoneNumber, text, ct);
+    }
+
     private async Task HandleOrderGroupingChoiceAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
         var pending = ctx.PendingOrder!;
-        var choice = message.Trim();
+        var answer = message.Trim().Equals(GroupingButtonLabels[0], StringComparison.Ordinal) ? 1
+            : message.Trim().Equals(GroupingButtonLabels[1], StringComparison.Ordinal) ? 2 : ChoiceAnswer.Parse(message);
 
-        if (choice == "2")
+        if (answer == 2)
         {
             await ContinueResolvingDraftAsync(seller, session, ctx, ct);
             return;
         }
 
-        if (choice == "1")
+        if (answer == 1)
         {
             var first = pending.Items[0];
             var queued = pending.Items.Skip(1).ToList();
@@ -1598,7 +1610,7 @@ public partial class ConversationEngine
             return;
         }
 
-        await ReplyAsync(seller, MessageTemplates.Get("order-flow.019"), ct);
+        await AskGroupingAsync(seller, MessageTemplates.Get("order-flow.019") + "\n\n" + MessageTemplates.Get("order-flow.003") + "\n\n" + MessageTemplates.Get("order-flow.retry.exit"), ct);
     }
 
     private static PendingOrderData CopyHeader(PendingOrderData source) => new()
@@ -1787,7 +1799,9 @@ public partial class ConversationEngine
     {
         // Two taps (or "1" / "2"). A bare YES / NO is not read as either: a stray or repeated YES must never save a second copy of an order.
         var choice = message.Trim();
-        if (choice == "1" || choice.Equals(DuplicateButtonLabels[0], StringComparison.Ordinal))
+        var answer = choice.Equals(DuplicateButtonLabels[0], StringComparison.Ordinal) ? 1
+            : choice.Equals(DuplicateButtonLabels[1], StringComparison.Ordinal) ? 2 : ChoiceAnswer.Parse(choice);
+        if (answer == 1)
         {
             var pending = ctx.PendingOrder!;
             ctx.PendingOrder = null;
@@ -1804,7 +1818,7 @@ public partial class ConversationEngine
             return;
         }
 
-        if (choice == "2" || choice.Equals(DuplicateButtonLabels[1], StringComparison.Ordinal))
+        if (answer == 2)
         {
             ctx.PendingOrder = null;
             SetState(session, ConversationState.Idle);
