@@ -1,0 +1,112 @@
+using Microsoft.EntityFrameworkCore;
+using Moq;
+using OrderTrackerBot.Application.Abstractions;
+using OrderTrackerBot.Application.Ai;
+using OrderTrackerBot.Application.Conversation;
+using OrderTrackerBot.Domain.Entities;
+using OrderTrackerBot.Domain.Enums;
+using OrderTrackerBot.Infrastructure.Persistence;
+using Xunit;
+
+namespace OrderTrackerBot.Tests;
+
+// The "same order again?" question has two taps: save the new order / cancel it ("1" / "2" still work). A bare YES / NO never saves.
+public class DuplicateOrderYesNoTests : IDisposable
+{
+    private const string Phone = "923001234567";
+    private const string Draft = "new order: Sara Khan, Shirt 2, 03001112222, Model Town Lahore";
+    private readonly TestDbContextFactory _dbFactory = new();
+    private readonly Mock<IWhatsAppSender> _sender = new();
+    private readonly Mock<IAiOrderAssistant> _ai = new();
+    private readonly List<string> _text = new();
+    private readonly List<string> _buttonBodies = new();
+    private readonly List<string> _rowIds = new();
+
+    public DuplicateOrderYesNoTests()
+    {
+        _sender.Setup(s => s.SendTextMessageAsync(Phone, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, CancellationToken>((_, t, _) => _text.Add(t)).Returns(Task.CompletedTask);
+        _sender.Setup(s => s.SendButtonsMessageAsync(Phone, It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, IReadOnlyList<string>, CancellationToken>((_, b, _, _) => _buttonBodies.Add(b)).Returns(Task.CompletedTask);
+        _sender.Setup(s => s.SendListMessageAsync(Phone, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<MenuSection>>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, string, IReadOnlyList<MenuSection>, CancellationToken>((_, _, _, sections, _) =>
+            {
+                _rowIds.Clear();
+                _rowIds.AddRange(sections.SelectMany(s => s.Rows).Select(r => r.Id));
+                Assert.All(sections.SelectMany(s => s.Rows), r => Assert.True(r.Title.Length <= 24, r.Title));
+                Assert.True(_rowIds.Count <= 10);
+            }).Returns(Task.CompletedTask);
+        _ai.Setup(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiMessageAnalysis { Intent = "unclear", AiUnavailable = true });
+        _ai.Setup(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), Draft, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiMessageAnalysis
+            {
+                Intent = "new_order",
+                IsOrderAttempt = true,
+                Order = new AiOrderDraft
+                {
+                    CustomerName = "Sara Khan",
+                    Phone = "03001112222",
+                    Address = "Model Town Lahore",
+                    Items = { new AiOrderItemDraft { ProductName = "Shirt", Quantity = 2 } }
+                }
+            });
+    }
+
+    private async Task<(ConversationEngine Engine, AppDbContext Db)> DraftAsync(bool buttons = true)
+    {
+        var db = _dbFactory.CreateContext();
+        var seller = new Seller { WhatsAppPhoneNumber = Phone, BusinessName = "Ayesha Collections", OnboardingComplete = true, Session = new ConversationSession { State = ConversationState.Idle } };
+        db.Sellers.Add(seller);
+        await db.SaveChangesAsync();
+        db.Products.Add(new Product { SellerId = seller.Id, Name = "Shirt", Price = 1800 });
+        await db.SaveChangesAsync();
+        var engine = new ConversationEngine(db, _ai.Object, _sender.Object, Mock.Of<IFounderAlertNotifier>(),
+            features: new FeatureOptions { ShortcutButtons = false, ConfirmButtons = buttons });
+        await engine.HandleIncomingMessageAsync(Phone, Draft, default);
+        return (engine, db);
+    }
+
+    private async Task<(ConversationEngine Engine, AppDbContext Db)> DuplicateAsync()
+    {
+        var (engine, db) = await DraftAsync();
+        await engine.HandleIncomingMessageAsync(Phone, "yes", default);
+        await engine.HandleIncomingMessageAsync(Phone, Draft, default); // the same order again
+        Assert.Equal(ConversationState.AwaitingDuplicateOrderConfirmation, db.Sessions.Single().State);
+        return (engine, db);
+    }
+
+    [Theory]
+    [InlineData("✅ Naya, save karein", 2)]
+    [InlineData("1", 2)]
+    [InlineData("❌ Galti, cancel", 1)]
+    [InlineData("2", 1)]
+    public async Task DuplicateQuestion_SaveTapSaves_CancelTapCancels(string answer, int orders)
+    {
+        var (engine, db) = await DuplicateAsync();
+        using var _ = db;
+        _text.Clear();
+        await engine.HandleIncomingMessageAsync(Phone, answer, default);
+
+        Assert.Equal(orders, await db.Orders.CountAsync());
+        Assert.DoesNotContain(_text, m => m.Contains("likh kar jawab dein"));
+        Assert.Equal(ConversationState.Idle, db.Sessions.Single().State);
+    }
+
+    [Theory]
+    [InlineData("yes")]
+    [InlineData("Yes")]
+    [InlineData("no")]
+    public async Task DuplicateQuestion_ABareYesOrNo_NeverSaves_AndAsksAgain(string answer)
+    {
+        var (engine, db) = await DuplicateAsync();
+        using var _ = db;
+        _text.Clear();
+        await engine.HandleIncomingMessageAsync(Phone, answer, default);
+
+        Assert.Equal(1, await db.Orders.CountAsync());
+        Assert.Equal(ConversationState.AwaitingDuplicateOrderConfirmation, db.Sessions.Single().State);
+    }
+
+    public void Dispose() => _dbFactory.Dispose();
+}

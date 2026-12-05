@@ -347,13 +347,17 @@ public partial class ConversationEngine
     /// (ConversationEngine.Guided.cs); it leaves a question open, so the actions after it wait in the queue until it is answered.
     /// </summary>
     private async Task RunOrGuideAsync(Seller seller, ConversationSession session, SessionContextData ctx, TurnAction action, List<CatalogEntry> catalog,
-        string message, CancellationToken ct, bool fromScreenshot, bool guide)
+        string message, CancellationToken ct, bool fromScreenshot, bool guide, bool queued = false)
     {
         if (guide && (!await CanRunAsync(seller, action, message, ct) || await NeedsCustomerChoiceAsync(seller, action, ct))
             && await TryGuideAsync(seller, session, ctx, action, message, null, ct))
             return;
         if (!await CanRunAsync(seller, action, message, ct) || !await RunTurnActionAsync(seller, session, ctx, action, catalog, message, ct, fromScreenshot))
-            await ReplyNotRunAsync(seller, action, ct);
+        {
+            // A held request that cannot run after the first one was answered: name it, instead of the generic "samajh nahi aayi".
+            if (queued) await ReplyAsync(seller, MessageTemplates.Get("queue.002", message.Length > 120 ? message[..120] + "…" : message), ct);
+            else await ReplyNotRunAsync(seller, action, ct);
+        }
     }
 
     /// <summary>A copy of the action without the list of further actions (the queue keeps one action per entry).</summary>
@@ -383,7 +387,7 @@ public partial class ConversationEngine
             ctx.ModelQueue.RemoveAt(0);
             ctx.RunningTurn = next;
             await PersistAsync(session, ctx, ct);
-            await RunOrGuideAsync(seller, session, ctx, next.Action, catalog, next.Message, ct, false, guide: seller.OnboardingComplete);
+            await RunOrGuideAsync(seller, session, ctx, next.Action, catalog, next.Message, ct, false, guide: seller.OnboardingComplete, queued: true);
             ctx.RunningTurn = null;
             await PersistAsync(session, ctx, ct);
         }

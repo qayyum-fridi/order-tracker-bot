@@ -597,8 +597,7 @@ public partial class ConversationEngine
             pending.DuplicateOfOrderId = duplicate.Id;
             SetState(session, ConversationState.AwaitingDuplicateOrderConfirmation);
             var minutes = Math.Max(1, (int)(DateTime.UtcNow - duplicate.CreatedAt).TotalMinutes);
-            await AskYesNoAsync(seller,
-                MessageTemplates.Get("order-flow.008", pending.CustomerName, minutes, duplicate.Id), ct);
+            await AskDuplicateAsync(seller, MessageTemplates.Get("order-flow.008", pending.CustomerName, minutes, duplicate.Id), ct);
             return;
         }
 
@@ -1773,10 +1772,22 @@ public partial class ConversationEngine
             await OfferFieldsButtonAsync(seller, ctx, CustomFieldEntity.Order, order.Id, $"Order #{order.Id}", ct);
     }
 
+    /// <summary>Taps for "same order again?": the first saves the new order, the second cancels it. Labels fit 20 characters.</summary>
+    internal static readonly string[] DuplicateButtonLabels = { "✅ Naya, save karein", "❌ Galti, cancel" };
+
+    private Task AskDuplicateAsync(Seller seller, string text, CancellationToken ct)
+    {
+        _lastReply = text;
+        return _features.ConfirmButtons && text.Length <= MaxButtonBodyLength
+            ? _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, text, DuplicateButtonLabels, ct)
+            : _sender.SendTextMessageAsync(seller.WhatsAppPhoneNumber, text, ct);
+    }
+
     private async Task HandleDuplicateOrderConfirmationAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
+        // Two taps (or "1" / "2"). A bare YES / NO is not read as either: a stray or repeated YES must never save a second copy of an order.
         var choice = message.Trim();
-        if (choice == "1")
+        if (choice == "1" || choice.Equals(DuplicateButtonLabels[0], StringComparison.Ordinal))
         {
             var pending = ctx.PendingOrder!;
             ctx.PendingOrder = null;
@@ -1793,7 +1804,7 @@ public partial class ConversationEngine
             return;
         }
 
-        if (choice == "2")
+        if (choice == "2" || choice.Equals(DuplicateButtonLabels[1], StringComparison.Ordinal))
         {
             ctx.PendingOrder = null;
             SetState(session, ConversationState.Idle);
