@@ -18,6 +18,7 @@
   "order-flow.017": "\"{0}\" is not in the catalog. Which existing product is it? (Write the name)",
   "order-flow.018": "Which existing product is it? (Write the name)",
   "order-flow.019": "Please reply with 1 or 2.",
+  "order-flow.retry.exit": "To send a new order, type \"cancel\" first.",
   "order-flow.dup.retry": "Please tap a button below, or reply 1 (save) / 2 (cancel).",
   "order-flow.020": "Send only the price as a number (e.g. 4200).",
   "order-flow.021": "✅ {0} - {1} added to the catalog.",

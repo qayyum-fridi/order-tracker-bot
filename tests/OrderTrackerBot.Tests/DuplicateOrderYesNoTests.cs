@@ -81,6 +81,9 @@ public class DuplicateOrderYesNoTests : IDisposable
     [InlineData("1", 2)]
     [InlineData("❌ Galti, cancel", 1)]
     [InlineData("2", 1)]
+    [InlineData("pehla", 2)]
+    [InlineData("1️⃣", 2)]
+    [InlineData("doosra", 1)]
     public async Task DuplicateQuestion_SaveTapSaves_CancelTapCancels(string answer, int orders)
     {
         var (engine, db) = await DuplicateAsync();
