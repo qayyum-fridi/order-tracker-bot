@@ -18,6 +18,7 @@
   "order-flow.017": "\"{0}\" catalog mein nahi mila. Kaunsa existing product hai? Neeche list se chunein, ya naam likh kar dhoondein.",
   "order-flow.018": "Kaunsa existing product hai? Neeche list se chunein, ya naam likh kar dhoondein.",
   "order-flow.019": "Barae meherbani 1 ya 2 likh kar jawab dein.",
+  "order-flow.cancel.idle": "ℹ️ Abhi cancel karne ke liye koi order ya kaam khula nahi hai. Kisi saved order ko cancel karna ho to likhein: cancel 12",
   "order-flow.retry.exit": "Naya order bhejna ho to pehle \"cancel\" likhein.",
   "order-flow.dup.retry": "Barae meherbani neeche se chunein, ya 1 (save) / 2 (cancel) likh kar jawab dein.",
   "order-flow.020": "Sirf price number mein bhejein (jaise 4200).",

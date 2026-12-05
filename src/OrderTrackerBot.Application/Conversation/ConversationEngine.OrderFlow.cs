@@ -70,6 +70,14 @@ public partial class ConversationEngine
 
     private async Task HandleFreeformMessageAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
+        // A bare "cancel" / "stop" with nothing open is not a request the model should guess at ("Pakka nahi hua...": Orders dekhna / Order ki halat): say there is
+        // nothing to cancel and how to cancel a saved order. Typed commands ("cancel 12") never reach here.
+        if (session.State == ConversationState.Idle && seller.OnboardingComplete && message.Trim().Trim('.', '!').ToLowerInvariant() is "cancel" or "stop"
+            && CommandParser.TryParse(message) is null)
+        {
+            await ReplyAsync(seller, MessageTemplates.Get("order-flow.cancel.idle"), ct);
+            return;
+        }
         var catalog = await LoadCatalogAsync(seller, ct);
         var analysis = await Trace.AiAsync(() => _ai.AnalyzeMessageAsync(AiContext(seller, catalog, ctx, _features.AiCancelUndo), message, ct));
         // Features:AiCancelUndo: "cancel" / "undo" the reader picked are run through the intent router (its cancel asks YES, undo is the usual undo);
