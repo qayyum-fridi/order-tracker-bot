@@ -1365,12 +1365,10 @@ public partial class ConversationEngine
                             await ContinueResolvingDraftAsync(seller, session, ctx, ct);
                             return;
                         }
-                        ctx.PendingMissingField = "MappedProductName";
-                        await ReplyAsync(seller, MessageTemplates.Get("order-flow.017", choice.Groups[2].Value), ct);
+                        await SendExistingProductPickerAsync(seller, ctx, choice.Groups[2].Value, MessageTemplates.Get("order-flow.017", choice.Groups[2].Value), ct);
                         return;
                     }
-                    ctx.PendingMissingField = "MappedProductName";
-                    await ReplyAsync(seller, MessageTemplates.Get("order-flow.018"), ct);
+                    await SendExistingProductPickerAsync(seller, ctx, ctx.PendingNewProductName ?? "", MessageTemplates.Get("order-flow.018"), ct);
                     return;
                 }
                 // Say again what 1 and 2 are, instead of leaving the seller to scroll up.
@@ -1405,10 +1403,11 @@ public partial class ConversationEngine
                     return;
                 }
                 var catalog = await LoadCatalogAsync(seller, ct);
-                var mapped = FindCatalogEntry(catalog, message.Trim());
+                var typedName = message.Trim().StartsWith(ExistingProductRowPrefix, StringComparison.Ordinal) ? message.Trim()[ExistingProductRowPrefix.Length..] : message.Trim();
+                var mapped = FindCatalogEntry(catalog, typedName);
                 if (mapped is null)
                 {
-                    await ReplyAsync(seller, MessageTemplates.Get("order-flow.022", message.Trim()), ct);
+                    await SendExistingProductPickerAsync(seller, ctx, typedName, MessageTemplates.Get("order-flow.022", typedName), ct);
                     return;
                 }
                 await LearnProductAliasAsync(seller, ctx.PendingNewProductName!, mapped.Product, ct);
@@ -1567,6 +1566,41 @@ public partial class ConversationEngine
             .Where(w => w.Length >= 2).Select(w => w.ToLowerInvariant()).ToHashSet();
         var wanted = Words(name);
         return candidates.FirstOrDefault(c => Words(c.Name).Overlaps(wanted));
+    }
+
+    /// <summary>
+    /// "Which existing product is it?" as a tap list instead of a blank "write the name": the closest names to what the seller wrote first,
+    /// then the shop's most-ordered products, then the rest A-Z (9 rows), plus "new product". A tapped row arrives as the product's own name,
+    /// which the name step already reads; typing a name still searches.
+    /// </summary>
+    /// <summary>Tapped rows carry this prefix so a product named like a command ("Catalog", "Orders") is never read as that command.</summary>
+    internal const string ExistingProductRowPrefix = "pick-product:";
+
+    private async Task SendExistingProductPickerAsync(Seller seller, SessionContextData ctx, string searchText, string body, CancellationToken ct)
+    {
+        ctx.PendingMissingField = "MappedProductName";
+        var catalog = await LoadCatalogAsync(seller, ct);
+        var labels = new List<string>();
+        void AddLabel(string? label) { if (!string.IsNullOrWhiteSpace(label) && !labels.Contains(label)) labels.Add(label); }
+        if (!string.IsNullOrWhiteSpace(searchText))
+        {
+            foreach (var near in TextDistance.Nearest(searchText, catalog.Select(c => c.Label), 3, 5)) AddLabel(near);
+            foreach (var shared in WordSharingLabels(searchText, catalog)) AddLabel(shared);
+        }
+        var popular = await _db.OrderItems.Where(i => i.Order!.SellerId == seller.Id && i.ProductId != null)
+            .GroupBy(i => i.ProductId).OrderByDescending(g => g.Count()).Select(g => g.Key).Take(PickerProducts).ToListAsync(ct);
+        foreach (var id in popular) AddLabel(catalog.FirstOrDefault(c => c.Product.Id == id)?.Label);
+        foreach (var entry in catalog.OrderBy(c => c.Label, StringComparer.OrdinalIgnoreCase)) AddLabel(entry.Label);
+
+        var rows = labels.Take(PickerProducts).Select(l => new MenuRow(ExistingProductRowPrefix + l, ShortenChoice(l, ListRowTitleMax))).ToList();
+        if (rows.Count == 0)
+        {
+            await ReplyAsync(seller, body, ct);
+            return;
+        }
+        rows.Add(new MenuRow("1", "➕ Naya product hai"));
+        _lastReply = body;
+        await _sender.SendListMessageAsync(seller.WhatsAppPhoneNumber, body, "Product chunein", new[] { new MenuSection("Existing product", rows) }, ct);
     }
 
     private static void ApplyResolvedProductToPendingItem(PendingOrderData pending, string originalName, CatalogEntry entry)

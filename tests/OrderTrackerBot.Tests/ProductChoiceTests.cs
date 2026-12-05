@@ -44,6 +44,37 @@ public class ProductChoiceTests : IDisposable
             });
 
     [Fact]
+    public async Task ChoiceTwo_ShowsTheCatalogAsTaps_AndATappedProductMapsTheName()
+    {
+        var rows = new List<string>();
+        _sender.Setup(x => x.SendListMessageAsync(Phone, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<MenuSection>>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, string, IReadOnlyList<MenuSection>, CancellationToken>((_, _, _, sections, _) =>
+            {
+                var all = sections.SelectMany(sec => sec.Rows).ToList();
+                if (!all.Any(r => r.Id.StartsWith(ConversationEngine.ExistingProductRowPrefix, StringComparison.Ordinal))) return; // another list (onboarding)
+                rows.Clear();
+                rows.AddRange(all.Select(r => r.Id));
+                Assert.All(all, r => Assert.True(r.Title.Length <= 24 && all.Count <= 10, r.Title));
+            }).Returns(Task.CompletedTask);
+        using var db = _dbFactory.CreateContext();
+        var engine = await OnboardAsync(db);
+        OrderForUnknownProduct();
+        await engine.HandleIncomingMessageAsync(Phone, "Yusrah 03457278990 2 lawn order place karo", default);
+        _sent.Clear();
+
+        await engine.HandleIncomingMessageAsync(Phone, "2", default);
+
+        Assert.Contains(ConversationEngine.ExistingProductRowPrefix + "Shirt", rows);
+        Assert.Contains("1", rows); // "naya product hai" stays one tap away
+        Assert.DoesNotContain(_sent, m => m.Contains("naam batayein"));
+
+        await engine.HandleIncomingMessageAsync(Phone, ConversationEngine.ExistingProductRowPrefix + "Shirt", default);
+
+        Assert.Contains(_sent, m => m.Contains("Shirt"));
+        Assert.DoesNotContain(_sent, m => m.Contains("catalog mein nahi mila"));
+    }
+
+    [Fact]
     public async Task ChoiceTwoWithName_MapsToTheExistingProduct()
     {
         using var db = _dbFactory.CreateContext();
