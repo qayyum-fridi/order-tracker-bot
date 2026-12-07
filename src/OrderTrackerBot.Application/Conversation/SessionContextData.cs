@@ -173,6 +173,8 @@ public sealed class SessionContextData
     /// <summary>When the draft was first shown for confirmation (UTC). Set by the engine on persist; cleared with the draft.</summary>
     public DateTime? PendingOrderAskedAt { get; set; }
     public string? PendingMissingField { get; set; }
+    /// <summary>Draft edit menu: the field (name / phone / address / payment / qty / remove) whose new value the next plain message is. Cleared once used, with the draft, or when the flow resets.</summary>
+    public string? PendingEditField { get; set; }
     public List<string>? ClarificationOptions { get; set; }
     /// <summary>When the open 1 / 2 pick question was first asked (UTC). Set by the engine on persist, cleared when the question is gone; a question older than <c>PickQuestionExpiry</c> is dropped.</summary>
     public DateTime? PickAskedAt { get; set; }

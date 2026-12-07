@@ -134,8 +134,9 @@ public class ConfirmButtonTests : IDisposable
         var state = (await db.Sellers.AsNoTracking().Include(s => s.Session).FirstAsync()).Session!.State;
         if (tap.Contains("Edit", StringComparison.OrdinalIgnoreCase))
         {
-            // Edit keeps the draft: the seller is asked for the line to change, and the state stays on confirmation.
-            Assert.Contains(_text, t => t.Contains("draft wahi hai"));
+            // Edit keeps the draft: the seller gets the "what to change" tap list, and the state stays on confirmation.
+            _sender.Verify(x => x.SendListMessageAsync(Phone, It.Is<string>(b => b.Contains("Kya badalna hai")), It.IsAny<string>(),
+                It.Is<IReadOnlyList<MenuSection>>(sec => sec.SelectMany(z => z.Rows).Any(r => r.Id == "draft-edit:phone")), It.IsAny<CancellationToken>()), Times.Once);
             Assert.Equal(ConversationState.AwaitingOrderConfirmation, state);
         }
         else

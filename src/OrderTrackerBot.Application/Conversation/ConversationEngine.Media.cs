@@ -1511,6 +1511,7 @@ public partial class ConversationEngine
         ctx.GuidedTurn = null;
         ctx.PendingOrder = null;
         ctx.PendingMissingField = null;
+        ctx.PendingEditField = null;
         ctx.PendingNewProductName = null;
         ctx.QueuedSeparateOrderItems = null;
         ctx.QueuedOrderTemplate = null;

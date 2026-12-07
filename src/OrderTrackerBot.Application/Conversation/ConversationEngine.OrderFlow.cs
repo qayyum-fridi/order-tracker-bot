@@ -1,3 +1,4 @@
+using OrderTrackerBot.Application.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using OrderTrackerBot.Application.Ai;
 using OrderTrackerBot.Application.Formatting;
@@ -69,6 +70,14 @@ public partial class ConversationEngine
 
     private async Task HandleFreeformMessageAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
+        // A bare "cancel" / "stop" with nothing open is not a request the model should guess at ("Pakka nahi hua...": Orders dekhna / Order ki halat): say there is
+        // nothing to cancel and how to cancel a saved order. Typed commands ("cancel 12") never reach here.
+        if (session.State == ConversationState.Idle && seller.OnboardingComplete && message.Trim().Trim('.', '!').ToLowerInvariant() is "cancel" or "stop"
+            && CommandParser.TryParse(message) is null)
+        {
+            await ReplyAsync(seller, MessageTemplates.Get("order-flow.cancel.idle"), ct);
+            return;
+        }
         var catalog = await LoadCatalogAsync(seller, ct);
         var analysis = await Trace.AiAsync(() => _ai.AnalyzeMessageAsync(AiContext(seller, catalog, ctx, _features.AiCancelUndo), message, ct));
         // Features:AiCancelUndo: "cancel" / "undo" the reader picked are run through the intent router (its cancel asks YES, undo is the usual undo);
@@ -270,8 +279,7 @@ public partial class ConversationEngine
         {
             ctx.PendingOrder = drafts[0];
             SetState(session, ConversationState.AwaitingOrderGroupingChoice);
-            await ReplyAsync(seller,
-                MessageTemplates.Get("order-flow.003"), ct);
+            await AskGroupingAsync(seller, MessageTemplates.Get("order-flow.003"), ct);
             return;
         }
 
@@ -596,8 +604,7 @@ public partial class ConversationEngine
             pending.DuplicateOfOrderId = duplicate.Id;
             SetState(session, ConversationState.AwaitingDuplicateOrderConfirmation);
             var minutes = Math.Max(1, (int)(DateTime.UtcNow - duplicate.CreatedAt).TotalMinutes);
-            await AskYesNoAsync(seller,
-                MessageTemplates.Get("order-flow.008", pending.CustomerName, minutes, duplicate.Id), ct);
+            await AskDuplicateAsync(seller, MessageTemplates.Get("order-flow.008", pending.CustomerName, minutes, duplicate.Id), ct);
             return;
         }
 
@@ -887,6 +894,81 @@ public partial class ConversationEngine
         return true;
     }
 
+    internal const string DraftEditRowPrefix = "draft-edit:";
+
+    /// <summary>"Edit" on the draft: what to change as a tap list. Each row asks for one new value, so the seller never has to know the typed syntax.</summary>
+    private async Task SendDraftEditMenuAsync(Seller seller, PendingOrderData draft, CancellationToken ct)
+    {
+        var rows = new List<MenuRow>
+        {
+            new(DraftEditRowPrefix + "name", "👤 Customer ka naam"),
+            new(DraftEditRowPrefix + "phone", "📞 Phone number"),
+            new(DraftEditRowPrefix + "address", "📍 Address"),
+            new(DraftEditRowPrefix + "payment", "💳 Payment"),
+            new(DraftEditRowPrefix + "qty", "🔢 Quantity")
+        };
+        if (draft.Items.Count > 1) rows.Add(new(DraftEditRowPrefix + "remove", "🗑️ Item hatayein"));
+        rows.Add(new(DraftEditRowPrefix + "back", "↩️ Draft par wapas"));
+        var body = MessageTemplates.Get("order-flow.edit.010");
+        _lastReply = body;
+        await _sender.SendListMessageAsync(seller.WhatsAppPhoneNumber, body, "Chunein 👇", new[] { new MenuSection("Kya badalna hai?", rows) }, ct);
+    }
+
+    private async Task AskDraftEditValueAsync(Seller seller, SessionContextData ctx, PendingOrderData draft, string field, CancellationToken ct)
+    {
+        ctx.PendingEditField = null;
+        string? ask;
+        switch (field)
+        {
+            case "name": ask = MessageTemplates.Get("order-flow.edit.011"); break;
+            case "phone": ask = MessageTemplates.Get("order-flow.edit.012"); break;
+            case "address": ask = MessageTemplates.Get("order-flow.edit.013"); break;
+            case "payment": ask = MessageTemplates.Get("order-flow.edit.014"); break;
+            case "qty":
+                ask = draft.Items.Count == 1
+                    ? MessageTemplates.Get("order-flow.edit.015", MaxEditQuantity)
+                    : MessageTemplates.Get("order-flow.edit.016", DraftItemList(draft));
+                break;
+            case "remove":
+                ask = draft.Items.Count > 1 ? MessageTemplates.Get("order-flow.edit.017", DraftItemList(draft)) : MessageTemplates.Get("order-flow.edit.005");
+                if (draft.Items.Count <= 1) { await ReplyAsync(seller, ask, ct); return; }
+                break;
+            default:
+                // "back" (or an unknown row): show the draft again, unchanged.
+                await SendDraftConfirmationAsync(seller, BuildConfirmationText(seller.PreferredLanguage, draft), ct);
+                return;
+        }
+        ctx.PendingEditField = field;
+        await ReplyAsync(seller, ask, ct);
+    }
+
+    private static string DraftItemList(PendingOrderData draft) =>
+        string.Join("\n", draft.Items.Select((item, i) => $"{i + 1}) {item.ProductName} x{Formatters.Quantity(item.Quantity)}"));
+
+    private static string DraftEditNumberExample(string field, PendingOrderData draft) =>
+        field == "qty" ? (draft.Items.Count == 1 ? "3" : "2 3") : "1";
+
+    /// <summary>The seller's plain value for a tapped field, as the typed edit line the existing checks understand; null when it is not usable (a number was expected).</summary>
+    private static string? DraftEditValueAsTyped(string field, PendingOrderData draft, string value)
+    {
+        value = System.Text.RegularExpressions.Regex.Replace(value, @"\s+", " ");
+        switch (field)
+        {
+            case "name":
+            case "phone":
+            case "address":
+            case "payment":
+                return $"{field} {value}";
+            case "qty":
+                if (draft.Items.Count == 1) return int.TryParse(value, out var only) && only >= 0 ? $"item 1 qty {only}" : null;
+                return System.Text.RegularExpressions.Regex.Match(value, @"^(?<n>\d{1,3})\D+(?<q>\d{1,4})$") is { Success: true } m ? $"item {m.Groups["n"].Value} qty {m.Groups["q"].Value}" : null;
+            case "remove":
+                return System.Text.RegularExpressions.Regex.IsMatch(value, @"^\d{1,3}$") ? $"item {value} remove" : null;
+            default:
+                return null;
+        }
+    }
+
     private static readonly string[] DraftPaymentWords = { "cod", "cash", "bank", "jazzcash", "easypaisa", "card", "transfer" };
 
     private static readonly System.Text.RegularExpressions.Regex DraftItemEdit = new(@"^item\s+(?<n>\d{1,3})\s+(?:qty\s+(?<q>\d{1,4})|(?<rm>remove))$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
@@ -902,6 +984,31 @@ public partial class ConversationEngine
 
     private async Task HandleOrderConfirmationAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
+        // Edit menu: a tapped row asks for that field's new value; the next plain message is the value and goes through the typed-edit checks below.
+        if (ctx.PendingOrder is { } menuDraft)
+        {
+            var tapped = message.Trim();
+            if (tapped.StartsWith(DraftEditRowPrefix, StringComparison.Ordinal))
+            {
+                await AskDraftEditValueAsync(seller, ctx, menuDraft, tapped[DraftEditRowPrefix.Length..], ct);
+                return;
+            }
+            if (ctx.PendingEditField is { } awaitingField)
+            {
+                ctx.PendingEditField = null;
+                if (!CommandParser.IsAffirmative(message) && !CommandParser.IsAcknowledgement(message) && !tapped.Equals("edit", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (DraftEditValueAsTyped(awaitingField, menuDraft, tapped) is not { } typed)
+                    {
+                        ctx.PendingEditField = awaitingField;
+                        await ReplyAsync(seller, MessageTemplates.Get("order-flow.edit.018", DraftEditNumberExample(awaitingField, menuDraft)), ct);
+                        return;
+                    }
+                    message = typed;
+                }
+            }
+        }
+
         // "Reply YES to save": an explicit yes, or "ok" / "theek hai" as agreement to exactly this question.
         if (CommandParser.IsAffirmative(message) || CommandParser.IsAcknowledgement(message))
         {
@@ -964,7 +1071,8 @@ public partial class ConversationEngine
         // "Edit" keeps the draft: the seller sends only the line to change ("phone ...", "address ...", "name ..."), then the draft is shown again.
         if (message.Trim().Equals("edit", StringComparison.OrdinalIgnoreCase))
         {
-            await ReplyAsync(seller, MessageTemplates.Get("order-flow.edit.001"), ct);
+            if (_features.ConfirmButtons && ctx.PendingOrder is { } toEdit) await SendDraftEditMenuAsync(seller, toEdit, ct);
+            else await ReplyAsync(seller, MessageTemplates.Get("order-flow.edit.001"), ct);
             return;
         }
 
@@ -1243,7 +1351,7 @@ public partial class ConversationEngine
             case "ProductChoice":
             {
                 // "1", or "2" optionally followed by the existing product's name ("2 lawn suit"): sellers often send both at once.
-                var choice = System.Text.RegularExpressions.Regex.Match(message.Trim(), @"^([12])(?:\s+(.+))?$");
+                var choice = System.Text.RegularExpressions.Regex.Match(ChoiceAnswer.Parse(message) is { } bareAnswer ? bareAnswer.ToString() : message.Trim(), @"^([12])(?:\s+(.+))?$");
                 if (choice.Success && choice.Groups[1].Value == "1" && !choice.Groups[2].Success)
                 {
                     ctx.PendingMissingField = "NewProductPrice";
@@ -1265,15 +1373,14 @@ public partial class ConversationEngine
                             await ContinueResolvingDraftAsync(seller, session, ctx, ct);
                             return;
                         }
-                        ctx.PendingMissingField = "MappedProductName";
-                        await ReplyAsync(seller, MessageTemplates.Get("order-flow.017", choice.Groups[2].Value), ct);
+                        await SendExistingProductPickerAsync(seller, ctx, choice.Groups[2].Value, MessageTemplates.Get("order-flow.017", choice.Groups[2].Value), ct);
                         return;
                     }
-                    ctx.PendingMissingField = "MappedProductName";
-                    await ReplyAsync(seller, MessageTemplates.Get("order-flow.018"), ct);
+                    await SendExistingProductPickerAsync(seller, ctx, ctx.PendingNewProductName ?? "", MessageTemplates.Get("order-flow.018"), ct);
                     return;
                 }
-                await ReplyAsync(seller, MessageTemplates.Get("order-flow.019"), ct);
+                // Say again what 1 and 2 are, instead of leaving the seller to scroll up.
+                await ReplyAsync(seller, MessageTemplates.Get("order-flow.019") + "\n\n" + MessageTemplates.Get("order-flow.049", ctx.PendingNewProductName ?? "") + "\n\n" + MessageTemplates.Get("order-flow.retry.exit"), ct);
                 return;
             }
 
@@ -1304,10 +1411,11 @@ public partial class ConversationEngine
                     return;
                 }
                 var catalog = await LoadCatalogAsync(seller, ct);
-                var mapped = FindCatalogEntry(catalog, message.Trim());
+                var typedName = message.Trim().StartsWith(ExistingProductRowPrefix, StringComparison.Ordinal) ? message.Trim()[ExistingProductRowPrefix.Length..] : message.Trim();
+                var mapped = FindCatalogEntry(catalog, typedName);
                 if (mapped is null)
                 {
-                    await ReplyAsync(seller, MessageTemplates.Get("order-flow.022", message.Trim()), ct);
+                    await SendExistingProductPickerAsync(seller, ctx, typedName, MessageTemplates.Get("order-flow.022", typedName), ct);
                     return;
                 }
                 await LearnProductAliasAsync(seller, ctx.PendingNewProductName!, mapped.Product, ct);
@@ -1468,24 +1576,71 @@ public partial class ConversationEngine
         return candidates.FirstOrDefault(c => Words(c.Name).Overlaps(wanted));
     }
 
+    /// <summary>
+    /// "Which existing product is it?" as a tap list instead of a blank "write the name": the closest names to what the seller wrote first,
+    /// then the shop's most-ordered products, then the rest A-Z (9 rows), plus "new product". A tapped row arrives as the product's own name,
+    /// which the name step already reads; typing a name still searches.
+    /// </summary>
+    /// <summary>Tapped rows carry this prefix so a product named like a command ("Catalog", "Orders") is never read as that command.</summary>
+    internal const string ExistingProductRowPrefix = "pick-product:";
+
+    private async Task SendExistingProductPickerAsync(Seller seller, SessionContextData ctx, string searchText, string body, CancellationToken ct)
+    {
+        ctx.PendingMissingField = "MappedProductName";
+        var catalog = await LoadCatalogAsync(seller, ct);
+        var labels = new List<string>();
+        void AddLabel(string? label) { if (!string.IsNullOrWhiteSpace(label) && !labels.Contains(label)) labels.Add(label); }
+        if (!string.IsNullOrWhiteSpace(searchText))
+        {
+            foreach (var near in TextDistance.Nearest(searchText, catalog.Select(c => c.Label), 3, 5)) AddLabel(near);
+            foreach (var shared in WordSharingLabels(searchText, catalog)) AddLabel(shared);
+        }
+        var popular = await _db.OrderItems.Where(i => i.Order!.SellerId == seller.Id && i.ProductId != null)
+            .GroupBy(i => i.ProductId).OrderByDescending(g => g.Count()).Select(g => g.Key).Take(PickerProducts).ToListAsync(ct);
+        foreach (var id in popular) AddLabel(catalog.FirstOrDefault(c => c.Product.Id == id)?.Label);
+        foreach (var entry in catalog.OrderBy(c => c.Label, StringComparer.OrdinalIgnoreCase)) AddLabel(entry.Label);
+
+        var rows = labels.Take(PickerProducts).Select(l => new MenuRow(ExistingProductRowPrefix + l, ShortenChoice(l, ListRowTitleMax))).ToList();
+        if (rows.Count == 0)
+        {
+            await ReplyAsync(seller, body, ct);
+            return;
+        }
+        rows.Add(new MenuRow("1", "➕ Naya product hai"));
+        _lastReply = body;
+        await _sender.SendListMessageAsync(seller.WhatsAppPhoneNumber, body, "Product chunein", new[] { new MenuSection("Existing product", rows) }, ct);
+    }
+
     private static void ApplyResolvedProductToPendingItem(PendingOrderData pending, string originalName, CatalogEntry entry)
     {
         var item = pending.Items.First(i => i.UnitPrice < 0 && i.ProductName == originalName);
         ApplyCatalogEntry(item, entry);
     }
 
+    /// <summary>Taps for "separate orders or one order?": the first is answer 1, the second answer 2. Labels fit 20 characters.</summary>
+    internal static readonly string[] GroupingButtonLabels = { "Alag alag orders", "1 order, sab items" };
+
+    private Task AskGroupingAsync(Seller seller, string text, CancellationToken ct)
+    {
+        _lastReply = text;
+        return _features.ConfirmButtons && text.Length <= MaxButtonBodyLength
+            ? _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, text, GroupingButtonLabels, ct)
+            : _sender.SendTextMessageAsync(seller.WhatsAppPhoneNumber, text, ct);
+    }
+
     private async Task HandleOrderGroupingChoiceAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
         var pending = ctx.PendingOrder!;
-        var choice = message.Trim();
+        var answer = message.Trim().Equals(GroupingButtonLabels[0], StringComparison.Ordinal) ? 1
+            : message.Trim().Equals(GroupingButtonLabels[1], StringComparison.Ordinal) ? 2 : ChoiceAnswer.Parse(message);
 
-        if (choice == "2")
+        if (answer == 2)
         {
             await ContinueResolvingDraftAsync(seller, session, ctx, ct);
             return;
         }
 
-        if (choice == "1")
+        if (answer == 1)
         {
             var first = pending.Items[0];
             var queued = pending.Items.Skip(1).ToList();
@@ -1497,7 +1652,7 @@ public partial class ConversationEngine
             return;
         }
 
-        await ReplyAsync(seller, MessageTemplates.Get("order-flow.019"), ct);
+        await AskGroupingAsync(seller, MessageTemplates.Get("order-flow.019") + "\n\n" + MessageTemplates.Get("order-flow.003") + "\n\n" + MessageTemplates.Get("order-flow.retry.exit"), ct);
     }
 
     private static PendingOrderData CopyHeader(PendingOrderData source) => new()
@@ -1671,10 +1826,24 @@ public partial class ConversationEngine
             await OfferFieldsButtonAsync(seller, ctx, CustomFieldEntity.Order, order.Id, $"Order #{order.Id}", ct);
     }
 
+    /// <summary>Taps for "same order again?": the first saves the new order, the second cancels it. Labels fit 20 characters.</summary>
+    internal static readonly string[] DuplicateButtonLabels = { "✅ Naya, save karein", "❌ Galti, cancel" };
+
+    private Task AskDuplicateAsync(Seller seller, string text, CancellationToken ct)
+    {
+        _lastReply = text;
+        return _features.ConfirmButtons && text.Length <= MaxButtonBodyLength
+            ? _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, text, DuplicateButtonLabels, ct)
+            : _sender.SendTextMessageAsync(seller.WhatsAppPhoneNumber, text, ct);
+    }
+
     private async Task HandleDuplicateOrderConfirmationAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
+        // Two taps (or "1" / "2"). A bare YES / NO is not read as either: a stray or repeated YES must never save a second copy of an order.
         var choice = message.Trim();
-        if (choice == "1")
+        var answer = choice.Equals(DuplicateButtonLabels[0], StringComparison.Ordinal) ? 1
+            : choice.Equals(DuplicateButtonLabels[1], StringComparison.Ordinal) ? 2 : ChoiceAnswer.Parse(choice);
+        if (answer == 1)
         {
             var pending = ctx.PendingOrder!;
             ctx.PendingOrder = null;
@@ -1691,7 +1860,7 @@ public partial class ConversationEngine
             return;
         }
 
-        if (choice == "2")
+        if (answer == 2)
         {
             ctx.PendingOrder = null;
             SetState(session, ConversationState.Idle);
@@ -1705,7 +1874,7 @@ public partial class ConversationEngine
             return;
         }
 
-        await ReplyAsync(seller, MessageTemplates.Get("order-flow.019"), ct);
+        await AskDuplicateAsync(seller, MessageTemplates.Get("order-flow.dup.retry"), ct);
     }
 
     /// <summary>
