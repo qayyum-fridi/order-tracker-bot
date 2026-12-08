@@ -87,6 +87,43 @@ public class LanguageChoiceTests : IDisposable
         Assert.Equal(ConversationState.OnboardingBusinessName, (await db.Sessions.SingleAsync()).State);
     }
 
+    // A tap can arrive after a restart, so the English and Urdu button wording must be recognised without the translator's memory.
+    [Theory]
+    [InlineData("Start Setup", false)]
+    [InlineData("سیٹ اپ شروع کریں", false)]
+    [InlineData("View Guide", true)]
+    [InlineData("پہلے رہنمائی دیکھیں", true)]
+    public async Task TranslatedStartButton_OpensSetup_AndIsNotTheShopName(string typed, bool guide)
+    {
+        await SendAsync("hi", "Roman Urdu", typed);
+
+        using var db = _dbFactory.CreateContext();
+        Assert.Null((await db.Sellers.SingleAsync()).BusinessName);
+        Assert.Equal(ConversationState.OnboardingBusinessName, (await db.Sessions.SingleAsync()).State);
+        // The guide button is left out of the name question once the guide has been sent.
+        Assert.Equal(guide, !_buttons[^1].Buttons.Any(b => b.Contains("Guide")));
+
+        await SendAsync(typed);
+        using var after = _dbFactory.CreateContext();
+        Assert.Null((await after.Sellers.SingleAsync()).BusinessName);
+    }
+
+    [Theory]
+    [InlineData("xyz")]
+    [InlineData("Punjabi")]
+    [InlineData("change")]
+    [InlineData("kya?")]
+    [InlineData("yeh kya hai?")]
+    [InlineData("یہ کیا ہے؟")]
+    public async Task StrayTextAtTheStartChoice_IsNotSavedAsTheShopName(string typed)
+    {
+        await SendAsync("hi", "Roman Urdu", typed);
+
+        using var db = _dbFactory.CreateContext();
+        Assert.Null((await db.Sellers.SingleAsync()).BusinessName);
+        Assert.Equal(ConversationState.OnboardingBusinessName, (await db.Sessions.SingleAsync()).State);
+    }
+
     [Fact]
     public async Task RepeatedLanguageTap_KeepsTheHiddenImportButtonHidden()
     {

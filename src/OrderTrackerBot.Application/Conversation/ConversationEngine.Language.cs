@@ -11,7 +11,7 @@ namespace OrderTrackerBot.Application.Conversation;
 public partial class ConversationEngine
 {
     // "Language badlein" was the third button; the seller has just picked a language, so that slot now offers moving data over (typing "change language" still works).
-    private static readonly string[] StartChoiceButtons = { "Setup shuru karein", "Pehle guide dekhein", "📥 Purana data" };
+    private static readonly string[] StartChoiceButtons = { MessageTemplates.Get("language.start.setup"), MessageTemplates.Get("language.start.guide"), "📥 Purana data" };
     private string[] StartChoiceButtonsFor() => _features.OldDataImport ? StartChoiceButtons : StartChoiceButtons[..2];
     private static readonly string[] BusinessNameButtons = { "📖 Guide dekhein", "🌐 Language badlein", "Baad mein karunga" };
     // The guide was just sent above the question, so its button is left out.
@@ -62,8 +62,19 @@ public partial class ConversationEngine
     private static bool IsLanguageButton(string message) =>
         Lang.ButtonLabels.Any(label => ButtonWords(label) == ButtonWords(message));
 
+    /// <summary>A start button typed or tapped in its English or Urdu wording, as the Roman Urdu label the handlers match; other text is unchanged.</summary>
+    private static string StartButtonAsRoman(string message)
+    {
+        var words = ButtonWords(message);
+        foreach (var label in StartChoiceButtons)
+            foreach (var language in new[] { Lang.English, Lang.UrduScript })
+                if (MessageTranslations.TryTranslate(label, language, out var shown) && ButtonWords(shown) == words) return label;
+        return message;
+    }
+
     private async Task HandleOnboardingStartChoiceAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
+        message = StartButtonAsRoman(message);
         // "1" / "2" / "3" typed instead of a tap: the button in that place.
         var buttons = StartChoiceButtonsFor();
         if (int.TryParse(message.Trim(), out var picked) && picked >= 1 && picked <= buttons.Length)
@@ -112,7 +123,7 @@ public partial class ConversationEngine
     /// <summary>The three buttons under "Business ka naam bataiye?" must not be saved as the business name.</summary>
     private async Task<bool> TryOnboardingShortcutAsync(Seller seller, ConversationSession session, string message, CancellationToken ct)
     {
-        var choice = ButtonWords(message);
+        var choice = ButtonWords(StartButtonAsRoman(message));
         // "Pehle guide dekhein" is the start-step button label; sellers type it back when they reply to the question.
         if (choice is "guide dekhein" or "guide" or "pehle guide dekhein")
         {
@@ -158,11 +169,14 @@ public partial class ConversationEngine
         "setup", "setup karein", "setup karo", "shuru", "shuru karein", "start", "guide", "haan", "han", "ha", "yes", "ji haan", "no", "nahi"
     };
 
-    /// <summary>Typed text at the start choice that is the shop's name: has a letter, is no button, answer word, acknowledgement or command.</summary>
+    /// <summary>
+    /// Typed text at the start choice that is the shop's name: two or more words, not a question, and no button, answer word, acknowledgement or
+    /// command. A single word ("xyz", "change") is too often stray text, so the name is asked for instead of guessed.
+    /// </summary>
     private static bool IsTypedShopName(string message)
     {
         var words = ButtonWords(message);
-        return message.Any(char.IsLetter) && words.Length > 0
+        return message.Any(char.IsLetter) && words.Contains(' ') && !message.Contains('?') && !message.Contains('؟')
                && !ButtonLikeOnboardingWords.Contains(words) && !StartChoiceAnswerWords.Contains(words) && !AcknowledgementWords.Contains(words)
                && !words.Contains("setup") && !words.Contains("guide") && !words.Contains("language") && !words.Contains("purana") && !words.Contains("import")
                && !IsLanguageButton(message) && !CommandParser.IsAffirmative(message) && !CommandParser.IsNegative(message)

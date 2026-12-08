@@ -1,7 +1,9 @@
 {
-  "language.chosen.onboarding.roman": "✅ Theek hai, Roman Urdu mein baat karenge.\n(Typed reply bhi chal jata hai, button zaroori nahi — language kabhi bhi \"change language\" se badal sakte hain)\n\nAb kya karna chahenge?",
-  "language.chosen.onboarding.english": "✅ Alright, we'll continue in English.\n(You can also just type your reply — change the language anytime with \"change language\")\n\nWhat would you like to do?",
-  "language.chosen.onboarding.urdu": "✅ ٹھیک ہے، ہم اردو میں بات کریں گے۔\n(ٹائپ کر کے جواب دینا بھی چلتا ہے — زبان کبھی بھی \"change language\" سے بدل سکتے ہیں)\n\nاب کیا کرنا چاہیں گے؟",
+  "language.chosen.onboarding.roman": "✅ Aapki zaban Roman Urdu set kar di gayi hai. Ab hum aapse Roman Urdu mein baat karenge.\n\nAap kisi bhi waqt \"change language\" likh kar apni zaban badal sakte hain.\n\n*Ab aap kya karna chahenge?*",
+  "language.chosen.onboarding.english": "✅ Your language has been set to English. We will now communicate with you in English.\n\nYou can change your language at any time by typing \"change language\".\n\n*What would you like to do next?*",
+  "language.chosen.onboarding.urdu": "✅ آپ کی زبان اردو منتخب کر دی گئی ہے۔ اب ہم آپ سے اردو میں بات کریں گے۔\n\nآپ کسی بھی وقت \"change language\" لکھ کر اپنی زبان تبدیل کر سکتے ہیں۔\n\n*اب آپ کیا کرنا چاہیں گے؟*",
+  "language.start.setup": "Setup shuru karein",
+  "language.start.guide": "Pehle guide dekhein",
   "language.chosen.roman": "✅ Theek hai — ab Roman Urdu mein baat hogi.\n\nKya karna chahenge?",
   "language.chosen.english": "✅ Great — switching to English. All replies (menu, guide, orders) will now show in English.\n\nWhat would you like to do?",
   "language.chosen.urdu": "✅ ٹھیک ہے — اب اردو میں بات ہوگی۔\n\nکیا کرنا چاہیں گے؟",
