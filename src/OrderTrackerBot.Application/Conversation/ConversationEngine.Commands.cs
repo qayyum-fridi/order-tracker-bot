@@ -1130,7 +1130,7 @@ public partial class ConversationEngine
     {
         "discount" => MessageTemplates.Get("howto.discount"),
         "product" =>
-            "🛍️ " + MessageTemplates.Get("product.formats", IndustryProfiles.Resolve(seller?.BusinessType).SimpleProduct),
+            MessageTemplates.Get("product.formats", IndustryProfiles.Resolve(seller?.BusinessType).SimpleProduct),
         "payment" => MessageTemplates.Get("howto.payment"),
         "loyalty" =>
             MessageTemplates.Get("commands.039"),

@@ -23,12 +23,12 @@ button{font:inherit;background:var(--card);color:var(--ink);border:1px solid var
 body.only section[data-flag="0"]{display:none}
 @media (max-width:820px){.wrap{grid-template-columns:1fr}nav{position:static;max-height:220px}.cols{grid-template-columns:1fr}}
 </style></head><body><div class="wrap">
-<nav aria-label="Screens"><b>Setup</b><a href='#s01'>01 First message</a><a href='#s02'>02 Language</a><a href='#s03'>03 Start choice<i class='dot medium'></i></a><a href='#s04'>04 Shop name</a><a href='#s05'>05 Shop type</a><a href='#s06'>06 Setup done + how do you sell<i class='dot high'></i></a><b>Products</b><a href='#s07'>07 Add product: instructions<i class='dot low'></i></a><a href='#s08'>08 Confirm one product<i class='dot high'></i></a><a href='#s09'>09 Product saved / bulk add / catalog</a><b>Order</b><a href='#s10'>10 New order: how and who<i class='dot medium'></i></a><a href='#s11'>11 Missing phone<i class='dot high'></i></a><a href='#s12'>12 Product not in catalog</a><a href='#s13'>13 Confirm order (draft)<i class='dot high'></i></a><a href='#s14'>14 Edit draft</a><a href='#s15'>15 Order saved</a><a href='#s16'>16 Possible duplicate<i class='dot high'></i></a><b>After the order</b><a href='#s17'>17 Mark status<i class='dot medium'></i></a><a href='#s18'>18 Cancel order and undo</a><a href='#s19'>19 Edit a saved order</a><a href='#s20'>20 Look up orders and day summary<i class='dot low'></i></a><b>Any time</b><a href='#s21'>21 Menu and help</a><a href='#s22'>22 Not understood / AI down / limits</a><a href='#s23'>23 Voice, screenshot, file</a><a href='#s24'>24 Reset account</a><a href='#s25'>25 Last screen: trial ended<i class='dot medium'></i></a></nav>
+<nav aria-label="Screens"><b>Setup</b><a href='#s01'>01 First message</a><a href='#s02'>02 Language</a><a href='#s03'>03 Start choice<i class='dot medium'></i></a><a href='#s04'>04 Shop name</a><a href='#s05'>05 Shop type</a><a href='#s06'>06 Setup done + how do you sell<i class='dot high'></i></a><b>Products</b><a href='#s07'>07 Add product: instructions</a><a href='#s08'>08 Confirm one product<i class='dot high'></i></a><a href='#s09'>09 Product saved / bulk add / catalog</a><b>Order</b><a href='#s10'>10 New order: how and who<i class='dot medium'></i></a><a href='#s11'>11 Missing phone<i class='dot high'></i></a><a href='#s12'>12 Product not in catalog</a><a href='#s13'>13 Confirm order (draft)<i class='dot high'></i></a><a href='#s14'>14 Edit draft</a><a href='#s15'>15 Order saved</a><a href='#s16'>16 Possible duplicate<i class='dot high'></i></a><b>After the order</b><a href='#s17'>17 Mark status<i class='dot medium'></i></a><a href='#s18'>18 Cancel order and undo</a><a href='#s19'>19 Edit a saved order</a><a href='#s20'>20 Look up orders and day summary<i class='dot low'></i></a><b>Any time</b><a href='#s21'>21 Menu and help</a><a href='#s22'>22 Not understood / AI down / limits</a><a href='#s23'>23 Voice, screenshot, file</a><a href='#s24'>24 Reset account</a><a href='#s25'>25 Last screen: trial ended<i class='dot medium'></i></a></nav>
 <main>
 <h1>Order Bot MVP: every screen</h1>
 <p class="mut">Current code at commit fcd16f6, run on 8 Dec 2026 with the feature flags in appsettings.json, Roman Urdu. Screens 01 and 02 show changes made after that commit: new first message, stricter language choice and new confirmation wording. Screens 03 to 05 show the new wording, buttons and shop-name rule.</p>
 <div class="box"><b>How this was captured.</b> The real conversation engine was driven with an in-memory database. WhatsApp and the AI were stand-ins: order sentences were given to the engine as hand-written model results, so <b>how well the real AI reads a message is not tested</b>. Voice and screenshot reading, PDF receipts and live WhatsApp rendering were not run. Lines marked "template" or "code" were read from source, not run. Long replies are shortened.</div>
-<div class="box" id="findings"><h4>Problems found (12)</h4><div class="scroll"><table><tr><th>Id</th><th>Level</th><th>What happens</th><th>Screen</th></tr><tr><th><span class='tag high'>F7</span></th><td>high</td><td>An order with no items can be confirmed and saved with Total Rs.0. This needs the model to return create_order with an empty item list; the parser allows it. How often the real model does that is not measured.</td><td><a href='#s13'>13</a></td></tr><tr><th><span class='tag high'>F9</span></th><td>high</td><td>Duplicate question: no and cancel are not accepted, and the retry line gives no other way out. Only 1, 2, a button, menu or help.</td><td><a href='#s16'>16</a></td></tr><tr><th><span class='tag medium'>F2</span></th><td>medium</td><td>Chat of two or more words without a question mark (kya haal hai) at the start choice is still saved as the shop name.</td><td><a href='#s03'>03</a></td></tr><tr><th><span class='tag high'>F3</span></th><td>high</td><td>The bot says delivery orders will ask for phone and address. Address is never asked.</td><td><a href='#s11'>11</a></td></tr><tr><th><span class='tag high'>F5</span></th><td>high</td><td>A product with price 0 is accepted and saved.</td><td><a href='#s08'>08</a></td></tr><tr><th><span class='tag medium'>F6</span></th><td>medium</td><td>cancel on the new-order customer list is treated as a customer name.</td><td><a href='#s10'>10</a></td></tr><tr><th><span class='tag medium'>F10</span></th><td>medium</td><td>Requests held while a question is open come back later in a burst. A command sent then drops the held half-finished order (the bot says so).</td><td><a href='#s16'>16</a></td></tr><tr><th><span class='tag medium'>F8</span></th><td>medium</td><td>When stock is short the whole draft is discarded, so the seller retypes the order.</td><td><a href='#s13'>13</a></td></tr><tr><th><span class='tag medium'>F11</span></th><td>medium</td><td>A delivered, paid order can be moved back to shipped without a question.</td><td><a href='#s17'>17</a></td></tr><tr><th><span class='tag medium'>F13</span></th><td>medium</td><td>appsettings.json has an empty Billing:PaymentNumber. Server settings may override it; not checked.</td><td><a href='#s25'>25</a></td></tr><tr><th><span class='tag low'>F4</span></th><td>low</td><td>Add-product example has a cost higher than the price.</td><td><a href='#s07'>07</a></td></tr><tr><th><span class='tag low'>F12</span></th><td>low</td><td>Name not found does not say what to type next, which the project wording rule asks for.</td><td><a href='#s20'>20</a></td></tr></table></div></div>
+<div class="box" id="findings"><h4>Problems found (11)</h4><div class="scroll"><table><tr><th>Id</th><th>Level</th><th>What happens</th><th>Screen</th></tr><tr><th><span class='tag high'>F7</span></th><td>high</td><td>An order with no items can be confirmed and saved with Total Rs.0. This needs the model to return create_order with an empty item list; the parser allows it. How often the real model does that is not measured.</td><td><a href='#s13'>13</a></td></tr><tr><th><span class='tag high'>F9</span></th><td>high</td><td>Duplicate question: no and cancel are not accepted, and the retry line gives no other way out. Only 1, 2, a button, menu or help.</td><td><a href='#s16'>16</a></td></tr><tr><th><span class='tag medium'>F2</span></th><td>medium</td><td>Chat of two or more words without a question mark (kya haal hai) at the start choice is still saved as the shop name.</td><td><a href='#s03'>03</a></td></tr><tr><th><span class='tag high'>F3</span></th><td>high</td><td>The bot says delivery orders will ask for phone and address. Address is never asked.</td><td><a href='#s11'>11</a></td></tr><tr><th><span class='tag high'>F5</span></th><td>high</td><td>A product with price 0 is accepted and saved.</td><td><a href='#s08'>08</a></td></tr><tr><th><span class='tag medium'>F6</span></th><td>medium</td><td>cancel on the new-order customer list is treated as a customer name.</td><td><a href='#s10'>10</a></td></tr><tr><th><span class='tag medium'>F10</span></th><td>medium</td><td>Requests held while a question is open come back later in a burst. A command sent then drops the held half-finished order (the bot says so).</td><td><a href='#s16'>16</a></td></tr><tr><th><span class='tag medium'>F8</span></th><td>medium</td><td>When stock is short the whole draft is discarded, so the seller retypes the order.</td><td><a href='#s13'>13</a></td></tr><tr><th><span class='tag medium'>F11</span></th><td>medium</td><td>A delivered, paid order can be moved back to shipped without a question.</td><td><a href='#s17'>17</a></td></tr><tr><th><span class='tag medium'>F13</span></th><td>medium</td><td>appsettings.json has an empty Billing:PaymentNumber. Server settings may override it; not checked.</td><td><a href='#s25'>25</a></td></tr><tr><th><span class='tag low'>F12</span></th><td>low</td><td>Name not found does not say what to type next, which the project wording rule asks for.</td><td><a href='#s20'>20</a></td></tr></table></div></div>
 <button id="only" type="button" aria-pressed="false">Show only screens with problems</button>
 <h2>Setup</h2><section id="s01" data-flag="0">
 <header><span class="num">01</span><h3>First message</h3><code>new seller → OnboardingLanguage</code></header>
@@ -113,27 +113,42 @@ Ab aap kya karna chahenge? Neeche diye gaye options mein se chunein 👇</pre><d
 🚚 Dukaan par bhi aur delivery bhi</pre><div class=btns><span class='btn'>🏪 Sirf dukaan par</span><span class='btn'>🚚 Dukaan + delivery</span></div></div></div>
 <div><h4>Expects from seller</h4><ul><li>Tap, or 1 / 2 as the very next message</li></ul>
 <h4>Errors and edge input</h4><div class="scroll"><table><tr><th>3 (another single digit)</th><td dir='auto'>The question is sent again; 1 or 2 then answers it.</td></tr><tr><th>2</th><td dir='auto'>✅ Theek hai. Delivery wale orders mein phone aur address poochha jayega. <a class="tag high" href="#findings">F3</a></td></tr></table></div>
-<h4>Files</h4><ul class="files"><li>src/OrderTrackerBot.Application/Conversation/ConversationEngine.Onboarding.cs</li><li>src/OrderTrackerBot.Application/Conversation/ConversationEngine.cs</li><li>src/OrderTrackerBot.Application/Templates/Messages/onboarding.json</li><li>src/OrderTrackerBot.Application/Templates/Messages/disclaimer.json</li><li>src/OrderTrackerBot.Application/Templates/Messages/sales-mode.json</li></ul></div></div></section><h2>Products</h2><section id="s07" data-flag="1">
+<h4>Files</h4><ul class="files"><li>src/OrderTrackerBot.Application/Conversation/ConversationEngine.Onboarding.cs</li><li>src/OrderTrackerBot.Application/Conversation/ConversationEngine.cs</li><li>src/OrderTrackerBot.Application/Templates/Messages/onboarding.json</li><li>src/OrderTrackerBot.Application/Templates/Messages/disclaimer.json</li><li>src/OrderTrackerBot.Application/Templates/Messages/sales-mode.json</li></ul></div></div></section><h2>Products</h2><section id="s07" data-flag="0">
 <header><span class="num">07</span><h3>Add product: instructions</h3><code>Idle</code></header>
-<div class="cols"><div class="chat"><div class="me">add product</div><div class='bubble'><pre dir='auto'>🛍️ Product add karne ka tareeqa 👇
+<div class="cols"><div class="chat"><div class="me">add product</div><div class='bubble'><pre dir='auto'>🛍️ Product add karne ke tareeqe 👇
+Aap products kai tareeqon se add kar sakte hain.
 
-Ek product ek line mein likhein. In mein se koi bhi tareeqa chalega:
-
-1️⃣ Sirf naam aur price
+1️⃣ Naam aur price
 Dupatta - 600
+Kurti = 1800
 
-2️⃣ Cost aur stock bhi
-Dupatta - 600, cost 2000, stock 10
-
-3️⃣ Pack ke saath
+2️⃣ Pack ya unit ke saath
 Sugar 5 kg - 500
+Lawn - 3500, unit: thaan
 
-4️⃣ Color ya category bhi
-Dupatta - 600, color white
+3️⃣ Mazeed details ke saath
+Shirt - 500, cost 300, stock 10
+Lipstick - 950, color red
+Kurta - 2200, size M
+Kurta - 2200, size S/M/L
+Cost, stock, color, size, category, SKU, supplier aur brand bhi likh sakte hain.
 
-(+ 2 closing lines)</pre></div><div class='bubble'><pre dir='auto'>✍️ Ab product likh dein: naam aur price, jaise: kurta white 2200. Kai products hon to har line mein ek. Sizes ek saath: Kurta - 2200, size S/M/L</pre></div></div>
-<div><h4>Expects from seller</h4><ul><li>name - price [, cost N, stock N, color X]</li><li>Several: one per line, or split with ;</li></ul>
-<h4>Errors and edge input</h4><div class="scroll"><table><tr><th>Example text</th><td dir='auto'>The example shows cost 2000 above price 600. <a class="tag low" href="#findings">F4</a></td></tr></table></div>
+4️⃣ Kai products ek saath
+Har product alag line mein likhein:
+Dupatta - 600
+Kurti - 1800
+
+5️⃣ Photo ya screenshot
+Price list ya products ki photo bhejein. Bot pehle preview dikhayega; save karne ke liye YES likhein.
+
+6️⃣ Voice note
+Product ka naam aur price bol kar bhejein.
+
+7️⃣ File upload
+Excel, CSV, TSV ya TXT file bhejein jis mein Product aur Price columns hon. Preview check kar ke YES likhein.</pre></div><div class='bubble'><pre dir='auto'>✍️ Ab product ki details likhein, ya photo, voice note ya file bhejein.
+💡 Har product ki details save karne se pehle zaroor check karein.</pre></div></div>
+<div><h4>Expects from seller</h4><ul><li>name - price [, cost N, stock N, color X], or a photo, voice note or file</li><li>Several: one per line, or split with ;</li></ul>
+<h4>Errors and edge input</h4><p class="mut">No error reply on this screen.</p>
 <h4>Files</h4><ul class="files"><li>src/OrderTrackerBot.Application/Conversation/ConversationEngine.Commands.cs</li><li>src/OrderTrackerBot.Application/Templates/Messages/onboarding.json</li><li>src/OrderTrackerBot.Application/Templates/Messages/commands.json</li></ul></div></div></section><section id="s08" data-flag="1">
 <header><span class="num">08</span><h3>Confirm one product</h3><code>Idle + pending product</code></header>
 <div class="cols"><div class="chat"><div class="me">Lawn Suit - 3500, stock 10</div><div class='bubble'><pre dir='auto'>🔎 Aapka product in tafseelat ke saath save hoga:

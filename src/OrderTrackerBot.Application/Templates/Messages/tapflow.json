@@ -8,7 +8,7 @@
   "tapflow.expense.next": "✍️ Ab kharcha likh dein, jaise: kiraya 3000",
   "tapflow.wage.next": "✍️ Ab likhein kis ko kitna diya, jaise: Ali 1500",
   "tapflow.order.nocatalog": "🛍️ Aap ke catalog mein abhi koi product nahi. Pehle products add karein (neeche \"add product\"), phir order sirf tap se ban jayega.\n\nOrder seedha likhna ho to aise likhein:\n{0}",
-  "tapflow.product.next": "✍️ Ab product likh dein: naam aur price, jaise: kurta white 2200. Kai products hon to har line mein ek. Sizes ek saath: Kurta - 2200, size S/M/L",
+  "tapflow.product.next": "✍️ Ab product ki details likhein, ya photo, voice note ya file bhejein.\n💡 Har product ki details save karne se pehle zaroor check karein.",
   "tapflow.product.more": "✍️ Agla product likh dein, ya kuch aur likh kar band karein.",
   "tapflow.expense.pick": "🧾 Kaunsa kharcha? Neeche tap karein, phir sirf rakam likhein. Ya seedha likh dein, jaise: kiraya 3000",
   "tapflow.expense.amount": "✍️ {0} — kitne diye? Sirf rakam likhein, jaise: 3000",

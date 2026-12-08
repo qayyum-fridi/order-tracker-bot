@@ -103,8 +103,8 @@ public class MessageTranslationsTests
         Assert.True(MessageTranslations.TryTranslate(roman, Lang.UrduScript, out var urdu));
         Assert.Contains("کھانے پینے کی اشیاء / بیکری کاروبار", urdu);
         Assert.Contains("@qayyumfareedi", urdu);
-        Assert.Contains("Brownies Box - 1200, cost 2000, stock 10", urdu);
-        Assert.DoesNotContain("Product add karne ka tareeqa", urdu);
+        Assert.Contains("Brownies Box - 1200", urdu);
+        Assert.DoesNotContain("Product add karne ke tareeqe", urdu);
         Assert.DoesNotContain("Theek hai, ab products", urdu);
         Assert.DoesNotContain("Sab products ho jayein", urdu);
     }
