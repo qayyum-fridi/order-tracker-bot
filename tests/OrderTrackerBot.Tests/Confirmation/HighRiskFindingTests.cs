@@ -55,6 +55,14 @@ internal static class HighRisk
     /// <summary>An unpaid Rs.1,800 order, then a receipt screenshot for <paramref name="amount"/>, then the tap on that order.</summary>
     public static async Task PickOrderForReceiptAsync(ConfirmationHarness h, decimal amount)
     {
+        await SendReceiptAsync(h, amount);
+        Assert.Equal(ConversationState.AwaitingReceiptOrderChoice, (await h.SessionAsync()).State);
+        await h.SendAsync("Order #1 - Sara");
+    }
+
+    /// <summary>An unpaid Rs.1,800 order, then a receipt screenshot for <paramref name="amount"/>.</summary>
+    public static async Task SendReceiptAsync(ConfirmationHarness h, decimal amount)
+    {
         await h.OnboardAsync();
         await h.SaveOrderAsync();
         var media = new Mock<IWhatsAppMediaClient>();
@@ -67,8 +75,6 @@ internal static class HighRisk
                 media: media.Object, features: h.Features, clock: h.Clock);
             await engine.HandleImageMessageAsync(ConfirmationHarness.Phone, "receipt", null, default);
         }
-        Assert.Equal(ConversationState.AwaitingReceiptOrderChoice, (await h.SessionAsync()).State);
-        await h.SendAsync("Order #1 - Sara");
     }
 
     /// <summary>Two near-identical orders with confirm buttons on, so the duplicate question is open.</summary>

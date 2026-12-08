@@ -306,6 +306,8 @@ Field order: **Trigger/prompt · Payload · Yes / No / button / other · Expiry,
 
 ## 3. Gaps found (not fixed)
 
+**Update 2026-12-07:** under `Features:MvpOnly` (on in `appsettings.json`) the flows behind gaps 1, 3, 4 (the bulk-ship path) and 5 are switched off, including questions left open from before: broadcast, tapped price, "mark all pending as shipped" and payment from a receipt screenshot (`MvpCutRiskyFlowTests`). The code behind them is unchanged, so the gaps return if the flag is off, and the opt-in defect tests below still fail. Gap 2: the duplicate question now sends different button labels; its tests here are out of date.
+
 Ordered by likely consequence. Found by code reading. Gaps 1-5, the AI-read YES in 10 (order draft only), 15, 20 and the pending-product and bulk part of 7 were shown by tests (sections 3.1, 3.2). The rest are from code reading only.
 
 1. Broadcast sends to buyers on an audience number, with no final YES (2.7).

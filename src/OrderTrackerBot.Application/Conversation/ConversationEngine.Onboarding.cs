@@ -402,14 +402,17 @@ public partial class ConversationEngine
     private static readonly string[] ManyProductsWords =
         { "zyada", "ziyada", "bohat", "bohot", "bahut", "kafi", "many", "more", "a lot", "lots", "bara", "bara (20+)", "20+" };
 
+    // The Sellers.BusinessName column length (AppDbContext).
+    private static string FitShopName(string name) => name.Length <= 200 ? name : name[..200].TrimEnd();
+
     private async Task HandleOnboardingAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
         // "meri dukaan ka naam hai X" is a name, not an answer: a correction after the name is set keeps the question open.
         if (session.State is ConversationState.OnboardingIndustry or ConversationState.OnboardingOptionalDetails
             && CommandParser.TryParseShopName(message, out var renamed))
         {
-            seller.BusinessName = renamed;
-            await ReplyAsync(seller, MessageTemplates.Get("onboarding.200", renamed), ct);
+            seller.BusinessName = FitShopName(renamed);
+            await ReplyAsync(seller, MessageTemplates.Get("onboarding.200", seller.BusinessName), ct);
             if (session.State == ConversationState.OnboardingIndustry) await AskIndustryAsync(seller, null, ct);
             return;
         }
@@ -434,7 +437,7 @@ public partial class ConversationEngine
                 // A product line is not a shop name: it is saved and the name is asked again, instead of saving "Kurti - 1800" as the shop.
                 if (await TrySaveProductDuringOnboardingAsync(seller, session, message, ct)) return;
                 if (await TryOrderDuringOnboardingAsync(seller, session, ctx, message, requirePhoneHint: true, ct)) return;
-                seller.BusinessName = CommandParser.TryParseShopName(message, out var typedName) ? typedName : message;
+                seller.BusinessName = FitShopName(CommandParser.TryParseShopName(message, out var typedName) ? typedName : message);
                 // Setup needs only the shop name and the kind of shop: the kind comes next (taps) and setup completes on that pick. The city is optional and not asked here.
                 if (_features.IndustryQuestion)
                 {

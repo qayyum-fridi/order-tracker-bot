@@ -160,7 +160,9 @@ public partial class ConversationEngine
         or CommandKind.WalkInSale
         or CommandKind.DetailedForm
         or CommandKind.Scan or CommandKind.BarcodeSet
-        or CommandKind.PaymentMethodPrompt;
+        or CommandKind.PaymentMethodPrompt
+        // Cut for safety (docs/confirmation-inventory.md): broadcast messages buyers with no final YES; bulk ship can move a delivered order back.
+        or CommandKind.Broadcast or CommandKind.MarkAllPendingShipped;
 
     /// <summary>
     /// The one MVP-cut check for a parsed command: its kind is off, or it is the how-to that opens an off feature's flow

@@ -19,8 +19,20 @@ public partial class ConversationEngine
         await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("campaigns.001"), new[] { "WhatsApp", "SMS", "Dono" }, ct);
     }
 
+    /// <summary>A broadcast question left open from before the MVP cut sends nothing.</summary>
+    private async Task<bool> TryRefuseCutBroadcastAsync(Seller seller, ConversationSession session, SessionContextData ctx, CancellationToken ct)
+    {
+        if (!IsOutOfMvp(CommandKind.Broadcast)) return false;
+        ctx.BroadcastMessageText = null;
+        ctx.BroadcastChannel = null;
+        SetState(session, ConversationState.Idle);
+        await ReplyAsync(seller, MessageTemplates.Get("mvp.001"), ct);
+        return true;
+    }
+
     private async Task HandleBroadcastChannelChoiceAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
+        if (await TryRefuseCutBroadcastAsync(seller, session, ctx, ct)) return;
         var choice = message.Trim().ToLowerInvariant();
         var channel = choice switch
         {
@@ -65,6 +77,7 @@ public partial class ConversationEngine
 
     private async Task HandleBroadcastAudienceChoiceAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
+        if (await TryRefuseCutBroadcastAsync(seller, session, ctx, ct)) return;
         SetState(session, ConversationState.Idle);
         var text = ctx.BroadcastMessageText;
         var channel = ctx.BroadcastChannel ?? "whatsapp";

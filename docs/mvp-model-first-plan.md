@@ -51,7 +51,7 @@ Rules:
 | Catalog | `add_product` (name, price, cost, stock), `show_catalog` |
 | Conversation | `answer` (reply to the open question), `undo`, `help_or_chat` |
 
-Everything else (loyalty (discounts were switched back on 2026-12-04), payouts, drawer, labels, insights, import, Instagram) stays behind `Features:MvpOnly` and answers "abhi band hai". No new regex, phrase or intent is added while this plan runs.
+Everything else (loyalty (discounts were switched back on 2026-12-04), payouts, drawer, labels, insights, import, Instagram) stays behind `Features:MvpOnly` and answers "abhi band hai". Since 2026-12-07 this also covers broadcast, bulk ship, payment from a receipt screenshot and the tapped price change (`docs/confirmation-inventory.md`, section 3). No new regex, phrase or intent is added while this plan runs.
 
 ## 4. Phases
 

@@ -1439,6 +1439,12 @@ public partial class ConversationEngine
 
     private async Task StartReceiptMatchAsync(Seller seller, ConversationSession session, SessionContextData ctx, AiPaymentReceipt receipt, CancellationToken ct)
     {
+        // MVP cut: payment from a receipt screenshot marks an order fully paid whatever the amount.
+        if (_features.MvpOnly)
+        {
+            await ReplyAsync(seller, MessageTemplates.Get("mvp.001"), ct);
+            return;
+        }
         var unpaid = await _db.Orders.Include(o => o.Customer)
             .Where(o => o.SellerId == seller.Id && o.PaymentStatus == PaymentStatus.Unpaid && o.Status != OrderStatus.Cancelled && o.Status != OrderStatus.Returned)
             .OrderByDescending(o => o.CreatedAt).ToListAsync(ct);
@@ -1464,6 +1470,14 @@ public partial class ConversationEngine
 
     private async Task HandleReceiptOrderChoiceAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
+        // A receipt question left open from before the MVP cut.
+        if (_features.MvpOnly)
+        {
+            ClearReceipt(ctx);
+            SetState(session, ConversationState.Idle);
+            await ReplyAsync(seller, MessageTemplates.Get("mvp.001"), ct);
+            return;
+        }
         var ids = ctx.ReceiptCandidateOrderIds ?? new List<int>();
         var m = OrderRef.Match(message);
         int? orderId = null;

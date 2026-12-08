@@ -193,6 +193,12 @@ public partial class ConversationEngine
             await MarkTodayShippedDeliveredAsync(seller, ids, ct);
             return;
         }
+        // A bulk-ship question left open from before the MVP cut.
+        if (IsOutOfMvp(CommandKind.MarkAllPendingShipped))
+        {
+            await ReplyAsync(seller, MessageTemplates.Get("mvp.001"), ct);
+            return;
+        }
 
         var orders = await _db.Orders.Where(o => ids.Contains(o.Id) && o.SellerId == seller.Id).ToListAsync(ct);
         // Cancelled and returned orders are not shipped again (that would revive them without restoring their stock).

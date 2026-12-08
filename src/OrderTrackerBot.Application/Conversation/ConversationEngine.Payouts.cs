@@ -20,7 +20,7 @@ public partial class ConversationEngine
     private const decimal MaxPayoutAmount = 100_000_000m;
     private static readonly string NoCourier = MessageTemplates.Get("payouts.012");
 
-    internal sealed record PayoutArgs(string Source, decimal Fee, List<int> Orders, string? Reference);
+    internal sealed record PayoutArgs(string Source, decimal Fee, List<int> Orders, string? Reference, string? BadOrder = null);
 
     private sealed record PayoutUndoEntry(int Id, string PaymentStatus, decimal AmountPaid, DateTime? PaidAt);
 
@@ -52,17 +52,30 @@ public partial class ConversationEngine
         }
 
         var orders = new List<int>();
+        string? badOrder = null;
         var source = rest;
         var orderMatch = Regex.Match(rest, @"\borders?\b|#", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (orderMatch.Success)
         {
             source = rest[..orderMatch.Index];
-            orders = Regex.Matches(rest[orderMatch.Index..], @"\d+").Select(n => int.Parse(n.Value)).Where(n => n > 0).Distinct().ToList();
+            (orders, badOrder) = ReadOrderNumbers(rest[orderMatch.Index..]);
         }
         source = Regex.Replace(source, @"\b(?:from|se|ka|ki|mila|mili|aaya|aayi|received)\b", " ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         source = Regex.Replace(source, @"\s+", " ").Trim(' ', ',', ':', '-');
         if (source.Length > 40) source = source[..40].Trim();
-        return new PayoutArgs(source.Length == 0 ? "Courier" : source, fee, orders, reference);
+        return new PayoutArgs(source.Length == 0 ? "Courier" : source, fee, orders, reference, badOrder);
+    }
+
+    /// <summary>The order numbers in a text. One too large to be an order is returned as <c>Bad</c>, never dropped silently.</summary>
+    private static (List<int> Ids, string? Bad) ReadOrderNumbers(string text)
+    {
+        var ids = new List<int>();
+        foreach (Match n in Regex.Matches(text, @"\d+"))
+        {
+            if (!int.TryParse(n.Value, out var id)) return (ids, n.Value);
+            if (id > 0 && !ids.Contains(id)) ids.Add(id);
+        }
+        return (ids, null);
     }
 
     private Task<List<Order>> PendingPayoutOrdersAsync(Seller seller, CancellationToken ct) =>
@@ -140,6 +153,11 @@ public partial class ConversationEngine
             return;
         }
         var args = ParsePayoutArgs(cmd.Text2);
+        if (args.BadOrder is not null)
+        {
+            await ReplyAsync(seller, MessageTemplates.Get("payouts.006", $"#{args.BadOrder}"), ct);
+            return;
+        }
         var now = _clock.GetUtcNow().UtcDateTime;
 
         var linked = new List<Order>();
@@ -208,7 +226,12 @@ public partial class ConversationEngine
 
     private async Task SkipPayoutAsync(Seller seller, string? text, CancellationToken ct)
     {
-        var ids = Regex.Matches(text ?? "", @"\d+").Select(n => int.Parse(n.Value)).Where(n => n > 0).Distinct().ToList();
+        var (ids, bad) = ReadOrderNumbers(text ?? "");
+        if (bad is not null)
+        {
+            await ReplyAsync(seller, MessageTemplates.Get("payouts.006", $"#{bad}"), ct);
+            return;
+        }
         if (ids.Count == 0)
         {
             await ReplyAsync(seller, MessageTemplates.Get("payouts.009"), ct);

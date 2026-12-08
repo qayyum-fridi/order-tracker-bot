@@ -161,6 +161,12 @@ public partial class ConversationEngine
     /// <summary>"price badlein": the catalog as taps ("✏️ Kurta Rs.2200"); a tap asks only the new price.</summary>
     private async Task HandlePricePickerAsync(Seller seller, CancellationToken ct)
     {
+        // MVP cut: the tapped price writes on a bare number with no YES and no undo. Prices change by saying them, which asks first.
+        if (_features.MvpOnly)
+        {
+            await ReplyPriceHowToAsync(seller, ct);
+            return;
+        }
         var products = await _db.Products.AsNoTracking().Where(p => p.SellerId == seller.Id && p.IsActive)
             .OrderBy(p => p.Name).ThenBy(p => p.Id).Take(PickerProducts).ToListAsync(ct);
         if (products.Count == 0)
@@ -176,6 +182,9 @@ public partial class ConversationEngine
         await _sender.SendListMessageAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("tapflow.price.pick"), "Product chunein",
             new[] { new MenuSection("Price badlein", rows) }, ct);
     }
+
+    private Task ReplyPriceHowToAsync(Seller seller, CancellationToken ct) =>
+        ReplyAsync(seller, MessageTemplates.Get("model-first.howto.editproduct", Industry(seller).MainName), ct);
 
     /// <summary>"hisaab time 10": the daily close's hour. 1-11 means evening (10 = 10 pm); 12-23 as typed.</summary>
     private async Task HandleDailyCloseTimeAsync(Seller seller, SessionContextData ctx, int typed, CancellationToken ct)
@@ -472,6 +481,13 @@ public partial class ConversationEngine
             await ReplyAsync(seller, MessageTemplates.Get("tapflow.restock.ask", Formatters.ProductLabel(restocked)), ct);
             return (true, message);
         }
+        // A price row from an older list, after the MVP cut.
+        if (_features.MvpOnly && tappedRow.StartsWith(PriceRowPrefix, StringComparison.Ordinal))
+        {
+            ctx.TapJob = null;
+            await ReplyPriceHowToAsync(seller, ct);
+            return (true, message);
+        }
         if (tappedRow.StartsWith(PriceRowPrefix, StringComparison.Ordinal) && int.TryParse(tappedRow[PriceRowPrefix.Length..], out var priceId)
             && await _db.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Id == priceId && p.SellerId == seller.Id, ct) is { } priced)
         {
@@ -511,7 +527,7 @@ public partial class ConversationEngine
             && tracking.Groups["n"].Value.Any(char.IsDigit))
             return (false, $"add tracking: {tracking.Groups["c"].Value.Trim()}, {tracking.Groups["n"].Value}");
         // "price:12": the next number is that product's new price.
-        if (job.StartsWith("price:", StringComparison.Ordinal) && session.State == ConversationState.Idle && TapAmount.Match(message) is { Success: true } newPrice
+        if (!_features.MvpOnly && job.StartsWith("price:", StringComparison.Ordinal) && session.State == ConversationState.Idle && TapAmount.Match(message) is { Success: true } newPrice
             && int.TryParse(job["price:".Length..], out var pricedId)
             && await _db.Products.FirstOrDefaultAsync(p => p.Id == pricedId && p.SellerId == seller.Id, ct) is { } toPrice)
         {
