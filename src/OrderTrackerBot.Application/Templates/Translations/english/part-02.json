@@ -48,6 +48,7 @@
   "order-flow.057": "✅ \"{0}\" added to the catalog ({1}). Your order continues now.",
   "order-flow.058": "↩️ {0}'s order is still pending — let's continue from there:",
   "order-flow.056": "Sorry, I did not understand this. This order is still waiting to be saved:",
+  "order-flow.ack.001": "The order is not saved yet. To save it, type YES or tap ✅ Save:",
   "order-flow.035": "⚠️ The phone number \"{0}\" does not look complete ({1} digits). Please send the correct number, like 03001234567.",
   "order-flow.036": "✅ Order saved (#{0}).",
   "order-flow.multi.leftout": "ℹ️ The other {0} not saved: {1}. Write them again if you need them.",

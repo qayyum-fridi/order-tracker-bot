@@ -1009,14 +1009,21 @@ public partial class ConversationEngine
             }
         }
 
-        // "Reply YES to save": an explicit yes, or "ok" / "theek hai" as agreement to exactly this question.
-        if (CommandParser.IsAffirmative(message) || CommandParser.IsAcknowledgement(message))
+        // "ok", "theek hai", a thumb or a tick is not a yes: the draft stays and is shown again.
+        if (ctx.PendingOrder is { } unconfirmed && CommandParser.IsAcknowledgement(message))
+        {
+            await SendDraftConfirmationAsync(seller, MessageTemplates.Get("order-flow.ack.001") + "\n\n" + BuildConfirmationText(seller.PreferredLanguage, unconfirmed), ct);
+            return;
+        }
+
+        // "Reply YES to save": only an explicit yes saves.
+        if (CommandParser.IsAffirmative(message))
         {
             var pending = ctx.PendingOrder!;
             var asked = ctx.PendingOrderAskedAt;
             ctx.PendingOrder = null;
             SetState(session, ConversationState.Idle);
-            // An old draft is not saved by a late "ok": the seller must see it again and confirm.
+            // An old draft is not saved by a late "yes": the seller must see it again and confirm.
             if (!DraftConfirmation.IsFresh(asked, _clock.GetUtcNow().UtcDateTime))
             {
                 await ReplyAsync(seller, MessageTemplates.Get("order-flow.011"), ct);

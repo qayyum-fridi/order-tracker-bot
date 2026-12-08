@@ -172,7 +172,6 @@ public class ExactlyOnceConfirmationTests : IDisposable
     [Theory] // 039-040
     [InlineData("Haan")]
     [InlineData("ہاں")]
-    [InlineData("Theek hai")]
     public async Task The_same_yes_sent_five_times_saves_one_order(string yes)
     {
         await ShowDraftAsync();

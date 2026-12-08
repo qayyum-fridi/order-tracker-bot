@@ -2413,7 +2413,7 @@ public static class CommandParser
     // Explicit approval: only when the bot has just asked for one (the caller decides which question is pending).
     private static readonly Regex ConfirmYes = new(@"^(yes|y|ha|haan|han|hanji|ha\s+ji|han\s+ji|han\s+g|ha\s+g|ji|ji\s+haan|jee|jee\s+haan|ہاں|جی|جی\s+ہاں)[.!]*$", Opts);
     private static readonly Regex ConfirmNo = new(@"^(no|n|nahi|nahin|nhi|nai|نہیں)$", Opts);
-    // Agreement that is not an explicit yes: "ok", "theek hai", a thumb or a tick. Only the order-placement question accepts it.
+    // Agreement that is not an explicit yes: "ok", "theek hai", a thumb or a tick. It never saves anything.
     private static readonly Regex Acknowledgement = new(@"^(ok|okay|theek\s+hai|thik\s+hai|👍\S*|✅)[.!]*$", Opts);
 
     // "What do I do / say now?" — answered with a tip for the current step in ANY state (the plain words help / guide / menu keep their old meaning).

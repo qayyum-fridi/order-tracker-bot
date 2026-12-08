@@ -28,7 +28,7 @@ public class ConfirmationAcceptanceTests : IDisposable
 
     // ---------------------------------------------------------------- order draft
 
-    [AcceptanceTheory]
+    [Theory]
     [InlineData("ok")]
     [InlineData("okay")]
     [InlineData("theek hai")]
@@ -65,7 +65,7 @@ public class ConfirmationAcceptanceTests : IDisposable
         Assert.Equal(1, await _h.OrderCountAsync());
     }
 
-    [AcceptanceFact]
+    [Fact]
     public async Task Order_an_AI_that_reads_free_text_as_yes_cannot_authorise_the_write()
     {
         _h.Features.DynamicAnswers = true;

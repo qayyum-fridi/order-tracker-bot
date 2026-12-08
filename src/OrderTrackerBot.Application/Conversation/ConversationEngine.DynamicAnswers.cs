@@ -16,6 +16,12 @@ public partial class ConversationEngine
         ConversationState.AwaitingLoyaltyDiscountConfirmation, ConversationState.AwaitingSupportReplyConfirmation, ConversationState.AwaitingImportConfirmation,
     };
 
+    // Where a yes writes orders, only the seller's own yes word or button counts: no model reading, typed or spoken, may supply it.
+    private static readonly HashSet<ConversationState> ExplicitYesStates = new()
+    {
+        ConversationState.AwaitingOrderConfirmation, ConversationState.AwaitingMultiOrderConfirmation, ConversationState.AwaitingDuplicateOrderConfirmation,
+    };
+
     /// <summary>"yes" or "no" when the AI reads the message that way and the words it quotes are in the message; null for everything else (the old flow then runs unchanged).</summary>
     private async Task<string?> TryReadYesNoAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
@@ -29,6 +35,7 @@ public partial class ConversationEngine
 
         var reading = await _ai.ReadYesNoWithQuoteAsync(DescribeVoiceSituation(seller, ctx), text, ct);
         if (reading is not { Answer: "yes" or "no" } || !QuoteIsInMessage(reading.Quote, text)) return null;
+        if (reading.Answer == "yes" && ExplicitYesStates.Contains(session.State)) return null;
         _logger?.LogInformation("Dynamic answer read: {Answer} in {State}", reading.Answer, session.State);
         return reading.Answer;
     }

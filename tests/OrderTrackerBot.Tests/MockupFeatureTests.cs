@@ -1998,7 +1998,7 @@ public class MockupFeatureTests : IDisposable
     }
 
     [Fact]
-    public async Task YesInOwnWords_ToTheDraftQuestion_IsReadByTheAi_WhenItQuotesWordsThatAreInTheMessage()
+    public async Task YesInOwnWords_ToTheDraftQuestion_NeverSaves_EvenWhenTheAiReadsAYes()
     {
         using var db = _dbFactory.CreateContext();
         var engine = await DraftWaitingForYesAsync(db, dynamicAnswers: true);
@@ -2007,7 +2007,7 @@ public class MockupFeatureTests : IDisposable
 
         await engine.HandleIncomingMessageAsync(Phone, "jee bilkul sahi hai", default);
 
-        Assert.Equal(1, await db.Orders.CountAsync());
+        Assert.Equal(0, await db.Orders.CountAsync());
     }
 
     [Theory]
@@ -2508,22 +2508,28 @@ public class MockupFeatureTests : IDisposable
         Assert.Equal(ConversationState.AwaitingOrderConfirmation, (await db.Sessions.FirstAsync()).State);
     }
 
-    [Fact]
-    public async Task VoiceNote_YesNoAnswerInAnyWords_IsReadByMeaning_NotByTheRewrite()
+    // No explicit yes in the note: neither the meaning reading, the rewrite nor spoken agreement may save the order.
+    [Theory]
+    [InlineData("oye pakka kar de yaar", "yes")]
+    [InlineData("oye pakka kar de yaar", "other")]
+    [InlineData("theek hai", "yes")]
+    [InlineData("ok", "yes")]
+    [InlineData("ٹھیک ہے", "yes")]
+    public async Task VoiceNote_WithoutAnExplicitYes_KeepsTheDraft(string spoken, string meaning)
     {
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
         AiReturns(Order("Sara", "Shirt", 1));
         await engine.HandleIncomingMessageAsync(Phone, "Sara, 1 shirt, 03001234567", default);
-        // No yes word at all ("oye pakka kar de yaar"): only the meaning says it is a yes.
-        var voice = VoiceEngine(db, "oye pakka kar de yaar");
-        _ai.Setup(a => a.ClassifyYesNoAsync(It.IsAny<string>(), "oye pakka kar de yaar", It.IsAny<CancellationToken>())).ReturnsAsync("yes");
-        _sent.Clear();
+        var voice = VoiceEngine(db, spoken);
+        _ai.Setup(a => a.ClassifyYesNoAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(meaning);
+        _ai.Setup(a => a.InterpretVoiceAsync(It.IsAny<AiVoiceContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiVoiceInterpretation { Steps = { "yes" } });
 
         await voice.HandleAudioMessageAsync(Phone, "voice-ctx");
 
-        Assert.Equal(1, await db.Orders.CountAsync());
-        _ai.Verify(a => a.InterpretVoiceAsync(It.IsAny<AiVoiceContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Equal(0, await db.Orders.CountAsync());
+        Assert.Equal(ConversationState.AwaitingOrderConfirmation, (await db.Sessions.FirstAsync()).State);
     }
 
     [Fact]

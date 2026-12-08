@@ -56,12 +56,9 @@ public class ConfirmationPolicyTests : IDisposable
     }
 
     [Theory]
-    [InlineData("ok")]
-    [InlineData("theek hai")]
     [InlineData("hanji")]
     [InlineData("Haan")]
-    [InlineData("✅")]
-    public async Task OrderPlacementQuestion_AcceptsYesAndAgreement(string reply)
+    public async Task OrderPlacementQuestion_AcceptsAnExplicitYes(string reply)
     {
         using var db = _dbFactory.CreateContext();
         var engine = CreateEngine(db);

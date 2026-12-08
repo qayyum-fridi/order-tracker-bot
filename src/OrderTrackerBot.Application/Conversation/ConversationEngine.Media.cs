@@ -600,6 +600,10 @@ public partial class ConversationEngine
         return Regex.Split(transcript, @"[^\p{L}]+").Where(w => w.Length > 0).All(SmallTalkWords.Contains);
     }
 
+    private static readonly System.Text.RegularExpressions.Regex SpokenAgreementOnly = new(
+        @"^[\s,.!?،۔]*(?:(?:ok|okay|theek|thik|sahi|hai|اوکے|ٹھیک|صحیح|ہے)[\s,.!?،۔]*)+$",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
     private static readonly System.Text.RegularExpressions.Regex SpokenYesWords = new(
         @"(?<![\p{L}\p{N}])(?:yes|yeah|yep|haan|han|hanji|ha|ji|jee|ok|okay|bilkul|ہاں|جی|بالکل)(?![\p{L}\p{N}])",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
@@ -680,6 +684,9 @@ public partial class ConversationEngine
         if (SessionContextData.FromJson(seller.Session!.ContextJson) is { PendingPictureMediaIds.Count: > 0 } pictureCtx && pictureCtx.PendingPictureAt is not null
             && PictureLabels.TryParseReply(transcript, out _))
             return TurnDecision.Execute(new[] { transcript });
+        // A spoken "ok" / "theek hai" at an order question is agreement, not a yes: it goes in as the typed "ok", which keeps the draft.
+        if (ExplicitYesStates.Contains(seller.Session!.State) && SpokenAgreementOnly.IsMatch(transcript))
+            return TurnDecision.Execute(new[] { "ok" });
         if (TryLocalYesNo(seller.Session!.State, transcript, out var yesNoStep))
             return TurnDecision.Execute(new[] { yesNoStep });
         if (CanRunVoiceAsTyped(seller.Session!.State, transcript))
@@ -699,6 +706,8 @@ public partial class ConversationEngine
                 .OrderByDescending(m => m.Id).Select(m => m.RawText).FirstOrDefaultAsync(ct) ?? "";
             var meaning = await _ai.ClassifyYesNoAsync(asked, transcript, ct);
             _logger?.LogInformation("Voice yes/no: the model read the answer as {Meaning}", meaning ?? "unavailable");
+            if (meaning == "yes" && ExplicitYesStates.Contains(seller.Session!.State))
+                return TurnDecision.Execute(new[] { "ok" });
             if (meaning is "yes" or "no") return TurnDecision.Execute(new[] { meaning });
         }
         // Intent first (idle seller): the kind of note decides the narrowest step. The router and the amount guard are the ones the typed path already uses.
@@ -770,6 +779,8 @@ public partial class ConversationEngine
                 _droppedVoiceSteps.Clear();
                 return TurnDecision.Clarify(MessageTemplates.Get("voice-confirm.012"), new[] { "orders today", "orders yesterday" });
             }
+            if (ExplicitYesStates.Contains(seller.Session!.State) && steps.Any(s => s.Trim().Equals("yes", StringComparison.OrdinalIgnoreCase)))
+                return TurnDecision.Execute(new[] { "ok" });
             if (steps.Count > 0)
             {
                 // Waiting for dates: nothing here is money or an order, and dates legitimately add digits (a day, a year) the seller spoke as words ("yakum", "do hazar chhabees").

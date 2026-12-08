@@ -12,7 +12,7 @@ namespace OrderTrackerBot.Tests.Confirmation;
 // Two classes, recorded separately:
 //   HighRiskDefectTests - state the TARGET behaviour. A failure reproduces the finding.
 //   HighRiskPathTests   - pin what the code does TODAY. A pass only shows the path runs as described.
-// AI-read YES and bulk-ship reversal already have target tests in ConfirmationAcceptanceTests.
+// AI-read YES (fixed) and bulk-ship reversal already have target tests in ConfirmationAcceptanceTests.
 
 internal static class HighRisk
 {
@@ -203,20 +203,6 @@ public class HighRiskPathTests : IDisposable
 
         await _h.SendAsync("1");
         Assert.Equal(2, await _h.OrderCountAsync());
-    }
-
-    [AcceptanceFact]
-    public async Task Today_an_ai_read_yes_saves_the_order_draft()
-    {
-        _h.Features.DynamicAnswers = true;
-        _h.Ai.Setup(a => a.ReadYesNoWithQuoteAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new AiYesNoReading { Answer = "yes", Quote = "haan" });
-        await _h.OnboardAsync();
-        await _h.SendAsync("ORDER Shirt 2");
-
-        await _h.SendAsync("haan bhai kar do");
-
-        Assert.Equal(1, await _h.OrderCountAsync());
     }
 
     [AcceptanceFact]

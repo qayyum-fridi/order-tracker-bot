@@ -76,6 +76,8 @@ Check: a baseline percent exists. Needs an `OPENAI_API_KEY` to run; nothing else
 
 Check: eval score on the 300 messages at or above 90% right action, under 2% wrong number, zero writes without confirmation.
 
+**Score: not measured.** Attempted 2026-12-08 with `TurnFixtureEval` (`gpt-4o-mini`); every model call failed because OpenAI rejected the API key (401 `invalid_api_key`).
+
 ### Phase 2: execution for the five jobs
 
 - `TurnActionExecutor`: maps each action to the existing handlers (`BuildPendingOrder`, status change, `MarkFullyPaid`, `HandleAddProductAsync`, report handlers) by building their inputs in code.
