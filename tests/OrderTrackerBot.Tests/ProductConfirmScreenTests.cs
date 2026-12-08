@@ -1,0 +1,105 @@
+using Microsoft.EntityFrameworkCore;
+using Moq;
+using OrderTrackerBot.Application.Abstractions;
+using OrderTrackerBot.Application.Ai;
+using OrderTrackerBot.Application.Conversation;
+using OrderTrackerBot.Application.Templates;
+using Xunit;
+
+namespace OrderTrackerBot.Tests;
+
+// The "this product will be saved like this" screen, in all three languages.
+public class ProductConfirmScreenTests : IDisposable
+{
+    private const string Phone = "923001234567";
+    private readonly TestDbContextFactory _dbFactory = new();
+    private readonly Mock<IWhatsAppSender> _sender = new();
+    private readonly List<string> _sent = new();
+    private readonly Mock<IAiOrderAssistant> _ai = new();
+
+    public ProductConfirmScreenTests()
+    {
+        _ai.Setup(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiMessageAnalysis { Intent = "unclear" });
+        _sender.Setup(s => s.SendTextMessageAsync(Phone, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, CancellationToken>((_, text, _) => _sent.Add(text)).Returns(Task.CompletedTask);
+        _sender.Setup(s => s.SendButtonsMessageAsync(Phone, It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, IReadOnlyList<string>, CancellationToken>((_, body, _, _) => _sent.Add(body)).Returns(Task.CompletedTask);
+    }
+
+    public void Dispose() => _dbFactory.Dispose();
+
+    private async Task SendAsync(params string[] messages)
+    {
+        foreach (var message in messages)
+        {
+            using var db = _dbFactory.CreateContext();
+            var engine = new ConversationEngine(db, _ai.Object, _sender.Object, Mock.Of<IFounderAlertNotifier>(),
+                features: new FeatureOptions { IndustryQuestion = true, OldDataImport = false, ProductConfirmation = true });
+            await engine.HandleIncomingMessageAsync(Phone, message, default);
+        }
+    }
+
+    private async Task PreviewAsync(string language, string line)
+    {
+        await SendAsync("hi", language, "1", "Ayesha Collections", "1");
+        _sent.Clear();
+        await SendAsync(line);
+    }
+
+    [Theory]
+    [InlineData("Roman Urdu", "Aapka product in tafseelat ke saath save hoga", "• Catalog mein naya product", "• Product: Lawn Suit", "• Price: Rs.3,500", "• Stock: 10", "Profit ka sahi hisaab")]
+    [InlineData("English", "Your product will be saved with the following details", "• New product — not already in the catalog", "• Product: Lawn Suit", "• Price: Rs.3,500", "• Stock: 10", "purchase price")]
+    [InlineData("اردو", "آپ کی پروڈکٹ درج ذیل تفصیلات کے ساتھ محفوظ ہوگی", "• کیٹلاگ میں نئی پروڈکٹ", "• پروڈکٹ: Lawn Suit", "• قیمت: Rs.3,500", "• اسٹاک: 10", "خریداری کی قیمت")]
+    public async Task Preview_IsOneMessageInTheSellersLanguage(string language, string heading, string status, string name, string price, string stock, string cost)
+    {
+        await PreviewAsync(language, "Lawn Suit - 3500, stock 10");
+
+        var body = Assert.Single(_sent);
+        foreach (var part in new[] { heading, status, name, price, stock, cost, "✅ Save", "❌ Cancel", "\"yes\"", "cost 1400" })
+            Assert.Contains(part, body);
+        Assert.True(body.Length <= 1024, $"{body.Length}");
+    }
+
+    [Fact]
+    public async Task CostBeforeSave_IsShownAndStored_AndNotAskedAgain()
+    {
+        await PreviewAsync("Roman Urdu", "Lawn Suit - 3500, stock 10");
+        _sent.Clear();
+
+        await SendAsync("cost 1400");
+
+        var body = Assert.Single(_sent);
+        Assert.Contains("• Cost: Rs.1,400", body);
+        Assert.DoesNotContain(MessageTemplates.Get("product.cost.ask"), body);
+
+        await SendAsync("YES", "yes");
+        using var db = _dbFactory.CreateContext();
+        var product = await db.Products.SingleAsync();
+        Assert.Equal((3500m, 1400m, 10), (product.Price, product.CostPrice, product.StockQty));
+    }
+
+    [Fact]
+    public async Task OtherReply_SaysNothingWasSaved()
+    {
+        await PreviewAsync("Roman Urdu", "Lawn Suit - 3500");
+
+        await SendAsync("maybe", "yes");
+
+        Assert.Contains(MessageTemplates.Get("product.pending.dropped", "Lawn Suit"), _sent);
+        using var db = _dbFactory.CreateContext();
+        Assert.Equal(0, await db.Products.CountAsync());
+    }
+
+    [Fact]
+    public async Task LongBatch_StaysWithinWhatsAppsLimit_AndStillAsksForCost()
+    {
+        // One line per size: a long preview with no room left for the cost question.
+        var sizes = string.Join("/", Enumerable.Range(30, 18));
+
+        await PreviewAsync("Roman Urdu", $"Embroidered Lawn Collection Premium - 3500, size {sizes}");
+
+        Assert.Contains(_sent, m => m.Contains(MessageTemplates.Get("product.cost.ask")));
+        Assert.All(_sent.Where(m => m.Contains(MessageTemplates.Get("product.cost.ask"))), m => Assert.True(m.Length <= 1024, $"{m.Length}"));
+    }
+}

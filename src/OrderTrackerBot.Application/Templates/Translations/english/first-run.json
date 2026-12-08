@@ -1,5 +1,19 @@
 {
   "business.name.invalid": "Sorry, \"{0}\" does not appear to be a shop name.\n\nPlease enter your shop name, for example: Ali Clothing",
-  "product.cost.ask": "💡 Add the cost price (what you paid) for correct profit. Before Save, type for example: cost 1400",
-  "product.pending.dropped": "ℹ️ \"{0}\" was not saved because no YES came. To save it, send the product again."
+  "product.cost.ask": "💡 You can also give the product's cost price (purchase price) so profit is calculated accurately. Before saving, type it like this:\ncost 1400",
+  "product.pending.dropped": "ℹ️ \"{0}\" was not saved because we did not receive your confirmation (\"yes\"). To save this product, please send its details again.",
+  "product.confirm.how": "If all the details are correct, tap ✅ Save or type \"yes\".\nIf any detail is incorrect, tap ❌ Cancel and send the correct product details again.",
+  "product.row.name": "• Product: {0}",
+  "product.row.price": "• Price: {0}",
+  "product.row.cost": "• Cost: {0}",
+  "product.row.category": "• Category: {0}",
+  "product.row.size": "• Size: {0}",
+  "product.row.color": "• Colour: {0}",
+  "product.row.stock": "• Stock: {0}",
+  "product.note.new": "• New product — not already in the catalog",
+  "product.note.variant": "• New variant: another colour/size of this name, saved separately",
+  "product.note.ambiguous": "• This name has several variants: also write the colour or size",
+  "product.note.same": "• Already in the catalog ({0}): no change",
+  "product.note.details": "• Already in the catalog ({0}): same price, only the details will be updated",
+  "product.note.price": "• Already in the catalog: {0} → {1} (the price will be updated)"
 }

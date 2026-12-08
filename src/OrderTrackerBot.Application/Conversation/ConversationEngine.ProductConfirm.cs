@@ -17,14 +17,23 @@ public partial class ConversationEngine
         // "size S/M/L" is one product per size, same price: shown together, saved together on one YES.
         var lines = given.SelectMany(ExpandSizes).ToList();
         ctx.PendingProductJson = JsonSerializer.Serialize(lines);
-        var body = lines.Count == 1
+        var preview = lines.Count == 1
             ? MessageTemplates.Get("commands.050", string.Join("\n", await ProductPreviewRowsAsync(seller, lines[0], ct)))
             : MessageTemplates.Get("commands.052", string.Join("\n", lines.Select(l =>
                 $"• {l.Name} - {Formatters.Money(l.Price)}" + (ProductPreviewDetails(l) is { Length: > 0 } d ? $" ({d})" : ""))));
-        await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, body, new[] { "✅ Save", "❌ Cancel" }, ct);
+        // One template per paragraph, so each is translated by its hand-written text.
+        var body = preview + "\n\n" + MessageTemplates.Get("product.confirm.how");
         // Profit needs the cost: asked now, while the product is being added, not after the first order.
-        if (lines.Any(l => l.Extras?.Cost is null))
-            await ReplyAsync(seller, MessageTemplates.Get("product.cost.ask"), ct);
+        var costAsk = lines.Any(l => l.Extras?.Cost is null) ? MessageTemplates.Get("product.cost.ask") : null;
+        // It goes under the preview unless a long batch leaves no room in a button message (1024 characters).
+        if (costAsk is not null && body.Length + costAsk.Length + 2 <= 1024)
+        {
+            body += "\n\n" + costAsk;
+            costAsk = null;
+        }
+        _lastReply = body;
+        await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, body, new[] { "✅ Save", "❌ Cancel" }, ct);
+        if (costAsk is not null) await ReplyAsync(seller, costAsk, ct);
     }
 
     private static readonly System.Text.RegularExpressions.Regex SizeListSplit = new(@"\s*(?:/|,|\+|&|\band\b|\baur\b|\s)\s*",
@@ -54,13 +63,13 @@ public partial class ConversationEngine
     // Every fact that will be saved is shown (cost and category included); a fact the seller did not give is left out, not shown as "-".
     private static List<string> ProductPreviewRows(ProductLine line)
     {
-        var rows = new List<string> { $"• Naam: {line.Name}", $"• Price: {Formatters.Money(line.Price)}" };
+        var rows = new List<string> { MessageTemplates.Get("product.row.name", line.Name), MessageTemplates.Get("product.row.price", Formatters.Money(line.Price)) };
         var e = line.Extras;
-        if (e?.Cost is { } cost) rows.Add($"• Cost: {Formatters.Money(cost)}");
-        if (e?.Category is { } category) rows.Add($"• Category: {category}");
-        if (e?.Size is { } size) rows.Add($"• Size: {size}");
-        if (e?.Color is { } color) rows.Add($"• Rang: {color}");
-        if (e?.Stock is { } stock) rows.Add($"• Stock: {stock}");
+        if (e?.Cost is { } cost) rows.Add(MessageTemplates.Get("product.row.cost", Formatters.Money(cost)));
+        if (e?.Category is { } category) rows.Add(MessageTemplates.Get("product.row.category", category));
+        if (e?.Size is { } size) rows.Add(MessageTemplates.Get("product.row.size", size));
+        if (e?.Color is { } color) rows.Add(MessageTemplates.Get("product.row.color", color));
+        if (e?.Stock is { } stock) rows.Add(MessageTemplates.Get("product.row.stock", stock));
         // Other "name: value" details, such as "supplier: Shah Alam", are shown too so the seller can see they were kept.
         // "vendor" is the stored name for "supplier" (CommandParser folds the words), so show the word the seller typed.
         if (e?.Attributes is { } attributes)
@@ -76,13 +85,10 @@ public partial class ConversationEngine
         var rows = ProductPreviewRows(line);
         var variants = await SameNameListingsAsync(seller, line.Name, line.UnitType, line.UnitQty, ct);
         var (existing, ambiguous) = ProductVariants.MatchListing(variants, line.Extras?.Size, line.Extras?.Color);
-        var note = ambiguous ? "• Is naam ke kai variant hain: rang ya size bhi likhein"
-            : existing is null ? (variants.Count == 0 ? "• Naya product: catalog mein pehle se nahi hai"
-                : "• Naya variant: is naam ka doosra rang/size, alag save hoga")
-            : existing.Price == line.Price ? (line.Extras is null
-                ? $"• Catalog mein pehle se hai ({Formatters.Money(existing.Price)}): koi tabdeeli nahi"
-                : $"• Catalog mein pehle se hai ({Formatters.Money(existing.Price)}): price wohi hai, sirf details update hongi")
-            : $"• Catalog mein pehle se hai: {Formatters.Money(existing.Price)} → {Formatters.Money(line.Price)} (price update hogi)";
+        var note = ambiguous ? MessageTemplates.Get("product.note.ambiguous")
+            : existing is null ? MessageTemplates.Get(variants.Count == 0 ? "product.note.new" : "product.note.variant")
+            : existing.Price != line.Price ? MessageTemplates.Get("product.note.price", Formatters.Money(existing.Price), Formatters.Money(line.Price))
+            : MessageTemplates.Get(line.Extras is null ? "product.note.same" : "product.note.details", Formatters.Money(existing.Price));
         rows.Insert(0, note);
         return rows;
     }

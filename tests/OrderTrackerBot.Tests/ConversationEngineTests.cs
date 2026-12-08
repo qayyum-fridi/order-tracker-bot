@@ -1156,7 +1156,7 @@ public class ConversationEngineTests : IDisposable
 
         await engine.HandleIncomingMessageAsync(Phone, "category is Summer Wear aur jo iska variant hai woh Excel hai.", default);
 
-        Assert.Contains(_sentMessages, m => m.Contains("Naam: Lawn Shirt") && m.Contains("Category: Summer Wear"));
+        Assert.Contains(_sentMessages, m => m.Contains("Product: Lawn Shirt") && m.Contains("Category: Summer Wear"));
         Assert.Contains(_sentMessages, m => m.Contains("Excel file mein hain"));
         Assert.DoesNotContain(_sentMessages, m => m.Contains("naye products"));
     }

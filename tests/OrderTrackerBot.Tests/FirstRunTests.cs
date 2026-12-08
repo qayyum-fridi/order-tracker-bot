@@ -386,7 +386,7 @@ public class FirstRunTests : IDisposable
         using var _ = db;
 
         await engine.HandleIncomingMessageAsync(Phone, "Kurta - 2200", default);
-        Assert.Contains(MessageTemplates.Get("product.cost.ask"), _sent);
+        Assert.Contains(_sent, m => m.Contains(MessageTemplates.Get("product.cost.ask")));
         await engine.HandleIncomingMessageAsync(Phone, "cost 1,400", default);
         await engine.HandleIncomingMessageAsync(Phone, "yes", default);
 

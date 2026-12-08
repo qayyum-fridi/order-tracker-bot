@@ -136,15 +136,19 @@ Dupatta - 600, color white
 <h4>Errors and edge input</h4><div class="scroll"><table><tr><th>Example text</th><td dir='auto'>The example shows cost 2000 above price 600. <a class="tag low" href="#findings">F4</a></td></tr></table></div>
 <h4>Files</h4><ul class="files"><li>src/OrderTrackerBot.Application/Conversation/ConversationEngine.Commands.cs</li><li>src/OrderTrackerBot.Application/Templates/Messages/onboarding.json</li><li>src/OrderTrackerBot.Application/Templates/Messages/commands.json</li></ul></div></div></section><section id="s08" data-flag="1">
 <header><span class="num">08</span><h3>Confirm one product</h3><code>Idle + pending product</code></header>
-<div class="cols"><div class="chat"><div class="me">Lawn Suit - 3500, stock 10</div><div class='bubble'><pre dir='auto'>🔎 Yeh product is tarah save hoga:
-• Naya product: catalog mein pehle se nahi hai
-• Naam: Lawn Suit
+<div class="cols"><div class="chat"><div class="me">Lawn Suit - 3500, stock 10</div><div class='bubble'><pre dir='auto'>🔎 Aapka product in tafseelat ke saath save hoga:
+• Catalog mein naya product
+• Product: Lawn Suit
 • Price: Rs.3,500
 • Stock: 10
 
-Sahi hai to ✅ Save dabayein ya &quot;yes&quot; likhein. Galat hai to ❌ Cancel dabayein aur sahi tafseel dobara likhein.</pre><div class=btns><span class='btn'>✅ Save</span><span class='btn'>❌ Cancel</span></div></div><div class='bubble'><pre dir='auto'>💡 Cost price (kharid) bhi bata dein to profit sahi aayega. Save se pehle likhein, jaise: cost 1400</pre></div></div>
+Agar sab tafseelat theek hain, to ✅ Save par tap karein ya &quot;yes&quot; likhein.
+Agar koi tafseel ghalat hai, to ❌ Cancel par tap karein aur product ki sahi tafseel dobara bhejein.
+
+💡 Profit ka sahi hisaab rakhne ke liye product ki cost price (kharid ki qeemat) bhi bata sakte hain. Save karne se pehle is tarah likhein:
+cost 1400</pre><div class=btns><span class='btn'>✅ Save</span><span class='btn'>❌ Cancel</span></div></div></div>
 <div><h4>Expects from seller</h4><ul><li>yes / ✅ Save, no / ❌ Cancel</li><li>cost 1400 before saving</li></ul>
-<h4>Errors and edge input</h4><div class="scroll"><table><tr><th>maybe</th><td dir='auto'>ℹ️ &quot;Lawn Suit&quot; save nahi hua, kyunke YES nahi mila. Save karna ho to product dobara bhejein.
+<h4>Errors and edge input</h4><div class="scroll"><table><tr><th>maybe</th><td dir='auto'>ℹ️ &quot;Lawn Suit&quot; save nahi hua, kyunke aapki taraf se &quot;yes&quot; ki tasdeeq nahi mili. Agar aap product save karna chahte hain, to uski tafseel dobara bhejein.
 (then the message is read as a new one)</td></tr><tr><th>Kurti - 0, then yes</th><td dir='auto'>Price: Rs.0 is shown, then ✅ Add ho gaya: Kurti - Rs.0 <a class="tag high" href="#findings">F5</a></td></tr></table></div>
 <h4>Files</h4><ul class="files"><li>src/OrderTrackerBot.Application/Conversation/ConversationEngine.ProductConfirm.cs</li><li>src/OrderTrackerBot.Application/Conversation/ConversationEngine.Commands.cs</li><li>src/OrderTrackerBot.Application/Templates/Messages/commands.json</li><li>src/OrderTrackerBot.Application/Templates/Messages/first-run.json</li></ul></div></div></section><section id="s09" data-flag="0">
 <header><span class="num">09</span><h3>Product saved / bulk add / catalog</h3><code>Idle</code></header>
