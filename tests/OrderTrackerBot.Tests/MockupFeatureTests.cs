@@ -1550,7 +1550,7 @@ public class MockupFeatureTests : IDisposable
         Assert.Equal(10, product.StockQty);
         Assert.Equal("white", product.Color);
         Assert.Contains("cotton", product.AttributesJson);
-        Assert.Contains(_sent, m => m.Contains("cost Rs.300") && m.Contains("stock 10") && m.Contains("fabric: cotton"));
+        Assert.Contains(_sent, m => m.Contains("cost Rs.300") && m.Contains("• Stock: 10") && m.Contains("fabric: cotton"));
 
         // Sending it again only changes what was written.
         await engine.HandleIncomingMessageAsync(Phone, "Polo Shirt - 520, cost 310", default);
@@ -3322,7 +3322,7 @@ public class MockupFeatureTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "catalog", default);
 
         Assert.True(await db.MessageLogs.AnyAsync(m => m.Direction == "inbound" && m.RawText == "catalog"));
-        Assert.True(await db.MessageLogs.AnyAsync(m => m.Direction == "outbound" && m.RawText.Contains("Aapka Catalog")));
+        Assert.True(await db.MessageLogs.AnyAsync(m => m.Direction == "outbound" && m.RawText.Contains("Aapka Product Catalog")));
     }
 
     [Theory]

@@ -4,11 +4,13 @@
   "catalog-view.003": "jaise add kiye",
   "catalog-view.004": "Bina category",
   "catalog-view.005": "🔎 Talash: \"{0}\" — {1} nateeje ({2} mein se)",
-  "catalog-view.006": "🛍️ Aapka Catalog ({0} products)",
+  "catalog-view.006": "🛍️ Aapka Product Catalog ({0} products)",
   "catalog-view.007": "\nDikh rahe hain {0}–{1} / {2} · Page {3}/{4} · Order: {5}",
-  "catalog-view.008": "\n\n💡 Category likhne se list category-wise nazar aati hai. Likhein: {0}, category {1}\n(sub-category: category {2} > naam)",
+  "catalog-view.008": "\n\n💡 Tip: Products ko category ke mutabiq organize karein taake unhein dhoondhna aasaan ho. Category likhne se list category-wise nazar aati hai: {0}, category {1}\n(sub-category: category {2} > naam)",
   "catalog-view.009": "\n\n💡 {0} products ki category nahi (\"{1}\"). Likhein: {2}, category {3}",
   "catalog-view.010": "\n\n📄 Agla: catalog next · Pichla: catalog prev · Seedha page: catalog page {0} · Aakhri: catalog last\n🔤 A-Z: catalog a-z · Naya pehle: catalog latest · Ek page par {1}: catalog size 25 (5–{2})\n🔎 Talash: catalog search lawn{3}",
   "catalog-view.011": "\n\n🔎 Talash: catalog search lawn · Poori list: catalog reset",
-  "catalog-view.012": "📄 Page {0}/{1} — aage peeche jaane ke liye neeche ke button dabayein."
+  "catalog-view.012": "📄 Page {0}/{1} — aage peeche jaane ke liye neeche ke button dabayein.",
+  "catalog-view.013": "\n\nNaya product add karne ke liye \"add product\" likhein, ya seedha bhejein: {0}\nProduct ki tafseel badalne ke liye likhein: edit product: {0}",
+  "catalog-view.014": "🛍️ Aapka Product Catalog ({0}):\n{1}"
 }

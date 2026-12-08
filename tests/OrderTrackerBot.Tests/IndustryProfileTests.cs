@@ -178,7 +178,7 @@ public class CatalogViewTests : IDisposable
         Assert.DoesNotContain("Atta", p2);
 
         var back = await AskAsync("catalog reset");
-        Assert.Contains("Aapka Catalog (30 products)", back);
+        Assert.Contains("Aapka Product Catalog (30 products)", back);
         Assert.Contains("Atta", back);
     }
 
@@ -234,7 +234,7 @@ public class CatalogViewTests : IDisposable
     {
         await SetupAsync(("Sugar", null), ("Rice", null));
         var reply = await AskAsync("catalog");
-        Assert.Contains("Aapka Catalog (2 products)", reply);
+        Assert.Contains("Aapka Product Catalog (2 products)", reply);
         Assert.DoesNotContain("📂", reply);
         Assert.Contains("Category likhne se list category-wise", reply);
         Assert.Contains("Chini 5 kg - 950, category rashan", reply);

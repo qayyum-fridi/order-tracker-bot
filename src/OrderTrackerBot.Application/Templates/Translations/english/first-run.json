@@ -15,5 +15,6 @@
   "product.note.ambiguous": "• This name has several variants: also write the colour or size",
   "product.note.same": "• Already in the catalog ({0}): no change",
   "product.note.details": "• Already in the catalog ({0}): same price, only the details will be updated",
-  "product.note.price": "• Already in the catalog: {0} → {1} (the price will be updated)"
+  "product.note.price": "• Already in the catalog: {0} → {1} (the price will be updated)",
+  "product.saved.rows": "• Price: {0}\n• Stock: {1}"
 }

@@ -154,7 +154,7 @@ public partial class ConversationEngine
             var batch = pending.Count > 1 ? new List<string>() : null;
             foreach (var line in pending)
                 await HandleAddProductAsync(seller, new ParsedCommand { Kind = CommandKind.AddProduct, Text = line.Name, Amount = line.Price, Product = line }, ct, ctx, batch);
-            if (batch is { Count: > 0 }) await ReplyAsync(seller, MessageTemplates.Get("commands.018", batch.Count, string.Join("\n", batch)), ct);
+            if (batch is { Count: > 0 }) await ReplyAsync(seller, MessageTemplates.Get("commands.018", batch.Count, string.Join("\n", batch), Industry(seller).SimpleProduct), ct);
             // Products are being added after "Add product": the next plain line is the next product, until the seller sends something else.
             if (ctx.ProductChain)
             {

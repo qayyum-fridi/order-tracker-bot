@@ -213,7 +213,7 @@ public class ConversationEngineTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "Dupatta - 900\nScarf - 600\nShawl - 2500", default);
 
         Assert.Equal(5, await db.Products.CountAsync());
-        Assert.Contains(_sentMessages, m => m.Contains("3 products save ho gaye"));
+        Assert.Contains(_sentMessages, m => m.Contains("3 products aapke catalog mein save ho gaye"));
     }
 
     [Fact]
@@ -327,7 +327,7 @@ public class ConversationEngineTests : IDisposable
 
         Assert.Equal(ConversationState.Idle, (await db.Sessions.FirstAsync()).State);
         Assert.Contains(_sentMessages, m => m.Contains("Pichla adhoora order cancel kar diya"));
-        Assert.Contains(_sentMessages, m => m.Contains("Aapka Catalog"));
+        Assert.Contains(_sentMessages, m => m.Contains("Aapka Product Catalog"));
     }
 
     [Fact]
@@ -1664,7 +1664,7 @@ public class ConversationEngineTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "naya order", default);
 
         // A message that matches a template is sent in its hand-written Urdu and never reaches the AI; only unmatched text does.
-        Assert.Contains(_sentMessages, m => m.StartsWith("🛍️ آپ کا کیٹلاگ"));
+        Assert.Contains(_sentMessages, m => m.StartsWith("🛍️ آپ کا پروڈکٹ کیٹلاگ"));
         Assert.StartsWith("📦 نیا آرڈر", listBody);
         Assert.DoesNotContain(aiInputs, t => t.StartsWith("🛍️ آپ کا کیٹلاگ") || t.StartsWith("📦 نیا آرڈر"));
         Assert.All(listSections!.SelectMany(s => s.Rows), r => Assert.NotNull(CommandParser.TryParse(r.Id)));

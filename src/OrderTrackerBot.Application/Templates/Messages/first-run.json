@@ -15,5 +15,6 @@
   "product.note.ambiguous": "• Is naam ke kai variant hain: rang ya size bhi likhein",
   "product.note.same": "• Catalog mein pehle se hai ({0}): koi tabdeeli nahi",
   "product.note.details": "• Catalog mein pehle se hai ({0}): price wohi hai, sirf details update hongi",
-  "product.note.price": "• Catalog mein pehle se hai: {0} → {1} (price update hogi)"
+  "product.note.price": "• Catalog mein pehle se hai: {0} → {1} (price update hogi)",
+  "product.saved.rows": "• Price: {0}\n• Stock: {1}"
 }

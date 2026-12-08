@@ -152,12 +152,24 @@ cost 1400</pre><div class=btns><span class='btn'>✅ Save</span><span class='btn
 (then the message is read as a new one)</td></tr><tr><th>Kurti - 0, then yes</th><td dir='auto'>Price: Rs.0 is shown, then ✅ Add ho gaya: Kurti - Rs.0 <a class="tag high" href="#findings">F5</a></td></tr></table></div>
 <h4>Files</h4><ul class="files"><li>src/OrderTrackerBot.Application/Conversation/ConversationEngine.ProductConfirm.cs</li><li>src/OrderTrackerBot.Application/Conversation/ConversationEngine.Commands.cs</li><li>src/OrderTrackerBot.Application/Templates/Messages/commands.json</li><li>src/OrderTrackerBot.Application/Templates/Messages/first-run.json</li></ul></div></div></section><section id="s09" data-flag="0">
 <header><span class="num">09</span><h3>Product saved / bulk add / catalog</h3><code>Idle</code></header>
-<div class="cols"><div class="chat"><div class="me">yes</div><div class='bubble'><pre dir='auto'>✅ Lawn Suit - Rs.3,500 (stock 10) catalog mein add ho gaya.
-(+ &quot;4 ways to add&quot;, unit tip, &quot;type the next product&quot;)</pre><div class=btns><span class='btn'>add product</span><span class='btn'>catalog</span><span class='btn'>📋 Menu</span></div></div><div class='bubble'><pre dir='auto'>Bulk (Shirt - 1800; Dupatta - 600), saved with no confirm step:
-✅ 2 products save ho gaye:
+<div class="cols"><div class="chat"><div class="me">yes</div><div class='bubble'><pre dir='auto'>✅ Lawn Suit catalog mein add ho gaya!
+• Price: Rs.3,500
+• Stock: 10
+
+Products add karne ke 4 tareeqe:
+✍️ Ek line mein: &lt;example for the shop type&gt;
+📝 Kai products ek saath: har line mein ek product
+🎤 Bol kar: naam aur price, voice note mein
+📄 Excel / CSV file: Naam, Price, Cost, Stock, Category columns
+
+💡 Tip: Behtar stock management ke liye product ki quantity bhi likhein.
+Agla product add karne ke liye uska naam aur price bhejein.
+&quot;add product&quot; likh kar tareeqa dekhein, ya &quot;catalog&quot; likh kar apna catalog.
+(+ unit tip, &quot;type the next product&quot;)</pre><div class=btns><span class='btn'>add product</span><span class='btn'>catalog</span><span class='btn'>📋 Menu</span></div></div><div class='bubble'><pre dir='auto'>Bulk (Shirt - 1800; Dupatta - 600), saved with no confirm step:
+✅ 2 products aapke catalog mein save ho gaye hain!
 1 Shirt - Rs.1,800
 2 Dupatta - Rs.600</pre></div><div class='bubble'><pre dir='auto'>catalog:
-🛍️ Aapka Catalog (3 products):
+🛍️ Aapka Product Catalog (3 products):
 1 Lawn Suit - Rs.3,500 (stock 10)
 2 Shirt - Rs.1,800
 3 Dupatta - Rs.600

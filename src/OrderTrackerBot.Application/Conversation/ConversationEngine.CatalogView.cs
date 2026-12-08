@@ -153,9 +153,7 @@ public sealed partial class ConversationEngine
         var nav = pages > 1
             ? MessageTemplates.Get("catalog-view.010", Math.Min(pages, page + 1), pageSize, MaxCatalogPageSize, (searching ? " · Talash band: catalog reset" : ""))
             : (allProducts.Count > DefaultCatalogPageSize || searching ? MessageTemplates.Get("catalog-view.011") : "");
-        var text = (notice is null ? "" : notice + "\n\n") + $"{title}:{range}\n\n{string.Join("\n", lines)}{guide}{nav}" + (searching ? "" :
-                   $"\n\nNaya product add karne ke liye likhein: {ind.MainLine}\n" +
-                   $"Price badalne ke liye: edit product: {ind.MainLine}");
+        var text = (notice is null ? "" : notice + "\n\n") + $"{title}:{range}\n\n{string.Join("\n", lines)}{guide}{nav}" + (searching ? "" : MessageTemplates.Get("catalog-view.013", ind.MainLine));
 
         if (pages == 1)
         {

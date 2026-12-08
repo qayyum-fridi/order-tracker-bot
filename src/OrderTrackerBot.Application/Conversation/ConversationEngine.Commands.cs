@@ -1186,7 +1186,7 @@ public partial class ConversationEngine
         else await ReplyAsync(seller,
             existingReply is not null ? existingReply
             : updated ? MessageTemplates.Get("commands.033", label, Formatters.Money(product.Price), ProductDetailsText(product))
-            : showHowTo ? MessageTemplates.Get("commands.035", label, Formatters.Money(product.Price), ProductDetailsText(product), Industry(seller).FullProduct)
+            : showHowTo ? MessageTemplates.Get("commands.035", label, SavedProductRows(product), Industry(seller).FullProduct)
             : MessageTemplates.Get("commands.034", label, Formatters.Money(product.Price), ProductDetailsText(product)), ct);
         // A shop that sells only at the counter: a new product is saved to the catalog, and a sale is written with "walkin" (no product question on the way).
         // Once per product, not once per variant: a later colour / size listing of the same product (variants.Count > 0) does not repeat it.
@@ -1473,7 +1473,7 @@ public partial class ConversationEngine
             if (product is null) { skipped.Add(MessageTemplates.Get("variants.005", parsed!.Name, Formatters.ProductMatchLabel(variants[0]))); continue; }
             results.Add($"{results.Count + 1} {Formatters.ProductLabel(product)} - {Formatters.Money(product.Price)}{ProductDetailsText(product)}{(updated ? " (updated)" : "")}");
         }
-        await ReplyAsync(seller, MessageTemplates.Get("commands.018", results.Count, string.Join("\n", results)), ct);
+        await ReplyAsync(seller, MessageTemplates.Get("commands.018", results.Count, string.Join("\n", results), Industry(seller).SimpleProduct), ct);
         if (skipped.Count > 0) await ReplyAsync(seller, string.Join("\n", skipped), ct);
     }
 
@@ -1619,7 +1619,17 @@ public partial class ConversationEngine
     }
 
     /// <summary>" (cost Rs.300, stock 10, fabric: cotton)" for the seller's confirmation; color/size are already in the product label. Seller-only text.</summary>
-    private static string ProductDetailsText(Product product)
+    /// <summary>The price (with the other details) and the stock of a saved product, one row each.</summary>
+    private static string SavedProductRows(Product product)
+    {
+        var price = Formatters.Money(product.Price) + ProductDetailsText(product, withStock: false);
+        // Both rows are one template: two single-row templates joined would translate only the first label.
+        return product.StockQty is { } count
+            ? MessageTemplates.Get("product.saved.rows", price, ProductPack.Of(product)?.StockText(count) ?? count.ToString())
+            : MessageTemplates.Get("product.row.price", price);
+    }
+
+    private static string ProductDetailsText(Product product, bool withStock = true)
     {
         var parts = new List<string>();
         if (product.CostPrice is { } cost) parts.Add($"cost {Formatters.Money(cost)}");
@@ -1627,7 +1637,7 @@ public partial class ConversationEngine
         if (!string.IsNullOrWhiteSpace(product.AgeGroup)) parts.Add($"age group: {product.AgeGroup}");
         if (!string.IsNullOrWhiteSpace(product.SizeChart)) parts.Add($"size chart: {product.SizeChart}");
         var pack = ProductPack.Of(product);
-        if (product.StockQty is { } stock) parts.Add($"stock {pack?.StockText(stock) ?? stock.ToString()}");
+        if (withStock && product.StockQty is { } stock) parts.Add($"stock {pack?.StockText(stock) ?? stock.ToString()}");
         if (pack is not null) parts.Add(pack.Describe());
         if (!string.IsNullOrWhiteSpace(product.Category)) parts.Add($"category: {product.Category}");
         if (product.PriceA is { } levelA) parts.Add($"price A {Formatters.Money(levelA)}");

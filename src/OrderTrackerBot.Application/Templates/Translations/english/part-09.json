@@ -18,9 +18,9 @@
   "catalog-view.003": "as added",
   "catalog-view.004": "No category",
   "catalog-view.005": "🔎 Search: \"{0}\" — {1} results (out of {2})",
-  "catalog-view.006": "🛍️ Your Catalog ({0} products)",
+  "catalog-view.006": "🛍️ Your Product Catalog ({0} products)",
   "catalog-view.007": "\nShowing {0}–{1} / {2} · Page {3}/{4} · Order: {5}",
-  "catalog-view.008": "\n\n💡 Writing a category shows the list category-wise. Write: {0}, category {1}\n(sub-category: category {2} > name)",
+  "catalog-view.008": "\n\n💡 Tip: Organize your products by category to make them easier to find. Writing a category shows the list category-wise: {0}, category {1}\n(sub-category: category {2} > name)",
   "catalog-view.009": "\n\n💡 {0} products have no category (\"{1}\"). Write: {2}, category {3}",
   "catalog-view.010": "\n\n📄 Next: catalog next · Previous: catalog prev · Go to page: catalog page {0} · Last: catalog last\n🔤 A-Z: catalog a-z · Newest first: catalog latest · {1} per page: catalog size 25 (5–{2})\n🔎 Search: catalog search lawn{3}",
   "catalog-view.011": "\n\n🔎 Search: catalog search lawn · Full list: catalog reset",
@@ -188,5 +188,7 @@
   "data-lists.002": "📉 Losses ({0}):\n{1}\n\nTotal loss: {2}",
   "data-lists.003": "ℹ️ No wages recorded for {0}.",
   "data-lists.004": "👷 Wages ({0}):\n{1}\n\nTotal: {2}",
-  "customers.012": "⚠️ The whole customer list cannot be deleted at once.\n\n• To delete one customer: \"delete customer Sara\"\n• To see the list: \"customer list\"\n• To undo a list that was just imported, write \"undo\" right after the import."
+  "customers.012": "⚠️ The whole customer list cannot be deleted at once.\n\n• To delete one customer: \"delete customer Sara\"\n• To see the list: \"customer list\"\n• To undo a list that was just imported, write \"undo\" right after the import.",
+  "catalog-view.013": "\n\nType \"add product\" to add a new product, or send it directly: {0}\nTo change a product's details, type: edit product: {0}",
+  "catalog-view.014": "🛍️ Your Product Catalog ({0}):\n{1}"
 }
