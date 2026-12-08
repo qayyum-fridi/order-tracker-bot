@@ -48,7 +48,12 @@ public partial class ConversationEngine
     /// <summary>Called when the seller picks a language during onboarding (screen 0).</summary>
     private async Task OnboardingLanguageChosenAsync(Seller seller, ConversationSession session, string message, CancellationToken ct)
     {
-        seller.PreferredLanguage = Lang.Resolve(message);
+        if (!Lang.TryResolve(message, out var language))
+        {
+            await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, LanguagePromptText, Lang.ButtonLabels, ct);
+            return;
+        }
+        seller.PreferredLanguage = language;
         SetState(session, ConversationState.OnboardingStartChoice);
         await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, LanguageChosenText(seller.PreferredLanguage, true), StartChoiceButtonsFor(), ct);
     }
@@ -74,7 +79,7 @@ public partial class ConversationEngine
         // A repeated language tap must not restart the language step or lose the start choice: show the start choice again.
         if (IsLanguageButton(message))
         {
-            await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, LanguageChosenText(seller.PreferredLanguage, true), StartChoiceButtons, ct);
+            await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, LanguageChosenText(seller.PreferredLanguage, true), StartChoiceButtonsFor(), ct);
             return;
         }
 
@@ -129,8 +134,8 @@ public partial class ConversationEngine
             return true;
         }
 
-        // A start-step button that reached the name question (a repeated or mangled tap) is never the shop name: ask again, move on only after a real name.
-        if (ButtonLikeOnboardingWords.Contains(choice))
+        // A start-step or language button that reached the name question (an old or mangled tap) is never the shop name: ask again, move on only after a real name.
+        if (ButtonLikeOnboardingWords.Contains(choice) || IsLanguageButton(message))
         {
             await AskBusinessNameAsync(seller, session, ct);
             return true;
@@ -173,9 +178,8 @@ public partial class ConversationEngine
 
     private async Task HandleLanguageChoiceAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
-        var choice = ButtonWords(message);
-        var isLanguage = choice is "roman urdu" or "english" or "urdu" or "urdu script" || message.Contains("اردو");
-        if (!isLanguage)
+        // A bare number here is not a language: outside onboarding it may mean anything.
+        if (message.Trim().All(char.IsDigit) || !Lang.TryResolve(message, out var language))
         {
             SetState(session, ConversationState.Idle);
             await HandleIdleAsync(seller, session, ctx, message, ct);
@@ -183,7 +187,7 @@ public partial class ConversationEngine
         }
 
         SetState(session, ConversationState.Idle);
-        seller.PreferredLanguage = Lang.Resolve(message);
+        seller.PreferredLanguage = language;
         await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, LanguageChosenText(seller.PreferredLanguage, false), AfterLanguageButtons, ct);
     }
 
