@@ -107,7 +107,7 @@
   "guidance.001": "ℹ️ {0}\n\n🎤 Text or voice note — both work.\n• Full command list: \"help\"\n• Step-by-step guide: \"guide\"\n• To ask again at any time: \"kya karun\"",
   "guidance.002": "To start setup, type \"start\".",
   "guidance.003": "Choose your language: Roman Urdu, English or اردو (buttons are below).",
-  "guidance.004": "Choose: \"Start setup\", \"See guide\" or \"Old data\" (to bring customers / products from an old system).",
+  "guidance.004": "You can start setting up your business or view our guide first.\n\n1. Start Setup\n2. View Guide",
   "guidance.005": "Please write your shop's name, for example \"Ayesha Collections\".",
   "guidance.006": "Choose your kind of shop (tap a button in the list below), or write one of: kiryana, kapray, cosmetics, electronics, food, hardware.",
   "guidance.007": "Send the city, shop type and Instagram handle together, for example \"Lahore, Clothing, @ayesha.collections\" — or type \"skip\".",

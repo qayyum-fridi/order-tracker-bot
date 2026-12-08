@@ -442,7 +442,7 @@ public partial class ConversationEngine
         switch (session.State)
         {
             case ConversationState.OnboardingBusinessName:
-                if (await TryOnboardingShortcutAsync(seller, session, message, ct)) return;
+                if (await TryOnboardingShortcutAsync(seller, session, ctx, message, ct)) return;
                 // A product line is not a shop name: it is saved and the name is asked again, instead of saving "Kurti - 1800" as the shop.
                 if (await TrySaveProductDuringOnboardingAsync(seller, session, ctx, message, ct)) return;
                 if (await TryOrderDuringOnboardingAsync(seller, session, ctx, message, requirePhoneHint: true, ct)) return;
@@ -680,7 +680,7 @@ public partial class ConversationEngine
                 return;
 
             case ConversationState.OnboardingLanguage:
-                await OnboardingLanguageChosenAsync(seller, session, message, ct);
+                await OnboardingLanguageChosenAsync(seller, session, ctx, message, ct);
                 return;
 
             case ConversationState.OnboardingStartChoice:

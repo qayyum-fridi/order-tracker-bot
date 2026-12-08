@@ -374,7 +374,7 @@ public class DataImportTests : IDisposable
         Assert.Equal(1, await db.Customers.CountAsync());
         Assert.Equal(1, await db.Products.CountAsync());
         Assert.Equal(ConversationState.OnboardingBusinessName, (await db.Sessions.FirstAsync()).State);
-        Assert.Contains(_buttonBodies, b => b.Contains("Business ka naam"));
+        Assert.Contains(_buttonBodies, b => b.Contains("business ka naam"));
     }
 
     [Fact]

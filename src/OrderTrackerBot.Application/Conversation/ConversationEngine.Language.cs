@@ -13,16 +13,17 @@ public partial class ConversationEngine
     // "Language badlein" was the third button; the seller has just picked a language, so that slot now offers moving data over (typing "change language" still works).
     private static readonly string[] StartChoiceButtons = { MessageTemplates.Get("language.start.setup"), MessageTemplates.Get("language.start.guide"), "📥 Purana data" };
     private string[] StartChoiceButtonsFor() => _features.OldDataImport ? StartChoiceButtons : StartChoiceButtons[..2];
-    private static readonly string[] BusinessNameButtons = { "📖 Guide dekhein", "🌐 Language badlein", "Baad mein karunga" };
+    private static readonly string[] BusinessNameButtons =
+        { MessageTemplates.Get("business.name.button.guide"), MessageTemplates.Get("business.name.button.language"), MessageTemplates.Get("business.name.button.later") };
     // The guide was just sent above the question, so its button is left out.
-    private static readonly string[] BusinessNameButtonsAfterGuide = { "🌐 Language badlein", "Baad mein karunga" };
+    private static readonly string[] BusinessNameButtonsAfterGuide = BusinessNameButtons[1..];
     private static readonly string[] AfterLanguageButtons = { "📋 Menu", "📦 New Order", "📖 Guide" };
     private static readonly string[] BusinessSetupButtons = { "Business Info", "Payment Method", "Language" };
     // Normalised (ButtonWords) labels of the start and name-step buttons, so a tap is never saved as a shop name.
     private static readonly HashSet<string> ButtonLikeOnboardingWords = new(StringComparer.OrdinalIgnoreCase)
     {
         "setup shuru karein", "pehle guide dekhein", "guide dekhein", "purana data", "puraana data",
-        "language badlein", "change language", "baad mein karunga", "baad mein"
+        "language badlein", "zaban tabdeel karein", "change language", "baad mein karunga", "baad mein karein", "baad mein"
     };
 
     private static string LanguageChosenText(string language, bool onboarding) => (language, onboarding) switch
@@ -46,7 +47,7 @@ public partial class ConversationEngine
         _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("language.ask"), Lang.ButtonLabels, ct);
 
     /// <summary>Called when the seller picks a language during onboarding (screen 0).</summary>
-    private async Task OnboardingLanguageChosenAsync(Seller seller, ConversationSession session, string message, CancellationToken ct)
+    private async Task OnboardingLanguageChosenAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
         if (!Lang.TryResolve(message, out var language))
         {
@@ -54,6 +55,12 @@ public partial class ConversationEngine
             return;
         }
         seller.PreferredLanguage = language;
+        if (ctx.ReturnToShopName)
+        {
+            ctx.ReturnToShopName = false;
+            await AskBusinessNameAsync(seller, session, ct);
+            return;
+        }
         SetState(session, ConversationState.OnboardingStartChoice);
         await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, LanguageChosenText(seller.PreferredLanguage, true), StartChoiceButtonsFor(), ct);
     }
@@ -62,11 +69,11 @@ public partial class ConversationEngine
     private static bool IsLanguageButton(string message) =>
         Lang.ButtonLabels.Any(label => ButtonWords(label) == ButtonWords(message));
 
-    /// <summary>A start button typed or tapped in its English or Urdu wording, as the Roman Urdu label the handlers match; other text is unchanged.</summary>
-    private static string StartButtonAsRoman(string message)
+    /// <summary>A setup button typed or tapped in its English or Urdu wording, as the Roman Urdu label the handlers match; other text is unchanged.</summary>
+    private static string SetupButtonAsRoman(string message)
     {
         var words = ButtonWords(message);
-        foreach (var label in StartChoiceButtons)
+        foreach (var label in StartChoiceButtons.Concat(BusinessNameButtons))
             foreach (var language in new[] { Lang.English, Lang.UrduScript })
                 if (MessageTranslations.TryTranslate(label, language, out var shown) && ButtonWords(shown) == words) return label;
         return message;
@@ -74,7 +81,7 @@ public partial class ConversationEngine
 
     private async Task HandleOnboardingStartChoiceAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
-        message = StartButtonAsRoman(message);
+        message = SetupButtonAsRoman(message);
         // "1" / "2" / "3" typed instead of a tap: the button in that place.
         var buttons = StartChoiceButtonsFor();
         if (int.TryParse(message.Trim(), out var picked) && picked >= 1 && picked <= buttons.Length)
@@ -90,12 +97,12 @@ public partial class ConversationEngine
         // A repeated language tap must not restart the language step or lose the start choice: show the start choice again.
         if (IsLanguageButton(message))
         {
-            await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, LanguageChosenText(seller.PreferredLanguage, true), StartChoiceButtonsFor(), ct);
+            await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("guidance.004"), StartChoiceButtonsFor(), ct);
             return;
         }
 
         var choice = ButtonWords(message);
-        if (choice.Contains("language"))
+        if (choice.Contains("language") || choice == "zaban tabdeel karein")
         {
             SetState(session, ConversationState.OnboardingLanguage);
             await AskLanguageAsync(seller, ct);
@@ -120,10 +127,10 @@ public partial class ConversationEngine
         await AskBusinessNameAsync(seller, session, ct, guideShown: choice.Contains("guide"));
     }
 
-    /// <summary>The three buttons under "Business ka naam bataiye?" must not be saved as the business name.</summary>
-    private async Task<bool> TryOnboardingShortcutAsync(Seller seller, ConversationSession session, string message, CancellationToken ct)
+    /// <summary>At the shop-name question: runs a button tap, and rejects text that is not a name, so neither is saved as the business name.</summary>
+    private async Task<bool> TryOnboardingShortcutAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
-        var choice = ButtonWords(StartButtonAsRoman(message));
+        var choice = ButtonWords(SetupButtonAsRoman(message));
         // "Pehle guide dekhein" is the start-step button label; sellers type it back when they reply to the question.
         if (choice is "guide dekhein" or "guide" or "pehle guide dekhein")
         {
@@ -132,14 +139,15 @@ public partial class ConversationEngine
             return true;
         }
 
-        if (choice is "language badlein" or "change language")
+        if (choice is "zaban tabdeel karein" or "language badlein" or "change language")
         {
+            ctx.ReturnToShopName = true;
             SetState(session, ConversationState.OnboardingLanguage);
             await AskLanguageAsync(seller, ct);
             return true;
         }
 
-        if (choice is "baad mein karunga" or "baad mein")
+        if (choice is "baad mein karein" or "baad mein karunga" or "baad mein" or "skip")
         {
             await ReplyAsync(seller, MessageTemplates.Get("business.name.later"), ct);
             return true;
@@ -152,8 +160,8 @@ public partial class ConversationEngine
             return true;
         }
 
-        // "1", "2", "..." has no letter: not a shop name. Say so and ask again instead of saving it.
-        if (!message.Any(char.IsLetter))
+        // Digits or symbols, a question, a one-word reply or a command: not a shop name. Say so and ask again instead of saving it.
+        if (!message.Any(char.IsLetter) || IsNotAShopName(message))
         {
             await ReplyAsync(seller, MessageTemplates.Get("business.name.invalid", message.Trim()), ct);
             await AskBusinessNameAsync(seller, session, ct);
@@ -161,6 +169,19 @@ public partial class ConversationEngine
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Chat or a command at the shop-name question ("kya?", "ok", "menu", "orders today"). A name given as "shop name: X" is kept, and so are
+    /// texts that read as a new customer or product ("New Customer Care"): those have their own handling.
+    /// </summary>
+    private static bool IsNotAShopName(string message)
+    {
+        if (CommandParser.TryParseShopName(message, out _)) return false;
+        var words = ButtonWords(message);
+        return message.Contains('?') || message.Contains('؟') || StartChoiceAnswerWords.Contains(words) || AcknowledgementWords.Contains(words)
+               || CommandParser.IsAffirmative(message) || CommandParser.IsNegative(message)
+               || CommandParser.TryParse(message) is { Kind: not (CommandKind.CustomerAdd or CommandKind.AddProduct) };
     }
 
     // Words that answer the start question itself ("setup", "haan", "ok") rather than name the shop.

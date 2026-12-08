@@ -124,6 +124,76 @@ public class LanguageChoiceTests : IDisposable
         Assert.Equal(ConversationState.OnboardingBusinessName, (await db.Sessions.SingleAsync()).State);
     }
 
+    // New, translated and earlier labels of the shop-name buttons: none of them is a shop name.
+    [Theory]
+    [InlineData("📖 Guide dekhein", ConversationState.OnboardingBusinessName)]
+    [InlineData("View Guide", ConversationState.OnboardingBusinessName)]
+    [InlineData("رہنمائی دیکھیں", ConversationState.OnboardingBusinessName)]
+    [InlineData("Zaban tabdeel karein", ConversationState.OnboardingLanguage)]
+    [InlineData("Change Language", ConversationState.OnboardingLanguage)]
+    [InlineData("زبان تبدیل کریں", ConversationState.OnboardingLanguage)]
+    [InlineData("Language badlein", ConversationState.OnboardingLanguage)]
+    [InlineData("Baad mein karein", ConversationState.OnboardingBusinessName)]
+    [InlineData("Set Up Later", ConversationState.OnboardingBusinessName)]
+    [InlineData("بعد میں کروں گا", ConversationState.OnboardingBusinessName)]
+    [InlineData("Baad mein karunga", ConversationState.OnboardingBusinessName)]
+    public async Task ShopNameButton_DoesItsAction_AndIsNotTheShopName(string tapped, ConversationState expected)
+    {
+        await SendAsync("hi", "Roman Urdu", "Setup shuru karein", tapped);
+
+        using var db = _dbFactory.CreateContext();
+        Assert.Null((await db.Sellers.SingleAsync()).BusinessName);
+        Assert.Equal(expected, (await db.Sessions.SingleAsync()).State);
+    }
+
+    [Theory]
+    [InlineData("kya?")]
+    [InlineData("menu")]
+    [InlineData("help")]
+    [InlineData("ok")]
+    [InlineData("haan")]
+    [InlineData("Hello")]
+    [InlineData("skip")]
+    [InlineData("orders today")]
+    public async Task ChatOrCommandAtTheShopNameQuestion_IsNotSaved(string typed)
+    {
+        await SendAsync("hi", "Roman Urdu", "Setup shuru karein", typed);
+
+        using var db = _dbFactory.CreateContext();
+        Assert.Null((await db.Sellers.SingleAsync()).BusinessName);
+        Assert.Equal(ConversationState.OnboardingBusinessName, (await db.Sessions.SingleAsync()).State);
+    }
+
+    [Theory]
+    [InlineData("Almadina")]
+    [InlineData("Shop 786")]
+    [InlineData("علی کلاتھنگ")]
+    public async Task RealName_IsStillSaved(string typed)
+    {
+        await SendAsync("hi", "Roman Urdu", "Setup shuru karein", typed);
+
+        using var db = _dbFactory.CreateContext();
+        Assert.Equal(typed, (await db.Sellers.SingleAsync()).BusinessName);
+    }
+
+    [Fact]
+    public async Task LanguageChangedAtTheShopNameQuestion_AsksTheNameAgain_OnlyThatOnce()
+    {
+        await SendAsync("hi", "Roman Urdu", "Setup shuru karein", "Zaban tabdeel karein", "English");
+
+        using (var db = _dbFactory.CreateContext())
+        {
+            Assert.Equal(Lang.English, (await db.Sellers.SingleAsync()).PreferredLanguage);
+            Assert.Equal(ConversationState.OnboardingBusinessName, (await db.Sessions.SingleAsync()).State);
+        }
+        Assert.True(MessageTranslations.TryTranslate(MessageTemplates.Get("business.name.ask"), Lang.English, out var ask));
+        Assert.Equal(ask, _buttons[^1].Body);
+
+        await SendAsync("Ali Clothing");
+        using var after = _dbFactory.CreateContext();
+        Assert.Equal("Ali Clothing", (await after.Sellers.SingleAsync()).BusinessName);
+    }
+
     [Fact]
     public async Task RepeatedLanguageTap_KeepsTheHiddenImportButtonHidden()
     {
