@@ -94,7 +94,7 @@ public partial class ConversationEngine
 
     private Task<List<Customer>> CustomersNamedAsync(Seller seller, string name, CancellationToken ct)
     {
-        var wanted = name.Trim().ToLower();
+        var wanted = Customer.FitName(name.Trim()).ToLower();
         return _db.Customers.Where(c => c.SellerId == seller.Id && c.DeletedAt == null && c.Name.ToLower().Contains(wanted))
             .OrderBy(c => c.Name).Take(GuidedChoiceLimit).ToListAsync(ct);
     }

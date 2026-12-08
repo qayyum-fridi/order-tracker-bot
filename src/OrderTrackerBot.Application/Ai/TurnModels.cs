@@ -113,8 +113,9 @@ public sealed class TurnAction
     /// <summary>update_status / cancel_order / show_order: the order number the seller said, when they said one.</summary>
     public int? OrderId { get; init; }
 
+    private string? _customerName;
     /// <summary>update_status / cancel_order / show_order / show_orders: the customer the seller named instead of (or besides) a number.</summary>
-    public string? CustomerName { get; init; }
+    public string? CustomerName { get => _customerName; init => _customerName = Domain.Entities.Customer.FitName(value); }
 
     /// <summary>update_status: one of <see cref="Statuses"/>.</summary>
     public string? Status { get; init; }

@@ -12,6 +12,7 @@
   "import.011": "✅ Imported: {0}.\nTo see it, type \"customers\" or \"catalog\" · If there is a mistake, type \"undo\".",
   "import.012": "If you want to send more products, send them now, or type \"done\".",
   "import.013": "↩️ Reverted — import removed: {0} customers, {1} products.",
+  "import.salesundone": "↩️ Sales import undone: {0} orders cancelled and their stock put back.",
   "import.014": "✅ File ready — download it, paste the data and send it back in this same chat.\nThe \"Guide\" sheet explains each column and its example. For another file, type \"import\".",
   "import.015": "⚠️ The file could not be sent — please try again a little later.",
   "import.016": "There are no more new rows to save.",

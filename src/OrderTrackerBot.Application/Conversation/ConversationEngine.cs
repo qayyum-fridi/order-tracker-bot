@@ -593,7 +593,7 @@ public partial class ConversationEngine
     public async Task SendWaitingNoticeAsync(string fromPhoneNumber, CancellationToken ct = default)
     {
         await LoadOrCreateSellerAsync(fromPhoneNumber, ct);
-        await _sender.SendTextMessageAsync(fromPhoneNumber, MessageTemplates.Get("engine.004"), ct);
+        await _sender.SendTextMessageAsync(fromPhoneNumber, MessageTemplates.Get("engine.waiting"), ct);
     }
 
     /// <summary>

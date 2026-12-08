@@ -194,7 +194,18 @@ public class Customer
     public int Id { get; set; }
     public int SellerId { get; set; }
     public Seller? Seller { get; set; }
-    public required string Name { get; set; }
+    /// <summary>The longest customer name kept. SQL Server's indexed column rejects a longer value, in a lookup as well as in a save.</summary>
+    public const int MaxNameLength = 200;
+
+    private string _name = "";
+    public required string Name { get => _name; set => _name = FitName(value); }
+
+    /// <summary>Cuts a name to <see cref="MaxNameLength"/> without splitting an emoji. Shorter names and null come back unchanged.</summary>
+    [return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(name))]
+    public static string? FitName(string? name) =>
+        name is null || name.Length <= MaxNameLength ? name
+        : name[..(char.IsHighSurrogate(name[MaxNameLength - 1]) ? MaxNameLength - 1 : MaxNameLength)].TrimEnd();
+
     public string? Phone { get; set; }
     public string? Address { get; set; }
     public string? City { get; set; }

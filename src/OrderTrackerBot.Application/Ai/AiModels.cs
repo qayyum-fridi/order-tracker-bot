@@ -1,4 +1,5 @@
 using OrderTrackerBot.Application.Intents;
+using OrderTrackerBot.Domain.Entities;
 
 namespace OrderTrackerBot.Application.Ai;
 
@@ -34,7 +35,8 @@ public sealed class AiOrderItemDraft
 
 public sealed class AiOrderDraft
 {
-    public string? CustomerName { get; init; }
+    private string? _customerName;
+    public string? CustomerName { get => _customerName; init => _customerName = Customer.FitName(value); }
     public List<AiOrderItemDraft> Items { get; init; } = new();
     public string? Phone { get; set; }
     public string? Address { get; init; }
@@ -205,7 +207,8 @@ public sealed class AiNewProduct
 /// <summary>A buyer the seller is saving before any order; phone, address and city are null when the seller did not say them.</summary>
 public sealed class AiNewCustomer
 {
-    public string Name { get; init; } = "";
+    private string _name = "";
+    public string Name { get => _name; init => _name = Customer.FitName(value); }
     public string? Phone { get; set; }
     public string? Address { get; init; }
     public string? City { get; init; }
@@ -213,7 +216,8 @@ public sealed class AiNewCustomer
 
 public sealed class AiCustomerFeedback
 {
-    public required string CustomerName { get; init; }
+    private string _customerName = "";
+    public required string CustomerName { get => _customerName; init => _customerName = Customer.FitName(value); }
     public required string Text { get; init; }
     /// <summary>positive | neutral | negative.</summary>
     public string? Sentiment { get; init; }

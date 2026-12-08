@@ -300,7 +300,7 @@ public partial class ConversationEngine
             }
             _stockWarnings.Clear();
             await _db.SaveChangesAsync(ct);
-            await ReplyAsync(seller, MessageTemplates.Get("import.014", orders.Count), ct);
+            await ReplyAsync(seller, MessageTemplates.Get("import.salesundone", orders.Count), ct);
         }
 
         await ReplyAsync(seller, MessageTemplates.Get("import.013", customers.Count, products.Count), ct);

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OrderTrackerBot.Application.Abstractions;
+using OrderTrackerBot.Domain.Entities;
 
 namespace OrderTrackerBot.Application.Conversation;
 
@@ -63,7 +64,7 @@ public sealed class ReferenceResolver
 
     public async Task<ReferenceResult> ResolveCustomerAsync(int sellerId, string name, CancellationToken ct)
     {
-        var needle = Needle(name);
+        var needle = Needle(Customer.FitName(name));
         if (needle.Length == 0) return None_();
         // Every exact match also contains the needle, so one SQL-side filter finds both kinds; the split happens here.
         var rows = await _db.Customers
