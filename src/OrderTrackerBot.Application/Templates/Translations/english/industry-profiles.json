@@ -40,7 +40,7 @@
     ]
   },
   "general": {
-    "title": "General shop",
+    "title": "General Shop",
     "menuTip": "Write the cost with every product: profit and margin come out right. Type \"industry\" to choose your kind of shop.",
     "dataFocus": "cost price and stock",
     "tips": [
@@ -60,7 +60,7 @@
     ]
   },
   "hardware": {
-    "title": "Hardware / Building",
+    "title": "Hardware / Building Materials",
     "menuTip": "Write the size and unit in the name, and see the credit balance with \"unpaid orders\".",
     "dataFocus": "stock, cost price and supplier",
     "tips": [

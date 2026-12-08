@@ -8,7 +8,7 @@ public partial class ConversationEngine
     /// <summary>One tappable answer: <paramref name="Label"/> is what the seller reads, <paramref name="Value"/> is the message the bot receives when it is tapped.</summary>
     internal sealed record ChoiceOption(string Label, string Value);
 
-    private static string ShortenChoice(string text, int max) => text.Length <= max ? text : text[..(max - 1)].TrimEnd() + "…";
+    internal static string ShortenChoice(string text, int max) => text.Length <= max ? text : text[..(max - 1)].TrimEnd() + "…";
 
     /// <summary>
     /// Sends <paramref name="body"/> with tappable options. Up to 3 short options whose label is exactly the text to send become one-tap reply

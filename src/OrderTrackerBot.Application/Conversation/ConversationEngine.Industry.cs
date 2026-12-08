@@ -55,6 +55,9 @@ public sealed partial class ConversationEngine
             return all[row - 1];
         return all.FirstOrDefault(p => p.Key.Equals(text, StringComparison.OrdinalIgnoreCase))
                ?? all.FirstOrDefault(p => p.Title.Equals(text, StringComparison.OrdinalIgnoreCase))
+               // The name as an English or Urdu seller reads it in the list ("General Shop").
+               ?? all.FirstOrDefault(p => MessageTranslations.Languages.Any(language =>
+                   MessageTranslations.TryTranslate(p.Title, language, out var shown) && shown.Equals(text, StringComparison.OrdinalIgnoreCase)))
                // "Lawn Suit - 3500" is a product that happens to hold a shop word, not an answer.
                ?? (CommandParser.TryParseProductLine(text, out _) ? null : IndustryProfiles.All.FirstOrDefault(p => p.Matches(text)))
                ?? (text.Equals("other", StringComparison.OrdinalIgnoreCase) || text.Equals("baqi", StringComparison.OrdinalIgnoreCase) ? IndustryProfiles.General : null);

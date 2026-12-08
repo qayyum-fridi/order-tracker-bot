@@ -101,7 +101,7 @@ public class MessageTranslationsTests
             MessageTemplates.Get("onboarding.021", MessageTemplates.Get("product.formats", "Brownies Box - 1200")));
 
         Assert.True(MessageTranslations.TryTranslate(roman, Lang.UrduScript, out var urdu));
-        Assert.Contains("کھانا / بیکری کاروبار", urdu);
+        Assert.Contains("کھانے پینے کی اشیاء / بیکری کاروبار", urdu);
         Assert.Contains("@qayyumfareedi", urdu);
         Assert.Contains("Brownies Box - 1200, cost 2000, stock 10", urdu);
         Assert.DoesNotContain("Product add karne ka tareeqa", urdu);

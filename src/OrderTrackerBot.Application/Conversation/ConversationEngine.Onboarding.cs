@@ -468,13 +468,13 @@ public partial class ConversationEngine
                     await ExecuteCommandAsync(seller, session, ctx, helpCmd, ct);
                     return;
                 }
-                // "skip" / "done" end setup without a kind of shop (settable later with "industry"); "cancel" / "no" just shows the list again.
+                // "skip" / "done" end setup without a kind of shop (settable later with "industry"); "cancel" / "no" or a greeting just shows the list again.
                 if (DoneOrSkip.IsMatch(message.Trim()))
                 {
                     await CompleteSetupAsync(seller, session, skipped: true, ct);
                     return;
                 }
-                if (CancelWords.Contains(message.Trim()))
+                if (CancelWords.Contains(message.Trim()) || CommandParser.TryParse(message) is { Kind: CommandKind.Greeting })
                 {
                     await AskIndustryAsync(seller, null, ct);
                     return;

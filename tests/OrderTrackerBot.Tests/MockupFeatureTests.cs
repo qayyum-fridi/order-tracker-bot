@@ -96,7 +96,7 @@ public class MockupFeatureTests : IDisposable
         var engine = IndustryEngine(db);
         foreach (var m in new[] { "start", "Roman Urdu", "Setup shuru karein", "Ayesha Collections" })
             await engine.HandleIncomingMessageAsync(Phone, m, default);
-        Assert.Contains(_sent, m => m.Contains("dukaan kis qism ki hai"));
+        Assert.Contains(_sent, m => m.Contains("dukaan kis qisam ki hai"));
 
         // The kind of shop is the last required basic: setup is complete. The city and Instagram are optional and not asked.
         await engine.HandleIncomingMessageAsync(Phone, "clothing", default);
@@ -1923,7 +1923,7 @@ public class MockupFeatureTests : IDisposable
         // The kind of shop is asked right after the shop name (the city is optional and not asked).
         foreach (var m in new[] { "start", "Roman Urdu", "Setup shuru karein", "Ayesha Collections" })
             await engine.HandleIncomingMessageAsync(Phone, m, default);
-        Assert.Contains(_sent, m => m.Contains("dukaan kis qism ki hai"));
+        Assert.Contains(_sent, m => m.Contains("dukaan kis qisam ki hai"));
         _sent.Clear();
         AiReturns(new AiMessageAnalysis { Intent = "unclear" });
         return engine;

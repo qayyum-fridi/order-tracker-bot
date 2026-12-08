@@ -27,6 +27,8 @@ public static class MessageTranslations
     private static readonly Regex PlaceholderPattern = new(@"\{(\d+)\}", RegexOptions.Compiled);
     // A line of a multi-line argument: its bullet or number ("• ", "1. ") and the text after it.
     private static readonly Regex LinePrefix = new(@"^(\s*(?:[•\-\*]|\d+[.)])?\s*)(.*)$", RegexOptions.Singleline);
+    // A line of the numbered list under a choice question: "1️⃣ " and the option.
+    private static readonly Regex KeycapLine = new("^([0-9]\uFE0F\u20E3 )(.+)$");
 
     /// <summary>The languages that have translations (every seller-facing language other than Roman Urdu).</summary>
     internal static readonly string[] Languages = { Lang.English, Lang.UrduScript };
@@ -89,6 +91,12 @@ public static class MessageTranslations
         var state = _state;
         if (!state.Texts.TryGetValue(language, out var texts) || !state.Shop.TryGetValue(language, out var shop)) return false;
 
+        // A shop title on its own is a row of the kind-of-shop list.
+        if (shop.TryGetValue(text, out var title)) { translated = title; return true; }
+        // A question with its numbered shop list below: the question is the template, each line a shop title.
+        if (TryTranslateShopList(text, language, shop, out translated)) return true;
+        translated = text;
+
         // Several rendered templates sent as one message (the guide's steps) are translated paragraph by paragraph.
         if (text.Contains(ParagraphBreak) && TryTranslateParagraphs(text, language, out translated)) return true;
         translated = text;
@@ -121,6 +129,23 @@ public static class MessageTranslations
         if (text.Contains('\n') && TryTranslateLines(text, language, out translated)) return true;
         translated = text;
         return false;
+    }
+
+    private static bool TryTranslateShopList(string text, string language, IReadOnlyDictionary<string, string> shop, out string translated)
+    {
+        translated = text;
+        var cut = text.LastIndexOf(ParagraphBreak, StringComparison.Ordinal);
+        if (cut <= 0) return false;
+        var lines = text[(cut + ParagraphBreak.Length)..].Split('\n');
+        for (var i = 0; i < lines.Length; i++)
+        {
+            var line = KeycapLine.Match(lines[i]);
+            if (!line.Success || !shop.TryGetValue(line.Groups[2].Value, out var option)) return false;
+            lines[i] = line.Groups[1].Value + option;
+        }
+        if (!TryTranslate(text[..cut], language, out var question)) return false;
+        translated = question + ParagraphBreak + string.Join("\n", lines);
+        return true;
     }
 
     private static bool TryTranslateLines(string text, string language, out string translated)

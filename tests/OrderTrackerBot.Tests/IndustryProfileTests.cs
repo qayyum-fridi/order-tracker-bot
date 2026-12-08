@@ -343,7 +343,7 @@ public class IndustryQuestionTests : IDisposable
         Assert.Equal(ConversationState.OnboardingIndustry, (await db.Sessions.FirstAsync()).State);
 
         var ask = string.Join("\n", _sent);
-        Assert.Contains("dukaan kis qism ki hai", ask);
+        Assert.Contains("dukaan kis qisam ki hai", ask);
         Assert.Contains("industry grocery", ask);
         Assert.Contains("industry clothing", ask);
         Assert.Equal(ConversationState.OnboardingIndustry, (await db.Sessions.FirstAsync()).State);
@@ -453,7 +453,7 @@ public class ProductLineAtTheShopTypeStepTests : IDisposable
         _sent.Clear();
         await engine.HandleIncomingMessageAsync(Phone, "yes", default);
         Assert.Single(await db.Products.ToListAsync());
-        Assert.Contains("dukaan kis qism ki hai", string.Join("\n", _sent));
+        Assert.Contains("dukaan kis qisam ki hai", string.Join("\n", _sent));
         Assert.Equal(ConversationState.OnboardingIndustry, (await db.Sessions.SingleAsync()).State);
     }
 
@@ -466,6 +466,6 @@ public class ProductLineAtTheShopTypeStepTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "no", default);
 
         Assert.Empty(await db.Products.ToListAsync());
-        Assert.Contains("dukaan kis qism ki hai", string.Join("\n", _sent));
+        Assert.Contains("dukaan kis qisam ki hai", string.Join("\n", _sent));
     }
 }

@@ -60,13 +60,13 @@ internal sealed class TranslatingSender : IWhatsAppSender
             texts.AddRange(sections.SelectMany(s => s.Rows).Select(r => r.Title));
             var translated = await TranslateAsync(texts, target, cancellationToken);
 
+            bodyText = FitOrOriginal(translated[0], bodyText, MaxInteractiveBody);
             var next = 2;
             var sectionTitles = sections.Select(s => FitOrOriginal(translated[next++], s.Title, MaxRowOrSectionTitle)).ToList();
             sections = sections
                 .Select((s, i) => new MenuSection(sectionTitles[i],
-                    s.Rows.Select(r => new MenuRow(r.Id, FitOrOriginal(translated[next++], r.Title, MaxRowOrSectionTitle))).ToList()))
+                    s.Rows.Select(r => new MenuRow(r.Id, FitRow(translated[next++], r.Title, bodyText))).ToList()))
                 .ToList();
-            bodyText = FitOrOriginal(translated[0], bodyText, MaxInteractiveBody);
             buttonLabel = FitOrOriginal(translated[1], buttonLabel, MaxButtonLabel);
         }
 
@@ -131,6 +131,12 @@ internal sealed class TranslatingSender : IWhatsAppSender
 
     private static string FitOrOriginal(string translated, string original, int maxLength) =>
         translated.Length <= maxLength ? translated : original;
+
+    // A long row title is cut when the message above it shows the whole wording; otherwise the original stays.
+    private static string FitRow(string translated, string original, string body) =>
+        translated.Length > MaxRowOrSectionTitle && body.Contains(translated)
+            ? ConversationEngine.ShortenChoice(translated, MaxRowOrSectionTitle)
+            : FitOrOriginal(translated, original, MaxRowOrSectionTitle);
 
     /// <summary>One result per input, in order; anything that could not be translated safely comes back unchanged.</summary>
     private async Task<IReadOnlyList<string>> TranslateAsync(IReadOnlyList<string> texts, string language, CancellationToken cancellationToken)

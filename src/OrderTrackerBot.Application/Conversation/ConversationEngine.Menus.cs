@@ -22,5 +22,7 @@ public partial class ConversationEngine
     private static string HelpTextFor(Seller seller) => MessageTemplates.Get("commands.041", Industry(seller).MenuTip);
 
     // Screen 10b: categorized menu.
-    private static string MenuTextFor(Seller seller) => MessageTemplates.Get("commands.042", Industry(seller).MenuTip, Industry(seller).Title);
+    // A seller who has not picked a kind of shop is not told they run a general one.
+    private static string MenuTextFor(Seller seller) => MessageTemplates.Get("commands.042", Industry(seller).MenuTip,
+        seller.BusinessType is null ? MessageTemplates.Get("menu.shop.unset") : Industry(seller).Title);
 }
