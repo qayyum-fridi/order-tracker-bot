@@ -405,3 +405,67 @@ public class IndustryQuestionTests : IDisposable
         Assert.Null(saved.City); // the city is optional and was never asked
     }
 }
+
+public class ProductLineAtTheShopTypeStepTests : IDisposable
+{
+    private const string Phone = "923001234567";
+    private readonly TestDbContextFactory _dbFactory = new();
+    private readonly List<string> _sent = new();
+    public void Dispose() => _dbFactory.Dispose();
+
+    private async Task<(AppDbContext Db, ConversationEngine Engine)> StartAsync(bool confirm)
+    {
+        var sender = new Mock<IWhatsAppSender>();
+        sender.Setup(s => s.SendTextMessageAsync(Phone, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, CancellationToken>((_, t, _) => _sent.Add(t)).Returns(Task.CompletedTask);
+        sender.Setup(s => s.SendButtonsMessageAsync(Phone, It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, IReadOnlyList<string>, CancellationToken>((_, b, _, _) => _sent.Add(b)).Returns(Task.CompletedTask);
+        sender.Setup(s => s.SendListMessageAsync(Phone, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<MenuSection>>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, string, IReadOnlyList<MenuSection>, CancellationToken>((_, b, _, _, _) => _sent.Add(b)).Returns(Task.CompletedTask);
+        var db = _dbFactory.CreateContext();
+        db.Sellers.Add(new Seller { WhatsAppPhoneNumber = Phone, BusinessName = "Ayesha", Session = new ConversationSession { State = ConversationState.OnboardingIndustry } });
+        await db.SaveChangesAsync();
+        var engine = new ConversationEngine(db, Mock.Of<IAiOrderAssistant>(), sender.Object, Mock.Of<IFounderAlertNotifier>(),
+            features: new FeatureOptions { ShortcutButtons = false, IndustryQuestion = true, ProductConfirmation = confirm });
+        return (db, engine);
+    }
+
+    [Fact]
+    public async Task AProductLineWithAShopWord_IsAProduct_NotTheShopType()
+    {
+        var (db, engine) = await StartAsync(confirm: false);
+        await engine.HandleIncomingMessageAsync(Phone, "Lawn Suit - 3500", default);
+
+        Assert.Equal("Lawn Suit", (await db.Products.SingleAsync()).Name);
+        Assert.Null((await db.Sellers.SingleAsync()).BusinessType);
+        Assert.Equal(ConversationState.OnboardingIndustry, (await db.Sessions.SingleAsync()).State);
+    }
+
+    [Theory]
+    [InlineData("Lawn Suit - 3500")]
+    [InlineData("Water Bottle - 500")]
+    public async Task AProductLine_IsSavedOnlyAfterYes_AndTheShopTypeIsAskedAgain(string line)
+    {
+        var (db, engine) = await StartAsync(confirm: true);
+        await engine.HandleIncomingMessageAsync(Phone, line, default);
+        Assert.Empty(await db.Products.ToListAsync());
+
+        _sent.Clear();
+        await engine.HandleIncomingMessageAsync(Phone, "yes", default);
+        Assert.Single(await db.Products.ToListAsync());
+        Assert.Contains("dukaan kis qism ki hai", string.Join("\n", _sent));
+        Assert.Equal(ConversationState.OnboardingIndustry, (await db.Sessions.SingleAsync()).State);
+    }
+
+    [Fact]
+    public async Task NoToTheProduct_AsksTheShopTypeAgain()
+    {
+        var (db, engine) = await StartAsync(confirm: true);
+        await engine.HandleIncomingMessageAsync(Phone, "Water Bottle - 500", default);
+        _sent.Clear();
+        await engine.HandleIncomingMessageAsync(Phone, "no", default);
+
+        Assert.Empty(await db.Products.ToListAsync());
+        Assert.Contains("dukaan kis qism ki hai", string.Join("\n", _sent));
+    }
+}

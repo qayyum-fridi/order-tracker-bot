@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using OrderTrackerBot.Application.Formatting;
 using OrderTrackerBot.Application.Templates;
 using OrderTrackerBot.Domain.Entities;
+using OrderTrackerBot.Domain.Enums;
 
 namespace OrderTrackerBot.Application.Conversation;
 
@@ -154,6 +155,7 @@ public partial class ConversationEngine
                 ctx.TapJob = "product";
                 await ReplyAsync(seller, MessageTemplates.Get("tapflow.product.more"), ct);
             }
+            await RepromptAfterSetupProductAsync(seller, ct);
             return true;
         }
         // "cost 1400" before Save: the cost price of the waiting product(s), shown again for YES.
@@ -168,6 +170,7 @@ public partial class ConversationEngine
         if (CommandParser.IsNegative(answer) || answer.Trim().Equals("cancel", StringComparison.OrdinalIgnoreCase))
         {
             await ReplyAsync(seller, MessageTemplates.Get("commands.051"), ct);
+            await RepromptAfterSetupProductAsync(seller, ct);
             return true;
         }
         // A correction to the waiting product ("category is Summer Wear", "variants Excel mein hain") is applied and shown again,
@@ -186,6 +189,12 @@ public partial class ConversationEngine
             await ReplyAsync(seller, MessageTemplates.Get("product.pending.dropped", string.Join(", ", pending.Select(p => p.Name))), ct);
         return false;
     }
+
+    // A product answered during a setup question: that question is still open, so it is asked again. The product step has no question to repeat.
+    private Task RepromptAfterSetupProductAsync(Seller seller, CancellationToken ct) =>
+        seller.Session is { State: ConversationState.OnboardingBusinessName or ConversationState.OnboardingOptionalDetails or ConversationState.OnboardingIndustry } session
+            ? RepromptOnboardingStepAsync(seller, session, null, ct)
+            : Task.CompletedTask;
 
     internal sealed record PendingVariantOption(string Label, string? Size, string? Color);
     internal sealed record PendingVariantChoice(int LineIndex, List<PendingVariantOption> Options);

@@ -198,10 +198,19 @@ public partial class ConversationEngine
         return message.Contains(name, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>"Kurti - 1800" at any setup step: the product is saved, then the step's own question is asked again.</summary>
-    private async Task<bool> TrySaveProductDuringOnboardingAsync(Seller seller, ConversationSession session, string message, CancellationToken ct)
+    /// <summary>
+    /// "Kurti - 1800" at any setup step: the product is saved (after YES with Features:ProductConfirmation, as after setup), then the step's own
+    /// question is asked again.
+    /// </summary>
+    private async Task<bool> TrySaveProductDuringOnboardingAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
         if (PhoneNumber.IsMatch(message) || !CommandParser.TryParseProductLine(message, out ProductLine? line) || line is null) return false;
+        if (_features.ProductConfirmation)
+        {
+            // The step's question follows the YES / NO (TryHandlePendingProductAsync).
+            await AskProductConfirmationAsync(seller, ctx, new[] { line }, ct);
+            return true;
+        }
         if ((await UpsertProductAsync(seller, line, ct)).Product is not { } listed) return false;
         await _db.SaveChangesAsync(ct);
         await RepromptOnboardingStepAsync(seller, session,
@@ -209,23 +218,23 @@ public partial class ConversationEngine
         return true;
     }
 
-    /// <summary>Sends <paramref name="text"/> and then the question of the setup step the seller is still on.</summary>
-    private async Task RepromptOnboardingStepAsync(Seller seller, ConversationSession session, string text, CancellationToken ct)
+    /// <summary>Sends <paramref name="text"/> (if any) and then the question of the setup step the seller is still on.</summary>
+    private async Task RepromptOnboardingStepAsync(Seller seller, ConversationSession session, string? text, CancellationToken ct)
     {
         switch (session.State)
         {
             case ConversationState.OnboardingBusinessName:
-                await ReplyAsync(seller, text + "\n\n" + MessageTemplates.Get("onboarding.033"), ct);
+                await ReplyAsync(seller, (text is null ? "" : text + "\n\n") + MessageTemplates.Get("onboarding.033"), ct);
                 return;
             case ConversationState.OnboardingOptionalDetails:
-                await ReplyAsync(seller, text + "\n\n" + MessageTemplates.Get("onboarding.035"), ct);
+                await ReplyAsync(seller, (text is null ? "" : text + "\n\n") + MessageTemplates.Get("onboarding.035"), ct);
                 return;
             case ConversationState.OnboardingIndustry:
-                await ReplyAsync(seller, text, ct);
+                if (text is not null) await ReplyAsync(seller, text, ct);
                 await AskIndustryAsync(seller, null, ct);
                 return;
             default:
-                await SendAddProductChoicesAsync(seller, text, ct);
+                await SendAddProductChoicesAsync(seller, text!, ct);
                 return;
         }
     }
@@ -435,7 +444,7 @@ public partial class ConversationEngine
             case ConversationState.OnboardingBusinessName:
                 if (await TryOnboardingShortcutAsync(seller, session, message, ct)) return;
                 // A product line is not a shop name: it is saved and the name is asked again, instead of saving "Kurti - 1800" as the shop.
-                if (await TrySaveProductDuringOnboardingAsync(seller, session, message, ct)) return;
+                if (await TrySaveProductDuringOnboardingAsync(seller, session, ctx, message, ct)) return;
                 if (await TryOrderDuringOnboardingAsync(seller, session, ctx, message, requirePhoneHint: true, ct)) return;
                 seller.BusinessName = FitShopName(CommandParser.TryParseShopName(message, out var typedName) ? typedName : message);
                 // Setup needs only the shop name and the kind of shop: the kind comes next (taps) and setup completes on that pick. The city is optional and not asked here.
@@ -469,7 +478,7 @@ public partial class ConversationEngine
                     return;
                 }
                 var picked = PickIndustry(message);
-                if (picked is null && await TrySaveProductDuringOnboardingAsync(seller, session, message, ct)) return;
+                if (picked is null && await TrySaveProductDuringOnboardingAsync(seller, session, ctx, message, ct)) return;
                 if ((picked is null || PhoneNumber.IsMatch(message))
                     && await TryOrderDuringOnboardingAsync(seller, session, ctx, message, requirePhoneHint: true, ct)) return;
                 // "joote bechta hoon" matches no alias: the AI reads which kind of shop it is, quoting the words (flag DynamicAnswers); the aliases stay the free first check.
@@ -511,7 +520,7 @@ public partial class ConversationEngine
                     return;
                 }
                 // A product line is not the city or Instagram handle: it is saved and this step stays open.
-                if (await TrySaveProductDuringOnboardingAsync(seller, session, message, ct)) return;
+                if (await TrySaveProductDuringOnboardingAsync(seller, session, ctx, message, ct)) return;
                 if (await TryOrderDuringOnboardingAsync(seller, session, ctx, message, requirePhoneHint: true, ct)) return;
                 // The city was the answer here; the kind of shop comes next as taps, then the first product (no product-count question).
                 if (!DoneOrSkip.IsMatch(message)) ApplyBusinessInfo(seller, message, keepType: true);
