@@ -37,6 +37,9 @@ public sealed record IndustryProfile(
     /// <summary>"Chini 5 kg - 950, cost 440": the first example with its cost.</summary>
     public string CostLine => FullParts.Length > 1 ? FullParts[0] + ", " + FullParts[1] : MainLine;
 
+    /// <summary>The first unit of this kind of shop that is not "piece" ("kg", "set"), for the unit tip's example.</summary>
+    public string ExampleUnit => Units.FirstOrDefault(u => u != "piece") ?? "kg";
+
     /// <summary>The product name of <see cref="SimpleProduct"/> ("Chini 5 kg"), for "stock Chini 5 kg 20".</summary>
     public string SimpleProductName => SimpleProduct.Split(" - ")[0];
 

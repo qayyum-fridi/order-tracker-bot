@@ -369,7 +369,7 @@ public partial class ConversationEngine
             // "new order" opens the tap-by-tap order (customer, then product), which needs no typing.
             // Products first: the tap-by-tap order picks from the catalog.
             new Abstractions.MenuRow("add product", "➕ Pehla product add"),
-            new Abstractions.MenuRow("new order", "📦 Pehla order darj karein"),
+            new Abstractions.MenuRow("new order", "📦 Pehla order likhein"),
             new Abstractions.MenuRow("guide", "📖 2 minute ka guide"),
             new Abstractions.MenuRow("catalog", "🛍️ Catalog dekhein"),
             new Abstractions.MenuRow("add payment", "💰 Payment number add"),
@@ -466,6 +466,17 @@ public partial class ConversationEngine
                 if (CommandParser.TryParse(message) is { Kind: CommandKind.Help or CommandKind.Menu } helpCmd)
                 {
                     await ExecuteCommandAsync(seller, session, ctx, helpCmd, ct);
+                    return;
+                }
+                // "skip" / "done" end setup without a kind of shop (settable later with "industry"); "cancel" / "no" just shows the list again.
+                if (DoneOrSkip.IsMatch(message.Trim()))
+                {
+                    await CompleteSetupAsync(seller, session, skipped: true, ct);
+                    return;
+                }
+                if (CancelWords.Contains(message.Trim()))
+                {
+                    await AskIndustryAsync(seller, null, ct);
                     return;
                 }
                 // A start-step button tapped here (e.g. "Purana data") is not an unknown shop type: answer it instead of apologising.

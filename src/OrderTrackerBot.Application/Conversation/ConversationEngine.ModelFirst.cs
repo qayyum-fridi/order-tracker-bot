@@ -139,6 +139,14 @@ public partial class ConversationEngine
     {
         if (!seller.OnboardingComplete || session.State != ConversationState.Idle) return false;
         if (CommandParser.TryParse(message) is { } typed ? !CarriesSentence(message, typed) : LearnedCommandFor(ctx, message) is not null) return false;
+        // "yes", "cancel", "done": an answer with no question open needs no AI, so it is not reported as the AI being down.
+        var word = message.Trim();
+        if (CommandParser.IsAffirmative(word) || CommandParser.IsNegative(word) || CancelWords.Contains(word) || DoneOrSkip.IsMatch(word))
+        {
+            if (beforeRun is not null) await beforeRun();
+            await ReplyAsync(seller, MessageTemplates.Get("engine.nothingopen"), ct);
+            return true;
+        }
         if (_issues is not null) await _issues.ReportAsync(Abstractions.IssueCodes.UnderstandingUnavailable, seller.WhatsAppPhoneNumber, null, null, ct);
         await RecordUnplacedAsync(seller, "model_ai_unavailable", message, null, null, ct);
         if (beforeRun is not null) await beforeRun();

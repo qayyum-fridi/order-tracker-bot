@@ -285,7 +285,7 @@ public static class CommandParser
     private static readonly Regex BusinessSetup = new(@"^(business\s+setup|setup|settings)$", Opts);
     private static readonly Regex PaymentMethodPrompt = new(@"^payment\s+method$", Opts);
     private static readonly Regex LeadingSymbols = new(@"^[\p{So}\p{Cs}\uFE0F\u200D\s]+", RegexOptions.Compiled);
-    private static readonly Regex Menu = new(@"^(menu|مینو)$", Opts);
+    private static readonly Regex Menu = new(@"^((?:main\s+)?menu|مینو)$", Opts);
     // Report periods: today (default) / "yesterday" / "lastmonth" -> ParsedCommand.Text. Roman Urdu "aaj ke orders",
     // "kal ka summary", "pichle mahine ke orders" and the Urdu-script equivalents are accepted alongside English.
     private const string Of = @"(?:ka|ke|ki|کا|کے|کی)";

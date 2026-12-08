@@ -215,7 +215,9 @@ public partial class ConversationEngine
                 await HandleRestoreCustomerAsync(seller, cmd.Text!, ct);
                 return;
             case CommandKind.MoreCustomers:
-                await HandleCustomerListAsync(seller, ctx, ct, ctx.CustomerListPage + 1);
+                // "next" / "aur" with no customer list shown has nothing to continue.
+                if (ctx.LastListCustomerIds is null) await ReplyAsync(seller, MessageTemplates.Get("engine.nothingopen"), ct);
+                else await HandleCustomerListAsync(seller, ctx, ct, ctx.CustomerListPage + 1);
                 return;
             case CommandKind.CampaignStatus:
                 await HandleCampaignStatusAsync(seller, ct);
@@ -1198,7 +1200,7 @@ public partial class ConversationEngine
         ctx!.ProductHowToShown = true;
         // A new product sold by the piece: say which units suit this kind of shop, so a kg / set / pair / tola product isn't saved as pieces by accident.
         if (Industry(seller).Units.Length > 0)
-            await ReplyAsync(seller, MessageTemplates.Get("commands.049", Industry(seller).MainLine, string.Join(", ", Industry(seller).Units)), ct);
+            await ReplyAsync(seller, MessageTemplates.Get("commands.049", Industry(seller).ExampleUnit, string.Join(", ", Industry(seller).Units)), ct);
     }
 
     /// <summary>

@@ -575,14 +575,11 @@ public partial class ConversationEngine
 
     public async Task HandleUnsupportedMediaAsync(string fromPhoneNumber, string mediaType, CancellationToken ct = default)
     {
+        var example = Industry(await LoadOrCreateSellerAsync(fromPhoneNumber, ct)).OrderExample;
         await _sender.SendTextMessageAsync(fromPhoneNumber, mediaType switch
         {
-            "audio" =>
-                "🎤 Voice message mila, lekin abhi main sirf TEXT samajh sakta hoon.\n\n" +
-                "Order ko likh kar bhejein, e.g.:\n\"Ayesha, 2 suit, 03001234567\"",
-            "image" =>
-                "📷 Yeh screenshot abhi parh nahi saka — order ki tafseel TEXT mein likh kar bhejein, e.g.:\n" +
-                "\"Ayesha, 2 suit, 03001234567\"",
+            "audio" => MessageTemplates.Get("engine.media.audio", example),
+            "image" => MessageTemplates.Get("engine.media.image", example),
             _ => MessageTemplates.Get("engine.006")
         }, ct);
         await _db.SaveChangesAsync(ct);
@@ -594,6 +591,24 @@ public partial class ConversationEngine
     {
         await LoadOrCreateSellerAsync(fromPhoneNumber, ct);
         await _sender.SendTextMessageAsync(fromPhoneNumber, MessageTemplates.Get("engine.waiting"), ct);
+    }
+
+    /// <summary>
+    /// A server restart cut this seller's message off. The message may have saved an order before that, so the orders of the last
+    /// minutes are named and nothing is saved twice.
+    /// </summary>
+    public async Task SendInterruptedNoticeAsync(string fromPhoneNumber, bool voice, CancellationToken ct = default)
+    {
+        var seller = await LoadOrCreateSellerAsync(fromPhoneNumber, ct);
+        var since = DateTime.UtcNow.AddMinutes(-10);
+        var recent = await _db.Orders.Where(o => o.SellerId == seller.Id && o.CreatedAt >= since)
+            .OrderByDescending(o => o.Id).Take(5).Select(o => o.Id).ToListAsync(ct);
+        var saved = recent.Count > 0
+            ? MessageTemplates.Get("engine.interrupted.saved", string.Join(", ", recent.Select(id => "#" + id)))
+            : MessageTemplates.Get("engine.interrupted.none");
+        await _sender.SendTextMessageAsync(fromPhoneNumber,
+            MessageTemplates.Get("engine.interrupted", voice ? "voice note" : "message") + "\n\n" + saved, ct);
+        await _db.SaveChangesAsync(ct);
     }
 
     /// <summary>

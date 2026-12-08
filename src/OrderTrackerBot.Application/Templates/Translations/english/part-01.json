@@ -49,7 +49,7 @@
   "commands.046": "This Week",
   "commands.047": "This Month",
   "commands.048": "Custom Dates",
-  "commands.049": "📏 If the unit is not a piece, write it after the name (like \"{0}\"). Units for your business: {1}",
+  "commands.049": "📏 If the unit is not a piece, write it after the name (like \"Name 5 {0} - 800\"). Units for your business: {1}",
   "commands.050": "🔎 This product will be saved like this:\n{0}\n\nIf it is correct, press ✅ Save or type \"yes\". If it is wrong, press ❌ Cancel and write the correct details again.",
   "commands.051": "ℹ️ The product was not saved. Please write the correct details again.",
   "commands.052": "🔎 These products will be saved like this:\n{0}\n\nIf it is correct, press ✅ Save or type \"yes\". If it is wrong, press ❌ Cancel and write the correct details again.",
