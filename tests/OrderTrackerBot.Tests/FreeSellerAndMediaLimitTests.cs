@@ -80,7 +80,7 @@ public class FreeSellerAndMediaLimitTests : IDisposable
 
         var second = await db.Sellers.FirstAsync(s => s.WhatsAppPhoneNumber == Second);
         Assert.NotNull(second.TrialEndsAt);
-        Assert.Contains(_sent, m => m.Contains("14-din FREE trial"));
+        Assert.Contains(_sent, m => m.Contains("14 din ka FREE trial"));
     }
 
     [Fact]

@@ -105,7 +105,7 @@ public class MockupFeatureTests : IDisposable
         Assert.Null(seller.City);
         Assert.Equal("Kapray / Lawn / Boutique", seller.BusinessType);
         Assert.NotNull(seller.TrialEndsAt);
-        Assert.Contains(_sent, m => m.Contains("14-din FREE trial"));
+        Assert.Contains(_sent, m => m.Contains("14 din ka FREE trial"));
     }
 
     [Fact]

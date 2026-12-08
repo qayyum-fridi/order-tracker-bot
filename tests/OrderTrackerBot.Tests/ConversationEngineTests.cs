@@ -1427,7 +1427,7 @@ public class ConversationEngineTests : IDisposable
         Assert.True(seller.OnboardingComplete);
         Assert.Equal(1, await db.Products.CountAsync());
         // The after-setup list is one of the lists sent by the Done turn; the shop-or-delivery question is sent too.
-        Assert.Contains(listBodies, b => b.Contains("Aage kya karna hai?"));
+        Assert.Contains(listBodies, b => b.Contains("Ab aap kya karna chahenge?"));
     }
 
     [Fact]

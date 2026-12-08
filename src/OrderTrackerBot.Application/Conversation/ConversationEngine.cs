@@ -244,9 +244,18 @@ public partial class ConversationEngine
 
         // The answer to "do you ship too?" asked at the end of setup.
         // "1" / "2" typed instead of a tap mean the first / second choice (shop only, delivery too), but only as the very next message:
-        // a later "1" answers whatever was asked since.
-        var typedSalesMode = ctx.SalesModeJustAsked ? message.Trim() switch { "1" or "١" or "۱" => "counter", "2" or "٢" or "۲" => "delivery", _ => null } : null;
+        // a later "1" answers whatever was asked since, and so does a number while a picture waits for its type.
+        var numberIsForUs = ctx.SalesModeJustAsked && ctx.PendingPictureMediaIds is not { Count: > 0 };
+        var typedSalesMode = numberIsForUs ? message.Trim() switch { "1" or "١" or "۱" => "counter", "2" or "٢" or "۲" => "delivery", _ => null } : null;
+        var wrongNumber = numberIsForUs && typedSalesMode is null && message.Trim() is { Length: 1 } digit && char.IsDigit(digit[0]);
         ctx.SalesModeJustAsked = false;
+        if (ctx.AwaitingSalesMode && wrongNumber)
+        {
+            ctx.SalesModeJustAsked = true;
+            await AskSalesModeAsync(seller, ct);
+            await PersistAsync(session, ctx, ct);
+            return;
+        }
         if (ctx.AwaitingSalesMode && (ReadSalesMode(message) ?? typedSalesMode) is { } salesMode)
         {
             ctx.AwaitingSalesMode = false;

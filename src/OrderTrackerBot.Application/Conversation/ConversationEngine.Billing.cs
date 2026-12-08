@@ -73,7 +73,7 @@ public partial class ConversationEngine
 
     private string TrialStartedText(Seller seller) =>
         BillingApplies(seller) && seller.TrialEndsAt is { } end
-            ? $"\n🎁 Aapka {_billing.TrialDays}-din FREE trial shuru ho gaya hai (card ki zaroorat nahi).\nTrial khatam: {end:d MMMM}\n"
+            ? "\n" + MessageTemplates.Get("onboarding.trial", _billing.TrialDays, end.ToString("d MMMM", System.Globalization.CultureInfo.InvariantCulture)) + "\n"
             : "";
 
     private string[] PlanButtons => new[] { $"Basic - Rs.{_billing.BasicPrice:0}", $"Pro - Rs.{_billing.ProPrice:0}" };

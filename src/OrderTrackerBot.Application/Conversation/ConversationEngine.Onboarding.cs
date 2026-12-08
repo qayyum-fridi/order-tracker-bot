@@ -275,11 +275,20 @@ public partial class ConversationEngine
     internal static string? ReadSalesMode(string message)
     {
         var text = message.Trim();
-        if (text.Equals("sales-counter", StringComparison.OrdinalIgnoreCase) || text.Contains("Sirf dukan", StringComparison.OrdinalIgnoreCase)
-            || text.Contains("dukan par", StringComparison.OrdinalIgnoreCase) || text.Contains("صرف دکان")) return "counter";
-        if (text.Equals("sales-delivery", StringComparison.OrdinalIgnoreCase) || text.Contains("Delivery bhi", StringComparison.OrdinalIgnoreCase)
-            || text.Contains("ڈیلیوری بھی")) return "delivery";
+        bool Has(params string[] phrases) => phrases.Any(p => text.Contains(p, StringComparison.OrdinalIgnoreCase));
+        // Delivery first: "dukan par bhi aur delivery bhi" also names the shop.
+        if (text.Equals("sales-delivery", StringComparison.OrdinalIgnoreCase)
+            || Has("delivery bhi", "+ delivery", "in-store and delivery", "ڈیلیوری بھی", "+ ڈیلیوری")) return "delivery";
+        if (text.Equals("sales-counter", StringComparison.OrdinalIgnoreCase)
+            || Has("sirf dukan", "sirf dukaan", "dukan par", "in-store only", "صرف دکان")) return "counter";
         return null;
+    }
+
+    private Task AskSalesModeAsync(Seller seller, CancellationToken ct)
+    {
+        _lastReply = MessageTemplates.Get("sales-mode.001");
+        return _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, _lastReply,
+            new[] { MessageTemplates.Get("sales-mode.counter.label"), MessageTemplates.Get("sales-mode.delivery.label") }, ct);
     }
 
     /// <summary>Ends setup: the free trial starts, the seller is idle and gets the menu and the guide offer. "done" / "skip", or a real command once a product is saved.</summary>
@@ -288,20 +297,25 @@ public partial class ConversationEngine
         seller.OnboardingComplete = true;
         StartTrial(seller);
         SetState(session, ConversationState.Idle);
+        // One template per paragraph, so each is translated by its hand-written text.
+        var paragraphs = new List<string> { MessageTemplates.Get("onboarding.done") };
         // Picking the kind of shop ends setup: say which one was set, so a tap or a spoken number visibly "took".
-        var reply = skipped
-            ? (shopType is null ? MessageTemplates.Get("onboarding.024", TrialStartedText(seller)) : MessageTemplates.Get("onboarding.039", shopType, TrialStartedText(seller)))
-            : MessageTemplates.Get("onboarding.025", TrialStartedText(seller));
+        if (shopType is not null)
+            paragraphs.AddRange(new[] { MessageTemplates.Get("onboarding.039", shopType), MessageTemplates.Get("onboarding.next") });
+        else
+            paragraphs.Add(MessageTemplates.Get(skipped ? "onboarding.024" : "onboarding.025"));
+        if (TrialStartedText(seller).Trim() is { Length: > 0 } trial) paragraphs.Add(trial);
+        paragraphs.Add(MessageTemplates.Get("disclaimer.001"));
+        paragraphs.Add(MessageTemplates.Get("onboarding.013"));
         // One list with the next steps (the 2-minute guide is a row in it), then the one setup question: two messages, not three.
-        await _sender.SendListMessageAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("onboarding.013", reply.TrimEnd() + "\n\n" + MessageTemplates.Get("disclaimer.001")),
-            "Options dekhein", AfterSetupSections, ct);
+        await _sender.SendListMessageAsync(seller.WhatsAppPhoneNumber, string.Join("\n\n", paragraphs),
+            MessageTemplates.Get("onboarding.options"), AfterSetupSections(), ct);
         // One question after setup: do they ship too? The answer decides whether orders ask for a phone and address.
         if (seller.SalesMode is null && _turnCtx is not null)
         {
             _turnCtx.AwaitingSalesMode = true;
             _turnCtx.SalesModeJustAsked = true;
-            await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("sales-mode.001"),
-                new[] { new ChoiceOption(MessageTemplates.Get("sales-mode.counter.label"), "sales-counter"), new ChoiceOption(MessageTemplates.Get("sales-mode.delivery.label"), "sales-delivery") }, ct);
+            await AskSalesModeAsync(seller, ct);
         }
     }
 
@@ -362,21 +376,25 @@ public partial class ConversationEngine
     private static readonly string[] AddProductChoices = { "➕ Aur product", "📋 Catalog dekhein", "✅ Done" };
 
     // Row ids are real commands — a tapped row arrives as that text.
-    private static readonly IReadOnlyList<Abstractions.MenuSection> AfterSetupSections = new[]
+    private static IReadOnlyList<Abstractions.MenuSection> AfterSetupSections()
     {
-        new Abstractions.MenuSection("Shuru karein", new[]
+        static Abstractions.MenuRow Row(string command, string key) => new(command, MessageTemplates.Get(key));
+        return new[]
         {
-            // "new order" opens the tap-by-tap order (customer, then product), which needs no typing.
-            // Products first: the tap-by-tap order picks from the catalog.
-            new Abstractions.MenuRow("add product", "➕ Pehla product add"),
-            new Abstractions.MenuRow("new order", "📦 Pehla order likhein"),
-            new Abstractions.MenuRow("guide", "📖 2 minute ka guide"),
-            new Abstractions.MenuRow("catalog", "🛍️ Catalog dekhein"),
-            new Abstractions.MenuRow("add payment", "💰 Payment number add"),
-            new Abstractions.MenuRow("menu", "📋 Main menu"),
-            new Abstractions.MenuRow("help", "🆘 Help")
-        })
-    };
+            new Abstractions.MenuSection(MessageTemplates.Get("onboarding.section"), new[]
+            {
+                // Products first: the tap-by-tap order picks from the catalog.
+                Row("add product", "onboarding.row.product"),
+                // "new order" opens the tap-by-tap order (customer, then product), which needs no typing.
+                Row("new order", "onboarding.row.order"),
+                Row("guide", "onboarding.row.guide"),
+                Row("catalog", "onboarding.row.catalog"),
+                Row("add payment", "onboarding.row.payment"),
+                Row("menu", "onboarding.row.menu"),
+                Row("help", "onboarding.row.help")
+            })
+        };
+    }
 
     // Offered right after the catalog-size question, alongside the "enter your first product" prompt — a way
     // out for sellers who aren't ready to type products yet. 4 options need a list (WhatsApp buttons cap at 3).

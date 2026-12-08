@@ -94,17 +94,25 @@ Filhal, barae meherbani apni dukaan ki category select karein. Neeche di gayi li
 (list repeats)</td></tr><tr><th>English / Urdu seller</th><td dir='auto'>A long shop name is cut with … on the list row; the numbered line in the message shows it in full.</td></tr><tr><th>menu before choosing</th><td dir='auto'>Menu says &quot;Aap ki dukaan: abhi select nahi ki&quot;.</td></tr></table></div>
 <h4>Files</h4><ul class="files"><li>src/OrderTrackerBot.Application/Conversation/ConversationEngine.Onboarding.cs</li><li>src/OrderTrackerBot.Application/Conversation/ConversationEngine.Industry.cs</li><li>src/OrderTrackerBot.Application/Conversation/IndustryProfiles.cs</li><li>src/OrderTrackerBot.Application/Templates/MessageTranslations.cs</li><li>src/OrderTrackerBot.Application/Templates/Messages/industry.json</li><li>src/OrderTrackerBot.Application/Templates/Messages/onboarding.json</li></ul></div></div></section><section id="s06" data-flag="1">
 <header><span class="num">06</span><h3>Setup done + how do you sell</h3><code>Idle (waiting for sales mode)</code></header>
-<div class="cols"><div class="chat"><div class="me">1</div><div class='bubble'><pre dir='auto'>Ji theek hai — dukaan ki qism Kapray / Lawn / Boutique set ho gayi ✅.
-👉 Pehle apne products add karein (neeche &quot;➕ Pehla product add&quot; dabayein) — phir order sirf tap se ban jayega.
+<div class="cols"><div class="chat"><div class="me">1</div><div class='bubble'><pre dir='auto'>🎉 Aapka setup mukammal ho gaya hai!
 
-🎁 Aapka 14-din FREE trial shuru ho gaya hai (card ki zaroorat nahi).
-Trial khatam: 22 December
+Ji, aapki dukaan ki category Kapray / Lawn / Boutique set kar di gayi hai. ✅
 
-⚠️ Zaroori: awaaz aur tasveer se parhi gayi cheezein galat ho sakti hain (naam, phone, rakam, lafz). Har order, payment aur rakam YES / Save se pehle khud check karein. Bot ka hisaab aap ke apne record ka substitute nahi.
+👉 Sab se pehle apne products add karein. Neeche &quot;➕ Pehla product add&quot; par tap karein. Iske baad aap sirf kuch taps mein order bana sakenge.
 
-Aage kya karna hai? Neeche se chunein 👇</pre><div class=btns><span class='btn'>➕ Pehla product add</span><span class='btn'>📦 Pehla order likhein</span><span class='btn'>📖 2 minute ka guide</span><span class='btn'>🛍️ Catalog dekhein</span><span class='btn'>💰 Payment number add</span><span class='btn'>📋 Main menu</span><span class='btn'>🆘 Help</span></div></div><div class='bubble'><pre dir='auto'>🛒 Aap kaise bechte hain?</pre><div class=btns><span class='btn'>🏪 Sirf dukan par</span><span class='btn'>🚚 Delivery bhi hai</span></div></div></div>
+🎁 Aapka 14 din ka FREE trial shuru ho gaya hai. Iske liye card ki zaroorat nahi.
+📅 Trial khatam hone ki tareekh: 22 December
+
+⚠️ Zaroori hidayat:
+Awaaz ya tasveer se hasil ki gayi maloomat mein ghalti ho sakti hai, jaise product ka naam, phone number, rakam ya doosri tafseel.
+Har order, payment aur rakam ko YES / Save karne se pehle khud check karein.
+Bot ka hisaab aapke apne business records ka badal nahi hai.
+
+Ab aap kya karna chahenge? Neeche diye gaye options mein se chunein 👇</pre><div class=btns><span class='btn'>➕ Pehla product add</span><span class='btn'>📦 Pehla order likhein</span><span class='btn'>📖 2 minute ki guide</span><span class='btn'>🛍️ Catalog dekhein</span><span class='btn'>💰 Payment number add</span><span class='btn'>📋 Main menu</span><span class='btn'>🆘 Madad lein</span></div></div><div class='bubble'><pre dir='auto'>🛒 Aap apni products kaise bechte hain?
+🏪 Sirf dukaan par
+🚚 Dukaan par bhi aur delivery bhi</pre><div class=btns><span class='btn'>🏪 Sirf dukaan par</span><span class='btn'>🚚 Dukaan + delivery</span></div></div></div>
 <div><h4>Expects from seller</h4><ul><li>Tap, or 1 / 2 as the very next message</li></ul>
-<h4>Errors and edge input</h4><div class="scroll"><table><tr><th>2</th><td dir='auto'>✅ Theek hai. Delivery wale orders mein phone aur address poochha jayega. <a class="tag high" href="#findings">F3</a></td></tr></table></div>
+<h4>Errors and edge input</h4><div class="scroll"><table><tr><th>3 (another single digit)</th><td dir='auto'>The question is sent again; 1 or 2 then answers it.</td></tr><tr><th>2</th><td dir='auto'>✅ Theek hai. Delivery wale orders mein phone aur address poochha jayega. <a class="tag high" href="#findings">F3</a></td></tr></table></div>
 <h4>Files</h4><ul class="files"><li>src/OrderTrackerBot.Application/Conversation/ConversationEngine.Onboarding.cs</li><li>src/OrderTrackerBot.Application/Conversation/ConversationEngine.cs</li><li>src/OrderTrackerBot.Application/Templates/Messages/onboarding.json</li><li>src/OrderTrackerBot.Application/Templates/Messages/disclaimer.json</li><li>src/OrderTrackerBot.Application/Templates/Messages/sales-mode.json</li></ul></div></div></section><h2>Products</h2><section id="s07" data-flag="1">
 <header><span class="num">07</span><h3>Add product: instructions</h3><code>Idle</code></header>
 <div class="cols"><div class="chat"><div class="me">add product</div><div class='bubble'><pre dir='auto'>🛍️ Product add karne ka tareeqa 👇
