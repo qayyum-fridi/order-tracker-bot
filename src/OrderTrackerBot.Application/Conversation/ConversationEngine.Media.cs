@@ -772,7 +772,8 @@ public partial class ConversationEngine
         var (catalog, recent, knownCustomers, lastMessages, exchanges, _) = prefetch ?? await LoadVoiceContextAsync(seller, null, ct);
 
         // A spoken "cancel" while an order draft waits is a cancel, whatever the model would make of it ("kis order ko cancel karna hai?").
-        if (ctx.PendingOrder is not null && OpensWithLeavePhrase(transcript.Trim().Trim('.', '!', '?', '،', '۔', ' ')))
+        if (ctx.PendingOrder is not null && OpensWithLeavePhrase(transcript.Trim().Trim('.', '!', '?', '،', '۔', ' '))
+            && !(FieldEntryKind(seller) is not null && IsAmbiguousLeave(transcript.Trim().Trim('.', '!', '?', '،', '۔', ' '))))
             return TurnDecision.Execute(new[] { "cancel" });
 
         var rewriteClock = System.Diagnostics.Stopwatch.StartNew();
@@ -803,6 +804,13 @@ public partial class ConversationEngine
             {
                 _droppedVoiceSteps.Clear();
                 return TurnDecision.Clarify(MessageTemplates.Get("voice-confirm.012"), new[] { "orders today", "orders yesterday" });
+            }
+            // A value (phone / name) is awaited and the model produced a cancel or a "no" the seller did not clearly say: ask, never abort the order.
+            if (IsUnexplainedCancel(seller, transcript, result.Steps, result.Actions))
+            {
+                _droppedVoiceSteps.Clear();
+                return TurnDecision.Clarify(MessageTemplates.Get("voice-confirm.fieldentry"),
+                    FieldEntryKind(seller) == "Phone" ? new[] { "skip", "cancel" } : new[] { "cancel" });
             }
             // The model may only pick actions that make sense right now; anything else it made up is dropped (and the transcript is used if nothing is left).
             var steps = result.Actions.Count == result.Steps.Count
@@ -1293,6 +1301,8 @@ public partial class ConversationEngine
             core += " Options offered: " + string.Join(" | ", options.Select((o, i) => $"{i + 1}) {o}")) + ".";
         if (PendingProductSituation(ctx) is { } waitingProduct)
             core += " " + waitingProduct;
+        if (SessionStateContext.From(state, ctx).Render() is { Length: > 0 } stateText)
+            core += " " + stateText;
         if (ctx.PendingPriceProducts is { Count: > 0 } waiting)
             core += $" The bot is waiting for the price of these new products: {string.Join(", ", waiting)}. A spoken price (one price for all, or one each) is for them: " +
                     "write it as one sentence naming that price and who it is for (\"sab ki price 5000\" or \"chadar 800, stole 1200\"), never as a new product.";

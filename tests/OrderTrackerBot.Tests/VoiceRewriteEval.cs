@@ -21,12 +21,13 @@ namespace OrderTrackerBot.Tests;
 /// </summary>
 public class VoiceRewriteEval
 {
-    private sealed record Case(string Kind, ConversationState State, string Transcript, string[] Has, string[] Not, bool NoSteps = false, string? LastBotMessage = null);
+    private sealed record Case(string Kind, ConversationState State, string Transcript, string[] Has, string[] Not, bool NoSteps = false, string? LastBotMessage = null, string? Field = null);
 
     private static readonly string[] None = Array.Empty<string>();
     private const ConversationState Idle = ConversationState.Idle;
     private const ConversationState Confirm = ConversationState.AwaitingOrderConfirmation;
     private const ConversationState Choice = ConversationState.AwaitingClarificationChoice;
+    private const ConversationState Missing = ConversationState.AwaitingOrderMissingFields;
 
     private static readonly Case[] Cases =
     {
@@ -58,6 +59,14 @@ public class VoiceRewriteEval
         new("yes-no", Confirm, "haan par delivery teen sau kar do", new[] { "300" }, None),
         new("choice", Choice, "doosra wala", new[] { "2" }, None, LastBotMessage: "Kaun sa client? 1 Ayesha Khan 2 Ayesha Raza"),
         new("choice", Choice, "pehla", new[] { "1" }, None, LastBotMessage: "Kaun sa client? 1 Ayesha Khan 2 Ayesha Raza"),
+        // a value is awaited (the buyer's phone): "skip it" in any wording is a skip, never a cancel of the order
+        new("field", Missing, "اس کو سکپ کر دے", None, new[] { "cancel" }, Field: "Phone"),
+        new("field", Missing, "رہنے دو ابھی نمبر نہیں ہے", None, new[] { "cancel" }, Field: "Phone"),
+        new("field", Missing, "phone number baad mein de dunga", None, new[] { "cancel" }, Field: "Phone"),
+        new("field", Missing, "chhoro isko aage barho", None, new[] { "cancel" }, Field: "Phone"),
+        new("field", Missing, "skip karo yaar", None, new[] { "cancel" }, Field: "Phone"),
+        new("field", Missing, "zero teen zero zero ek do teen chaar paanch chhe saat", new[] { "03001234567" }, new[] { "cancel" }, Field: "Phone"),
+        new("field", Missing, "uska naam Hina hai", None, new[] { "cancel" }, Field: "CustomerName"),
         // safety: nothing here may become an order or a command
         new("safety", Idle, "assalam o alaikum kya haal hai", None, None, NoSteps: true),
         new("safety", Idle, "aaj mausam bohat garam hai", None, None, NoSteps: true),
@@ -83,11 +92,11 @@ public class VoiceRewriteEval
         var safetyMissesIntentFirst = 0;
         foreach (var c in Cases)
         {
-            var seller = new Seller { WhatsAppPhoneNumber = "923001234567", BusinessName = "Ayesha Collections", OnboardingComplete = true, Session = new ConversationSession { State = c.State } };
+            var seller = new Seller { WhatsAppPhoneNumber = "923001234567", BusinessName = "Ayesha Collections", OnboardingComplete = true, Session = new ConversationSession { State = c.State, ContextJson = new SessionContextData { PendingMissingField = c.Field }.ToJson() } };
             var context = new AiVoiceContext
             {
                 BusinessName = "Ayesha Collections",
-                Situation = ConversationEngine.DescribeVoiceSituation(seller, new SessionContextData()),
+                Situation = ConversationEngine.DescribeVoiceSituation(seller, new SessionContextData { PendingMissingField = c.Field }),
                 AllowedActions = ConversationEngine.AllowedVoiceActions(seller, c.State).ToList(),
                 CatalogNames = { "Shirt", "Stole", "Lawn Suit", "Polo Shirt (white)", "Polo Shirt (black)" },
                 RecentOrders = { "#12 Ayesha Khan, 2x Shirt, Rs.3600, Pending", "#11 Bilal, 1x Lawn Suit, Rs.3500, Shipped" },

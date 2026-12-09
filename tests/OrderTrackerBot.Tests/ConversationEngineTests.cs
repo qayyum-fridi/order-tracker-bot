@@ -298,9 +298,8 @@ public class ConversationEngineTests : IDisposable
     }
 
     [Theory]
-    [InlineData("no")]
     [InlineData("Cancel")]
-    [InlineData("nahi")]
+    [InlineData("cancel karo")]
     public async Task HalfEnteredOrder_CancelWord_AbandonsDraft_NotSavedAsName(string word)
     {
         using var db = _dbFactory.CreateContext();
@@ -313,6 +312,68 @@ public class ConversationEngineTests : IDisposable
         Assert.Equal(ConversationState.Idle, (await db.Sessions.FirstAsync()).State);
         Assert.Contains(_sentMessages, m => m.Contains("order cancel kar diya"));
         Assert.Equal(0, await db.Orders.CountAsync());
+    }
+
+    // "no" / "rehne do" at a name or phone step may mean "skip": the bot asks and keeps the draft (never saved as a name, never a silent cancel).
+    [Theory]
+    [InlineData("CustomerName", "no")]
+    [InlineData("CustomerName", "nahi")]
+    [InlineData("Phone", "rehne do")]
+    [InlineData("Phone", "رہنے دو")]
+    [InlineData("Phone", "chhod do")]
+    public async Task HalfEnteredOrder_AmbiguousLeaveWord_AsksAndKeepsTheDraft(string field, string word)
+    {
+        using var db = _dbFactory.CreateContext();
+        await OnboardSellerAsync(db);
+        await SeedHalfEnteredOrderAsync(db, field);
+        var engine = CreateEngine(db);
+
+        await engine.HandleIncomingMessageAsync(Phone, word, default);
+
+        var session = await db.Sessions.FirstAsync();
+        Assert.Equal(ConversationState.AwaitingOrderMissingFields, session.State);
+        var ctx = SessionContextData.FromJson(session.ContextJson);
+        Assert.Equal(field, ctx.PendingMissingField);
+        Assert.NotNull(ctx.PendingOrder);
+        Assert.Null(ctx.PendingOrder!.CustomerName);
+        Assert.Contains(_sentMessages, m => m.Contains("pakka samajh nahi aaya"));
+        Assert.DoesNotContain(_sentMessages, m => m.Contains("order cancel kar diya"));
+    }
+
+    // The typed answer is not a phone and no word rule knows it: the interpreter reads it with the step's context, so "skip it" in Urdu skips the phone.
+    [Fact]
+    public async Task PhoneStep_UnknownWording_IsReadAsSkip_ByTheInterpreter()
+    {
+        using var db = _dbFactory.CreateContext();
+        await OnboardSellerAsync(db);
+        await SeedHalfEnteredOrderAsync(db, "Phone");
+        _ai.Setup(a => a.InterpretVoiceAsync(It.IsAny<AiVoiceContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiVoiceInterpretation { Steps = { "skip" }, Actions = { "skip" } });
+        var engine = CreateEngine(db);
+
+        await engine.HandleIncomingMessageAsync(Phone, "اس کو سکپ کر دے", default);
+
+        Assert.DoesNotContain(_sentMessages, m => m.Contains("Phone number sahi nahi lagta"));
+        var ctx = SessionContextData.FromJson((await db.Sessions.FirstAsync()).ContextJson);
+        Assert.NotEqual("Phone", ctx.PendingMissingField);
+    }
+
+    // The interpreter's "no" at the phone step is never a cancel: it asks.
+    [Fact]
+    public async Task PhoneStep_InterpreterNo_AsksInsteadOfCancelling()
+    {
+        using var db = _dbFactory.CreateContext();
+        await OnboardSellerAsync(db);
+        await SeedHalfEnteredOrderAsync(db, "Phone");
+        _ai.Setup(a => a.InterpretVoiceAsync(It.IsAny<AiVoiceContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiVoiceInterpretation { Steps = { "no" }, Actions = { "no" } });
+        var engine = CreateEngine(db);
+
+        await engine.HandleIncomingMessageAsync(Phone, "اس کو سکپ کر دے", default);
+
+        var session = await db.Sessions.FirstAsync();
+        Assert.Equal(ConversationState.AwaitingOrderMissingFields, session.State);
+        Assert.Contains(_sentMessages, m => m.Contains("pakka samajh nahi aaya"));
     }
 
     [Fact]

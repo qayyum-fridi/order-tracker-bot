@@ -266,6 +266,7 @@ public partial class ConversationEngine
         var more = matching.Count > (page + 1) * PickerProducts;
         if (more) rows.Add(new MenuRow(MoreProductsRowId, "🔍 Aur products"));
         var body = prompt + "\n\n" + MessageTemplates.Get("tapflow.order.product", catalog.First(c => c.Label == picks[0].Label).Product.Name);
+        if (picks.Count > 1) body += "\n\n" + MessageTemplates.Get("tapflow.order.multi", string.Join("\n", picks.Select((p, i) => $"{i + 1}. {p.Title}")));
         if (catalog.Count > PickerProducts) body += "\n" + MessageTemplates.Get("tapflow.order.search");
         await _sender.SendListMessageAsync(seller.WhatsAppPhoneNumber, body, "Product chunein", new[] { new MenuSection("Product", rows.ToArray()) }, ct);
         return true;
@@ -318,6 +319,19 @@ public partial class ConversationEngine
             await SendCartAsync(seller, target.Name, cart, ct);
             return true;
         }
+        // "1, 3x10, 5x2": several products of the shown page at once (numbers from the picker body; x = pieces). A lone number stays a quantity.
+        if (ctx.ProductSuggestions is { Count: > 0 } shown && TryParseMultiPick(text, shown.Count) is { } picks)
+        {
+            foreach (var (index, pieces) in picks)
+            {
+                var label = shown[index].Label.Replace(",", "");
+                if (cart.FirstOrDefault(i => i.Label == label) is { } have) have.Qty += pieces;
+                else cart.Add(new TapCartItem { Label = label, Qty = pieces });
+                MoveToEnd(cart, label);
+            }
+            await SendCartAsync(seller, target.Name, cart, ct);
+            return true;
+        }
         if (cart.Count > 0 && text == CartOneMore)
         {
             cart[^1].Qty++;
@@ -363,6 +377,28 @@ public partial class ConversationEngine
         // Not a cart step: the cart is dropped and the message runs as usual (typed items still go to this customer's order).
         ctx.TapCart = null;
         return false;
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex MultiPickToken = new(@"^(\d{1,2})(?:[x×*](\d{1,3}))?$", System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// <summary>"1, 3x10 5" → (index, pieces) pairs, 0-based; null unless it has 2+ tokens or a "x" token and every token is a number of a shown product.</summary>
+    internal static List<(int Index, int Pieces)>? TryParseMultiPick(string text, int shown)
+    {
+        var tokens = text.Split(new[] { ',', '،', ' ', ';' }, StringSplitOptions.RemoveEmptyEntries);
+        if (tokens.Length == 0 || tokens.Length > 20) return null;
+        var result = new List<(int, int)>();
+        var hasX = false;
+        foreach (var token in tokens)
+        {
+            var m = MultiPickToken.Match(token);
+            if (!m.Success) return null;
+            var n = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+            var pieces = m.Groups[2].Success ? int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) : 1;
+            hasX |= m.Groups[2].Success;
+            if (n < 1 || n > shown || pieces < 1) return null;
+            result.Add((n - 1, pieces));
+        }
+        return tokens.Length >= 2 || hasX ? result : null;
     }
 
     private static void MoveToEnd(List<TapCartItem> cart, string label)
@@ -439,7 +475,26 @@ public partial class ConversationEngine
         // The taps say "mark 1 paid" ...: their numbers point into this list.
         ctx.LastListOrderIds = orders.Select(o => o.Id).ToList();
         await ReplyAsync(seller, MessageTemplates.Get("tapflow.paid.owes", matched[0].Name, orders.Count, Formatters.Money(orders.Sum(OrderMoney.Balance))), ct);
+        ctx.PaidPickOrderIds = orders.Take(PickerUnpaid).Select(o => o.Id).ToList();
+        ctx.PaidPickFirstNumber = 1;
         await SendMarkPaidPickerAsync(seller, orders, 1, ct);
+    }
+
+    /// <summary>"1 3" or "sab" right after the "Paid karein" picker: the order ids to mark paid; null for anything else (a lone number is not a pick).</summary>
+    internal static List<int>? TryParseMarkPaidPick(string text, int firstNumber, IReadOnlyList<int> offered)
+    {
+        var tokens = text.Split(new[] { ',', '،', ' ', ';' }, StringSplitOptions.RemoveEmptyEntries);
+        if (tokens.Length == 1 && tokens[0].ToLowerInvariant() is "all" or "sab" or "سب") return offered.ToList();
+        if (tokens.Length < 2 || tokens.Length > offered.Count) return null;
+        var ids = new List<int>();
+        foreach (var token in tokens)
+        {
+            if (!int.TryParse(token, NumberStyles.None, CultureInfo.InvariantCulture, out var n)) return null;
+            var index = n - firstNumber;
+            if (index < 0 || index >= offered.Count || ids.Contains(offered[index])) return null;
+            ids.Add(offered[index]);
+        }
+        return ids;
     }
 
     /// <summary>

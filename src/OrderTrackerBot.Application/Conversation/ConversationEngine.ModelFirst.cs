@@ -258,6 +258,7 @@ public partial class ConversationEngine
             KnownCustomers = voice.KnownCustomers,
             RecentExchanges = voice.Exchanges,
             FromVoice = fromVoice,
+            Situation = seller.Session is { } open && SessionStateContext.From(open.State, SessionContextData.FromJson(open.ContextJson)).Render() is { Length: > 0 } waiting ? waiting : null,
             ConfirmedAction = confirmedAction,
         };
     }

@@ -1,5 +1,6 @@
 {
   "tapflow.order.pick": "{0}\n\n👇 Or choose an option below to create the order: first pick the customer, then the product. If the customer is not in the list, type their name.",
+  "tapflow.order.multi": "🔢 Several products at once: type the list numbers, for example: 1, 3x10, 5x2 (pieces after x).\n{0}",
   "tapflow.order.search": "🔍 Product not in the list? Type its name to search, for example: lawn",
   "tapflow.order.nomatch": "Sorry, no product named \"{0}\" was found. Type another name, or type \"catalog\" to see the list.",
   "tapflow.order.extras": "🚚 To change delivery or 🏷️ add a discount, tap below, or type: delivery 250 · discount 300 · discount 10%",
@@ -35,5 +36,5 @@
   "tapflow.wage.amount": "✍️ How much was {0} paid? Type only the amount, for example: 1500",
   "tapflow.paid.nothing": "✅ {0} owes nothing. All orders are paid.",
   "tapflow.paid.nocustomer": "Sorry, no customer named \"{0}\" was found. Type \"customer list\" to see all customers.",
-  "tapflow.unpaid.pick": "👇 Got the money? Tap the customer and the order is marked paid. If it was a mistake, type \"undo\"."
+  "tapflow.unpaid.pick": "👇 Got the money? Tap the customer and the order is marked paid. If it was a mistake, type \"undo\".\nSeveral orders at once: type their numbers, for example: 1 3 (or \"sab\")."
 }

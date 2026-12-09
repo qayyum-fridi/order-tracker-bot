@@ -1,5 +1,6 @@
 {
   "tapflow.order.pick": "{0}\n\n👇 Ya neeche diye gaye options se order banayein: pehle customer chunein, phir product. Customer list mein na ho to us ka naam likh dein.",
+  "tapflow.order.multi": "🔢 Kai products ek saath: list ke number likhein, jaise: 1, 3x10, 5x2 (x ke baad piece).\n{0}",
   "tapflow.order.search": "🔍 Product list mein na ho to naam likh kar dhoondein, jaise: lawn",
   "tapflow.order.nomatch": "Maaf kijiye, \"{0}\" naam ka koi product nahi mila. Doosra naam likhein, ya \"catalog\" likh kar list dekhein.",
   "tapflow.order.extras": "🚚 Delivery ya 🏷️ discount badalna ho to tap karein, ya likhein: delivery 250 · discount 300 · discount 10%",
@@ -35,5 +36,5 @@
   "tapflow.wage.amount": "✍️ {0} ko kitne diye? Sirf rakam likhein, jaise: 1500",
   "tapflow.paid.nothing": "✅ {0} ka koi paisa baqi nahi. Sab orders paid hain.",
   "tapflow.paid.nocustomer": "Maaf kijiye, \"{0}\" naam ka customer nahi mila. Saare customers dekhne ke liye \"customer list\" likhein.",
-  "tapflow.unpaid.pick": "👇 Paisa mil gaya? Customer tap karein, order paid ho jayega. Ghalti ho to \"undo\" likhein."
+  "tapflow.unpaid.pick": "👇 Paisa mil gaya? Customer tap karein, order paid ho jayega. Ghalti ho to \"undo\" likhein.\nKai orders ek saath: unke number likhein, jaise: 1 3 (ya \"sab\")."
 }
