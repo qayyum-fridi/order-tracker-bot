@@ -187,14 +187,15 @@ sudo certbot --nginx -d order-tracker.yourdomain.com
 
 EF Core migrations run automatically on startup (`Database:AutoMigrate`, default `true`).
 
-### Option B — fully Dockerized (self-contained, own SQL Server container)
+### Option B — fully Dockerized (self-contained, Sqlite)
 
-Simpler if this is the only app on the box, or you'd rather not touch the host's existing
-SQL Server: `Dockerfile` + `docker-compose.yml` in this repo run the API and its own SQL
-Server container, bound to `127.0.0.1` only.
+Simpler if this is the only app on the box: `Dockerfile` + `docker-compose.yml` in this repo run the API alone,
+bound to `127.0.0.1`, with a **Sqlite** database on the `/data` volume (no database container; fine for a pilot,
+single instance). For SQL Server use Option A. SQL Server 2022 was checked end to end in a container: all
+27 migrations apply on startup and the webhook flow works.
 
 ```bash
-cp .env.example .env   # fill in WhatsApp + OpenAI credentials and a strong SQL password
+cp .env.example .env   # fill in WhatsApp + OpenAI credentials
 export GIT_SHA=$(git rev-parse HEAD)   # shown by the bot's "version" command; unset = "unknown"
 docker compose up -d --build
 ```
