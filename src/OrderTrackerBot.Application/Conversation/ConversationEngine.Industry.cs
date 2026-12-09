@@ -71,8 +71,7 @@ public sealed partial class ConversationEngine
     {
         IndustryProfile? chosen = null;
         if (!string.IsNullOrWhiteSpace(text))
-            chosen = IndustryProfiles.All.Append(IndustryProfiles.General).FirstOrDefault(p => p.Key.Equals(text.Trim(), StringComparison.OrdinalIgnoreCase))
-                     ?? IndustryProfiles.All.FirstOrDefault(p => p.Matches(text!));
+            chosen = PickIndustry(text);
 
         if (chosen is null)
         {

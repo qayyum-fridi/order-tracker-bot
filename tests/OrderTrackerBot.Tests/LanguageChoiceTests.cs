@@ -142,12 +142,77 @@ public class LanguageChoiceTests : IDisposable
     [InlineData("kya?")]
     [InlineData("yeh kya hai?")]
     [InlineData("یہ کیا ہے؟")]
-    public async Task StrayTextAtTheStartChoice_IsNotSavedAsTheShopName(string typed)
+    [InlineData("menu")]
+    [InlineData("hi")]
+    public async Task StrayTextAtTheStartChoice_ShowsTheChoicesAgain_AndStartsNothing(string typed)
     {
         await SendAsync("hi", "Roman Urdu", typed);
 
         using var db = _dbFactory.CreateContext();
         Assert.Null((await db.Sellers.SingleAsync()).BusinessName);
+        Assert.Equal(ConversationState.OnboardingStartChoice, (await db.Sessions.SingleAsync()).State);
+        Assert.Equal(MessageTemplates.Get("guidance.004"), _buttons[^1].Body);
+    }
+
+    [Theory]
+    [InlineData("Setup karo")]
+    [InlineData("haan")]
+    [InlineData("ok")]
+    public async Task SetupAnswerAtTheStartChoice_StillOpensTheShopNameQuestion(string typed)
+    {
+        await SendAsync("hi", "Roman Urdu", typed);
+
+        using var db = _dbFactory.CreateContext();
+        Assert.Equal(ConversationState.OnboardingBusinessName, (await db.Sessions.SingleAsync()).State);
+    }
+
+    [Fact]
+    public async Task ShopNameSentenceAtTheStartChoice_IsConfirmedBeforeItIsSaved()
+    {
+        await SendAsync("hi", "Roman Urdu", "Ali Clothing");
+
+        using (var db = _dbFactory.CreateContext())
+        {
+            Assert.Null((await db.Sellers.SingleAsync()).BusinessName);
+            Assert.Equal(ConversationState.OnboardingStartChoice, (await db.Sessions.SingleAsync()).State);
+        }
+        Assert.Equal(MessageTemplates.Get("business.name.confirm", "Ali Clothing"), _buttons[^1].Body);
+
+        await SendAsync("Haan");
+        using var after = _dbFactory.CreateContext();
+        Assert.Equal("Ali Clothing", (await after.Sellers.SingleAsync()).BusinessName);
+    }
+
+    // A question typed without a "?" can look like a name: it is asked about, never saved or started as setup.
+    [Fact]
+    public async Task QuestionWithoutAMark_IsAskedAbout_NotSavedAsTheName()
+    {
+        await SendAsync("hi", "Roman Urdu", "kal order kitne aaye");
+
+        using var db = _dbFactory.CreateContext();
+        Assert.Null((await db.Sellers.SingleAsync()).BusinessName);
+        Assert.Equal(ConversationState.OnboardingStartChoice, (await db.Sessions.SingleAsync()).State);
+        Assert.Equal(MessageTemplates.Get("business.name.confirm", "kal order kitne aaye"), _buttons[^1].Body);
+    }
+
+    [Fact]
+    public async Task ShopNameRefused_AsksForTheNameAgain_AndSavesNothing()
+    {
+        await SendAsync("hi", "Roman Urdu", "Ali Clothing", "Nahi");
+
+        using var db = _dbFactory.CreateContext();
+        Assert.Null((await db.Sellers.SingleAsync()).BusinessName);
+        Assert.Equal(ConversationState.OnboardingBusinessName, (await db.Sessions.SingleAsync()).State);
+    }
+
+    [Fact]
+    public async Task ShopNameOffered_ThenAChoiceTap_DropsTheOfferAndFollowsTheTap()
+    {
+        await SendAsync("hi", "Roman Urdu", "Ali Clothing", "Pehle guide dekhein", "Haan");
+
+        using var db = _dbFactory.CreateContext();
+        // The guide ran, and the later "Haan" answers the shop-name question: it is not the offered name.
+        Assert.NotEqual("Ali Clothing", (await db.Sellers.SingleAsync()).BusinessName);
         Assert.Equal(ConversationState.OnboardingBusinessName, (await db.Sessions.SingleAsync()).State);
     }
 

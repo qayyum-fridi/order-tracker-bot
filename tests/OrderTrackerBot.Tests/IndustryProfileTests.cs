@@ -89,6 +89,24 @@ public class IndustryProfileTests : IDisposable
         Assert.Contains("Catalog abhi khali", string.Join("\n", sent));
         Assert.Contains("Chini 5 kg - 950, cost 880", string.Join("\n", sent));
     }
+
+    [Theory]
+    [InlineData("business type 2", "Grocery / Kiryana")]
+    [InlineData("business type 7", "General dukaan")]
+    [InlineData("business type General dukaan", "General dukaan")]
+    [InlineData("business type Grocery / Kiryana", "Grocery / Kiryana")]
+    public async Task IndustryCommand_AcceptsListNumberAndTitle(string message, string expected)
+    {
+        using var db = _dbFactory.CreateContext();
+        var seller = new Seller { WhatsAppPhoneNumber = Phone, BusinessName = "Bilal Mart", OnboardingComplete = true, Session = new ConversationSession { State = ConversationState.Idle } };
+        db.Sellers.Add(seller);
+        await db.SaveChangesAsync();
+        var engine = new ConversationEngine(db, Mock.Of<IAiOrderAssistant>(), Mock.Of<IWhatsAppSender>(), Mock.Of<IFounderAlertNotifier>(), features: new FeatureOptions { ShortcutButtons = false });
+
+        await engine.HandleIncomingMessageAsync(Phone, message, default);
+
+        Assert.Equal(expected, (await db.Sellers.FindAsync(seller.Id))!.BusinessType);
+    }
 }
 
 public class CatalogViewTests : IDisposable

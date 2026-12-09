@@ -82,6 +82,22 @@ public partial class ConversationEngine
     private async Task HandleOnboardingStartChoiceAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
         message = SetupButtonAsRoman(message);
+        // A name offered at the last message waits for yes / no; any other message is handled as usual below.
+        if (ctx.PendingShopName is { } pendingName)
+        {
+            ctx.PendingShopName = null;
+            if (CommandParser.IsAffirmative(message))
+            {
+                SetState(session, ConversationState.OnboardingBusinessName);
+                await HandleOnboardingAsync(seller, session, ctx, pendingName, ct);
+                return;
+            }
+            if (CommandParser.IsNegative(message))
+            {
+                await AskBusinessNameAsync(seller, session, ct);
+                return;
+            }
+        }
         // "1" / "2" / "3" typed instead of a tap: the button in that place.
         var buttons = StartChoiceButtonsFor();
         if (int.TryParse(message.Trim(), out var picked))
@@ -94,11 +110,13 @@ public partial class ConversationEngine
             }
             message = buttons[picked - 1];
         }
-        // The shop's name typed straight away ("Ali Clothing") answers the next question: it is kept, not dropped and asked for again.
+        // The shop's name typed straight away ("Ali Clothing") answers the next question, but a spoken or typed sentence ("Mera naam Ali Clothing hai")
+        // may not be a name, so it is saved only after the seller says yes.
         else if (IsTypedShopName(message))
         {
-            SetState(session, ConversationState.OnboardingBusinessName);
-            await HandleOnboardingAsync(seller, session, ctx, message, ct);
+            ctx.PendingShopName = message.Trim();
+            await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("business.name.confirm", ctx.PendingShopName),
+                new[] { MessageTemplates.Get("business.name.confirm.yes"), MessageTemplates.Get("business.name.confirm.no") }, ct);
             return;
         }
 
@@ -126,6 +144,15 @@ public partial class ConversationEngine
                 await HandleImportTemplateAsync(seller, import.Text, ct);
             else
                 await HandleImportHelpAsync(seller, ct);
+            return;
+        }
+
+        // Only a setup or guide answer starts setup. Anything else ("kal order kitne aaye", "menu", "hi") is not an answer to this question:
+        // the choices come back instead of the shop-name step starting unasked.
+        if (!(choice.Contains("guide") || choice.Contains("setup") || choice.Contains("shuru") || StartChoiceAnswerWords.Contains(choice)
+              || AcknowledgementWords.Contains(choice) || CommandParser.IsAffirmative(message)))
+        {
+            await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("guidance.004"), StartChoiceButtonsFor(), ct);
             return;
         }
 

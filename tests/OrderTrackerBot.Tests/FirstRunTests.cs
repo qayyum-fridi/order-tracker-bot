@@ -61,6 +61,9 @@ public class FirstRunTests : IDisposable
         Assert.Equal(ConversationState.OnboardingStartChoice, (await db.Sessions.SingleAsync()).State);
 
         await engine.HandleIncomingMessageAsync(Phone, "Ali Clothing", default);
+        // Asked first: a typed sentence is not saved as the name until the seller says yes.
+        Assert.Null((await db.Sellers.SingleAsync()).BusinessName);
+        await engine.HandleIncomingMessageAsync(Phone, "Haan", default);
 
         Assert.Equal("Ali Clothing", (await db.Sellers.SingleAsync()).BusinessName);
         Assert.NotEqual(ConversationState.OnboardingBusinessName, (await db.Sessions.SingleAsync()).State);
@@ -235,6 +238,7 @@ public class FirstRunTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "start", default);
         await engine.HandleIncomingMessageAsync(Phone, "Roman Urdu", default);
         await engine.HandleIncomingMessageAsync(Phone, "Zara Boutique", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Haan", default);
         _sent.Clear();
         _lists.Clear();
 
