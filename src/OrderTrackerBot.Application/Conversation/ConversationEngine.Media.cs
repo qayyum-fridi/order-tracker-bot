@@ -589,6 +589,7 @@ public partial class ConversationEngine
         var text = transcript.Trim().Trim('.', '!', '?', '،', '۔', ' ');
         if (CommandParser.IsAffirmative(text) || CommandParser.ProductSaveYes.IsMatch(text)) return "yes";
         if (CommandParser.IsNegative(text)) return "no";
+        if (PendingPriceOrStock.IsMatch(text)) return text; // "price 3800": runs as typed, so the corrected product is shown again
         return TryLocalYesNo(transcript, out var step) ? step : SpokenYesNo(transcript, YesNoOnly);
     }
 

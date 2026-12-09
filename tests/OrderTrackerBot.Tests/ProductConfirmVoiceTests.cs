@@ -101,6 +101,22 @@ public class ProductConfirmVoiceTests : IDisposable
         Assert.Contains(_sent, m => m.Contains(MessageTemplates.Get("commands.051")));
     }
 
+    [Theory]
+    [InlineData("price 3800", 3800)]
+    [InlineData("Stock 20.", 3500)]
+    public async Task ASpokenPriceOrStock_CorrectsTheWaitingProduct_WithoutTheModel(string transcript, int expectedPrice)
+    {
+        await PreviewAsync();
+
+        await SpeakAsync(transcript);
+        Assert.Equal(0, await _dbFactory.CreateContext().Products.CountAsync()); // shown again, not saved
+        await SpeakAsync("haan");
+
+        using var db = _dbFactory.CreateContext();
+        Assert.Equal(expectedPrice, (int)(await db.Products.SingleAsync()).Price);
+        _turn.Verify(t => t.UnderstandAsync(It.IsAny<TurnContext>(), It.IsAny<string>(), It.IsAny<AiImageInput?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     [Fact]
     public async Task ASpokenSentenceThatIsNoAnswer_StillGoesToTheModel_AndDropsNothingSilently()
     {

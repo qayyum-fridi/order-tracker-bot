@@ -170,6 +170,58 @@ public class ProductConfirmScreenTests : IDisposable
         Assert.Contains(MessageTemplates.Get("commands.051"), _sent);
     }
 
+    [Theory]
+    [InlineData("price 3800", "• Price: Rs.3,800", 3800, 10)]
+    [InlineData("Price: 3,800", "• Price: Rs.3,800", 3800, 10)]
+    [InlineData("qeemat 3800", "• Price: Rs.3,800", 3800, 10)]
+    [InlineData("rate Rs. 3800", "• Price: Rs.3,800", 3800, 10)]
+    [InlineData("stock 20", "• Stock: 20", 3500, 20)]
+    [InlineData("Stock: 20", "• Stock: 20", 3500, 20)]
+    [InlineData("maal 20", "• Stock: 20", 3500, 20)]
+    public async Task PriceOrStockCorrection_IsShownAgain_AndSavedOnYes(string correction, string shown, int price, int stock)
+    {
+        await PreviewAsync("Roman Urdu", "Lawn Suit - 3500, stock 10");
+        _sent.Clear();
+
+        await SendAsync(correction);
+
+        var body = Assert.Single(_sent);
+        Assert.Contains(shown, body);
+        Assert.DoesNotContain(MessageTemplates.Get("product.pending.dropped", "Lawn Suit"), body);
+
+        await SendAsync("yes");
+        using var db = _dbFactory.CreateContext();
+        var product = await db.Products.SingleAsync();
+        Assert.Equal((price, stock), ((int)product.Price, product.StockQty));
+    }
+
+    [Fact]
+    public async Task PriceCorrection_AppliesToEverySizeOfTheSameProduct()
+    {
+        await PreviewAsync("Roman Urdu", "Kurta - 2200, size S/M/L");
+
+        await SendAsync("price 2500", "yes");
+
+        using var db = _dbFactory.CreateContext();
+        var products = await db.Products.ToListAsync();
+        Assert.Equal(3, products.Count);
+        Assert.All(products, p => Assert.Equal(2500m, p.Price));
+    }
+
+    [Theory]
+    [InlineData("price 0")]
+    [InlineData("price abc")]
+    [InlineData("stock -5")]
+    public async Task NotAUsableNumber_IsNotACorrection(string answer)
+    {
+        await PreviewAsync("Roman Urdu", "Lawn Suit - 3500");
+
+        await SendAsync(answer, "yes");
+
+        using var db = _dbFactory.CreateContext();
+        Assert.Equal(0, await db.Products.CountAsync());
+    }
+
     [Fact]
     public async Task LongBatch_StaysWithinWhatsAppsLimit_AndStillAsksForCost()
     {
