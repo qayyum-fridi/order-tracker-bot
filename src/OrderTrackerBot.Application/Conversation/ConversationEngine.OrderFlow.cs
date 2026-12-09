@@ -863,6 +863,12 @@ public partial class ConversationEngine
             await ReplyAsync(seller, MessageTemplates.Get("notice.draft.001"), ct);
             return true;
         }
+        // A name or phone is asked and the seller said "no" / "rehne do" / "chhod do": that may mean "skip", so ask and keep the draft (as for a voice note).
+        if (session.State == ConversationState.AwaitingOrderMissingFields && ctx.PendingMissingField is "Phone" or "CustomerName" && IsAmbiguousLeave(trimmed))
+        {
+            await ReplyAsync(seller, MessageTemplates.Get("voice-confirm.fieldentry"), ct);
+            return true;
+        }
         // "delivery 300" while confirming changes this order's delivery, not the seller default.
         if (session.State == ConversationState.AwaitingOrderConfirmation
             && (CommandParser.TryParseDeliveryAmount(trimmed, out _) || trimmed.Length <= 30 && CommandParser.TryFindAdvanceInOrderText(trimmed, out _))) return false;
