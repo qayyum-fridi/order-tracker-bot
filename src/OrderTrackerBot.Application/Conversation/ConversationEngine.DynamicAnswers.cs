@@ -25,7 +25,7 @@ public partial class ConversationEngine
     /// <summary>"yes" or "no" when the AI reads the message that way and the words it quotes are in the message; null for everything else (the old flow then runs unchanged).</summary>
     private async Task<string?> TryReadYesNoAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
-        if (!_features.DynamicAnswers || !DynamicYesNoStates.Contains(session.State)) return null;
+        if (!_features.DynamicAnswers || !(DynamicYesNoStates.Contains(session.State) || ctx.PendingProductJson is not null)) return null;
         var text = message.Trim();
         // The plain words, buttons, commands and longer or numeric messages are not this path's business.
         if (text.Length == 0 || text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length > 6 || text.Any(char.IsDigit) || text.Contains('\n')

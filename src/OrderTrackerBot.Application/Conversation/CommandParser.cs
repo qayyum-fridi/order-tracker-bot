@@ -2413,6 +2413,10 @@ public static class CommandParser
     // Explicit approval: only when the bot has just asked for one (the caller decides which question is pending).
     private static readonly Regex ConfirmYes = new(@"^(yes|y|ha|haan|han|hanji|ha\s+ji|han\s+ji|han\s+g|ha\s+g|ji|ji\s+haan|jee|jee\s+haan|ہاں|جی|جی\s+ہاں)[.!]*$", Opts);
     private static readonly Regex ConfirmNo = new(@"^(no|n|nahi|nahin|nhi|nai|نہیں)$", Opts);
+    // The product screen asks "Sahi hai to Save dabayein": these everyday ways to agree also save a waiting product. Only that screen uses them
+    // (a product save is not money-changing); elsewhere "theek hai" stays an acknowledgement.
+    internal static readonly Regex ProductSaveYes = new(
+        @"^(save(\s+(karo|kar\s+do|kardo|kijiye|kar\s+dijiye))?|sahi\s+hai|theek\s+hai|thik\s+hai|kar\s+do|kardo|bilkul|yes\s+please|ٹھیک\s+ہے|صحیح\s+ہے|محفوظ\s+کریں)[.!]*$", Opts);
     // Agreement that is not an explicit yes: "ok", "theek hai", a thumb or a tick. It never saves anything.
     private static readonly Regex Acknowledgement = new(@"^(ok|okay|theek\s+hai|thik\s+hai|👍\S*|✅)[.!]*$", Opts);
 

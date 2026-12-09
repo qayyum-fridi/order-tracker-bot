@@ -147,7 +147,7 @@ public partial class ConversationEngine
                 }
             }
         }
-        if (CommandParser.IsAffirmative(answer))
+        if (CommandParser.IsAffirmative(answer) || CommandParser.ProductSaveYes.IsMatch(answer.Trim()))
         {
             // A line whose name is shared by several variants and names none is not saved blindly: the variants are offered as choices first.
             if (await TryAskVariantChoiceAsync(seller, ctx, pending, ct)) return true;
@@ -190,6 +190,12 @@ public partial class ConversationEngine
             if (correction.VariantsInSheet) await ReplyAsync(seller, MessageTemplates.Get("commands.054"), ct);
             return true;
         }
+        // A yes / no in other words ("bilkul save kar dijiye", "is ko rehne dijiye"): read by the AI, which must quote words that are in the message.
+        // A product save is harmless to undo, so the AI's yes is accepted here (it is not for order writes: ExplicitYesStates).
+        ctx.PendingProductJson = JsonSerializer.Serialize(pending); // the reader and the situation text it sends need the waiting product
+        var read = await TryReadYesNoAsync(seller, seller.Session!, ctx, message, ct);
+        if (read is not null) return await TryHandlePendingProductAsync(seller, ctx, read, ct);
+        ctx.PendingProductJson = null;
         // Anything else drops the waiting product: say so, so a later "yes" is not taken for a save. A new product line shows its own preview instead.
         if (CommandParser.TryParse(message) is not { Kind: CommandKind.AddProduct })
             await ReplyAsync(seller, MessageTemplates.Get("product.pending.dropped", string.Join(", ", pending.Select(p => p.Name))), ct);

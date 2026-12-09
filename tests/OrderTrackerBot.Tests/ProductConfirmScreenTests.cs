@@ -35,10 +35,12 @@ public class ProductConfirmScreenTests : IDisposable
         {
             using var db = _dbFactory.CreateContext();
             var engine = new ConversationEngine(db, _ai.Object, _sender.Object, Mock.Of<IFounderAlertNotifier>(),
-                features: new FeatureOptions { IndustryQuestion = true, OldDataImport = false, ProductConfirmation = true });
+                features: new FeatureOptions { IndustryQuestion = true, OldDataImport = false, ProductConfirmation = true, DynamicAnswers = _dynamicAnswers });
             await engine.HandleIncomingMessageAsync(Phone, message, default);
         }
     }
+
+    private bool _dynamicAnswers;
 
     private async Task PreviewAsync(string language, string line)
     {
@@ -89,6 +91,83 @@ public class ProductConfirmScreenTests : IDisposable
         Assert.Contains(MessageTemplates.Get("product.pending.dropped", "Lawn Suit"), _sent);
         using var db = _dbFactory.CreateContext();
         Assert.Equal(0, await db.Products.CountAsync());
+    }
+
+    // The screen itself says "Sahi hai to Save dabayein": the everyday ways to agree in words must save, not drop the product.
+    [Theory]
+    [InlineData("save")]
+    [InlineData("Save karo")]
+    [InlineData("save kar do")]
+    [InlineData("sahi hai")]
+    [InlineData("theek hai")]
+    [InlineData("kar do")]
+    [InlineData("ٹھیک ہے")]
+    public async Task EverydayYesWords_SaveTheProduct(string answer)
+    {
+        await PreviewAsync("Roman Urdu", "Lawn Suit - 3500");
+
+        await SendAsync(answer);
+
+        using var db = _dbFactory.CreateContext();
+        Assert.Equal("Lawn Suit", (await db.Products.SingleAsync()).Name);
+    }
+
+    [Theory]
+    [InlineData("ok")]            // an acknowledgement is never a save
+    [InlineData("save nahi")]
+    [InlineData("kar do maybe")]
+    public async Task NotAYes_DoesNotSave(string answer)
+    {
+        await PreviewAsync("Roman Urdu", "Lawn Suit - 3500");
+
+        await SendAsync(answer);
+
+        using var db = _dbFactory.CreateContext();
+        Assert.Equal(0, await db.Products.CountAsync());
+    }
+
+    [Fact]
+    public async Task AnAnswerInOtherWords_ReadByTheAi_Saves_WhenItsQuoteIsInTheMessage()
+    {
+        _dynamicAnswers = true;
+        _ai.Setup(a => a.ReadYesNoWithQuoteAsync(It.IsAny<string>(), "bilkul save kar dijiye", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiYesNoReading { Answer = "yes", Quote = "save kar dijiye" });
+        await PreviewAsync("Roman Urdu", "Lawn Suit - 3500");
+
+        await SendAsync("bilkul save kar dijiye");
+
+        using var db = _dbFactory.CreateContext();
+        Assert.Equal("Lawn Suit", (await db.Products.SingleAsync()).Name);
+    }
+
+    [Fact]
+    public async Task AnAiReading_WhoseQuoteIsNotInTheMessage_IsNotTrusted()
+    {
+        _dynamicAnswers = true;
+        _ai.Setup(a => a.ReadYesNoWithQuoteAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiYesNoReading { Answer = "yes", Quote = "haan zaroor" });
+        await PreviewAsync("Roman Urdu", "Lawn Suit - 3500");
+
+        await SendAsync("bilkul save kar dijiye");
+
+        using var db = _dbFactory.CreateContext();
+        Assert.Equal(0, await db.Products.CountAsync());
+        Assert.Contains(MessageTemplates.Get("product.pending.dropped", "Lawn Suit"), _sent);
+    }
+
+    [Fact]
+    public async Task AnAiNo_DropsTheProduct()
+    {
+        _dynamicAnswers = true;
+        _ai.Setup(a => a.ReadYesNoWithQuoteAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiYesNoReading { Answer = "no", Quote = "rehne dijiye" });
+        await PreviewAsync("Roman Urdu", "Lawn Suit - 3500");
+
+        await SendAsync("is ko rehne dijiye");
+
+        using var db = _dbFactory.CreateContext();
+        Assert.Equal(0, await db.Products.CountAsync());
+        Assert.Contains(MessageTemplates.Get("commands.051"), _sent);
     }
 
     [Fact]

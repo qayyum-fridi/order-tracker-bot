@@ -233,6 +233,14 @@ public partial class ConversationEngine
         var pickCtx = SessionContextData.FromJson(seller.Session!.ContextJson);
         if (await DropExpiredPickQuestionAsync(seller, seller.Session!, pickCtx, ct)) await PersistAsync(seller.Session!, pickCtx, ct);
 
+        // A product waits for Save / Cancel (the session is still Idle): a spoken yes / no answers that screen as typed, not a new sentence for the model.
+        if (pickCtx.PendingProductJson is not null && SpokenProductAnswer(text) is { } productAnswer)
+        {
+            await _sender.SendTextMessageAsync(fromPhoneNumber, heard, ct);
+            await RunVoiceStepsAsync(fromPhoneNumber, new[] { productAnswer }, _sentAtUtc, ct);
+            return;
+        }
+
         // Features:ModelFirst: the transcript is read by the one understanding call. The echo is sent only when that call's action is going to run.
         if (_features.ModelFirst is "shadow" or "on")
         {
@@ -570,7 +578,23 @@ public partial class ConversationEngine
     internal static bool TryLocalYesNo(ConversationState state, string transcript, out string step)
     {
         step = "";
-        if (!YesNoVoiceStates.Contains(state)) return false;
+        return YesNoVoiceStates.Contains(state) && TryLocalYesNo(transcript, out step);
+    }
+
+    private static readonly string[] YesNoOnly = { "yes", "no" };
+
+    /// <summary>"yes" / "no" for a spoken answer to the Save / Cancel screen of a waiting product: a bare typed or spoken yes / no, an everyday phrase, or a short one with filler. Null for anything else.</summary>
+    internal static string? SpokenProductAnswer(string transcript)
+    {
+        var text = transcript.Trim().Trim('.', '!', '?', '،', '۔', ' ');
+        if (CommandParser.IsAffirmative(text) || CommandParser.ProductSaveYes.IsMatch(text)) return "yes";
+        if (CommandParser.IsNegative(text)) return "no";
+        return TryLocalYesNo(transcript, out var step) ? step : SpokenYesNo(transcript, YesNoOnly);
+    }
+
+    private static bool TryLocalYesNo(string transcript, out string step)
+    {
+        step = "";
         var text = Regex.Replace(transcript.Trim().Trim('.', '!', '?', '،', '۔', ' ').ToLowerInvariant(), @"\s+", " ");
         if (text.Length == 0 || text.Split(' ').Length > 3) return false;
         if (SpokenYes.Contains(text)) { step = "yes"; return true; }
