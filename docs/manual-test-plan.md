@@ -98,7 +98,7 @@ Business used throughout: **Ayesha Collections, Lahore** (clothes + a few grocer
 | 6.16 | `mark 1 returned` | Rejected only if not shipped/delivered; order 1 is delivered so accepted |
 | 6.17 | `mark 2 shiped` (typo) | Read as `shipped` |
 | 6.18 | `mark all pending as shipped` | Bulk confirmation (or "Koi pending order nahi hai") |
-| 6.19 | `Sara: Lawn Suit 2, 03001112222` twice within 30 min 🔑 | Second one warns "isi jaisa order…" duplicate |
+| 6.19 | `Sara: Lawn Suit 2, 03001112222` twice within 30 min 🔑 | Second one warns "Milta-julta order pehle save ho chuka hai" duplicate |
 
 ## 7. Discounts and loyalty
 | # | Send | Expect |

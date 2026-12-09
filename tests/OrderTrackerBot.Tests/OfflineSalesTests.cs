@@ -106,7 +106,7 @@ public class OfflineSalesEngineTests : IDisposable
 
         Assert.Equal(2, await db.Orders.CountAsync());
         Assert.Equal(1, await db.Customers.CountAsync(c => c.Name == "Walk-in"));
-        Assert.DoesNotContain(_sent, m => m.Contains("isi jaisa order"));
+        Assert.DoesNotContain(_sent, m => m.Contains("Milta-julta order"));
     }
 
     [Fact]

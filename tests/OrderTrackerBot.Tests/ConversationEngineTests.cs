@@ -2685,7 +2685,7 @@ public class ConversationEngineTests : IDisposable
         _sentMessages.Clear();
 
         await engine.HandleIncomingMessageAsync(Phone, "Sara, 1 kurti, 03009876543, Gulberg Lahore", default);
-        Assert.Contains(_sentMessages, m => m.Contains("isi jaisa order"));
+        Assert.Contains(_sentMessages, m => m.Contains("Milta-julta order"));
         Assert.Equal(ConversationState.AwaitingDuplicateOrderConfirmation, (await db.Sessions.FirstAsync()).State);
         _sentMessages.Clear();
 
