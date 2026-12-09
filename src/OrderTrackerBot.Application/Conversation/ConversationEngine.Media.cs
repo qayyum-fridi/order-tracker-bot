@@ -1273,6 +1273,9 @@ public partial class ConversationEngine
                 "A seller saying what they stock (\"4 lawn suits at 3500\") is adding a product, not placing an order.",
             ConversationState.AwaitingOrderConfirmation =>
                 "Waiting for yes or no on the order draft just shown; a change such as \"delivery 300\" or \"advance 500\" is also valid.",
+            ConversationState.AwaitingOrderMissingFields when ctx.PendingMissingField == "Phone" =>
+                "Waiting for the customer's phone number, or \"skip\" (save the order without a phone, added later). " +
+                "\"skip\", \"skip it\", \"chor do\", \"baad mein\", \"phone nahi hai\" and Urdu \"اس کو سکپ کر دے\" all mean the step \"skip\"; never answer \"no\" or \"cancel\" unless the seller said cancel.",
             ConversationState.AwaitingOrderMissingFields => $"Waiting for a missing order detail ({ctx.PendingMissingField ?? "customer name or phone"}).",
             ConversationState.AwaitingCancelConfirmation or ConversationState.AwaitingBulkStatusConfirmation or ConversationState.AwaitingDuplicateOrderConfirmation
                 or ConversationState.AwaitingCodCollectedConfirmation or ConversationState.AwaitingResetConfirmation or ConversationState.AwaitingDeleteCustomerConfirmation
