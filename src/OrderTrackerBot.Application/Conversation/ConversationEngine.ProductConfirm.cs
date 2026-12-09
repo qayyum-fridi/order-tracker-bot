@@ -16,6 +16,13 @@ public partial class ConversationEngine
     {
         // "size S/M/L" is one product per size, same price: shown together, saved together on one YES.
         var lines = given.SelectMany(ExpandSizes).ToList();
+        // A price of 0 is a slip, and a Rs.0 product would sell for free: ask for the price, show no Save screen.
+        if (lines.Where(l => l.Price <= 0).Select(l => l.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList() is { Count: > 0 } free)
+        {
+            ctx.PendingProductJson = null;
+            await ReplyAsync(seller, MessageTemplates.Get("product.price.zero", string.Join(", ", free), free[0]), ct);
+            return;
+        }
         ctx.PendingProductJson = JsonSerializer.Serialize(lines);
         var preview = lines.Count == 1
             ? MessageTemplates.Get("commands.050", string.Join("\n", await ProductPreviewRowsAsync(seller, lines[0], ct)))

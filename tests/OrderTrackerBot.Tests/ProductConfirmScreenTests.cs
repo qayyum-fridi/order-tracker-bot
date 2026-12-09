@@ -222,6 +222,20 @@ public class ProductConfirmScreenTests : IDisposable
         Assert.Equal(0, await db.Products.CountAsync());
     }
 
+    // A price of 0 is a slip (a missing digit or a placeholder), and a Rs.0 product would sell for free: ask for the price instead of showing Save.
+    [Theory]
+    [InlineData("Kurti - 0")]
+    [InlineData("Kurti - 0, stock 5")]
+    public async Task APriceOfZero_IsNotPreviewedForSave_ItAsksForThePrice(string line)
+    {
+        await PreviewAsync("Roman Urdu", line);
+
+        Assert.Equal(MessageTemplates.Get("product.price.zero", "Kurti", "Kurti"), _sent[0]);
+        await SendAsync("yes");
+        using var db = _dbFactory.CreateContext();
+        Assert.Equal(0, await db.Products.CountAsync());
+    }
+
     [Fact]
     public async Task LongBatch_StaysWithinWhatsAppsLimit_AndStillAsksForCost()
     {
