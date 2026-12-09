@@ -26,7 +26,9 @@ public class FounderAlertNotifier : IFounderAlertNotifier
 
         try
         {
-            await _httpClient.PostAsJsonAsync(_options.WebhookUrl, new { seller_id = sellerId, message }, cancellationToken);
+            using var response = await _httpClient.PostAsJsonAsync(_options.WebhookUrl, new { seller_id = sellerId, message }, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+                _logger.LogWarning("Founder alert webhook rejected the alert: HTTP {Status}", (int)response.StatusCode);
         }
         catch (Exception ex)
         {

@@ -161,6 +161,22 @@ public class IssueReporterTests : IDisposable
         Assert.Equal("second", stored[1].Detail);
     }
 
+    [Fact]
+    public async Task Report_LogsAWarning_WhenTheWebhookRejectsTheAlert()
+    {
+        _handler.Status = HttpStatusCode.InternalServerError;
+        var logger = new Mock<Microsoft.Extensions.Logging.ILogger<IssueReporter>>();
+        logger.Setup(l => l.IsEnabled(It.IsAny<Microsoft.Extensions.Logging.LogLevel>())).Returns(true);
+        var reporter = new IssueReporter(new HttpClient(_handler), Options.Create(new FounderAlertOptions { WebhookUrl = "http://alerts.test/hook" }),
+            _services.GetRequiredService<IServiceScopeFactory>(), logger.Object);
+
+        await reporter.ReportAsync(IssueCodes.ScheduledJobFailed, "923007770001", "rejected-case");
+
+        logger.Verify(l => l.Log(Microsoft.Extensions.Logging.LogLevel.Warning, It.IsAny<Microsoft.Extensions.Logging.EventId>(),
+            It.Is<It.IsAnyType>((v, _) => v.ToString()!.Contains("HTTP 500")), null,
+            It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
+    }
+
     private sealed class CapturingHandler : HttpMessageHandler
     {
         public List<string> Bodies { get; } = new();

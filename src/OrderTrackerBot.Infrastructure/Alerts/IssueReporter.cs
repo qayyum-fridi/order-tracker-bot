@@ -60,7 +60,7 @@ public class IssueReporter : IIssueReporter
                        (error is null ? "" : $"Error: {error}\n") +
                        $"Time (UTC): {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}\nTrace: MessageLogs where Phone = '{sellerPhone ?? "-"}'";
 
-            await _httpClient.PostAsJsonAsync(_options.WebhookUrl, new
+            using var response = await _httpClient.PostAsJsonAsync(_options.WebhookUrl, new
             {
                 seller_id = sellerId,
                 message = text,
@@ -73,6 +73,8 @@ public class IssueReporter : IIssueReporter
                 error,
                 occurred_at = DateTime.UtcNow
             }, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+                _logger.LogWarning("Alert webhook rejected issue {Code}: HTTP {Status}", code.Code, (int)response.StatusCode);
         }
         catch (Exception ex)
         {

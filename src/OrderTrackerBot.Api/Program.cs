@@ -48,6 +48,9 @@ if (builder.Configuration.GetSection(ErrorLogOptions.SectionName).Get<ErrorLogOp
 
 var app = builder.Build();
 
+if (app.Environment.IsProduction() && string.IsNullOrWhiteSpace(app.Configuration["FounderAlerts:WebhookUrl"]))
+    app.Logger.LogWarning("FounderAlerts:WebhookUrl is empty: error and founder alerts are only logged, nobody is notified.");
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
