@@ -58,11 +58,15 @@ public partial class ConversationEngine
         return reading.Option;
     }
 
-    /// <summary>The quoted words must be in the message (letters and digits only, case ignored, so spacing and punctuation do not matter).</summary>
-    private static bool QuoteIsInMessage(string? quote, string message)
+    /// <summary>
+    /// The quoted words must be in the message as whole words, in order (case, spacing and punctuation ignored). A fragment inside a longer word
+    /// ("ki" in "kiryana") or words glued across a word boundary does not count.
+    /// </summary>
+    internal static bool QuoteIsInMessage(string? quote, string message)
     {
-        static string Squash(string value) => System.Text.RegularExpressions.Regex.Replace(value, @"[^\p{L}\p{N}]+", "").ToLowerInvariant();
-        var wanted = Squash(quote ?? "");
-        return wanted.Length >= 2 && Squash(message).Contains(wanted);
+        static string Words(string value) => " " + string.Join(' ', System.Text.RegularExpressions.Regex.Split(value, @"[^\p{L}\p{N}]+")
+            .Where(w => w.Length > 0)).ToLowerInvariant() + " ";
+        var wanted = Words(quote ?? "");
+        return wanted.Trim().Length >= 2 && Words(message).Contains(wanted);
     }
 }
