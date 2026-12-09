@@ -69,6 +69,23 @@ public class DraftConfirmationTests : IDisposable
     }
 
     [Fact]
+    public async Task Yes_OnADraftWithNoProducts_IsNotSaved()
+    {
+        var (engine, db) = await DraftShownAsync();
+        var session = await db.Sessions.FirstAsync();
+        var ctx = SessionContextData.FromJson(session.ContextJson);
+        ctx.PendingOrder!.Items.Clear();
+        session.ContextJson = ctx.ToJson();
+        await db.SaveChangesAsync();
+        _sent.Clear();
+
+        await engine.HandleIncomingMessageAsync(Phone, "yes", default);
+
+        Assert.Equal(0, await db.Orders.CountAsync());
+        Assert.Contains(_sent, m => m.Contains("koi product nahi"));
+    }
+
+    [Fact]
     public async Task LateOk_OnAnOldDraft_IsNotSaved()
     {
         var (engine, db) = await DraftShownAsync();

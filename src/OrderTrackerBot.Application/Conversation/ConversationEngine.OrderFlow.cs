@@ -1029,6 +1029,12 @@ public partial class ConversationEngine
                 await ReplyAsync(seller, MessageTemplates.Get("order-flow.011"), ct);
                 return;
             }
+            // An order with no product is never saved, even on an explicit yes (it would be a Rs.0 order).
+            if (pending.Items.Count == 0)
+            {
+                await ReplyAsync(seller, MessageTemplates.Get("order-flow.empty.001"), ct);
+                return;
+            }
             if (await StockShortfallReplyAsync(seller, new[] { pending }, ct) is { } stockShort)
             {
                 await ReplyAsync(seller, stockShort, ct);
