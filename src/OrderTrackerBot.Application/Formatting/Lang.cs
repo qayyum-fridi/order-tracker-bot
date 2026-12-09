@@ -30,7 +30,7 @@ public static class Lang
         language = string.Join(' ', words) switch
         {
             "roman urdu" or "roman" or "رومن اردو" or "1" => RomanUrdu,
-            "english" or "انگلش" or "2" => English,
+            "english" or "انگلش" or "انگریزی" or "2" => English,
             "urdu" or "urdu script" or "اردو" or "3" => UrduScript,
             _ => ""
         };

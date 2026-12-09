@@ -396,7 +396,13 @@ public partial class ConversationEngine
 
     internal static IReadOnlyList<ChoiceOption> VoiceFallbackFor(Seller seller)
     {
-        var allowed = AllowedVoiceActions(seller, seller.Session!.State);
+        var state = seller.Session!.State;
+        // Setup has not finished: "orders today" / "menu" are not answers to the open question (a tap on them would start the shop-name step), so the question's own buttons come back.
+        if (state is ConversationState.OnboardingLanguage or ConversationState.AwaitingLanguageChoice)
+            return Lang.ButtonLabels.Select(l => new ChoiceOption(l, l)).ToList();
+        if (state == ConversationState.OnboardingStartChoice)
+            return StartChoiceButtons[..2].Select(l => new ChoiceOption(l, l)).ToList();
+        var allowed = AllowedVoiceActions(seller, state);
         return allowed.Contains("yes") && allowed.Contains("no") ? VoiceYesNoChoices : VoiceFallbackChoices;
     }
 
@@ -519,7 +525,8 @@ public partial class ConversationEngine
     // States where the bot shows a numbered list; a spoken pick there is read as its number, with no AI call to mishear it.
     private static readonly HashSet<ConversationState> NumberedChoiceStates = new()
     {
-        ConversationState.OnboardingIndustry, ConversationState.AwaitingClarificationChoice, ConversationState.AwaitingOrderGroupingChoice,
+        ConversationState.OnboardingIndustry, ConversationState.OnboardingLanguage, ConversationState.AwaitingLanguageChoice, ConversationState.OnboardingStartChoice,
+        ConversationState.AwaitingClarificationChoice, ConversationState.AwaitingOrderGroupingChoice,
         ConversationState.AwaitingRuntimeFilterChoice, ConversationState.AwaitingBroadcastAudienceChoice, ConversationState.AwaitingBroadcastChannelChoice,
         ConversationState.AwaitingReceiptOrderChoice, ConversationState.AwaitingSupportQueryPick,
     };
@@ -663,6 +670,9 @@ public partial class ConversationEngine
     {
         if (NumberedChoiceStates.Contains(seller.Session!.State) && SpokenNumbers.ChoiceNumber(transcript) is { } pick)
             return TurnDecision.Execute(new[] { pick.ToString() });
+        // A language named aloud ("English", "roman urdu mein") is read by the same resolver as typed text: no rewrite call to mishear it.
+        if (seller.Session!.State is ConversationState.OnboardingLanguage or ConversationState.AwaitingLanguageChoice && Lang.TryResolve(transcript, out _))
+            return TurnDecision.Execute(new[] { transcript });
         // One new product is waiting for its price and the note is short and names exactly one amount ("price dedh sau rupay"): that amount is the price. It is
         // read by the same amount reader as typed text and goes through the same price step, so it needs no rewrite that a gate could refuse. A note with a hedge, a
         // taken-back amount or an unreadable amount word, or a longer sentence (which may be about something else), still goes the normal way.

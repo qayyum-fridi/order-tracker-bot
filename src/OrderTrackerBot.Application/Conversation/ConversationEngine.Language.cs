@@ -84,8 +84,16 @@ public partial class ConversationEngine
         message = SetupButtonAsRoman(message);
         // "1" / "2" / "3" typed instead of a tap: the button in that place.
         var buttons = StartChoiceButtonsFor();
-        if (int.TryParse(message.Trim(), out var picked) && picked >= 1 && picked <= buttons.Length)
+        if (int.TryParse(message.Trim(), out var picked))
+        {
+            // A number with no button ("3" when only two are shown) is not a choice and not a shop name: show the choices again.
+            if (picked < 1 || picked > buttons.Length)
+            {
+                await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("guidance.004"), buttons, ct);
+                return;
+            }
             message = buttons[picked - 1];
+        }
         // The shop's name typed straight away ("Ali Clothing") answers the next question: it is kept, not dropped and asked for again.
         else if (IsTypedShopName(message))
         {

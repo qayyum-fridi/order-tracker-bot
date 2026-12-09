@@ -54,6 +54,33 @@ public class LanguageChoiceTests : IDisposable
         Assert.Equal(Lang.ButtonLabels, _buttons[^1].Buttons);
     }
 
+    // The Urdu-script confirmation itself calls English "انگریزی", so a seller who answers with that word must be understood.
+    [Theory]
+    [InlineData("انگریزی")]
+    [InlineData("انگریزی زبان")]
+    public async Task UrduWordForEnglish_PicksEnglish(string typed)
+    {
+        await SendAsync("hi", typed);
+
+        using var db = _dbFactory.CreateContext();
+        Assert.Equal(Lang.English, (await db.Sellers.SingleAsync()).PreferredLanguage);
+    }
+
+    // Only two start buttons are shown when old-data import is off: "3" is neither a choice nor a shop name, so the choices come back.
+    [Theory]
+    [InlineData("3")]
+    [InlineData("0")]
+    [InlineData("12")]
+    public async Task NumberWithNoStartButton_ShowsTheStartChoiceAgain(string typed)
+    {
+        await SendAsync("hi", "Roman Urdu", typed);
+
+        using var db = _dbFactory.CreateContext();
+        Assert.Equal(ConversationState.OnboardingStartChoice, (await db.Sessions.SingleAsync()).State);
+        Assert.Equal(2, _buttons[^1].Buttons.Count);
+        Assert.Equal(MessageTemplates.Get("guidance.004"), _buttons[^1].Body);
+    }
+
     [Theory]
     [InlineData("Roman Urdu", Lang.RomanUrdu)]
     [InlineData("roman", Lang.RomanUrdu)]
