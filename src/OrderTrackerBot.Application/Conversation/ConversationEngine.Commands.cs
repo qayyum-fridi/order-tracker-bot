@@ -1837,14 +1837,14 @@ public partial class ConversationEngine
                 ? "\nIs ki payment PAID thi — paise wapas kiye hon to yaad rakhein. Sales reports se yeh order nikal diya gaya hai."
                 : "\nSales reports se yeh order nikal diya gaya hai.";
         if (newStatus == OrderStatus.Shipped && string.IsNullOrEmpty(order.TrackingNumber))
-            reply += "\nTracking number ho to seedha likh dein, jaise: TCS 1234567890 (ya \"add tracking: courier, number\")";
+            reply += MessageTemplates.Get("commands.status.tracking");
         if (newStatus == OrderStatus.Shipped)
-            reply += $"\nParcel label chahiye? (\"label {order.Id}\")";
+            reply += MessageTemplates.Get("commands.status.label", order.Id);
 
         var askCodCollected = newStatus == OrderStatus.Delivered && order.PaymentMethod == OrderPaymentMethod.Cod && order.PaymentStatus == PaymentStatus.Unpaid;
         if (askCodCollected)
         {
-            reply += "\nCash collect ho gaya?";
+            reply += MessageTemplates.Get("commands.status.cod");
             ctx.CodCollectedOrderId = order.Id;
             SetState(session, ConversationState.AwaitingCodCollectedConfirmation);
         }

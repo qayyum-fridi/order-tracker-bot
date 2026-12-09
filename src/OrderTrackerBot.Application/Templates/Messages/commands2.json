@@ -17,7 +17,7 @@
   "commands2.017": "💳 Safepay ID save karne ke liye \"safepay id:\" likh kar apna Merchant ID bhejein.\n\nAbhi payment link JazzCash / Easypaisa / Bank numbers se banta hai. Safepay ID se automatic link abhi nahi banta.",
   "commands2.018": "\"{0}\" ka account number/ID bhi bhejein: \"add payment: {1}, number\"",
   "commands2.019": "Koi shipped order nahi mila jispe tracking add karni ho.",
-  "commands2.020": "✅ Tracking save ho gayi: {0} {1}",
+  "commands2.020": "✅ Tracking number save ho gaya: `{0} {1}`",
   "commands2.021": "{0} ka tracking abhi available nahi hai.",
   "commands2.022": "📦 {0}'s Order #{1}:\nCourier: {2}\nTracking: {3}\nStatus: {4}",
   "commands2.023": "{0} ka koi order nahi mila.",

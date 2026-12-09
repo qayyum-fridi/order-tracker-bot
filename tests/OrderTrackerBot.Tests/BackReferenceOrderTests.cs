@@ -81,7 +81,7 @@ public class BackReferenceOrderTests : IDisposable
         if (template.StartsWith("cancel"))
             await engine.HandleIncomingMessageAsync(Phone, "yes", default);
         // delivering a cash-on-delivery order asks "Cash collect ho gaya?" first; answer it so "wahi order" is the next message
-        if (_sent.Any(m => m.Contains("Cash collect")))
+        if (_sent.Any(m => m.Contains("cash receive ho gaya")))
             await engine.HandleIncomingMessageAsync(Phone, "no", default);
         _sent.Clear();
 

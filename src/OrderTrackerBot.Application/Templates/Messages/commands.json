@@ -28,7 +28,7 @@
   "commands.027": "✅ {0} ki price badal gayi: {1} → {2}",
   "commands.028": "Order #{0} nahi mila. Apne orders dekhne ke liye \"orders today\" likhein.",
   "commands.029": "ℹ️ \"{0}\" aapki last list ka number tha (Order #{1}). Naya number ke liye pehle list dobara dekhein.",
-  "commands.030": "✅ Order #{0} ki payment mil gayi.",
+  "commands.030": "✅ Order #{0} ki payment receive ho gayi hai.",
   "sale-record.001": "ℹ️ Agar yeh sale pehle ho chuki hai, to order darj karne ke liye likhein: \"walkin Lawn Suit 1\" (dukan par) ya \"Sara, Lawn Suit 1\" (customer ka order). Sawal ho to seedha likhein, jaise \"aaj kitna bika\".",
   "commands.031": "Koi unpaid order nahi hai.",
   "commands.032": "💸 Unpaid Orders ({0}):\n\n{1}\n\nTotal pending: {2}\n\n\"payment link 1\" likh kar link bhej sakte hain.",
@@ -45,7 +45,7 @@
   "commands.042": "📋 Main Menu\n🏪 Aap ki dukaan: {1}\n💡 {0}\n\n📖 \"guide\" — pehli dafa istemal karne walon ke liye madad\n🌐 \"change language\" — Roman Urdu / English / اردو\n\n📦 Orders\n   naya order, edit, receipt\n📊 Reports\n   summary, trending, expenses\n🛍️ Catalog\n   products, stock\n👥 Customers\n   list, update\n⚙️ Settings\n   business info, receipt, export\n\nBarae meherbani neeche se category chunein, ya command likhein.",
   "commands.043": "📦 Naya order banane ke tareeqay\n\nAap naya order 4 tareeqon se bana sakte hain:\n\n1️⃣ Customer ka message\nCustomer ka WhatsApp message forward karein ya uska text paste karein.\n\n2️⃣ Ek line mein order likhein\nMisal:\n{0}\n\n3️⃣ Voice note 🎤\nOrder ki details bol kar voice note bhejein.\n\n4️⃣ Screenshot 📷\nOrder ke message ya details ka screenshot bhejein.\n\nBot aapki di hui details se order ka draft banayega. Save karne se pehle draft check karein aur YES karein.",
   "commands.044": "✅ {0} product{1} catalog mein add ho gaye:\n{2}\n\n",
-  "commands.045": "✅ Order #{0} ({1} - {2}) ka status ab {3} hai.",
+  "commands.045": "*Order ka status update ho gaya*\n\n✅ Order #{0} ({1} - {2}) ka status *{3}* kar diya gaya hai.",
   "commands.046": "This Week",
   "commands.047": "This Month",
   "commands.048": "Custom Dates",
@@ -58,5 +58,8 @@
   "commands.055": "ℹ️ {0}: aap ne {1} se {2} tak bataya. Ek listing ki ek hi price hoti hai, is liye Barae meherbani ek price likhein; baad mein har size ya colour ki price alag se badal sakte hain.",
   "commands.056": "ℹ️ {0} ki {1} mujhe pakki tarah nahi mili, is liye nahi likhi. Barae meherbani likh kar bhej dein, jaise: {2}",
   "commands.057": "⏳ Abhi price baaki hai: {0}. Likhein: {1} - 3500",
-  "commands.058": "Order #{0} pehle se {1} hai, kuch nahi badla."
+  "commands.058": "Order #{0} pehle se {1} hai, kuch nahi badla.",
+  "commands.status.tracking": "\n\nAgar tracking number hai, to yahin likh dein. Misal: `TCS 1234567890`",
+  "commands.status.label": "\n\nParcel label chahiye? `label {0}` likhein.",
+  "commands.status.cod": "\n\nKya customer se cash receive ho gaya hai?"
 }
