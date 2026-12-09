@@ -9,7 +9,7 @@ using Xunit;
 
 namespace OrderTrackerBot.Tests;
 
-// A YES/"ok" saves an order draft only while the draft is recent (10 minutes from when it was first shown).
+// A YES/"ok" saves an order draft only while the draft is recent (20 minutes from when it was first shown).
 public class DraftConfirmationTests : IDisposable
 {
     private const string Phone = "923001234567";
@@ -57,7 +57,7 @@ public class DraftConfirmationTests : IDisposable
         var (engine, db) = await DraftShownAsync();
         var session = await db.Sessions.FirstAsync();
         var ctx = SessionContextData.FromJson(session.ContextJson);
-        ctx.PendingOrderAskedAt = DateTime.UtcNow.AddMinutes(-11);
+        ctx.PendingOrderAskedAt = DateTime.UtcNow.AddMinutes(-21);
         session.ContextJson = ctx.ToJson();
         await db.SaveChangesAsync();
         _sent.Clear();

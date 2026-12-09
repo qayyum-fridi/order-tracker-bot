@@ -81,7 +81,7 @@ Field order: **Trigger/prompt · Payload · Yes / No / button / other · Expiry,
 - **Trigger:** complete draft; preview with Save/Edit/Cancel buttons. `CE.OrderFlow.cs:780-800, 903-1060`.
 - **Payload:** `PendingOrder`, `PendingOrderAskedAt`. Items carry product ids where matched.
 - **Replies:** [C] yes or acknowledgement saves; edits (advance, delivery, discount, field, item) change and re-show; cancel words or a real command leave the draft (`:850-888`); numbered cancel run is refused; other replies re-show.
-- **Expiry/stale:** [C] yes valid 10 min (`DraftConfirmation.IsFresh`); 20 min idle drop (`CE.cs:383`). Stock re-checked at save. [T] **A changed preview does not restart the 10 minutes** (`Order_a_changed_preview_restarts_the_ten_minutes` fails). [U] Price/customer drift between preview and save.
+- **Expiry/stale:** [C] yes valid 20 min (`DraftConfirmation.IsFresh`); 20 min idle drop (`CE.cs:383`). Stock re-checked at save. [T] **A changed preview does not restart the 10 minutes** (`Order_a_changed_preview_restarts_the_ten_minutes` fails). [U] Price/customer drift between preview and save.
 - **Effect:** [C] save runs in a transaction. [I] undoable via normal undo. No buyer message.
 - **Tests:** acceptance tests (order block), `ConfirmationPolicyTests`, `ConfirmButtonTests`, `ConversationEngineTests`, `OrderCrashWindowTests`.
 

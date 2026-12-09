@@ -6,7 +6,7 @@ namespace OrderTrackerBot.Application.Conversation;
 /// </summary>
 public static class DraftConfirmation
 {
-    public static readonly TimeSpan Window = TimeSpan.FromMinutes(10);
+    public static readonly TimeSpan Window = TimeSpan.FromMinutes(20);
 
     public static bool IsFresh(DateTime? askedAtUtc, DateTime nowUtc)
     {
