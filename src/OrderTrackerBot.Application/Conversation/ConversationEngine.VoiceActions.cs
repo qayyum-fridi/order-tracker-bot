@@ -10,6 +10,27 @@ public partial class ConversationEngine
 {
     private static readonly string[] ActionsAnyAnswer = { "reply", "command", "yes", "no", "choose", "help" };
 
+    /// <summary>"Phone" or "CustomerName" while the bot waits for that free value; null in any other state.</summary>
+    internal static string? FieldEntryKind(Seller seller)
+    {
+        if (seller.Session is not { State: ConversationState.AwaitingOrderMissingFields } session) return null;
+        var field = SessionContextData.FromJson(session.ContextJson).PendingMissingField;
+        return field is "Phone" or "CustomerName" ? field : null;
+    }
+
+    /// <summary>The seller really said "cancel" (not "no", "rehne do" or "stop", which at a value step could mean skip).</summary>
+    private static readonly System.Text.RegularExpressions.Regex ExplicitCancel = new(
+        @"(?<![\p{L}\p{N}])(?:cancel|kensal|cansal|radd)(?![\p{L}\p{N}])|منسوخ|کینسل|کنسل|رد\s*کر",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    /// <summary>
+    /// While a value (name / phone) is awaited, a step that cancels or says "no" is kept only if the transcript says "cancel" outright.
+    /// Anything else is a doubt, not an abort: true tells the caller to ask instead of running it.
+    /// </summary>
+    internal static bool IsUnexplainedCancel(Seller seller, string transcript, IReadOnlyList<string> steps, IReadOnlyList<string> actions) =>
+        FieldEntryKind(seller) is not null && !ExplicitCancel.IsMatch(transcript)
+        && (actions.Any(a => a.Trim().Equals("no", StringComparison.OrdinalIgnoreCase)) || steps.Any(s => CancelWords.Contains(s.Trim())));
+
     /// <summary>The step kinds the bot accepts for a voice note in this state: reply, command, yes, no, choose, edit_step, done, skip, help.</summary>
     internal static IReadOnlyList<string> AllowedVoiceActions(Seller seller, ConversationState state) => state switch
     {
@@ -20,6 +41,9 @@ public partial class ConversationEngine
         ConversationState.OnboardingOptionalDetails => new[] { "reply", "skip", "help" },
         ConversationState.OnboardingAddProduct => new[] { "reply", "done", "skip", "help" },
         ConversationState.AwaitingOrderEdit => new[] { "edit_step", "done", "command", "help" },
+        // Asking for a value (the buyer's name or phone): yes / no is not an answer, so a "no" the model invents is dropped, never run as a cancel.
+        ConversationState.AwaitingOrderMissingFields when FieldEntryKind(seller) == "Phone" => new[] { "reply", "skip", "command", "help" },
+        ConversationState.AwaitingOrderMissingFields when FieldEntryKind(seller) == "CustomerName" => new[] { "reply", "command", "help" },
         ConversationState.AwaitingOrderConfirmation or ConversationState.AwaitingCancelConfirmation or ConversationState.AwaitingBulkStatusConfirmation
             or ConversationState.AwaitingDuplicateOrderConfirmation or ConversationState.AwaitingCodCollectedConfirmation or ConversationState.AwaitingResetConfirmation
             or ConversationState.AwaitingDeleteCustomerConfirmation or ConversationState.AwaitingLoyaltyDiscountConfirmation or ConversationState.AwaitingMultiOrderConfirmation

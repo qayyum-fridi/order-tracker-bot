@@ -804,6 +804,13 @@ public partial class ConversationEngine
                 _droppedVoiceSteps.Clear();
                 return TurnDecision.Clarify(MessageTemplates.Get("voice-confirm.012"), new[] { "orders today", "orders yesterday" });
             }
+            // A value (phone / name) is awaited and the model produced a cancel or a "no" the seller did not clearly say: ask, never abort the order.
+            if (IsUnexplainedCancel(seller, transcript, result.Steps, result.Actions))
+            {
+                _droppedVoiceSteps.Clear();
+                return TurnDecision.Clarify(MessageTemplates.Get("voice-confirm.fieldentry"),
+                    FieldEntryKind(seller) == "Phone" ? new[] { "skip", "cancel" } : new[] { "cancel" });
+            }
             // The model may only pick actions that make sense right now; anything else it made up is dropped (and the transcript is used if nothing is left).
             var steps = result.Actions.Count == result.Steps.Count
                 ? ValidateVoiceSteps(seller.Session!.State, seller, result.Steps, result.Actions)
