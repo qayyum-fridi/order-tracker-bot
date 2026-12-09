@@ -83,7 +83,7 @@
   "fmt-formatters.016": "📦 Orders of today ({0}):",
   "fmt-formatters.017": "📦 Last Month's Orders ({0}):",
   "fmt-formatters.018": "Update by writing \"mark 1 shipped\".",
-  "fmt-formatters.019": "Reply \"mark 1 shipped\" to update.",
+  "fmt-formatters.019": "To change an order's status, type: \"mark 1 shipped\"",
   "fmt-formatters.020": "📦 Orders of {0} ({1}):",
   "forms.001": "📋 The detailed form is not set up yet.\n\nFor now, write it directly:\n{0}",
   "forms.002": "A product's name and price are required — fill the form again (\"add product (detailed)\").",

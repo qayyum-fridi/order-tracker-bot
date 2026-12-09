@@ -17,7 +17,8 @@
   "day-close.tip.slow": "🐢 {0} has not sold for {1} days — try a discount or a status post",
   "day-close.ok": "Everything looks correct ✅",
   "day-close.loss": "⚠️ Today was a loss: expenses and wages were {0} more than the profit.",
-  "day-close.nocost": "ℹ️ Could not work out the real result: {0} order(s) have products with no cost price. Type \"data check\" for the full list.",
+  "day-close.nocost": "ℹ️ {0} order(s) contain products with no cost price, so the profit calculation cannot be completed. Type \"data check\" for the full list.",
   "day-close.wages": "👷 Wages: {0}",
-  "day-close.net": "📊 Today's real result: {0}\n(profit {1} − expenses {2} − wages {3})"
+  "day-close.net": "📊 Today's real result: {0}\n(profit {1} − expenses {2} − wages {3})",
+  "day-close.top": "🔥 Best-selling product: {0} ({1} pieces)"
 }

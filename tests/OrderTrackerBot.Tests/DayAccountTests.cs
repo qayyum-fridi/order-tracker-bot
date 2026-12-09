@@ -78,7 +78,7 @@ public class DayAccountTests : IDisposable
         var reply = Assert.Single(_text);
         Assert.Contains("Orders: 2", reply);
         Assert.Contains("Kul sale (aaj): Rs.9,400", reply);
-        Assert.Contains("Sab se zyada bika: Lawn Suit (2 bike)", reply);
+        Assert.Contains("Sab se zyada bikne wala product: Lawn Suit (2 pieces)", reply);
         Assert.DoesNotContain("Shawl", reply);
         Assert.Contains("Kharcha: Rs.1,500 (akram petrol)", reply);
         Assert.Contains("Drawer mein hona chahiye: Rs.5,000", reply);
@@ -94,7 +94,7 @@ public class DayAccountTests : IDisposable
 
         var reply = Assert.Single(_text);
         Assert.Contains("Orders: 0", reply);
-        Assert.DoesNotContain("Sab se zyada bika", reply);
+        Assert.DoesNotContain("Sab se zyada bikne wala", reply);
         Assert.Contains("Kharcha: koi nahi", reply);
         Assert.Contains("Drawer band hai", reply);
     }
@@ -125,7 +125,7 @@ public class DayAccountTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "kal ka hisaab", default);
 
         var reply = Assert.Single(_text);
-        Assert.DoesNotContain("Sab se zyada bika", reply);
+        Assert.DoesNotContain("Sab se zyada bikne wala", reply);
         Assert.DoesNotContain("Drawer", reply);
     }
 
@@ -139,7 +139,7 @@ public class DayAccountTests : IDisposable
 
         await engine.HandleIncomingMessageAsync(Phone, "aaj ka hisaab", default);
 
-        Assert.Contains("Dupatta (2 bike)", Assert.Single(_text));
+        Assert.Contains("Dupatta (2 pieces)", Assert.Single(_text));
     }
 
     public void Dispose() => _dbFactory.Dispose();

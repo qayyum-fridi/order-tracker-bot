@@ -918,7 +918,7 @@ public partial class ConversationEngine
         var items = orderIds.Count == 0 ? new List<OrderItem>() : await _db.OrderItems.AsNoTracking().Where(i => orderIds.Contains(i.OrderId)).ToListAsync(ct);
         var top = items.GroupBy(i => i.ProductNameSnapshot).Select(g => (Name: g.Key, Units: g.Sum(i => i.Quantity)))
             .OrderByDescending(x => x.Units).ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase).FirstOrDefault();
-        if (top.Name is not null) lines.Add($"🔥 Sab se zyada bika: {top.Name} ({top.Units} bike)");
+        if (top.Name is not null) lines.Add(MessageTemplates.Get("day-close.top", top.Name, top.Units));
 
         var expenses = (await LoadExpensesAsync(seller, start, end, ct)).OrderByDescending(x => x.Amount).ToList();
         lines.Add(expenses.Count == 0
