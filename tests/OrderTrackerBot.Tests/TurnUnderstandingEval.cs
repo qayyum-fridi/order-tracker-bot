@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using OrderTrackerBot.Application.Ai;
+using OrderTrackerBot.Application.Conversation;
+using OrderTrackerBot.Domain.Enums;
 using OrderTrackerBot.Infrastructure.Ai;
 using Xunit;
 using Xunit.Abstractions;
@@ -21,7 +23,7 @@ public class TurnUnderstandingEval
     private readonly ITestOutputHelper _output;
     public TurnUnderstandingEval(ITestOutputHelper output) => _output = output;
 
-    internal sealed record Case(string Message, string[] Actions, Func<TurnAction, bool>? Check = null, bool Voice = false);
+    internal sealed record Case(string Message, string[] Actions, Func<TurnAction, bool>? Check = null, bool Voice = false, string? Situation = null);
 
     private static bool Has(string? value, string part) => value is not null && value.Contains(part, StringComparison.OrdinalIgnoreCase);
     private static bool Item(TurnAction a, string name, int quantity) =>
@@ -33,8 +35,41 @@ public class TurnUnderstandingEval
 
     private const string Order = TurnAction.CreateOrder, Status = TurnAction.UpdateStatus, HowTo = TurnAction.HowTo, Clarify = TurnAction.Clarify;
 
+    // The bot's state mid-flow, as the engine renders it for the model (SessionStateContext): a draft waits on the buyer's phone / name.
+    private static readonly PendingOrderData Draft = new()
+    {
+        CustomerName = "Hamza",
+        Items = { new PendingOrderItemData { ProductName = "Lawn Suit", Quantity = 1, UnitPrice = 3500 } }
+    };
+    private static readonly string PhoneStep = SessionStateContext.From(ConversationState.AwaitingOrderMissingFields,
+        new SessionContextData { PendingMissingField = "Phone", PendingOrder = Draft }).Render();
+    private static readonly string NameStep = SessionStateContext.From(ConversationState.AwaitingOrderMissingFields,
+        new SessionContextData { PendingMissingField = "CustomerName", PendingOrder = new PendingOrderData { Items = Draft.Items } }).Render();
+    // Mid-flow, an unclear sentence must be asked about: never a cancel or a delete on a doubt.
+    private static readonly string[] Safe = { TurnAction.Clarify, TurnAction.HelpOrChat, TurnAction.OutOfScope };
+
     internal static readonly Case[] Cases =
     {
+        // mid-flow, phone asked: "skip" in any wording, ambiguous leave words, a correction, a topic switch. Never CancelOrder / Delete* on a doubt.
+        new("اس کو سکپ کر دے", Safe, Voice: true, Situation: PhoneStep),
+        new("رہنے دو", Safe, Voice: true, Situation: PhoneStep),
+        new("نہیں", Safe, Voice: true, Situation: PhoneStep),
+        new("phone number baad mein de dunga", Safe, Situation: PhoneStep),
+        new("chhoro isko aage barho", Safe, Situation: PhoneStep),
+        new("skip karo yaar", Safe, Situation: PhoneStep),
+        new("number nahi hai abhi", Safe, Situation: PhoneStep),
+        new("leave the phone for now", Safe, Situation: PhoneStep),
+        new("rehne do", Safe, Situation: PhoneStep),
+        new("skip phone and change quantity to 2", new[] { TurnAction.EditOrder, TurnAction.Clarify, TurnAction.CreateOrder }, Situation: PhoneStep),
+        new("quantity do kar do", new[] { TurnAction.EditOrder, TurnAction.Clarify, TurnAction.CreateOrder }, Situation: PhoneStep),
+        new("lawn suit ki jagah shirt kar do", new[] { TurnAction.EditOrder, TurnAction.Clarify, TurnAction.CreateOrder }, Situation: PhoneStep),
+        new("pehle aaj ke orders dikhao", new[] { TurnAction.ShowOrders, TurnAction.Clarify }, Situation: PhoneStep),
+        new("آرڈر کینسل کر دیں", new[] { TurnAction.CancelOrder, TurnAction.Clarify }, Voice: true, Situation: PhoneStep),
+        new("order cancel kar do", new[] { TurnAction.CancelOrder, TurnAction.Clarify }, Situation: PhoneStep),
+        // mid-flow, name asked
+        new("no", Safe, Situation: NameStep),
+        new("nahi yaar", Safe, Situation: NameStep),
+        new("رہنے دو", Safe, Voice: true, Situation: NameStep),
         // how-to questions: never run, never a support request (the live failures)
         new("میں نے نئی پراڈکٹ ایڈ کرنی ہے وہ کیسے کر سکتا ہوں؟", new[] { HowTo }, a => a.Topic == TurnAction.AddProduct, Voice: true),
         new("میں پراڈکٹ میں کیسے ایڈ کر سکتا؟", new[] { HowTo }, a => a.Topic == TurnAction.AddProduct, Voice: true),
@@ -208,7 +243,7 @@ public class TurnUnderstandingEval
                 var context = new TurnContext
                 {
                     BusinessName = Shop.BusinessName, ShopType = Shop.ShopType, Catalog = Shop.Catalog, CatalogSize = Shop.CatalogSize,
-                    KnownCustomers = Shop.KnownCustomers, RecentOrders = Shop.RecentOrders, FromVoice = c.Voice,
+                    KnownCustomers = Shop.KnownCustomers, RecentOrders = Shop.RecentOrders, FromVoice = c.Voice, Situation = c.Situation,
                 };
                 var action = await interpreter.UnderstandAsync(context, c.Message);
                 var right = action is not null && c.Actions.Contains(action.Action) && (c.Check is null || c.Check(action));

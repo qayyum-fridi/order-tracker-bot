@@ -772,7 +772,8 @@ public partial class ConversationEngine
         var (catalog, recent, knownCustomers, lastMessages, exchanges, _) = prefetch ?? await LoadVoiceContextAsync(seller, null, ct);
 
         // A spoken "cancel" while an order draft waits is a cancel, whatever the model would make of it ("kis order ko cancel karna hai?").
-        if (ctx.PendingOrder is not null && OpensWithLeavePhrase(transcript.Trim().Trim('.', '!', '?', '،', '۔', ' ')))
+        if (ctx.PendingOrder is not null && OpensWithLeavePhrase(transcript.Trim().Trim('.', '!', '?', '،', '۔', ' '))
+            && !(FieldEntryKind(seller) is not null && IsAmbiguousLeave(transcript.Trim().Trim('.', '!', '?', '،', '۔', ' '))))
             return TurnDecision.Execute(new[] { "cancel" });
 
         var rewriteClock = System.Diagnostics.Stopwatch.StartNew();
@@ -1280,9 +1281,6 @@ public partial class ConversationEngine
                 "A seller saying what they stock (\"4 lawn suits at 3500\") is adding a product, not placing an order.",
             ConversationState.AwaitingOrderConfirmation =>
                 "Waiting for yes or no on the order draft just shown; a change such as \"delivery 300\" or \"advance 500\" is also valid.",
-            ConversationState.AwaitingOrderMissingFields when ctx.PendingMissingField == "Phone" =>
-                "Waiting for the customer's phone number, or \"skip\" (save the order without a phone, added later). " +
-                "\"skip\", \"skip it\", \"chor do\", \"baad mein\", \"phone nahi hai\" and Urdu \"اس کو سکپ کر دے\" all mean the step \"skip\"; never answer \"no\" or \"cancel\" unless the seller said cancel.",
             ConversationState.AwaitingOrderMissingFields => $"Waiting for a missing order detail ({ctx.PendingMissingField ?? "customer name or phone"}).",
             ConversationState.AwaitingCancelConfirmation or ConversationState.AwaitingBulkStatusConfirmation or ConversationState.AwaitingDuplicateOrderConfirmation
                 or ConversationState.AwaitingCodCollectedConfirmation or ConversationState.AwaitingResetConfirmation or ConversationState.AwaitingDeleteCustomerConfirmation
@@ -1303,16 +1301,8 @@ public partial class ConversationEngine
             core += " Options offered: " + string.Join(" | ", options.Select((o, i) => $"{i + 1}) {o}")) + ".";
         if (PendingProductSituation(ctx) is { } waitingProduct)
             core += " " + waitingProduct;
-        if (state == ConversationState.Idle && ctx.TapJob is { } tapJob)
-            core += tapJob switch
-            {
-                "wage" => " The bot just asked who was paid and how much: a spoken answer is a worker name and an amount, written as \"Ali 1500\". Write number words as digits (\"Ali پندرہ سو\" = \"Ali 1500\", \"Ali dhai hazar\" = \"Ali 2500\"); never ask for clarification when a name and an amount were said.",
-                "expense" => " The bot just asked for an expense: a spoken answer is a short note and an amount, written as \"kiraya 3000\". Write number words as digits.",
-                _ when tapJob.StartsWith("wage:", StringComparison.Ordinal) || tapJob.StartsWith("expense:", StringComparison.Ordinal)
-                    || tapJob.StartsWith("restock:", StringComparison.Ordinal) || tapJob.StartsWith("price:", StringComparison.Ordinal)
-                    => " The bot just asked for one number: a spoken answer is only that number, written as digits (\"پندرہ سو\" = \"1500\").",
-                _ => ""
-            };
+        if (SessionStateContext.From(state, ctx).Render() is { Length: > 0 } stateText)
+            core += " " + stateText;
         if (ctx.PendingPriceProducts is { Count: > 0 } waiting)
             core += $" The bot is waiting for the price of these new products: {string.Join(", ", waiting)}. A spoken price (one price for all, or one each) is for them: " +
                     "write it as one sentence naming that price and who it is for (\"sab ki price 5000\" or \"chadar 800, stole 1200\"), never as a new product.";

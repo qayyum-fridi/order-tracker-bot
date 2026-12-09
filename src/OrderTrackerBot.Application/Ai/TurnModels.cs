@@ -188,6 +188,8 @@ public sealed class TurnContext
     public IReadOnlyList<string> RecentOrders { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> KnownCustomers { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> RecentExchanges { get; init; } = Array.Empty<string>();
+    /// <summary>What the bot is waiting for right now (state, expected field, open draft), in English; null when idle with nothing open.</summary>
+    public string? Situation { get; init; }
     /// <summary>True when the text is speech-to-text of a voice note (misheard words, no punctuation, numbers in words).</summary>
     public bool FromVoice { get; init; }
 }

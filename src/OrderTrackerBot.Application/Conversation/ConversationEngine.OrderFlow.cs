@@ -1266,6 +1266,35 @@ public partial class ConversationEngine
         @"^\s*(?:skip|later|baad\s*mein|abhi\s*nahi|(?:phone|number|nambar|no)\b.{0,25}?\b(?:nahi|nahin|nhi|baad|later|skip)|.{0,40}\b(?:baad\s*mein|baad\s*me|bad\s*mein|later)\b.{0,30}(?:update|de\s*dun|dunga|dungi|bata|likh)|bina\s*(?:phone|number)|without\s*(?:phone|number))",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Compiled);
 
+    /// <summary>
+    /// A typed answer at the phone step that is not a phone: the interpreter (same guards as a voice note) may read it as "skip", as a phone said in words,
+    /// or ask. Anything else is not acted on here: the normal "phone sahi nahi lagta" reply follows. True when this handled the message.
+    /// </summary>
+    private async Task<bool> TryRescuePhoneAnswerAsync(Seller seller, ConversationSession session, SessionContextData ctx, string text, CancellationToken ct)
+    {
+        var decision = await InterpretVoiceAsync(seller, text, ct);
+        if (decision.Kind == DecisionKind.Clarify && decision.Message == MessageTemplates.Get("voice-confirm.fieldentry"))
+        {
+            await ReplyAsync(seller, decision.Message!, ct);
+            return true;
+        }
+        if (decision.Kind != DecisionKind.Execute || decision.Steps.Count != 1) return false;
+        var step = decision.Steps[0].Trim();
+        if (step.Equals("skip", StringComparison.OrdinalIgnoreCase))
+        {
+            ctx.PendingOrder!.PhoneLater = true;
+            ctx.PendingMissingField = null;
+            await ContinueResolvingDraftAsync(seller, session, ctx, ct);
+            return true;
+        }
+        if (step.Any(char.IsDigit) && IsPlausiblePhone(JoinSpacedPhones(step)))
+        {
+            await HandleOrderMissingFieldAsync(seller, session, ctx, step, ct);
+            return true;
+        }
+        return false;
+    }
+
     private async Task HandleOrderMissingFieldAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
         var pending = ctx.PendingOrder!;
@@ -1344,6 +1373,12 @@ public partial class ConversationEngine
             // A name is a few plain words: digits or several lines mean the seller sent a whole new order ("Sara 0300 1234567 / Frock 2"), not a name.
             if (ctx.PendingMissingField == "CustomerName" && (text.Any(char.IsDigit) || text.Contains('\n') || text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length > 5))
                 newOrderInstead = true;
+            // "no" / "rehne do" here may mean "skip": ask, keep the draft (the same rule as a voice note). Only a clear "cancel" abandons it.
+            if (!newOrderInstead && IsAmbiguousLeave(text))
+            {
+                await ReplyAsync(seller, MessageTemplates.Get("voice-confirm.fieldentry"), ct);
+                return;
+            }
             if (OpensWithLeavePhrase(text) || CancelWords.Contains(text) || newOrderInstead)
             {
                 ctx.PendingOrder = null;
@@ -1358,6 +1393,11 @@ public partial class ConversationEngine
                 return;
             }
         }
+
+        // Not a phone and not a way out: let the interpreter read it with the step's context ("اس کو سکپ کر دے" = skip), instead of only rejecting it.
+        if (ctx.PendingMissingField == "Phone" && !IsPlausiblePhone(JoinSpacedPhones(message.Trim())) && message.Any(char.IsLetter)
+            && await TryRescuePhoneAnswerAsync(seller, session, ctx, message.Trim(), ct))
+            return;
 
         switch (ctx.PendingMissingField)
         {

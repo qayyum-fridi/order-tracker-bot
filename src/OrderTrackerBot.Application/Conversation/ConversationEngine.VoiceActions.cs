@@ -23,6 +23,21 @@ public partial class ConversationEngine
         @"(?<![\p{L}\p{N}])(?:cancel|kensal|cansal|radd)(?![\p{L}\p{N}])|منسوخ|کینسل|کنسل|رد\s*کر",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Compiled);
 
+    private static readonly string[] AmbiguousLeaveWords = { "no", "nahi", "nahin", "نہیں" };
+    private static readonly string[] AmbiguousLeavePhrases = { "chhoro", "chhodo", "chhod do", "chhor do", "rehne do", "رہنے دو" };
+
+    /// <summary>
+    /// "no", "nahi", "rehne do", "chhod do": at a value step (name / phone) these may mean "skip this", so they ask instead of cancelling.
+    /// Anything that says "cancel" outright is not ambiguous.
+    /// </summary>
+    internal static bool IsAmbiguousLeave(string text)
+    {
+        text = text.Trim().Trim('.', '!', '?', '،', '۔', ' ');
+        if (ExplicitCancel.IsMatch(text)) return false;
+        return AmbiguousLeaveWords.Any(w => text.Equals(w, StringComparison.OrdinalIgnoreCase))
+            || AmbiguousLeavePhrases.Any(p => text.Equals(p, StringComparison.OrdinalIgnoreCase) || text.StartsWith(p + " ", StringComparison.OrdinalIgnoreCase));
+    }
+
     /// <summary>
     /// While a value (name / phone) is awaited, a step that cancels or says "no" is kept only if the transcript says "cancel" outright.
     /// Anything else is a doubt, not an abort: true tells the caller to ask instead of running it.
