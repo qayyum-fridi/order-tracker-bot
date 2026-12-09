@@ -135,7 +135,7 @@ public class ConfirmButtonTests : IDisposable
         if (tap.Contains("Edit", StringComparison.OrdinalIgnoreCase))
         {
             // Edit keeps the draft: the seller gets the "what to change" tap list, and the state stays on confirmation.
-            _sender.Verify(x => x.SendListMessageAsync(Phone, It.Is<string>(b => b.Contains("Kya badalna hai")), It.IsAny<string>(),
+            _sender.Verify(x => x.SendListMessageAsync(Phone, It.Is<string>(b => b.Contains("kya badalna hai")), It.IsAny<string>(),
                 It.Is<IReadOnlyList<MenuSection>>(sec => sec.SelectMany(z => z.Rows).Any(r => r.Id == "draft-edit:phone")), It.IsAny<CancellationToken>()), Times.Once);
             Assert.Equal(ConversationState.AwaitingOrderConfirmation, state);
         }
