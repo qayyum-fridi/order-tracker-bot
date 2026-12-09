@@ -65,22 +65,22 @@ public class ProductSavedScreenTests : IDisposable
     {
         await SetUpAsync(language);
 
-        await SendAsync("Shirt - 1800; Dupatta - 600");
+        await SendAsync("Shirt - 1800; Stole - 600");
 
-        var reply = Assert.Single(_sent, m => m.Contains("Dupatta"));
-        foreach (var part in new[] { heading, next, "1 Shirt - Rs.1,800", "2 Dupatta - Rs.600", "catalog" }) Assert.Contains(part, reply);
+        var reply = Assert.Single(_sent, m => m.Contains("Stole"));
+        foreach (var part in new[] { heading, next, "1 Shirt - Rs.1,800", "2 Stole - Rs.600", "catalog" }) Assert.Contains(part, reply);
     }
 
     [Fact]
     public async Task Catalog_ShowsTheTipAndHowToAddAndEdit()
     {
         await SetUpAsync("Roman Urdu");
-        await SendAsync("Shirt - 1800; Dupatta - 600");
+        await SendAsync("Shirt - 1800; Stole - 600");
         _sent.Clear();
 
         await SendAsync("catalog");
 
-        var catalog = Assert.Single(_sent, m => m.Contains("Dupatta"));
+        var catalog = Assert.Single(_sent, m => m.Contains("Stole"));
         foreach (var part in new[] { "Aapka Product Catalog (2 products)", "category ke mutabiq", "\"add product\"", "edit product:" })
             Assert.Contains(part, catalog);
     }

@@ -217,7 +217,7 @@ public partial class ConversationEngine
         await AskYesNoAsync(seller, MessageTemplates.Get("tapflow.shipped.all", ids.Count, string.Join(", #", ids)), ct);
     }
 
-    /// <summary>The customer's last order as text items ("2x Kurta (White M), 1x Dupatta"), from the catalog's current labels; null when she has none.</summary>
+    /// <summary>The customer's last order as text items ("2x Kurta (White M), 1x Stole"), from the catalog's current labels; null when she has none.</summary>
     private async Task<string?> LastOrderItemsAsync(Seller seller, OrderForCustomerData target, CancellationToken ct)
     {
         var last = await _db.Orders.AsNoTracking().Include(o => o.Items).Include(o => o.Customer)

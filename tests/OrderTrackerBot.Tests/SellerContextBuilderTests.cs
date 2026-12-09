@@ -63,14 +63,14 @@ public sealed class SellerContextBuilderTests : IDisposable
     {
         AddProduct("Shirt");
         var polo = AddProduct("Polo Shirt", 500, 12);
-        AddProduct("Dupatta");
+        AddProduct("Stole");
 
         var ctx = await _builder.BuildAsync(_seller, "polo shirt ka price 600 kar do", default);
         Assert.Equal(polo.Id, ctx.Products[0].Id);
         Assert.Equal(1.0, ctx.Products[0].Score);
 
-        var typo = await _builder.BuildAsync(_seller, "Dupata 300 ka kar do", default);
-        Assert.Equal("Dupatta", typo.Products[0].Name);
+        var typo = await _builder.BuildAsync(_seller, "Stol 300 ka kar do", default);
+        Assert.Equal("Stole", typo.Products[0].Name);
         Assert.Equal(0.7, typo.Products[0].Score);
     }
 
@@ -88,7 +88,7 @@ public sealed class SellerContextBuilderTests : IDisposable
     {
         var sara = AddCustomer("Sara Khan", "Lahore");
         AddCustomer("Bilal");
-        AddOrder(sara, 200, OrderPaymentMethod.Cod, "Shirt", "Dupatta");
+        AddOrder(sara, 200, OrderPaymentMethod.Cod, "Shirt", "Stole");
         AddOrder(sara, 200, OrderPaymentMethod.Cod, "Shirt");
 
         var named = await _builder.BuildAsync(_seller, "Sara ko 2 Shirt bhej do", default);

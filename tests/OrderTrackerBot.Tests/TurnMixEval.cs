@@ -34,45 +34,45 @@ public class TurnMixEval
     {
         // ---- orders (40%) ----
         T("Sara ko 2 shirt bhej do, 03004445566, Model Town Lahore", Order),
-        V("Ali ke liye teen kurti aur ek shawl likh do", Order),
-        T("ali 2 shirt 1 kurti", Order),
+        V("Ali ke liye teen frock aur ek shawl likh do", Order),
+        T("ali 2 shirt 1 frock", Order),
         V("گل کو دو شرٹ اور ایک کرتی بھیج دیں", Order),
         T("Bilal Ahmed ka order: 1 shawl, 0300 1234567, Gulberg Lahore", Order),
         V("سارہ کے لیے ایک شال، کیش آن ڈیلیوری", Order),
         T("new order sara khan 3 shirt delivery 200", Order),
         V("Sara ko teen shirt aur delivery 150 likh do", Order),
-        T("Ali Raza ko 1 kurti bhej do address Saddar Karachi", Order),
-        V("ali raza ka order do kurti, saddar karachi", Order),
+        T("Ali Raza ko 1 frock bhej do address Saddar Karachi", Order),
+        V("ali raza ka order do frock, saddar karachi", Order),
         T("bilal ko 2 shawl, delivery 300", Order),
         V("bilal ahmed ko dono shawl bhej dein", Order),
-        T("Sara Khan 1 shirt 1 kurti cod", Order),
+        T("Sara Khan 1 shirt 1 frock cod", Order),
         V("سارہ کو ایک کرتی اور ایک شرٹ", Order),
         T("order likho: Ali, 2 shawl, 2500 wali", Order),
         V("Ali ka order, do shawl dhai hazar paanch sau wale", Order),
-        T("Sara 5 shirt aur 2 kurti, advance 1000", Order),
+        T("Sara 5 shirt aur 2 frock, advance 1000", Order),
         V("سارہ کے لیے پانچ شرٹ اور دو کرتی، ایڈوانس ہزار", Order),
-        T("Bilal 1 kurti 1200 mein", Order),
-        V("bilal ko ek kurti baara sau mein", Order),
+        T("Bilal 1 frock 1200 mein", Order),
+        V("bilal ko ek frock baara sau mein", Order),
         T("sara ko 3 shirt, bilal ko 1 shawl, dono ka order", Order),
-        V("Ali 2 kurti aur Sara 1 shawl bhej dein", Order),
+        V("Ali 2 frock aur Sara 1 shawl bhej dein", Order),
         T("naya client Muhammad Imran, 0321 5556677, shirt 2 chahiye", Order),
         V("Imran ko do shirt chahiye, number 03215556677", Order),
-        T("Ali ko 2 shirt aur 1 kurti bhej do, delivery 250", Order),
+        T("Ali ko 2 shirt aur 1 frock bhej do, delivery 250", Order),
         V("علی کو دو شرٹ اور ایک کرتی، ڈیلیوری ڈھائی سو", Order),
         T("order for Sara: 1 shirt", Order),
         V("Sara ke liye ek shirt likh do", Order),
-        T("kal ke liye Ali ko 4 kurti order karo", Order),
+        T("kal ke liye Ali ko 4 frock order karo", Order),
         V("کل علی کو چار کرتی بھیجنی ہیں", Order),
         T("Sara Khan 2 shawl cod delivery free", Order),
         V("سارہ کو دو شال، ڈیلیوری فری", Order),
-        T("bilal 2 shirt aur 2 kurti", Order),
-        V("bilal ko do shirt aur do kurti", Order),
+        T("bilal 2 shirt aur 2 frock", Order),
+        V("bilal ko do shirt aur do frock", Order),
         T("add order Ali 1 shawl 2500", Order),
         V("Ali ka ek shawl dhai hazar paanch sau", Order),
-        T("Sara ko 1 kurti, aur Bilal ko 1 shirt", Order),
+        T("Sara ko 1 frock, aur Bilal ko 1 shirt", Order),
         V("سارہ کو ایک کرتی اور بلال کو ایک شرٹ", Order),
-        T("ali 3 shirt 1 shawl 1 kurti, phone 0321 5556677", Order),
-        V("Ali ko teen shirt, ek shawl, ek kurti", Order),
+        T("ali 3 shirt 1 shawl 1 frock, phone 0321 5556677", Order),
+        V("Ali ko teen shirt, ek shawl, ek frock", Order),
 
         // ---- status / payment (20%) ----
         T("order 2 shipped kar do", Status),
@@ -131,7 +131,7 @@ public class TurnMixEval
         V("شال پچیس سو کی ہے، لسٹ میں ڈال دو", AddProduct),
         T("shirt ka rate 2000 kar do", EditProduct),
         V("شرٹ کی قیمت دو ہزار کر دو", EditProduct),
-        T("add a new kurti 1200", AddProduct),
+        T("add a new frock 1200", AddProduct),
         V("ایک نئی کرتی بارہ سو کی", AddProduct),
 
         // ---- chat or unclear (10%) ----
@@ -149,7 +149,7 @@ public class TurnMixEval
     };
 
     // The fixed shop the mix is read against (names the eval cases use).
-    private static readonly string[] ShopProducts = { "Shirt - 1800", "Kurti - 1200", "Shawl - 2500" };
+    private static readonly string[] ShopProducts = { "Shirt - 1800", "Frock - 1200", "Shawl - 2500" };
     private static readonly string[] ShopCustomers = { "Sara Khan (03004445566, Model Town Lahore)", "Ali Raza (03215557788, Saddar Karachi)", "Bilal Ahmed (03001234567, Gulberg Lahore)" };
     private static readonly string[] ShopOrders = { "#3 Sara Khan Shipped", "#2 Ali Raza Pending", "#1 Sara Khan Pending" };
 

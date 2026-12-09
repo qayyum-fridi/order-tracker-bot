@@ -111,7 +111,7 @@ public partial class ConversationEngine
         var typed = text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(t => t.Trim('?', '.', ',', '!', '#', ':', ';', '(', ')', '"', '؟', '،').ToLowerInvariant()).ToHashSet();
         hits.AddRange(products.Where(p => hits.All(h => h.Id != p.Id) && ProductCodes(p).Any(typed.Contains)));
 
-        // Words not already part of an exact match may still be a misspelt product ("dupatte" for "Dupatta").
+        // Words not already part of an exact match may still be a misspelt product ("stole" for "Stole").
         var covered = hits.SelectMany(h => h.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries)).Select(w => w.ToLowerInvariant()).ToHashSet();
         var tokens = text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(t => t.Trim('?', '.', ',', '!', '؟', '،')).Where(t => t.Length > 0).ToList();
         var free = tokens.Select(t => covered.Contains(t.ToLowerInvariant()) ? null : t).ToList();
@@ -198,7 +198,7 @@ public partial class ConversationEngine
         SuggestNext("margin", "trending products");
     }
 
-    /// <summary>"Dupatta ki qeemat barhani chahiye?": that product's margin against the guide levels, or every low-margin product when none is named.</summary>
+    /// <summary>"Stole ki qeemat barhani chahiye?": that product's margin against the guide levels, or every low-margin product when none is named.</summary>
     private async Task InsightPriceReviewAsync(Seller seller, string text, CancellationToken ct)
     {
         var named = await ProductsInTextAsync(seller, text, ct);

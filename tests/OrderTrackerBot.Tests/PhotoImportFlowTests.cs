@@ -59,7 +59,7 @@ public class PhotoImportFlowTests : IDisposable
             .ReturnsAsync(() => new AiPictureReading
             {
                 Name = "Sara", Phone = "03001234567", Amount = 800, Note = "petrol",
-                Products = { new AiPictureProduct { Name = "Silk Dupatta", Price = 900 } },
+                Products = { new AiPictureProduct { Name = "Silk Stole", Price = 900 } },
             });
 
     private static async Task<(int Customers, int Products, int Wages)> CountsAsync(AppDbContext db) =>
@@ -68,7 +68,7 @@ public class PhotoImportFlowTests : IDisposable
     [Theory]
     [InlineData("photo customers", "customer", "customer add Sara")]
     [InlineData("photo wages", "wages", "wages Sara 800")]
-    [InlineData("photo products", "products", "Silk Dupatta - 900")]
+    [InlineData("photo products", "products", "Silk Stole - 900")]
     public async Task ChosenKind_ReadsTheNextPhotoAsThatKind_AndSavesOnlyAfterYes(string choice, string kind, string expectedStep)
     {
         using var db = _dbFactory.CreateContext();

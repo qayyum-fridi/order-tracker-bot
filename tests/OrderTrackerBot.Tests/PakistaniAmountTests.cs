@@ -58,7 +58,7 @@ public class PakistaniAmountTests
     [InlineData("paune do baje")]
     [InlineData("sawa do baje")]
     [InlineData("3.5 kg atta")]                  // kilograms, not thousands
-    [InlineData("3kurti")]
+    [InlineData("3frock")]
     [InlineData("Shirt 3 piece")]
     public void NearbyPhrases_AreNotAmounts(string said)
     {

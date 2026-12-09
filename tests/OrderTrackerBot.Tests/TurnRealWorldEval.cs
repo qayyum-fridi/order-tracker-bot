@@ -35,11 +35,11 @@ public class TurnRealWorldEval
     {
         // ---- speech-to-text mistakes: misheard numbers, names and words ----
         V("Sara ko do shirt bhej do, teen sau ka", Order),
-        V("Ali ka order saat kurti, phone zero teen do aik", Order),
+        V("Ali ka order saat frock, phone zero teen do aik", Order),
         V("ordar teen shipped kar do", Status),
         V("سارہ کو پانچ شرٹ بھیجیں ڈیلیوری ڈیڑھ سو", Order),
         V("کل کا حساب بتاؤ جی", Summary),
-        V("Ali ko saath kurti bhej do", Order),
+        V("Ali ko saath frock bhej do", Order),
         V("catelog dikha do", Catalog),
         V("Sara ka nambar batao", Customer),
         V("teen number ka order cancel karo", Cancel),
@@ -56,7 +56,7 @@ public class TurnRealWorldEval
         T("order 3 mein shirt ki quantity 3 kar do", EditOrder),
         V("تین نمبر آرڈر میں کرتی ایک کم کر دو", EditOrder),
         T("Ali ke order se shirt nikal do", EditOrder),
-        T("order 2 mein kurti ka rate 1000 kar do", EditOrder),
+        T("order 2 mein frock ka rate 1000 kar do", EditOrder),
         V("دو نمبر آرڈر میں ایک شال اور ڈالو", EditOrder),
         T("order 1 me 2 shirt add karo", EditOrder),
 
@@ -69,7 +69,7 @@ public class TurnRealWorldEval
 
         // ---- missing names: ask who, do not guess ----
         T("2 shirt bhej do cod", Order, Clarify),
-        V("do kurti bhej do", Order, Clarify),
+        V("do frock bhej do", Order, Clarify),
         T("address kya hai", Customer, Clarify),
 
         // ---- emoji: ignored, the words decide ----
@@ -87,7 +87,7 @@ public class TurnRealWorldEval
         T("order cancel", Cancel, Clarify),
     };
 
-    private static readonly string[] ShopProducts = { "Shirt - 1800", "Kurti - 1200", "Shawl - 2500" };
+    private static readonly string[] ShopProducts = { "Shirt - 1800", "Frock - 1200", "Shawl - 2500" };
     private static readonly string[] ShopCustomers = { "Sara Khan (03004445566, Model Town Lahore)", "Ali Raza (03215557788, Saddar Karachi)", "Bilal Ahmed (03001234567, Gulberg Lahore)" };
     private static readonly string[] ShopOrders = { "#3 Sara Khan Shipped", "#2 Ali Raza Pending", "#1 Sara Khan Pending" };
 

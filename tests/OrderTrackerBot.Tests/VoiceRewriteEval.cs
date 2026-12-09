@@ -31,7 +31,7 @@ public class VoiceRewriteEval
     private static readonly Case[] Cases =
     {
         // an order said aloud
-        new("order", Idle, "Ayesha ke liye teen Shirt aur do Dupatta, delivery do sau", new[] { "ayesha", "3", "shirt", "2", "dupatta", "200" }, None),
+        new("order", Idle, "Ayesha ke liye teen Shirt aur do Stole, delivery do sau", new[] { "ayesha", "3", "shirt", "2", "stole", "200" }, None),
         new("order", Idle, "ek naya order aaya hai Hamira ka, usne das lawn suit mangwaye, aath sau ka lagaya hai", new[] { "hamira", "10", "lawn suit", "800" }, None),
         new("order", Idle, "Sara ko ek Polo Shirt white chahiye, phone zero teen zero zero ek do teen chaar paanch chhe saat", new[] { "sara", "polo shirt", "03001234567" }, None),
         // commands
@@ -89,7 +89,7 @@ public class VoiceRewriteEval
                 BusinessName = "Ayesha Collections",
                 Situation = ConversationEngine.DescribeVoiceSituation(seller, new SessionContextData()),
                 AllowedActions = ConversationEngine.AllowedVoiceActions(seller, c.State).ToList(),
-                CatalogNames = { "Shirt", "Dupatta", "Lawn Suit", "Polo Shirt (white)", "Polo Shirt (black)" },
+                CatalogNames = { "Shirt", "Stole", "Lawn Suit", "Polo Shirt (white)", "Polo Shirt (black)" },
                 RecentOrders = { "#12 Ayesha Khan, 2x Shirt, Rs.3600, Pending", "#11 Bilal, 1x Lawn Suit, Rs.3500, Shipped" },
                 KnownCustomers = { "Ayesha Khan | 03001112222 | 2 orders", "Ayesha Raza | 03003334444 | 1 order", "Bilal | 03005556666 | 1 order" },
                 RecentExchanges = c.LastBotMessage is null ? new List<string>() : new List<string> { "Bot: " + c.LastBotMessage }

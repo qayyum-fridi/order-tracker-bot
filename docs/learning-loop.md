@@ -55,7 +55,7 @@ Not automatic execution on similarity alone: the AI must agree, and risky comman
 
 ## Level 3 — designed further, NOT built
 
-1. **Alias memory:** when the seller answers "yeh kisi existing product ka doosra naam hai" for an unknown product, remember `chadar -> Dupatta` for that seller and tell the order reader (`Dupatta [also called: chadar]`) so it matches by itself next time. Needs the order prompt to return the main name only.
+1. **Alias memory:** when the seller answers "yeh kisi existing product ka doosra naam hai" for an unknown product, remember `chadar -> Stole` for that seller and tell the order reader (`Stole [also called: chadar]`) so it matches by itself next time. Needs the order prompt to return the main name only.
 2. **Few-shot memory:** keep the last N seller-confirmed pairs (sentence -> what it meant) and put the 5 most similar into the AI prompt for that seller. Needs an embedding or keyword similarity step and a per-seller store (new table, SQL Server migration).
 3. **Correction memory:** when the seller says "nahi, yeh nahi, woh" right after a bot action, store (the sentence, the wrong action, the right one) as a negative example.
 4. **Metrics:** share of messages that needed a clarification, per day; it should fall as levels 1-3 learn. Counted from the logs, no extra code.

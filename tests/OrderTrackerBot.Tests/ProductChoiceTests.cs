@@ -102,13 +102,13 @@ public class ProductChoiceTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, firstAnswer, default);
         _sent.Clear();
 
-        await engine.HandleIncomingMessageAsync(Phone, "Dupatta - 600, cost 300,", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Stole - 600, cost 300,", default);
 
         Assert.DoesNotContain(_sent, m => m.Contains("catalog mein nahi mila"));
-        Assert.Contains(_sent, m => m.Contains("Dupatta") && m.Contains("add ho gaya"));
-        var dupatta = await db.Products.SingleAsync(p => p.Name == "Dupatta");
-        Assert.Equal(600m, dupatta.Price);
-        Assert.Equal(300m, dupatta.CostPrice);
+        Assert.Contains(_sent, m => m.Contains("Stole") && m.Contains("add ho gaya"));
+        var stole = await db.Products.SingleAsync(p => p.Name == "Stole");
+        Assert.Equal(600m, stole.Price);
+        Assert.Equal(300m, stole.CostPrice);
         Assert.Equal(0, await db.Orders.CountAsync());                    // the half-made order is not saved
         _sent.Clear();
         await engine.HandleIncomingMessageAsync(Phone, "Shawl - 900", default);   // and the seller is no longer stuck
@@ -132,9 +132,9 @@ public class ProductChoiceTests : IDisposable
     }
 
     [Theory]
-    [InlineData("naya product: Dupatta - 600, cost 300", 600, 300, null)]
-    [InlineData("Dupatta - 600, cost 300, stock 50", 600, 300, 50)]
-    [InlineData("Dupatta - 600, cost 300,", 600, 300, null)]
+    [InlineData("naya product: Stole - 600, cost 300", 600, 300, null)]
+    [InlineData("Stole - 600, cost 300, stock 50", 600, 300, 50)]
+    [InlineData("Stole - 600, cost 300,", 600, 300, null)]
     public async Task TheCatalogMenuWordings_AddTheProduct_ThroughTheEngine(string text, int price, int cost, int? stock)
     {
         using var db = _dbFactory.CreateContext();
@@ -145,10 +145,10 @@ public class ProductChoiceTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, text, default);
 
         Assert.DoesNotContain(_sent, m => m.Contains("catalog mein nahi mila"));
-        var dupatta = await db.Products.SingleAsync(p => p.Name == "Dupatta");
-        Assert.Equal(price, dupatta.Price);
-        Assert.Equal(cost, dupatta.CostPrice);
-        Assert.Equal(stock, dupatta.StockQty);
+        var stole = await db.Products.SingleAsync(p => p.Name == "Stole");
+        Assert.Equal(price, stole.Price);
+        Assert.Equal(cost, stole.CostPrice);
+        Assert.Equal(stock, stole.StockQty);
     }
 
     [Fact]

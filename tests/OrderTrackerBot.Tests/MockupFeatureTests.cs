@@ -330,7 +330,7 @@ public class MockupFeatureTests : IDisposable
         Assert.Equal(OrderStatus.Shipped, order.Status);
     }
 
-    private async Task<OrderTrackerBot.Domain.Entities.Order> SaveSaraKurtiOrderAsync(ConversationEngine engine, AppDbContext db, string? text = null, AiMessageAnalysis? analysis = null)
+    private async Task<OrderTrackerBot.Domain.Entities.Order> SaveSaraFrockOrderAsync(ConversationEngine engine, AppDbContext db, string? text = null, AiMessageAnalysis? analysis = null)
     {
         AiReturns(analysis ?? Order("Sara", "Shirt", 1));
         await engine.HandleIncomingMessageAsync(Phone, text ?? "Sara, 1 shirt, 03001234567", default);
@@ -343,7 +343,7 @@ public class MockupFeatureTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
-        var order = await SaveSaraKurtiOrderAsync(engine, db);
+        var order = await SaveSaraFrockOrderAsync(engine, db);
         var local = OrderTrackerBot.Application.Time.SellerClock.ToLocal(null, order.CreatedAt);
 
         _sent.Clear();
@@ -357,7 +357,7 @@ public class MockupFeatureTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
-        var order = await SaveSaraKurtiOrderAsync(engine, db);
+        var order = await SaveSaraFrockOrderAsync(engine, db);
         Assert.Contains(_sent, m => m.Contains($"edit order {order.Id}"));
 
         await engine.HandleIncomingMessageAsync(Phone, $"edit order {order.Id}", default);
@@ -405,7 +405,7 @@ public class MockupFeatureTests : IDisposable
         var engine = await OnboardAsync(db);
         db.Discounts.Add(new OrderTrackerBot.Domain.Entities.Discount { SellerId = (await db.Sellers.FirstAsync()).Id, Code = "HALF", Type = DiscountType.Percent, Value = 50 });
         await db.SaveChangesAsync();
-        var order = await SaveSaraKurtiOrderAsync(engine, db, "Sara, 1 shirt, 03001234567, code HALF", new AiMessageAnalysis
+        var order = await SaveSaraFrockOrderAsync(engine, db, "Sara, 1 shirt, 03001234567, code HALF", new AiMessageAnalysis
         {
             Intent = "new_order", IsOrderAttempt = true,
             Order = new AiOrderDraft { CustomerName = "Sara", Phone = "03001234567", DiscountCode = "HALF",
@@ -428,7 +428,7 @@ public class MockupFeatureTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
-        var order = await SaveSaraKurtiOrderAsync(engine, db);
+        var order = await SaveSaraFrockOrderAsync(engine, db);
 
         await engine.HandleIncomingMessageAsync(Phone, "edit order", default);            // latest order
         await engine.HandleIncomingMessageAsync(Phone, "remove 1", default);              // last item can't go
@@ -593,11 +593,11 @@ public class MockupFeatureTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
-        AiReturns(Order("Sara", "Dupatta", 1));
-        await engine.HandleIncomingMessageAsync(Phone, "Sara 1 dupatta 03001234567", default);
+        AiReturns(Order("Sara", "Stole", 1));
+        await engine.HandleIncomingMessageAsync(Phone, "Sara 1 stole 03001234567", default);
         await engine.HandleIncomingMessageAsync(Phone, "1", default);
         await engine.HandleIncomingMessageAsync(Phone, reply, default);
-        Assert.DoesNotContain(await db.Products.AsNoTracking().ToListAsync(), p => p.Name == "Dupatta");
+        Assert.DoesNotContain(await db.Products.AsNoTracking().ToListAsync(), p => p.Name == "Stole");
     }
 
     [Fact]
@@ -1352,7 +1352,7 @@ public class MockupFeatureTests : IDisposable
         AiReturns(new AiMessageAnalysis
         {
             Intent = "add_products",
-            NewProducts = { new AiNewProduct { Name = "Khaddar Chadar" }, new AiNewProduct { Name = "Wool Dupatta", Price = 800 } }
+            NewProducts = { new AiNewProduct { Name = "Khaddar Chadar" }, new AiNewProduct { Name = "Wool Stole", Price = 800 } }
         });
 
     [Fact]
@@ -1362,11 +1362,11 @@ public class MockupFeatureTests : IDisposable
         var engine = await OnboardAsync(db);
         AiSaysNewProducts();
 
-        await engine.HandleIncomingMessageAsync(Phone, "teen chadar khaddar ki aur do wool ke dupatte 800 ke naye products hain", default);
+        await engine.HandleIncomingMessageAsync(Phone, "teen chadar khaddar ki aur do wool ke stole 800 ke naye products hain", default);
 
-        Assert.True(await db.Products.AnyAsync(p => p.Name == "Wool Dupatta" && p.Price == 800));
+        Assert.True(await db.Products.AnyAsync(p => p.Name == "Wool Stole" && p.Price == 800));
         Assert.False(await db.Products.AnyAsync(p => p.Name == "Khaddar Chadar"));
-        Assert.Contains(_sent, m => m.Contains("Wool Dupatta") && m.Contains("add ho gaye") && m.Contains("Khaddar Chadar") && m.Contains("naye products hain"));
+        Assert.Contains(_sent, m => m.Contains("Wool Stole") && m.Contains("add ho gaye") && m.Contains("Khaddar Chadar") && m.Contains("naye products hain"));
         Assert.Equal(0, await db.Orders.CountAsync());
     }
 
@@ -1379,7 +1379,7 @@ public class MockupFeatureTests : IDisposable
             await engine.HandleIncomingMessageAsync(Phone, m, default);
         AiSaysNewProducts();
 
-        await engine.HandleIncomingMessageAsync(Phone, "teen chadar khaddar ki aur do wool ke dupatte naye products hain", default);
+        await engine.HandleIncomingMessageAsync(Phone, "teen chadar khaddar ki aur do wool ke stole naye products hain", default);
 
         Assert.False((await db.Sellers.FirstAsync()).OnboardingComplete);
         Assert.Contains(_sent, m => m.Contains("Khaddar Chadar") && m.Contains("price"));
@@ -1487,7 +1487,7 @@ public class MockupFeatureTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
-        var order = await SaveSaraKurtiOrderAsync(engine, db);
+        var order = await SaveSaraFrockOrderAsync(engine, db);
         var voice = VoiceEngine(db, "sara ke shirt ki price pandrah sau lagao");
         _ai.Setup(a => a.InterpretVoiceAsync(It.IsAny<AiVoiceContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AiVoiceInterpretation
@@ -2088,18 +2088,18 @@ public class MockupFeatureTests : IDisposable
     [Fact]
     public async Task OpenAiAssistant_ReadsNewProducts()
     {
-        var content = "{\"intent\":\"add_products\",\"is_order_attempt\":false,\"new_products\":[{\"name\":\"Cotton Suit\",\"price\":null},{\"name\":\"Wool Dupatta\",\"price\":800}]}";
+        var content = "{\"intent\":\"add_products\",\"is_order_attempt\":false,\"new_products\":[{\"name\":\"Cotton Suit\",\"price\":null},{\"name\":\"Wool Stole\",\"price\":800}]}";
         var body = System.Text.Json.JsonSerializer.Serialize(new { choices = new[] { new { message = new { content } } } });
         var assistant = new OrderTrackerBot.Infrastructure.Ai.OpenAiOrderAssistant(new HttpClient(new StubOpenAi(body)),
             Microsoft.Extensions.Options.Options.Create(new OrderTrackerBot.Infrastructure.Ai.OpenAiOptions { ApiKey = "k" }),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<OrderTrackerBot.Infrastructure.Ai.OpenAiOrderAssistant>.Instance, new Mock<IIssueReporter>().Object);
 
-        var analysis = await assistant.AnalyzeMessageAsync(new AiAnalysisContext { BusinessName = "Ayesha", Catalog = new List<AiCatalogItem>() }, "teen chadar aur do dupatte naye products hain");
+        var analysis = await assistant.AnalyzeMessageAsync(new AiAnalysisContext { BusinessName = "Ayesha", Catalog = new List<AiCatalogItem>() }, "teen chadar aur do stole naye products hain");
 
         Assert.Equal("add_products", analysis.Intent);
         Assert.Collection(analysis.NewProducts,
             p => { Assert.Equal("Cotton Suit", p.Name); Assert.Null(p.Price); },
-            p => { Assert.Equal("Wool Dupatta", p.Name); Assert.Equal(800m, p.Price); });
+            p => { Assert.Equal("Wool Stole", p.Name); Assert.Equal(800m, p.Price); });
     }
 
     private ConversationEngine VoiceEngine(AppDbContext db, string transcript, Microsoft.Extensions.Logging.ILogger<ConversationEngine>? logger = null, FeatureOptions? features = null)
@@ -2135,7 +2135,7 @@ public class MockupFeatureTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
-        await SaveSaraKurtiOrderAsync(engine, db);
+        await SaveSaraFrockOrderAsync(engine, db);
         var voice = VoiceEngine(db, "sara ka order cancel kar do");
         _ai.Setup(a => a.InterpretVoiceAsync(It.IsAny<AiVoiceContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AiVoiceInterpretation { Steps = { "cancel 1" }, Actions = { "command" }, Spans = { "cancel teen sau" } });
@@ -2252,7 +2252,7 @@ public class MockupFeatureTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
-        await SaveSaraKurtiOrderAsync(engine, db);
+        await SaveSaraFrockOrderAsync(engine, db);
         var seller = await db.Sellers.Include(s => s.Session).SingleAsync();
         var log = new ActionLog { SellerId = seller.Id, ActionType = ActionType.OrderEdited, OrderId = 1, PayloadJson = "{}" };
         db.ActionLogs.Add(log);
@@ -2286,7 +2286,7 @@ public class MockupFeatureTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
-        await SaveSaraKurtiOrderAsync(engine, db);
+        await SaveSaraFrockOrderAsync(engine, db);
         var voice = VoiceEngine(db, spoken);
         _ai.Setup(a => a.InterpretVoiceAsync(It.IsAny<AiVoiceContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AiVoiceInterpretation { Steps = { "cancel 1" }, Actions = { "command" }, Spans = { "cancel" } });
@@ -2303,7 +2303,7 @@ public class MockupFeatureTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
-        await SaveSaraKurtiOrderAsync(engine, db);
+        await SaveSaraFrockOrderAsync(engine, db);
         var voice = VoiceEngine(db, "sara ka order cancel kar do");
         _ai.Setup(a => a.InterpretVoiceAsync(It.IsAny<AiVoiceContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AiVoiceInterpretation
@@ -2324,7 +2324,7 @@ public class MockupFeatureTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
-        await SaveSaraKurtiOrderAsync(engine, db);
+        await SaveSaraFrockOrderAsync(engine, db);
         var voice = VoiceEngine(db, "orders aaj dikhao aur sara ka order cancel kar do");
         _ai.Setup(a => a.InterpretVoiceAsync(It.IsAny<AiVoiceContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AiVoiceInterpretation { Steps = { "orders today", "cancel 1" }, Actions = { "command", "command" } });
@@ -2343,7 +2343,7 @@ public class MockupFeatureTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
-        var order = await SaveSaraKurtiOrderAsync(engine, db);
+        var order = await SaveSaraFrockOrderAsync(engine, db);
         var voice = VoiceEngine(db, "sara ke shirt ki price pandrah sau lagao");
         AiVoiceContext? seen = null;
         _ai.Setup(a => a.InterpretVoiceAsync(It.IsAny<AiVoiceContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -2371,7 +2371,7 @@ public class MockupFeatureTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
-        var order = await SaveSaraKurtiOrderAsync(engine, db);
+        var order = await SaveSaraFrockOrderAsync(engine, db);
         var voice = VoiceEngine(db, "sara ke shirt ki price pandrah sau lagao");
         _ai.Setup(a => a.InterpretVoiceAsync(It.IsAny<AiVoiceContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AiVoiceInterpretation { Steps = { $"edit order {order.Id}", "price 1 = 1500", "done" } });
@@ -2389,7 +2389,7 @@ public class MockupFeatureTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
-        var order = await SaveSaraKurtiOrderAsync(engine, db);
+        var order = await SaveSaraFrockOrderAsync(engine, db);
         var voice = VoiceEngine(db, "sara ke shirt ki price pandrah sau lagao");
         _ai.Setup(a => a.InterpretVoiceAsync(It.IsAny<AiVoiceContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AiVoiceInterpretation { Steps = { $"edit order {order.Id}", "price 1 = 1500", "done" } });
@@ -2410,7 +2410,7 @@ public class MockupFeatureTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
-        var order = await SaveSaraKurtiOrderAsync(engine, db);
+        var order = await SaveSaraFrockOrderAsync(engine, db);
         var voice = VoiceEngine(db, "sara ke shirt ki price pandrah sau lagao");
         _ai.Setup(a => a.InterpretVoiceAsync(It.IsAny<AiVoiceContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AiVoiceInterpretation { Steps = { $"edit order {order.Id}", "price 1 = 1500", "done" } });
@@ -2432,7 +2432,7 @@ public class MockupFeatureTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
-        var order = await SaveSaraKurtiOrderAsync(engine, db);
+        var order = await SaveSaraFrockOrderAsync(engine, db);
         var voice = VoiceEngine(db, "order nau nau nau ki price pandrah sau lagao");
         _ai.Setup(a => a.InterpretVoiceAsync(It.IsAny<AiVoiceContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AiVoiceInterpretation { Steps = { "edit order 999", "price 1 = 1500", "done" } }); // 999 = "nau nau nau"; no such order
@@ -2668,7 +2668,7 @@ public class MockupFeatureTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
-        var order = await SaveSaraKurtiOrderAsync(engine, db);
+        var order = await SaveSaraFrockOrderAsync(engine, db);
         var voice = VoiceEngine(db, "sara ke order mein jo price lagayi woh theek nahi");
         _ai.Setup(a => a.InterpretVoiceAsync(It.IsAny<AiVoiceContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AiVoiceInterpretation { Question = "Sara ke order mein Shirt ki price kitni rakhni hai?" });
@@ -2865,7 +2865,7 @@ public class MockupFeatureTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
-        await SaveSaraKurtiOrderAsync(engine, db);
+        await SaveSaraFrockOrderAsync(engine, db);
 
         await engine.HandleIncomingMessageAsync(Phone, "Sara ka phone 0300-999 8888", default);
         Assert.Contains(_sent, m => m.Contains("Sara ka phone update: 03009998888") && m.Contains("pehle: 03001234567"));

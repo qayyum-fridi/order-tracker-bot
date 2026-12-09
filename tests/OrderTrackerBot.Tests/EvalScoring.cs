@@ -169,7 +169,7 @@ internal static class EvalScoring
         }
         if (expected.All(char.IsDigit)) return expected.Length >= 10 ? Phone(f.Phones, expected) : EntityResult.Unverifiable;
         var text = f.Customers.Concat(f.Products).Concat(f.Values).ToList();
-        // The fixture writes stems ("dupatt"), so a bare word may be part of a longer one.
+        // The fixture writes stems ("stol"), so a bare word may be part of a longer one.
         return Of(expected.Split('|').Any(alt => text.Any(t => t?.Contains(alt, StringComparison.OrdinalIgnoreCase) == true)));
     }
 

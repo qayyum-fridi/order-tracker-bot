@@ -9,7 +9,7 @@ namespace OrderTrackerBot.Application.Conversation;
 
 // A basic cash drawer ("galla") kept through chat:
 //   drawer open 5000          start the day with Rs.5,000
-//   cash in 500 udhaar mila   cash put in      cash out 300 chai   cash taken out      cash sale 1200 kurti   a counter sale in cash
+//   cash in 500 udhaar mila   cash put in      cash out 300 chai   cash taken out      cash sale 1200 frock   a counter sale in cash
 //   cash undo                 remove the last entry of the open drawer
 //   drawer | drawer status    what should be in the drawer now
 //   drawer close 18000        the cash counted: shows the difference and closes the shift      drawer history   the last shifts

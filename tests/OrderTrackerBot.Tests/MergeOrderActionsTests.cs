@@ -84,8 +84,8 @@ public class MergeOrderActionsTests
 
     // Seen live: the model invented a cost of 300 for "khareed abhi yaad nahi", and the unsaid figure stopped the whole product.
     [Theory]
-    [InlineData("dupatta sarhay chay sau, tees adad, khareed abhi yaad nahi", 650, 300)]
-    [InlineData("dupatta sarhay chay sau, tees adad, cost pata nahi", 300, 650)]
+    [InlineData("stole sarhay chay sau, tees adad, khareed abhi yaad nahi", 650, 300)]
+    [InlineData("stole sarhay chay sau, tees adad, cost pata nahi", 300, 650)]
     public void A_cost_the_seller_does_not_know_is_not_taken_from_the_model(string message, int price, int cost)
     {
         var a = NewProduct(price, cost, 30);
@@ -109,7 +109,7 @@ public class MergeOrderActionsTests
     [Fact]
     public void A_count_after_a_comma_is_not_added_to_the_price()
     {
-        const string said = "dupatta sarhay chay sau, tees adad, khareed abhi yaad nahi";
+        const string said = "stole sarhay chay sau, tees adad, khareed abhi yaad nahi";
         Assert.Equal(new long[] { 650 }, SpokenNumbers.Amounts(said));
         Assert.Contains(30, SpokenNumbers.SmallCounts(said));
     }
@@ -272,7 +272,7 @@ public class MergeOrderActionsTests
     [InlineData("urta hai gents ka", "gents urta")]
     [InlineData("Lawn Suit", "Lawn Suit")]
     [InlineData("Khaddar Shawl", "Khaddar Shawl")]
-    [InlineData("dupatta hai", "dupatta")]
+    [InlineData("stole hai", "stole")]
     public void Spoken_product_names_are_tidied(string said, string expected) =>
         Assert.Equal(expected, ConversationEngine.TidyProductName(said));
 }

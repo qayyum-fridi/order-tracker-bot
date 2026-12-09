@@ -25,7 +25,7 @@ public sealed class SimFactAttribute : FactAttribute
 /// <summary>
 /// A made-up but realistic shop day driven through the real <see cref="ConversationEngine"/>: real onboarding, ten products (some typed wrongly),
 /// orders with typos and missing details, a discount, shipping, mistakes after shipping, and reports. It prints what the seller typed, what the
-/// bot answered and how that was classified. Only the AI is replaced: a small stub that extracts "Name 2 Lawn Suit aur 1 Dupatta, 0300-1234567" perfectly,
+/// bot answered and how that was classified. Only the AI is replaced: a small stub that extracts "Name 2 Lawn Suit aur 1 Stole, 0300-1234567" perfectly,
 /// so this measures the engine's flow and its handling of mistakes, NOT how well the real model understands language (that needs a real OpenAI key).
 /// Nothing here fails on a wrong answer: the report is the result. It only fails if the engine throws.
 /// </summary>
@@ -55,7 +55,7 @@ public class RealShopSimulationTests : IDisposable
             .ReturnsAsync((AiAnalysisContext ctx, string text, CancellationToken _) => StubAnalyse(ctx, text));
     }
 
-    // ---- stub AI: perfect on "Name 2 Lawn Suit aur 1 Dupatta, 0300-1234567, Lahore"; "unclear" on everything else --------------------------------------
+    // ---- stub AI: perfect on "Name 2 Lawn Suit aur 1 Stole, 0300-1234567, Lahore"; "unclear" on everything else --------------------------------------
     private static readonly Regex PhoneRx = new(@"(?:\+?92|0)3\d{2}[-\s]?\d{7}");
     private static readonly Regex ItemRx = new(@"(\d+)\s+([A-Za-z][A-Za-z ]*?)(?=\s+aur\s|\s*,|\s*$)", RegexOptions.IgnoreCase);
 
@@ -164,7 +164,7 @@ public class RealShopSimulationTests : IDisposable
         {
             ("Lawn Suit - 3500", "Lawn Suit", false),
             ("Shirt - 1800", "Shirt", false),
-            ("Dupatta 800", "Dupatta", true),                              // no dash
+            ("Stole 800", "Stole", true),                              // no dash
             ("Chadar - Rs. 2,200", "Chadar", true),                        // Rs and a thousands comma
             ("Khussa - 2500 add kar dein", "Khussa", true),                // trailing instruction
             ("Silk Suit ki price 4800 rakho", "Silk Suit", true),          // a sentence, not "naam - price"

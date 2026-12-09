@@ -4,9 +4,9 @@ namespace OrderTrackerBot.Application.Conversation;
 
 /// <summary>
 /// Matching by sound, across scripts. A voice note is transcribed in Urdu script ("کرتی", "لان سوٹ") while the catalog is usually typed in Latin
-/// letters ("Kurti", "Lawn Suit"), and a seller who spells by ear writes "kurtee" or "lon soot". Each word is reduced to its consonant skeleton in
+/// letters ("Frock", "Lawn Suit"), and a seller who spells by ear writes "frok" or "lon soot". Each word is reduced to its consonant skeleton in
 /// one alphabet ("krt", "ln st"), so the same word said, typed or transcribed gives the same key. Plain code: no model call and no word list.
-/// A key is deliberately coarse (Kurta and Kurti share one), so it only ever proposes candidates or picks the one product that fits.
+/// A key is deliberately coarse (Kurta and Frock share one), so it only ever proposes candidates or picks the one product that fits.
 /// </summary>
 public static class SoundMatch
 {
@@ -116,7 +116,7 @@ public static class SoundMatch
         var sb = new StringBuilder();
         void Add(char c)
         {
-            // A doubled sound ("dupatta", "sharara" once its vowels are gone) is one sound.
+            // A doubled sound ("stole", "sharara" once its vowels are gone) is one sound.
             if (sb.Length == 0 || sb[^1] != c) sb.Append(c);
         }
 

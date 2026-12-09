@@ -14,7 +14,7 @@
     {
       "id": "CATALOG_MANAGE",
       "description": "The seller wants to see, search, add, re-price, remove or group products in the catalog.",
-      "examples": ["catalog dikhao", "Kurti dhoondo", "Kurti 1800 ka add karo", "Kurti ka rate 2000 kar do", "Kurti hata do", "Polo Shirt group B 450"],
+      "examples": ["catalog dikhao", "Frock dhoondo", "Frock 1800 ka add karo", "Frock ka rate 2000 kar do", "Frock hata do", "Polo Shirt group B 450"],
       "slots": {
         "action": { "values": ["show", "share", "search", "create", "edit_price", "delete", "price_group"] },
         "product": { "type": "text" },
@@ -43,7 +43,7 @@
     {
       "id": "STOCK",
       "description": "The seller wants to see stock, low stock, set or change a product's stock, or stop tracking it.",
-      "examples": ["stock dikhao", "kya kam hai", "Kurti ka stock 20", "Kurti mein 10 aur aaye", "Kurti ka stock band karo", "restock list"],
+      "examples": ["stock dikhao", "kya kam hai", "Frock ka stock 20", "Frock mein 10 aur aaye", "Frock ka stock band karo", "restock list"],
       "slots": {
         "action": { "values": ["show", "low", "set", "add", "untrack", "restock"] },
         "product": { "type": "text" },

@@ -121,17 +121,17 @@ public class InsightReportTests : IDisposable
     public async Task PriceReview_FlagsALowMargin_AndSuggestsAPriceForThirtyPercent()
     {
         await SetupAsync();
-        await ProductAsync("Dupatta", 600, cost: 540);   // margin 10%
+        await ProductAsync("Stole", 600, cost: 540);   // margin 10%
         await ProductAsync("Shirt", 1800, cost: 1000);   // margin 44%: not flagged
 
-        var named = await AskAsync("kya dupatte ki qeemat barhane ki zaroorat hai");
-        Assert.Contains("Dupatta", named);
+        var named = await AskAsync("kya stole ki qeemat barhane ki zaroorat hai");
+        Assert.Contains("Stole", named);
         Assert.Contains("margin 10%", named);
         Assert.Contains("margin kam hai", named);
         Assert.Contains("Rs.780 par margin 30% hoga", named);    // 540 / 0.7 = 771.4 -> next 10
 
         var all = await AskAsync("price review");
-        Assert.Contains("Dupatta", all);
+        Assert.Contains("Stole", all);
         Assert.DoesNotContain("• Shirt", all);
     }
 
@@ -649,11 +649,11 @@ public class InsightReportTests : IDisposable
     {
         await SetupAsync();
         await ProductAsync("Shirt", 1800, cost: 1000);
-        await ProductAsync("Dupatta", 600, cost: 540);
+        await ProductAsync("Stole", 600, cost: 540);
 
         var reply = await AskAsync("sab se kam margin kis item par hai");
 
-        Assert.True(reply.IndexOf("Dupatta", StringComparison.Ordinal) < reply.IndexOf("Shirt", StringComparison.Ordinal), reply);
+        Assert.True(reply.IndexOf("Stole", StringComparison.Ordinal) < reply.IndexOf("Shirt", StringComparison.Ordinal), reply);
         Assert.Contains("Sab se kam margin", reply);
     }
 
@@ -737,27 +737,27 @@ public class InsightReportTests : IDisposable
         await SetupAsync();
         var sara = await CustomerAsync("Sara");
         var shirt = await ProductAsync("Shirt", 1800, cost: 1200);
-        var dupatta = await ProductAsync("Dupatta", 600, cost: 300);
+        var stole = await ProductAsync("Stole", 600, cost: 300);
         var shawl = await ProductAsync("Shawl", 3500, cost: 2500);
         var at = DateTime.UtcNow.AddDays(-5);
-        await BasketAsync(sara, at, (shirt, 1), (dupatta, 1));
-        await BasketAsync(sara, at, (shirt, 1), (dupatta, 1));
+        await BasketAsync(sara, at, (shirt, 1), (stole, 1));
+        await BasketAsync(sara, at, (shirt, 1), (stole, 1));
         await BasketAsync(sara, at, (shirt, 1), (shawl, 1));
         await BasketAsync(sara, at, (shirt, 1));
-        await BasketAsync(sara, at, (dupatta, 1));
+        await BasketAsync(sara, at, (stole, 1));
 
         var partners = await AskAsync("shirt ke saath sab se zyada kya bikta hai");
-        Assert.Contains("1. Dupatta — 2 orders (50%)", partners);
+        Assert.Contains("1. Stole — 2 orders (50%)", partners);
         Assert.Contains("2. Shawl — 1 orders (25%)", partners);
         Assert.Contains("Shirt kul 4 orders mein bika; 1 mein akela", partners);
 
         var overall = await AskAsync("sab se zyada ek saath kya kharida jata hai");
-        Assert.Contains("1. Dupatta + Shirt — 2 orders", overall.Replace("Shirt + Dupatta", "Dupatta + Shirt"));
+        Assert.Contains("1. Stole + Shirt — 2 orders", overall.Replace("Shirt + Stole", "Stole + Shirt"));
 
-        var compare = await AskAsync("kya dupatte ko shirt ke saath mila kar bechne se meri sale barhi hai");
+        var compare = await AskAsync("kya stole ko shirt ke saath mila kar bechne se meri sale barhi hai");
         Assert.Contains("Dono ek saath: 2 orders", compare);
-        Assert.Contains("Sirf Dupatta (Shirt ke baghair): 1 orders", compare);
-        Assert.Contains("Sirf Shirt (Dupatta ke baghair): 2 orders", compare);
+        Assert.Contains("Sirf Stole (Shirt ke baghair): 1 orders", compare);
+        Assert.Contains("Sirf Shirt (Stole ke baghair): 2 orders", compare);
     }
 
     [Fact]
@@ -766,15 +766,15 @@ public class InsightReportTests : IDisposable
         await SetupAsync();
         var sara = await CustomerAsync("Sara");
         var shirt = await ProductAsync("Shirt", 1800);
-        var dupatta = await ProductAsync("Dupatta", 600);
+        var stole = await ProductAsync("Stole", 600);
         var at = DateTime.UtcNow.AddDays(-5);
-        for (var i = 0; i < 4; i++) await BasketAsync(sara, at, (shirt, 1), (dupatta, 1));
+        for (var i = 0; i < 4; i++) await BasketAsync(sara, at, (shirt, 1), (stole, 1));
         await BasketAsync(sara, at, (shirt, 1));
         await BasketAsync(sara, at, (shirt, 1));
 
         var reply = await AskAsync("kaun se products akele nahi bikte");
 
-        Assert.Contains("1. Dupatta — 4 orders mein se 4 mein doosri cheez ke saath (100%)", reply);
+        Assert.Contains("1. Stole — 4 orders mein se 4 mein doosri cheez ke saath (100%)", reply);
         Assert.DoesNotContain("Shirt —", reply);          // 4 of 6 orders = 66.7%, below 80%
     }
 
@@ -784,14 +784,14 @@ public class InsightReportTests : IDisposable
         await SetupAsync();
         var sara = await CustomerAsync("Sara");
         var shirt = await ProductAsync("Shirt", 1800, cost: 1200);
-        var dupatta = await ProductAsync("Dupatta", 600, cost: 300);
+        var stole = await ProductAsync("Stole", 600, cost: 300);
         var at = DateTime.UtcNow.AddDays(-5);
-        await BasketAsync(sara, at, (shirt, 1), (dupatta, 1));
-        await BasketAsync(sara, at, (shirt, 1), (dupatta, 1));
+        await BasketAsync(sara, at, (shirt, 1), (stole, 1));
+        await BasketAsync(sara, at, (shirt, 1), (stole, 1));
 
         var reply = await AskAsync("agle hafte ke liye bundle offer suggest karo");
 
-        Assert.Contains("Dupatta + Shirt", reply.Replace("Shirt + Dupatta", "Dupatta + Shirt"));
+        Assert.Contains("Stole + Shirt", reply.Replace("Shirt + Stole", "Stole + Shirt"));
         Assert.Contains("alag alag: Rs.2,400 → pack Rs.2,160", reply);        // 2400 * 0.9
         Assert.Contains("margin 30.6%", reply);                                 // (2160 - 1500) / 2160
     }

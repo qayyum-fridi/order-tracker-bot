@@ -37,10 +37,10 @@ public class AddProductHelpScreenTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Roman Urdu", "Product add karne ke tareeqe", "Photo ya screenshot", "Voice note", "File upload", "Ab product ki details likhein")]
-    [InlineData("English", "Ways to add products", "Photo or screenshot", "Voice note", "File upload", "Now type your product details")]
-    [InlineData("اردو", "پروڈکٹس شامل کرنے کے طریقے", "تصویر یا اسکرین شاٹ", "وائس نوٹ", "فائل اپ لوڈ", "اب پروڈکٹ کی تفصیلات لکھیں")]
-    public async Task AddProduct_ListsEveryWay_InTheSellersLanguage(string language, string heading, string photo, string voice, string file, string next)
+    [InlineData("Roman Urdu", "Product add karne ke tareeqe", "Photo ya screenshot", "Voice note", "Ab product ki details likhein")]
+    [InlineData("English", "Ways to add products", "Photo or screenshot", "Voice note", "Now type your product details")]
+    [InlineData("اردو", "پروڈکٹس شامل کرنے کے طریقے", "تصویر یا اسکرین شاٹ", "وائس نوٹ", "اب پروڈکٹ کی تفصیلات لکھیں")]
+    public async Task AddProduct_ListsEveryWay_InTheSellersLanguage(string language, string heading, string photo, string voice, string next)
     {
         await SendAsync("hi", language, "1", "Ayesha Collections", "1");
         _sent.Clear();
@@ -48,7 +48,7 @@ public class AddProductHelpScreenTests : IDisposable
         await SendAsync("add product");
 
         var help = string.Join("\n", _sent);
-        foreach (var part in new[] { heading, photo, voice, file, next, "Excel", "TSV", "TXT", "YES", "size S/M/L", "unit: thaan" })
+        foreach (var part in new[] { heading, photo, voice, next, "YES", "size S/M/L", "unit: thaan" })
             Assert.Contains(part, help);
         Assert.All(_sent, m => Assert.True(m.Length <= 4096, $"{m.Length}"));
     }

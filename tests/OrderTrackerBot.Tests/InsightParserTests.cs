@@ -112,8 +112,8 @@ public class InsightParserTests
 
     [Theory]
     [InlineData("کیا دوپٹے کی قیمت بڑھانے کی ضرورت ہے؟ میرا مارجن کم ہو رہا ہے۔")]
-    [InlineData("kya dupatte ki qeemat barhane ki zaroorat hai")]
-    [InlineData("should I increase the price of dupatta")]
+    [InlineData("kya stole ki qeemat barhane ki zaroorat hai")]
+    [InlineData("should I increase the price of stole")]
     [InlineData("price review")]
     public void PriceReview(string text) => Topic(text, "priceup");
 

@@ -15,9 +15,9 @@ public partial class ConversationEngine
     {
         var (body, cta, fallback) = kind switch
         {
-            "product" => ("📋 Form khol raha hoon — sab details ek jagah bharein:", "Naya Product", "Kurti - 1800"),
-            "customer" => ("📋 Customer ki details bharein:", "Naya Customer", "new order: Sara, 1 kurti, 03001234567"),
-            _ => ("📋 Order ki details bharein:", "Naya Order", "new order: Sara, 1 kurti, 03001234567, Lahore")
+            "product" => ("📋 Form khol raha hoon — sab details ek jagah bharein:", "Naya Product", "Frock - 1800"),
+            "customer" => ("📋 Customer ki details bharein:", "Naya Customer", "new order: Sara, 1 frock, 03001234567"),
+            _ => ("📋 Order ki details bharein:", "Naya Order", "new order: Sara, 1 frock, 03001234567, Lahore")
         };
 
         var sent = await _sender.SendFlowMessageAsync(seller.WhatsAppPhoneNumber, kind, body, cta, ct);

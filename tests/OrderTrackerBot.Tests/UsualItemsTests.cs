@@ -40,7 +40,7 @@ public class UsualItemsTests : IDisposable
         await db.SaveChangesAsync();
         _sara = new Customer { SellerId = _seller.Id, Name = "Sara", Phone = "03001112222", Address = "Model Town" };
         db.Customers.Add(_sara);
-        foreach (var (name, price) in new[] { ("Shirt", 1800m), ("Lawn Suit", 3500m), ("Dupatta", 600m), ("Shawl", 2500m) })
+        foreach (var (name, price) in new[] { ("Shirt", 1800m), ("Lawn Suit", 3500m), ("Stole", 600m), ("Shawl", 2500m) })
         {
             var product = new Product { SellerId = _seller.Id, Name = name, Price = price };
             _p[name] = product;
@@ -68,13 +68,13 @@ public class UsualItemsTests : IDisposable
         var (engine, db) = await SetupAsync();
         using var db2 = db;
         await OrderAsync(db, OrderStatus.Delivered, "Shirt", "Lawn Suit");
-        await OrderAsync(db, OrderStatus.Delivered, "Shirt", "Lawn Suit", "Dupatta");
+        await OrderAsync(db, OrderStatus.Delivered, "Shirt", "Lawn Suit", "Stole");
         await OrderAsync(db, OrderStatus.Pending, "Shirt");
 
         await engine.HandleIncomingMessageAsync(Phone, "order for Sara", default);
 
         var offer = _buttons[0];
-        Assert.Equal(new[] { "Shirt Rs.1800", "Lawn Suit Rs.3500", "Dupatta Rs.600" }, offer.Labels);
+        Assert.Equal(new[] { "Shirt Rs.1800", "Lawn Suit Rs.3500", "Stole Rs.600" }, offer.Labels);
         Assert.Contains("Sara ke liye order", offer.Body);
     }
 
@@ -84,8 +84,8 @@ public class UsualItemsTests : IDisposable
         var (engine, db) = await SetupAsync();
         using var db2 = db;
         await OrderAsync(db, OrderStatus.Delivered, "Shawl", "Shawl");     // 4th most recent: out of the window
-        await OrderAsync(db, OrderStatus.Cancelled, "Dupatta");             // cancelled: ignored
-        await OrderAsync(db, OrderStatus.Returned, "Dupatta");              // returned: ignored
+        await OrderAsync(db, OrderStatus.Cancelled, "Stole");             // cancelled: ignored
+        await OrderAsync(db, OrderStatus.Returned, "Stole");              // returned: ignored
         await OrderAsync(db, OrderStatus.Delivered, "Shirt");
         await OrderAsync(db, OrderStatus.Delivered, "Lawn Suit");
         await OrderAsync(db, OrderStatus.Delivered, "Shirt");
@@ -100,13 +100,13 @@ public class UsualItemsTests : IDisposable
     {
         var (engine, db) = await SetupAsync();
         using var db2 = db;
-        await OrderAsync(db, OrderStatus.Delivered, "Dupatta");
+        await OrderAsync(db, OrderStatus.Delivered, "Stole");
         await OrderAsync(db, OrderStatus.Delivered, "Shirt");
         await OrderAsync(db, OrderStatus.Delivered, "Lawn Suit");
 
         await engine.HandleIncomingMessageAsync(Phone, "order for Sara", default);
 
-        Assert.Equal(new[] { "Lawn Suit Rs.3500", "Shirt Rs.1800", "Dupatta Rs.600" }, _buttons[0].Labels);
+        Assert.Equal(new[] { "Lawn Suit Rs.3500", "Shirt Rs.1800", "Stole Rs.600" }, _buttons[0].Labels);
     }
 
     [Fact]

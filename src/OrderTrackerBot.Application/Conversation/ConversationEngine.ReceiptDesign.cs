@@ -115,7 +115,7 @@ public partial class ConversationEngine
         Items =
         {
             new OrderItem { ProductNameSnapshot = "Lawn Suit", Quantity = 2, UnitPrice = 3500 },
-            new OrderItem { ProductNameSnapshot = "Dupatta", Quantity = 1, UnitPrice = 600 }
+            new OrderItem { ProductNameSnapshot = "Stole", Quantity = 1, UnitPrice = 600 }
         },
         Subtotal = 7600,
         Total = 7600

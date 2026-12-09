@@ -105,7 +105,7 @@ public class MultiActionAndSpeechTests : IDisposable
         var json = """
         {"action":"edit_order","order_id":3,"customer_name":null,"status":null,"period":null,"pending_only":false,"orders":[],"products":[],
          "customer":null,"field":null,"value":null,"topic":null,"question":null,
-         "edit_lines":[{"op":"set_quantity","item":"kurti","quantity":2,"price":null},{"op":"remove","item":"shirt","quantity":null,"price":null},
+         "edit_lines":[{"op":"set_quantity","item":"frock","quantity":2,"price":null},{"op":"remove","item":"shirt","quantity":null,"price":null},
                        {"op":"bogus","item":"x","quantity":1,"price":null}]}
         """;
 
@@ -146,12 +146,12 @@ public class MultiActionAndSpeechTests : IDisposable
     {
         var items = new List<OrderItem>
         {
-            new() { ProductNameSnapshot = "Kurti Red", Quantity = 1, UnitPrice = 1000 },
+            new() { ProductNameSnapshot = "Frock Red", Quantity = 1, UnitPrice = 1000 },
             new() { ProductNameSnapshot = "Shirt", Quantity = 1, UnitPrice = 1800 },
         };
 
         Assert.Equal(2, ConversationEngine.FindItemIndex(items, "shirt"));
-        Assert.Equal(1, ConversationEngine.FindItemIndex(items, "kurti"));
+        Assert.Equal(1, ConversationEngine.FindItemIndex(items, "frock"));
         Assert.Null(ConversationEngine.FindItemIndex(items, "trouser"));
         Assert.Null(ConversationEngine.FindItemIndex(items, null));
     }

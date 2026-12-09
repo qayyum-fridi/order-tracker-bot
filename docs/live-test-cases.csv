@@ -29,8 +29,8 @@ T027,"03 Catalog: add, see, search",product,other,Shirt 1800,"Product line witho
 T028,"03 Catalog: add, see, search",product,other,Shirt - 1800,"Product saved, or 'already in catalog' if it exists"
 T029,"03 Catalog: add, see, search",product,other,Shirt - 1900,"Price update message, not a duplicate"
 T030,"03 Catalog: add, see, search",product,add/create,naya product: Shawl - 2500,Product saved with explicit prefix
-T031,"03 Catalog: add, see, search",product,other,"Dupatta - 600, cost 400, stock 25, category: Dupatta","Product saved with cost, stock, category"
-T032,"03 Catalog: add, see, search",product,other,Dupatta - Rs. 650,"Price updated, Rs. handled"
+T031,"03 Catalog: add, see, search",product,other,"Stole - 600, cost 400, stock 25, category: Stole","Product saved with cost, stock, category"
+T032,"03 Catalog: add, see, search",product,other,Stole - Rs. 650,"Price updated, Rs. handled"
 T033,"03 Catalog: add, see, search",product,other,"Bag - 1,200",Thousand comma not parsed as separate number; saved as 1200
 T034,"03 Catalog: add, see, search",product,other,Shirt - -5,"Refused: negative price, no product 'Shirt -' created"
 T035,"03 Catalog: add, see, search",other,other,Freebie - 0,Saved (price 0 allowed for free samples)
@@ -45,7 +45,7 @@ T043,"03 Catalog: add, see, search",product,other,catalog a-z,Sorted A to Z
 T044,"03 Catalog: add, see, search",product,other,catalog latest,Newest first
 T045,"03 Catalog: add, see, search",product,change/set,catalog reset,"Paging, sort and search reset"
 T046,"03 Catalog: add, see, search",product,show/list,catalog search lawn,Only products with 'lawn' in name/category
-T047,"03 Catalog: add, see, search",product,show/list,find dupatta,Search results (alias of catalog search)
+T047,"03 Catalog: add, see, search",product,show/list,find stole,Search results (alias of catalog search)
 T048,"03 Catalog: add, see, search",product,show/list,catalog search zzzz,No match: nearest product name hint
 T049,"03 Catalog: add, see, search",product,other,products category Lawn,Only Lawn category products
 T050,"03 Catalog: add, see, search",product,send/export,share catalog,Catalog text ready to forward
@@ -98,7 +98,7 @@ T096,06 New order (typed) and draft flow,customer,other,"Sara, Shirt 2, Polo Shi
 T097,06 New order (typed) and draft flow,other,add/create,Save,"Order saved, order number shown, stock reduced"
 T098,06 New order (typed) and draft flow,order,mark/status,"Bilal ko 1 Lawn Suit 3500 bhejna hai, phone 03011112222, Gulberg","Draft for Bilal, Lawn Suit price 3500"
 T099,06 New order (typed) and draft flow,other,change/set,Edit,Draft discarded; asks to resend
-T100,06 New order (typed) and draft flow,customer,mark/status,"Ayesha 2 Dupatta, 1 Shirt, delivery 200",Draft with delivery 200 included in total
+T100,06 New order (typed) and draft flow,customer,mark/status,"Ayesha 2 Stole, 1 Shirt, delivery 200",Draft with delivery 200 included in total
 T101,06 New order (typed) and draft flow,other,other,yes,Saved (typed yes)
 T102,06 New order (typed) and draft flow,order,record,Sara 3 Shirt advance 1000,Draft; advance 1000 recorded on save
 T103,06 New order (typed) and draft flow,other,mark/status,cancel,"Draft cancelled, nothing saved"
@@ -106,12 +106,12 @@ T104,06 New order (typed) and draft flow,product,other,Shirt 1 Bag 2,Bag not in 
 T105,06 New order (typed) and draft flow,customer,mark/status,Sara 2 Shirt free delivery,Draft with delivery 0
 T106,06 New order (typed) and draft flow,customer,other,"Sara, Shirt 2, Shirt 1",Two lines of same product: combined or asked
 T107,06 New order (typed) and draft flow,order,other,Sara ke liye order,Order for Sara: asks items with usual-item buttons
-T108,06 New order (typed) and draft flow,product,other,"Shirt 1, Dupatta 2",Draft for Sara with saved phone and address
+T108,06 New order (typed) and draft flow,product,other,"Shirt 1, Stole 2",Draft for Sara with saved phone and address
 T109,06 New order (typed) and draft flow,order,other,order for Ayesha,Order draft start for Ayesha
 T110,06 New order (typed) and draft flow,customer,other,Ayesha shirt 2,Draft for Ayesha
 T111,06 New order (typed) and draft flow,product,other,Shirt 2,Missing customer: asks customer name or phone
 T112,06 New order (typed) and draft flow,order,add/create,ek naya order bana do,New order help text
-T113,06 New order (typed) and draft flow,order,record,"walkin Shirt 2, Dupatta","Counter sale draft, no buyer phone asked"
+T113,06 New order (typed) and draft flow,order,record,"walkin Shirt 2, Stole","Counter sale draft, no buyer phone asked"
 T114,06 New order (typed) and draft flow,order,record,counter sale 1500,Counter sale draft with 1500
 T115,06 New order (typed) and draft flow,order,record,dukan par 800 ki sale cash mein,Counter sale draft (cash) or clarifying question
 T116,07 Order lookups and status,order,other,orders today,Today's orders list
@@ -221,7 +221,7 @@ T219,"10 Expenses, wages, losses",wage,record,Ali ko 5000 tankhwah di,Wage saved
 T220,"10 Expenses, wages, losses",wage,other,wage Ali 5000,Wage 5000 for Ali
 T221,"10 Expenses, wages, losses",wage,other,wages,Wage list
 T222,"10 Expenses, wages, losses",product,record,loss 2 Shirt damaged,Loss of 2 Shirt saved; stock reduced
-T223,"10 Expenses, wages, losses",product,record,2 Dupatta kharab ho gaye,Loss saved (router) or clarifying question
+T223,"10 Expenses, wages, losses",product,record,2 Stole kharab ho gaye,Loss saved (router) or clarifying question
 T224,"10 Expenses, wages, losses",loss,other,losses,Loss list
 T225,"10 Expenses, wages, losses",loss,other,losses yesterday,Yesterday's losses
 T226,"10 Expenses, wages, losses",expense,show/list,kharche meri sale ka kitne fisad hain,Expense share of sales

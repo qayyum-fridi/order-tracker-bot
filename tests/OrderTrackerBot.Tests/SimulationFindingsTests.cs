@@ -92,7 +92,7 @@ public class SimulationFindingsParserTests
     [InlineData("Khussa - 2500 catalog mai add kar do", "Khussa", 2500)]
     [InlineData("Silk Suit ki price 4800 rakho", "Silk Suit", 4800)]
     [InlineData("Chadar - Rs. 2,200", "Chadar", 2200)]
-    [InlineData("Dupatta 800", "Dupatta", 800)]
+    [InlineData("Stole 800", "Stole", 800)]
     [InlineData("Khussa - 2500 add kar dein", "Khussa", 2500)]
     public void OnboardingProductLine_ReadsHowSellersReallyWriteIt(string line, string name, int price)
     {

@@ -332,7 +332,7 @@ public class StrategicInsightReportTests : IDisposable
         await _db.SaveChangesAsync();
         for (var i = 0; i < 3; i++) await SaleAsync(c, at, shirt, 1, price: 1000);
 
-        var reply = await AskAsync("kis category shirt ya dupatta par discount dene se basket size mein sab se zyada izafa hua");
+        var reply = await AskAsync("kis category shirt ya stole par discount dene se basket size mein sab se zyada izafa hua");
 
         Assert.Contains("1. Kapron — discount wale order ki average Rs.2,000 (3) bamuqabla Rs.1,000 (3) → +100%", reply);
     }

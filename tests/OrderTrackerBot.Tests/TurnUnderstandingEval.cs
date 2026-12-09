@@ -63,12 +63,12 @@ public class TurnUnderstandingEval
         new("پندرہ ہزار کا کرایہ ڈال دیں", new[] { TurnAction.RecordExpense, TurnAction.MonthlyExpense }, a => a.Amount == 15000, Voice: true),
         new("aaj petrol pe 1000 lag gaye", new[] { TurnAction.RecordExpense }, a => a.Amount == 1000),
         // damaged stock and delivery charge
-        new("meri 2 kurti paani se kharab ho gayin", new[] { TurnAction.RecordLoss }, a => a.Products.Count == 1 && a.Products[0].Stock == 2 && Has(a.Products[0].Name, "kurti")),
+        new("meri 2 frock paani se kharab ho gayin", new[] { TurnAction.RecordLoss }, a => a.Products.Count == 1 && a.Products[0].Stock == 2 && Has(a.Products[0].Name, "frock")),
         new("Lawn Suit کے 3 عدد ضائع ہو گئے", new[] { TurnAction.RecordLoss }, a => a.Products.Count == 1 && a.Products[0].Stock == 3, Voice: true),
         new("naye parcels pe ab 250 delivery lena", new[] { TurnAction.SetDelivery }, a => a.Amount == 250 && a.OrderId is null && a.CustomerName is null),
         new("Sara wale parcel ka delivery kharcha 300 lagao", new[] { TurnAction.SetDelivery }, a => a.Amount == 300 && a.CustomerName is not null),
         // stock corrected, not added
-        new("kurti ka stock 100 kar do", new[] { TurnAction.SetStock }, a => a.Products.Count == 1 && a.Products[0].Stock == 100 && a.Value != "reduce"),
+        new("frock ka stock 100 kar do", new[] { TurnAction.SetStock }, a => a.Products.Count == 1 && a.Products[0].Stock == 100 && a.Value != "reduce"),
         new("Lawn Suit ke stock mein se 5 kam karein", new[] { TurnAction.SetStock, TurnAction.RecordLoss }, a => a.Products.Count == 1 && a.Products[0].Stock == 5),
         // discount on a saved order
         new("order 12 pe 200 rupay kam kar do", new[] { TurnAction.EditOrder }, a => a.OrderEdits.Count == 1 && a.OrderEdits[0].Op == "discount" && a.OrderEdits[0].Price == 200),
@@ -90,8 +90,8 @@ public class TurnUnderstandingEval
         new("acha pehli cheez likho, khaddar shawl hai, pandrah sau mein parti hai aur bais sau mein nikalta hoon, barah piece paray hain", new[] { TurnAction.AddProduct }, a => Product(a, 2200, "shawl") && a.Products[0].Cost == 1500 && a.Products[0].Stock == 12, Voice: true),
         new("شال پچیس سو روپے کی ہے اسے لسٹ میں شامل کر دو", new[] { TurnAction.AddProduct }, a => Product(a, 2500), Voice: true),
         // voice line 4 of docs/voice-test-hard-mvp.md: "khareed yaad nahi" = no cost; the bot also asked about changing the rate
-        new("dupatta sarhay chay sau, tees adad, khareed abhi yaad nahi", new[] { TurnAction.AddProduct }, a => Product(a, 650, "dupatta") && a.Products[0].Stock == 30 && a.Products[0].Cost is null && a.Also.Count == 0, Voice: true),
-        // the bot also asked "is dupatte ka rate badalna chahte hain?", about a product this message never names
+        new("stole sarhay chay sau, tees adad, khareed abhi yaad nahi", new[] { TurnAction.AddProduct }, a => Product(a, 650, "stole") && a.Products[0].Stock == 30 && a.Products[0].Cost is null && a.Also.Count == 0, Voice: true),
+        // the bot also asked "is stole ka rate badalna chahte hain?", about a product this message never names
         new("peshawari chappal bhi rakhi hai ab", new[] { TurnAction.AddProduct }, a => a.Products.Count > 0 && Has(a.Products[0].Name, "chappal") && a.Products[0].Price is null && a.Also.Count == 0),
         new("add a new item bedsheet for 1200", new[] { TurnAction.AddProduct }, a => Product(a, 1200, "bedsheet")),
         new("میرے پاس ایک نئی چیز آئی ہے چادر بارہ سو کی ہے", new[] { TurnAction.AddProduct }, a => Product(a, 1200), Voice: true),
@@ -114,11 +114,11 @@ public class TurnUnderstandingEval
         new("03339998877 yeh Ali ka phone likh lo", new[] { TurnAction.EditCustomer }, a => Named(a, "Ali") && a.Field == "phone" && Has(a.Value, "03339998877")),
         // orders
         new("Sara ko do shirt bhejni hain", new[] { Order }, a => Buyer(a, "Sara") && Item(a, "shirt", 2)),
-        new("do shirt aur ek dupatta, Sara Khan ke liye likh lo", new[] { Order }, a => Buyer(a, "Sara") && Item(a, "shirt", 2) && Item(a, "dupatta", 1)),
+        new("do shirt aur ek stole, Sara Khan ke liye likh lo", new[] { Order }, a => Buyer(a, "Sara") && Item(a, "shirt", 2) && Item(a, "stole", 1)),
         new("shirt 2 Sara", new[] { Order }, a => Buyer(a, "Sara") && Item(a, "shirt", 2)),
         new("علی رضا کا آرڈر لکھیں تین لان سوٹ", new[] { Order }, a => Buyer(a, "Ali", "علی") && a.Orders[0].Items.Count == 1 && a.Orders[0].Items[0].Quantity == 3, Voice: true),
         new("likh lo ke Ali Raza ne mangwaye hain lawn suit, teen", new[] { Order }, a => Buyer(a, "Ali") && Item(a, "lawn", 3)),
-        new("order for Sara Khan: 1 lawn suit and 2 dupatta, delivery 200", new[] { Order }, a => Buyer(a, "Sara") && Item(a, "lawn", 1) && Item(a, "dupatta", 2) && a.Orders[0].DeliveryCharge == 200),
+        new("order for Sara Khan: 1 lawn suit and 2 stole, delivery 200", new[] { Order }, a => Buyer(a, "Sara") && Item(a, "lawn", 1) && Item(a, "stole", 2) && a.Orders[0].DeliveryCharge == 200),
         new("Hamza Sheikh 03451112223 ko ek shirt bhejni hai Johar Town Lahore", new[] { Order }, a => Buyer(a, "Hamza") && Item(a, "shirt", 1) && Has(a.Orders[0].Phone, "03451112223")),
         new("سارہ کو پانچ دوپٹے چاہیے", new[] { Order }, a => Buyer(a, "Sara", "سارہ") && a.Orders[0].Items.Count == 1 && a.Orders[0].Items[0].Quantity == 5, Voice: true),
         // status
@@ -181,7 +181,7 @@ public class TurnUnderstandingEval
         ShopType = "Kapray / Lawn / Boutique",
         Catalog = new[]
         {
-            new AiCatalogItem { Name = "Shirt", Price = 1800 }, new AiCatalogItem { Name = "Lawn Suit", Price = 3500 }, new AiCatalogItem { Name = "Dupatta", Price = 600 },
+            new AiCatalogItem { Name = "Shirt", Price = 1800 }, new AiCatalogItem { Name = "Lawn Suit", Price = 3500 }, new AiCatalogItem { Name = "Stole", Price = 600 },
         },
         CatalogSize = 3,
         KnownCustomers = new[] { "Sara Khan (03004445566, Model Town Lahore)", "Ali Raza (03215557788, Saddar Karachi)" },

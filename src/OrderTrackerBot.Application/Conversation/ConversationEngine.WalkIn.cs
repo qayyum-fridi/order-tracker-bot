@@ -7,7 +7,7 @@ using OrderTrackerBot.Application.Templates;
 
 namespace OrderTrackerBot.Application.Conversation;
 
-// Offline / counter sales: a buyer standing in the shop has no WhatsApp chat with the bot. "walkin Kurti 2, Dupatta", "counter sale 1500 bank",
+// Offline / counter sales: a buyer standing in the shop has no WhatsApp chat with the bot. "walkin Frock 2, Stole", "counter sale 1500 bank",
 // "offline sale Chai - 200 kal" make an order draft with the shared customer "Walk-in" (no phone asked), paid in full and delivered once the seller says YES.
 public sealed partial class ConversationEngine
 {
@@ -17,7 +17,7 @@ public sealed partial class ConversationEngine
     internal sealed record WalkInItem(string Name, int Quantity, decimal? Price);
     internal sealed record WalkInSale(List<WalkInItem> Items, string? Payment, int DaysAgo, bool Confirm = false);
 
-    // "walkin Kurti 1 then yes": a confirmation typed in the same message saves the draft right away.
+    // "walkin Frock 1 then yes": a confirmation typed in the same message saves the draft right away.
     private static readonly Regex WalkInConfirm = new(@"(?:^|[\s,;.])(?:(?:then|phir|aur|and|or|fir)\s+)?(?:yes|haan|han|ha|ok|okay|confirm|theek\s+hai)\s*[.!]*\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex WalkInDay = new(@"\b(?<d>kal|yesterday|parso|parson)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex WalkInPay = new(@"\b(?<p>cash|naqd|bank|easypaisa|easy\s*paisa|jazz\s*cash|jazzcash|card|online)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -72,7 +72,7 @@ public sealed partial class ConversationEngine
             else if (part.Any(char.IsLetter))
                 items.Add(new WalkInItem(part, 1, null));
         }
-        // "Kurti -2" (a minus typed as a dash), a name ending in a dash, or an absurd price/quantity is a typo, not a sale line.
+        // "Frock -2" (a minus typed as a dash), a name ending in a dash, or an absurd price/quantity is a typo, not a sale line.
         static bool Junk(WalkInItem i) => i.Quantity <= 0 || i.Quantity > 999 || i.Price is > MaxWalkInAmount
             || i.Name.TrimEnd().EndsWith('-') || i.Name.TrimEnd().EndsWith('–') || i.Name.TrimEnd().EndsWith('=');
         return new WalkInSale(items.Where(i => !Junk(i)).ToList(), payment, days, confirm);
@@ -107,7 +107,7 @@ public sealed partial class ConversationEngine
         }
     }
 
-    /// <summary>Items typed as "Kurti 2, Dupatta" / "Chai - 200" become draft lines: catalog items priced from the catalog, "name - price" items at the stated price.</summary>
+    /// <summary>Items typed as "Frock 2, Stole" / "Chai - 200" become draft lines: catalog items priced from the catalog, "name - price" items at the stated price.</summary>
     private static PendingOrderData BuildPendingFromWalkIn(List<CatalogEntry> catalog, WalkInSale sale)
     {
         var draft = new AiOrderDraft();
@@ -216,7 +216,7 @@ public sealed partial class ConversationEngine
         return true;
     }
 
-    // "2x Kurti, 1 x Dupatta": every part is "<qty>x <catalog product>" — items with no customer. Plain code (no AI call); the draft then asks for the name and phone.
+    // "2x Frock, 1 x Stole": every part is "<qty>x <catalog product>" — items with no customer. Plain code (no AI call); the draft then asks for the name and phone.
     private static readonly Regex ItemsOnlyPart = new(@"^\s*\d{1,3}\s*[x×]\s+\S.*$|^\s*\S.*?\s+[x×]\s*\d{1,3}\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private async Task<bool> TryHandleItemsOnlyAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
@@ -239,7 +239,7 @@ public sealed partial class ConversationEngine
         return true;
     }
 
-    // "Lawn Suit 2 pack, Kurti 1 dozen": quantity + unit. The unit is checked against the product's own unit first; a unit the product is not sold in is refused
+    // "Lawn Suit 2 pack, Frock 1 dozen": quantity + unit. The unit is checked against the product's own unit first; a unit the product is not sold in is refused
     // (never converted: no silent x12 for a dozen), and a unit the bot does not know at all is left to the usual path.
     private static readonly Regex UnitItemAfter = new(@"^(?<n>[^\d]*[^\W\d_][^\d]*?)\s+(?<q>\d{1,3})\s*(?<u>[^\W\d_]+)$", RegexOptions.Compiled);
     private static readonly Regex UnitItemBefore = new(@"^(?<q>\d{1,3})\s*(?<u>[^\W\d_]+)\s+(?<n>.*[^\W\d_].*)$", RegexOptions.Compiled);
@@ -277,7 +277,7 @@ public sealed partial class ConversationEngine
         return true;
     }
 
-    // "Kurti -2, Dupatta": a minus sign stuck to the number is a negative quantity, not a "name - price" separator. Nothing is saved; the seller is told which line is wrong.
+    // "Frock -2, Stole": a minus sign stuck to the number is a negative quantity, not a "name - price" separator. Nothing is saved; the seller is told which line is wrong.
     private static readonly Regex NegativeQtyPart = new(@"^(?<n>.*[^\W\d_].*?)\s*[-–−]\s*(?<q>\d{1,3})$", RegexOptions.Compiled);
 
     private async Task<bool> TryRefuseNegativeQuantityAsync(Seller seller, string[] parts, CancellationToken ct)

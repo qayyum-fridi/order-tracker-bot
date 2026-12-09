@@ -7,7 +7,7 @@ using OrderTrackerBot.Application.Templates;
 
 namespace OrderTrackerBot.Application.Conversation;
 
-// Buyer questions the seller writes down ("enquiry Kurti blue", "buyer ne pucha Lawn Suit"). The bot never sees a buyer's chat, so the
+// Buyer questions the seller writes down ("enquiry Frock blue", "buyer ne pucha Lawn Suit"). The bot never sees a buyer's chat, so the
 // numbers are only as complete as what the seller logged. "enquiries [period]" counts the questions per catalog product, next to the
 // units sold of that product in the same window, so a product asked about often but not sold stands out.
 public partial class ConversationEngine

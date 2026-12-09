@@ -64,7 +64,7 @@ public sealed class PlanVerifierTests : IDisposable
     [Fact]
     public async Task AddProduct_WithAPriceTheSellerWrote_Runs()
     {
-        var plan = await VerifyAsync("Kurti 500 add karo", Step("add_product", new() { ["name"] = "Kurti", ["price"] = "500" }));
+        var plan = await VerifyAsync("Frock 500 add karo", Step("add_product", new() { ["name"] = "Frock", ["price"] = "500" }));
         Assert.Equal(StepVerdict.Run, plan.Steps[0].Verdict);
         Assert.Null(plan.Blocked);
     }
@@ -72,31 +72,31 @@ public sealed class PlanVerifierTests : IDisposable
     [Fact]
     public async Task AddProduct_APriceTheSellerNeverSaid_IsRejected()
     {
-        var plan = await VerifyAsync("Kurti 500 add karo", Step("add_product", new() { ["name"] = "Kurti", ["price"] = "700" }));
+        var plan = await VerifyAsync("Frock 500 add karo", Step("add_product", new() { ["name"] = "Frock", ["price"] = "700" }));
         Assert.Equal((StepVerdict.Reject, "price_not_said"), (plan.Steps[0].Verdict, plan.Steps[0].Reason));
     }
 
     [Fact]
     public async Task AddProduct_APriceSpokenInWords_IsAccepted()
     {
-        var plan = await VerifyAsync("Kurti teen hazar ka add karo", Step("add_product", new() { ["name"] = "Kurti", ["price"] = "3000" }));
+        var plan = await VerifyAsync("Frock teen hazar ka add karo", Step("add_product", new() { ["name"] = "Frock", ["price"] = "3000" }));
         Assert.Equal(StepVerdict.Run, plan.Steps[0].Verdict);
     }
 
     [Theory]
-    [InlineData("Kurti 500 add karo", "-5", "price_invalid")]
-    [InlineData("Kurti 99999999 add karo", "99999999", "price_invalid")]
-    [InlineData("Kurti 500 add karo", "abc", "price_invalid")]
+    [InlineData("Frock 500 add karo", "-5", "price_invalid")]
+    [InlineData("Frock 99999999 add karo", "99999999", "price_invalid")]
+    [InlineData("Frock 500 add karo", "abc", "price_invalid")]
     public async Task AddProduct_InsanePrice_IsRejected(string message, string price, string reason)
     {
-        var plan = await VerifyAsync(message, Step("add_product", new() { ["name"] = "Kurti", ["price"] = price }));
+        var plan = await VerifyAsync(message, Step("add_product", new() { ["name"] = "Frock", ["price"] = price }));
         Assert.Equal((StepVerdict.Reject, reason), (plan.Steps[0].Verdict, plan.Steps[0].Reason));
     }
 
     [Fact]
     public async Task AddProduct_WithoutAPrice_AsksForIt_AndANameWithoutLettersIsRejected()
     {
-        var noPrice = await VerifyAsync("Kurti add karo", Step("add_product", new() { ["name"] = "Kurti" }));
+        var noPrice = await VerifyAsync("Frock add karo", Step("add_product", new() { ["name"] = "Frock" }));
         Assert.Equal((StepVerdict.Ask, "price_missing"), (noPrice.Steps[0].Verdict, noPrice.Steps[0].Reason));
 
         var badName = await VerifyAsync("500 add karo", Step("add_product", new() { ["name"] = "500", ["price"] = "500" }));
@@ -126,8 +126,8 @@ public sealed class PlanVerifierTests : IDisposable
     [Fact]
     public async Task EditProduct_AValueFiledUnderTheWrongField_MovesToTheFieldTheOwnerNamed()
     {
-        var kurti = AddProduct("Kurti", 1800);
-        var moved = await VerifyAsync("Kurti ki cost 900 hai", Step("edit_product", new() { ["product_id"] = kurti.Id.ToString(), ["price"] = "900" }));
+        var frock = AddProduct("Frock", 1800);
+        var moved = await VerifyAsync("Frock ki cost 900 hai", Step("edit_product", new() { ["product_id"] = frock.Id.ToString(), ["price"] = "900" }));
         Assert.Equal(StepVerdict.Confirm, moved.Steps[0].Verdict);
         Assert.Equal("900", moved.Steps[0].Step.Args["cost"]);
         Assert.False(moved.Steps[0].Step.Args.ContainsKey("price"));
@@ -144,7 +144,7 @@ public sealed class PlanVerifierTests : IDisposable
     [Fact]
     public async Task NewTools_CompileToTheCommandsTheParserReads()
     {
-        var kurti = AddProduct("Kurti");
+        var frock = AddProduct("Frock");
         var expense = (await VerifyAsync("petrol 500", Step("add_expense", new() { ["amount"] = "500", ["note"] = "petrol" }))).Steps[0];
         var customer = (await VerifyAsync("Zainab, Model Town, 03001234567", Step("add_customer", new() { ["name"] = "Zainab", ["address"] = "Model Town", ["phone"] = "03001234567" }))).Steps[0];
 
@@ -165,29 +165,29 @@ public sealed class PlanVerifierTests : IDisposable
     [Fact]
     public async Task EditProduct_SoldOut_IsStockZeroWhenTheOwnerSaysSo()
     {
-        var kurti = AddProduct("Kurti", 1800);
-        var soldOut = await VerifyAsync("kurti khatam ho gayi hai", Step("edit_product", new() { ["product_id"] = kurti.Id.ToString(), ["stock"] = "0" }));
+        var frock = AddProduct("Frock", 1800);
+        var soldOut = await VerifyAsync("frock khatam ho gayi hai", Step("edit_product", new() { ["product_id"] = frock.Id.ToString(), ["stock"] = "0" }));
         Assert.Equal(StepVerdict.Confirm, soldOut.Steps[0].Verdict);
 
-        var unsaid = await VerifyAsync("kurti ka rate badal do", Step("edit_product", new() { ["product_id"] = kurti.Id.ToString(), ["stock"] = "0" }));
+        var unsaid = await VerifyAsync("frock ka rate badal do", Step("edit_product", new() { ["product_id"] = frock.Id.ToString(), ["stock"] = "0" }));
         Assert.Equal("stock_not_said", unsaid.Steps[0].Reason);   // zero without a sold-out word is still not said
     }
 
     [Fact]
     public async Task EditProduct_SoldOut_WithTheStoredPriceAlsoCopied_IsStillSoldOut()
     {
-        // Seen live: "kurti khatam ho gayi hai" came back as price=1800 (the stored price) + stock=0 and was rejected.
-        var kurti = AddProduct("Kurti", 1800);
-        var plan = await VerifyAsync("kurti khatam ho gayi hai", Step("edit_product", new() { ["product_id"] = kurti.Id.ToString(), ["price"] = "1800", ["stock"] = "0" }));
+        // Seen live: "frock khatam ho gayi hai" came back as price=1800 (the stored price) + stock=0 and was rejected.
+        var frock = AddProduct("Frock", 1800);
+        var plan = await VerifyAsync("frock khatam ho gayi hai", Step("edit_product", new() { ["product_id"] = frock.Id.ToString(), ["price"] = "1800", ["stock"] = "0" }));
         Assert.Equal((StepVerdict.Confirm, "edits_existing_product"), (plan.Steps[0].Verdict, plan.Steps[0].Reason));
     }
 
     [Fact]
     public async Task EditProduct_AnUnsaidValueEqualToTheStoredOne_IsDroppedNotRejected()
     {
-        // Seen live: "Kurti ki cost 900 hai" came back as price=1800 (the catalog price) + cost=900.
-        var kurti = AddProduct("Kurti", 1800);
-        var plan = await VerifyAsync("Kurti ki cost 900 hai", Step("edit_product", new() { ["product_id"] = kurti.Id.ToString(), ["price"] = "1800", ["cost"] = "900" }));
+        // Seen live: "Frock ki cost 900 hai" came back as price=1800 (the catalog price) + cost=900.
+        var frock = AddProduct("Frock", 1800);
+        var plan = await VerifyAsync("Frock ki cost 900 hai", Step("edit_product", new() { ["product_id"] = frock.Id.ToString(), ["price"] = "1800", ["cost"] = "900" }));
 
         Assert.Equal(StepVerdict.Confirm, plan.Steps[0].Verdict);
         Assert.Equal(new[] { "cost", "product_id" }, plan.Steps[0].Step.Args.Keys.OrderBy(k => k));
@@ -196,31 +196,31 @@ public sealed class PlanVerifierTests : IDisposable
     [Fact]
     public async Task EditProduct_AnUnsaidValueThatDiffersFromTheStoredOne_IsStillRejected_AndNothingLeftIsRejected()
     {
-        var kurti = AddProduct("Kurti", 1800);
-        var invented = await VerifyAsync("Kurti ki cost 900 hai", Step("edit_product", new() { ["product_id"] = kurti.Id.ToString(), ["price"] = "2500", ["cost"] = "900" }));
+        var frock = AddProduct("Frock", 1800);
+        var invented = await VerifyAsync("Frock ki cost 900 hai", Step("edit_product", new() { ["product_id"] = frock.Id.ToString(), ["price"] = "2500", ["cost"] = "900" }));
         Assert.Equal("price_not_said", invented.Steps[0].Reason);
 
-        var nothing = await VerifyAsync("Kurti", Step("edit_product", new() { ["product_id"] = kurti.Id.ToString(), ["price"] = "1800" }));
+        var nothing = await VerifyAsync("Frock", Step("edit_product", new() { ["product_id"] = frock.Id.ToString(), ["price"] = "1800" }));
         Assert.Equal("nothing_to_change", nothing.Steps[0].Reason);
 
         // a value the seller did say stays even when it equals the stored one
-        var said = await VerifyAsync("Kurti ka price 1800 hi rakhna", Step("edit_product", new() { ["product_id"] = kurti.Id.ToString(), ["price"] = "1800" }));
+        var said = await VerifyAsync("Frock ka price 1800 hi rakhna", Step("edit_product", new() { ["product_id"] = frock.Id.ToString(), ["price"] = "1800" }));
         Assert.Equal(StepVerdict.Confirm, said.Steps[0].Verdict);
     }
 
     [Theory]
-    [InlineData("Kurti ki cost 900 hai", "price", "field_unclear")]                 // said cost, plan edits price: moves to cost
-    [InlineData("kurti ki lagat 900 hai", "price", "field_unclear")]
-    [InlineData("Kurti ka price 900 kar do", "cost", "field_unclear")]               // said price, plan edits cost
-    [InlineData("Kurti ka rate 900 kar do", "cost", "field_unclear")]
-    [InlineData("Kurti ki cost 900 hai", "cost", null)]                              // right field
-    [InlineData("Kurti ka price 900 kar do", "price", null)]
-    [InlineData("Kurti 900 kar do", "price", null)]                                  // names no field: nothing to contradict
-    [InlineData("Kurti ki cost 900 aur price 1800", "price", null)]                  // names both
+    [InlineData("Frock ki cost 900 hai", "price", "field_unclear")]                 // said cost, plan edits price: moves to cost
+    [InlineData("frock ki lagat 900 hai", "price", "field_unclear")]
+    [InlineData("Frock ka price 900 kar do", "cost", "field_unclear")]               // said price, plan edits cost
+    [InlineData("Frock ka rate 900 kar do", "cost", "field_unclear")]
+    [InlineData("Frock ki cost 900 hai", "cost", null)]                              // right field
+    [InlineData("Frock ka price 900 kar do", "price", null)]
+    [InlineData("Frock 900 kar do", "price", null)]                                  // names no field: nothing to contradict
+    [InlineData("Frock ki cost 900 aur price 1800", "price", null)]                  // names both
     public async Task EditProduct_TheFieldTheMessageNames_MustBeTheFieldThePlanEdits(string message, string field, string? reason)
     {
-        var kurti = AddProduct("Kurti", 1800);
-        var plan = await VerifyAsync(message, Step("edit_product", new() { ["product_id"] = kurti.Id.ToString(), [field] = field == "price" && message.Contains("1800") ? "1800" : "900" }));
+        var frock = AddProduct("Frock", 1800);
+        var plan = await VerifyAsync(message, Step("edit_product", new() { ["product_id"] = frock.Id.ToString(), [field] = field == "price" && message.Contains("1800") ? "1800" : "900" }));
 
         if (reason is null)
         {
@@ -235,15 +235,15 @@ public sealed class PlanVerifierTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Kurti ka rate 100 barha do")]          // "increase by 100": 100 is the change, not the price
-    [InlineData("kurti ka price 300 kam kar do")]
-    [InlineData("Kurti sasta kar do")]
-    [InlineData("kurti ki cost 100 zyada")]
+    [InlineData("Frock ka rate 100 barha do")]          // "increase by 100": 100 is the change, not the price
+    [InlineData("frock ka price 300 kam kar do")]
+    [InlineData("Frock sasta kar do")]
+    [InlineData("frock ki cost 100 zyada")]
     public async Task EditProduct_AChangeWordedAsAnAmountOff_AsksForTheExactValue(string message)
     {
-        // Seen live: "Kurti ka rate 100 barha do" was planned as price=100 and would have been a Confirm.
-        var kurti = AddProduct("Kurti", 1800);
-        var plan = await VerifyAsync(message, Step("edit_product", new() { ["product_id"] = kurti.Id.ToString(), ["price"] = "100" }));
+        // Seen live: "Frock ka rate 100 barha do" was planned as price=100 and would have been a Confirm.
+        var frock = AddProduct("Frock", 1800);
+        var plan = await VerifyAsync(message, Step("edit_product", new() { ["product_id"] = frock.Id.ToString(), ["price"] = "100" }));
 
         Assert.Equal((StepVerdict.Ask, "relative_change"), (plan.Steps[0].Verdict, plan.Steps[0].Reason));
     }
@@ -251,9 +251,9 @@ public sealed class PlanVerifierTests : IDisposable
     [Fact]
     public async Task DraftOrder_ATitleLikeMadam_AsksForTheCustomerInsteadOfCreatingOne()
     {
-        // Seen live: "madam ne kaha 2 kurti aur chahiye" created a new customer called "madam".
-        AddProduct("Kurti");
-        var plan = await VerifyAsync("madam ne kaha 2 kurti aur chahiye", Step("draft_order", new() { ["customer_name"] = "madam" }, new PlanItem(null, "Kurti", 2)));
+        // Seen live: "madam ne kaha 2 frock aur chahiye" created a new customer called "madam".
+        AddProduct("Frock");
+        var plan = await VerifyAsync("madam ne kaha 2 frock aur chahiye", Step("draft_order", new() { ["customer_name"] = "madam" }, new PlanItem(null, "Frock", 2)));
         Assert.Equal((StepVerdict.Ask, "customer_missing"), (plan.Steps[0].Verdict, plan.Steps[0].Reason));
     }
 
@@ -261,11 +261,11 @@ public sealed class PlanVerifierTests : IDisposable
     public async Task DraftOrder_DeliveryAndAdvanceAreMoneyTheOwnerSaid_OrRejected()
     {
         AddCustomer("Bilal");
-        AddProduct("Kurti");
-        var said = await VerifyAsync("Bilal ko 2 Kurti, delivery 200, advance 500", Step("draft_order", new() { ["customer_name"] = "Bilal", ["delivery"] = "200", ["advance"] = "500" }, new PlanItem(null, "Kurti", 2)));
+        AddProduct("Frock");
+        var said = await VerifyAsync("Bilal ko 2 Frock, delivery 200, advance 500", Step("draft_order", new() { ["customer_name"] = "Bilal", ["delivery"] = "200", ["advance"] = "500" }, new PlanItem(null, "Frock", 2)));
         Assert.Equal(StepVerdict.Run, said.Steps[0].Verdict);
 
-        var invented = await VerifyAsync("Bilal ko 2 Kurti", Step("draft_order", new() { ["customer_name"] = "Bilal", ["delivery"] = "200" }, new PlanItem(null, "Kurti", 2)));
+        var invented = await VerifyAsync("Bilal ko 2 Frock", Step("draft_order", new() { ["customer_name"] = "Bilal", ["delivery"] = "200" }, new PlanItem(null, "Frock", 2)));
         Assert.Equal("delivery_not_said", invented.Steps[0].Reason);
     }
 
@@ -276,23 +276,23 @@ public sealed class PlanVerifierTests : IDisposable
         var bilal = new Customer { SellerId = _seller.Id, Name = "Bilal", Phone = "03005556666" };
         _db.Customers.Add(bilal);
         _db.SaveChanges();
-        AddProduct("Kurti");
-        var plan = await VerifyAsync("Bilal ko 2 Kurti, delivery 200, advance 500, address Model Town", Step("draft_order",
-            new() { ["customer_id"] = bilal.Id.ToString(), ["delivery"] = "200", ["advance"] = "500", ["address"] = "Model Town" }, new PlanItem(null, "Kurti", 2)));
+        AddProduct("Frock");
+        var plan = await VerifyAsync("Bilal ko 2 Frock, delivery 200, advance 500, address Model Town", Step("draft_order",
+            new() { ["customer_id"] = bilal.Id.ToString(), ["delivery"] = "200", ["advance"] = "500", ["address"] = "Model Town" }, new PlanItem(null, "Frock", 2)));
         var compiled = await new AgentStepCompiler(_db).CompileAsync(_seller, plan, default);
 
         var text = Assert.Single(compiled.Steps).Text;
-        Assert.Equal("Bilal ko 2 Kurti, phone 03005556666, delivery 200, advance 500, address Model Town", text);
+        Assert.Equal("Bilal ko 2 Frock, phone 03005556666, delivery 200, advance 500, address Model Town", text);
     }
 
     [Fact]
     public async Task DraftOrder_EkDozenIsTwelve_WithoutTheDigitBeingWritten()
     {
         AddCustomer("Bilal");
-        AddProduct("Kurti");
-        var plan = await VerifyAsync("ek dozen kurti Bilal ko bhej do", Step("draft_order", new() { ["customer_name"] = "Bilal" }, new PlanItem(null, "Kurti", 12)));
+        AddProduct("Frock");
+        var plan = await VerifyAsync("ek dozen frock Bilal ko bhej do", Step("draft_order", new() { ["customer_name"] = "Bilal" }, new PlanItem(null, "Frock", 12)));
         Assert.Equal(StepVerdict.Run, plan.Steps[0].Verdict);
-        var noWord = await VerifyAsync("12 kurti Bilal ko", Step("draft_order", new() { ["customer_name"] = "Bilal" }, new PlanItem(null, "Kurti", 12)));
+        var noWord = await VerifyAsync("12 frock Bilal ko", Step("draft_order", new() { ["customer_name"] = "Bilal" }, new PlanItem(null, "Frock", 12)));
         Assert.Equal(StepVerdict.Run, noWord.Steps[0].Verdict);
     }
 
@@ -323,14 +323,14 @@ public sealed class PlanVerifierTests : IDisposable
     public async Task DraftOrder_ResolvesCustomerAndProductsByNameFromTheDatabase()
     {
         var sara = AddCustomer("Sara Khan", "Lahore");
-        var kurti = AddProduct("Kurti");
-        var plan = await VerifyAsync("Sara ko 2 Kurti bhej do",
-            Step("draft_order", new() { ["customer_name"] = "Sara" }, new PlanItem(null, "Kurti", 2)));
+        var frock = AddProduct("Frock");
+        var plan = await VerifyAsync("Sara ko 2 Frock bhej do",
+            Step("draft_order", new() { ["customer_name"] = "Sara" }, new PlanItem(null, "Frock", 2)));
 
         var step = plan.Steps[0];
         Assert.Equal(StepVerdict.Run, step.Verdict);
         Assert.Equal(sara.Id, step.CustomerId);
-        Assert.Equal(new ResolvedItem(kurti.Id, "Kurti", 2, false), step.Items!.Single());
+        Assert.Equal(new ResolvedItem(frock.Id, "Frock", 2, false), step.Items!.Single());
     }
 
     [Fact]
@@ -338,8 +338,8 @@ public sealed class PlanVerifierTests : IDisposable
     {
         AddCustomer("Sara Khan", "Lahore");
         AddCustomer("Sara Ali", "Karachi");
-        AddProduct("Kurti");
-        var plan = await VerifyAsync("Sara ko Kurti", Step("draft_order", new() { ["customer_name"] = "Sara" }, new PlanItem(null, "Kurti", 1)));
+        AddProduct("Frock");
+        var plan = await VerifyAsync("Sara ko Frock", Step("draft_order", new() { ["customer_name"] = "Sara" }, new PlanItem(null, "Frock", 1)));
 
         Assert.Equal((StepVerdict.Ask, "ambiguous_customer"), (plan.Steps[0].Verdict, plan.Steps[0].Reason));
         Assert.Equal(2, plan.Steps[0].Choices!.Count);
@@ -349,11 +349,11 @@ public sealed class PlanVerifierTests : IDisposable
     [Fact]
     public async Task DraftOrder_AnIdChosenBetweenTwoEquallyNamedCustomers_BecomesAQuestion()
     {
-        // Seen live: the model answered "Sara ko 2 Kurti" with customer_id of Sara Ali. The id is real and was shown, but the message does not pick her.
+        // Seen live: the model answered "Sara ko 2 Frock" with customer_id of Sara Ali. The id is real and was shown, but the message does not pick her.
         AddCustomer("Sara Khan", "Lahore");
         var ali = AddCustomer("Sara Ali", "Karachi");
-        AddProduct("Kurti");
-        var plan = await VerifyAsync("Sara ko 2 Kurti bhej do", Step("draft_order", new() { ["customer_id"] = ali.Id.ToString() }, new PlanItem(null, "Kurti", 2)));
+        AddProduct("Frock");
+        var plan = await VerifyAsync("Sara ko 2 Frock bhej do", Step("draft_order", new() { ["customer_id"] = ali.Id.ToString() }, new PlanItem(null, "Frock", 2)));
 
         Assert.Equal((StepVerdict.Ask, "ambiguous_customer"), (plan.Steps[0].Verdict, plan.Steps[0].Reason));
         Assert.Contains("Sara Khan (Lahore)", plan.Steps[0].Choices!);
@@ -365,8 +365,8 @@ public sealed class PlanVerifierTests : IDisposable
     {
         AddCustomer("Sara Khan", "Lahore");
         var ali = AddCustomer("Sara Ali", "Karachi");
-        AddProduct("Kurti");
-        var plan = await VerifyAsync("Sara Ali ko 2 Kurti bhej do", Step("draft_order", new() { ["customer_id"] = ali.Id.ToString() }, new PlanItem(null, "Kurti", 2)));
+        AddProduct("Frock");
+        var plan = await VerifyAsync("Sara Ali ko 2 Frock bhej do", Step("draft_order", new() { ["customer_id"] = ali.Id.ToString() }, new PlanItem(null, "Frock", 2)));
 
         Assert.Equal(StepVerdict.Run, plan.Steps[0].Verdict);
         Assert.Equal(ali.Id, plan.Steps[0].CustomerId);
@@ -375,13 +375,13 @@ public sealed class PlanVerifierTests : IDisposable
     [Fact]
     public async Task ProductIds_ChosenBetweenVariantsTheMessageNamesEqually_BecomeAQuestion()
     {
-        AddProduct("Kurti white");
-        var black = AddProduct("Kurti black");
-        var edit = await VerifyAsync("Kurti ka price 900 kar do", Step("edit_product", new() { ["product_id"] = black.Id.ToString(), ["price"] = "900" }));
+        AddProduct("Frock white");
+        var black = AddProduct("Frock black");
+        var edit = await VerifyAsync("Frock ka price 900 kar do", Step("edit_product", new() { ["product_id"] = black.Id.ToString(), ["price"] = "900" }));
         Assert.Equal((StepVerdict.Ask, "ambiguous_product"), (edit.Steps[0].Verdict, edit.Steps[0].Reason));
 
         AddCustomer("Sara");
-        var order = await VerifyAsync("Sara ko Kurti", Step("draft_order", new() { ["customer_name"] = "Sara" }, new PlanItem(black.Id, "Kurti", 1)));
+        var order = await VerifyAsync("Sara ko Frock", Step("draft_order", new() { ["customer_name"] = "Sara" }, new PlanItem(black.Id, "Frock", 1)));
         Assert.Equal((StepVerdict.Ask, "ambiguous_product"), (order.Steps[0].Verdict, order.Steps[0].Reason));
     }
 
@@ -390,20 +390,20 @@ public sealed class PlanVerifierTests : IDisposable
     {
         var exact = AddCustomer("Sara");
         AddCustomer("Sara Khan");
-        AddProduct("Kurti");
-        var plan = await VerifyAsync("Sara ko Kurti", Step("draft_order", new() { ["customer_name"] = "Sara" }, new PlanItem(null, "Kurti", 1)));
+        AddProduct("Frock");
+        var plan = await VerifyAsync("Sara ko Frock", Step("draft_order", new() { ["customer_name"] = "Sara" }, new PlanItem(null, "Frock", 1)));
         Assert.Equal(exact.Id, plan.Steps[0].CustomerId);
     }
 
     [Fact]
     public async Task DraftOrder_UnknownCustomer_RunsAsANewOne_AndNoCustomerAtAllAsks()
     {
-        AddProduct("Kurti");
-        var fresh = await VerifyAsync("Zainab ko Kurti", Step("draft_order", new() { ["customer_name"] = "Zainab" }, new PlanItem(null, "Kurti", 1)));
+        AddProduct("Frock");
+        var fresh = await VerifyAsync("Zainab ko Frock", Step("draft_order", new() { ["customer_name"] = "Zainab" }, new PlanItem(null, "Frock", 1)));
         Assert.Equal((StepVerdict.Run, "new_customer"), (fresh.Steps[0].Verdict, fresh.Steps[0].Reason));
         Assert.Null(fresh.Steps[0].CustomerId);
 
-        var nobody = await VerifyAsync("2 Kurti ka order", Step("draft_order", null, new PlanItem(null, "Kurti", 2)));
+        var nobody = await VerifyAsync("2 Frock ka order", Step("draft_order", null, new PlanItem(null, "Frock", 2)));
         Assert.Equal("customer_missing", nobody.Steps[0].Reason);
     }
 
@@ -412,18 +412,18 @@ public sealed class PlanVerifierTests : IDisposable
     {
         // Seen in a stress run: "بلال کو دو کرتی بھیج دیں" planned a NEW customer "بلال" although Bilal is saved in Roman script.
         var bilal = AddCustomer("Bilal", "Multan");
-        AddProduct("Kurti");
-        var ask = await VerifyAsync("بلال کو دو کرتی بھیج دیں", Step("draft_order", new() { ["customer_name"] = "بلال" }, new PlanItem(null, "Kurti", 2)));
+        AddProduct("Frock");
+        var ask = await VerifyAsync("بلال کو دو کرتی بھیج دیں", Step("draft_order", new() { ["customer_name"] = "بلال" }, new PlanItem(null, "Frock", 2)));
         Assert.Equal((StepVerdict.Ask, "ambiguous_customer"), (ask.Steps[0].Verdict, ask.Steps[0].Reason));
         Assert.Contains("Bilal (Multan)", ask.Steps[0].Choices!);
 
         // the model that matched him by sound and used his id just runs
-        var byId = await VerifyAsync("بلال کو دو کرتی بھیج دیں", Step("draft_order", new() { ["customer_id"] = bilal.Id.ToString() }, new PlanItem(null, "Kurti", 2)));
+        var byId = await VerifyAsync("بلال کو دو کرتی بھیج دیں", Step("draft_order", new() { ["customer_id"] = bilal.Id.ToString() }, new PlanItem(null, "Frock", 2)));
         Assert.Equal(StepVerdict.Run, byId.Steps[0].Verdict);
         Assert.Equal(bilal.Id, byId.Steps[0].CustomerId);
 
         // a Roman-script name nobody has is still a new customer
-        var fresh = await VerifyAsync("Zainab ko 2 Kurti", Step("draft_order", new() { ["customer_name"] = "Zainab" }, new PlanItem(null, "Kurti", 2)));
+        var fresh = await VerifyAsync("Zainab ko 2 Frock", Step("draft_order", new() { ["customer_name"] = "Zainab" }, new PlanItem(null, "Frock", 2)));
         Assert.Equal("new_customer", fresh.Steps[0].Reason);
     }
 
@@ -432,13 +432,13 @@ public sealed class PlanVerifierTests : IDisposable
     {
         AddCustomer("Sara");
         var polo = AddProduct("Polo Shirt");
-        AddProduct("Kurti white");
-        AddProduct("Kurti black");
+        AddProduct("Frock white");
+        AddProduct("Frock black");
 
         var partial = await VerifyAsync("Sara ko polo", Step("draft_order", new() { ["customer_name"] = "Sara" }, new PlanItem(null, "Polo", 1)));
         Assert.Equal(polo.Id, partial.Steps[0].Items!.Single().ProductId);
 
-        var variants = await VerifyAsync("Sara ko kurti", Step("draft_order", new() { ["customer_name"] = "Sara" }, new PlanItem(null, "Kurti", 1)));
+        var variants = await VerifyAsync("Sara ko frock", Step("draft_order", new() { ["customer_name"] = "Sara" }, new PlanItem(null, "Frock", 1)));
         Assert.Equal((StepVerdict.Ask, "ambiguous_product"), (variants.Steps[0].Verdict, variants.Steps[0].Reason));
         Assert.Equal(2, variants.Steps[0].Choices!.Count);
     }
@@ -447,9 +447,9 @@ public sealed class PlanVerifierTests : IDisposable
     public async Task DraftOrder_AProductAddedByAnEarlierStep_IsNotUnmatched_ButAnUnknownOneIs()
     {
         AddCustomer("Sara");
-        var plan = await VerifyAsync("Kurti 500 add karo phir Sara ko 2 Kurti aur 1 Shawl",
-            Step("add_product", new() { ["name"] = "Kurti", ["price"] = "500" }),
-            Step("draft_order", new() { ["customer_name"] = "Sara" }, new PlanItem(null, "Kurti", 2), new PlanItem(null, "Shawl", 1)));
+        var plan = await VerifyAsync("Frock 500 add karo phir Sara ko 2 Frock aur 1 Shawl",
+            Step("add_product", new() { ["name"] = "Frock", ["price"] = "500" }),
+            Step("draft_order", new() { ["customer_name"] = "Sara" }, new PlanItem(null, "Frock", 2), new PlanItem(null, "Shawl", 1)));
 
         var items = plan.Steps[1].Items!;
         Assert.Equal(StepVerdict.Run, plan.Steps[1].Verdict);
@@ -461,8 +461,8 @@ public sealed class PlanVerifierTests : IDisposable
     public async Task DraftOrder_AQuantityTheSellerNeverSaid_IsRejected_AndNoItemsIsRejected()
     {
         AddCustomer("Sara");
-        AddProduct("Kurti");
-        var qty = await VerifyAsync("Sara ko Kurti", Step("draft_order", new() { ["customer_name"] = "Sara" }, new PlanItem(null, "Kurti", 5)));
+        AddProduct("Frock");
+        var qty = await VerifyAsync("Sara ko Frock", Step("draft_order", new() { ["customer_name"] = "Sara" }, new PlanItem(null, "Frock", 5)));
         Assert.Equal("quantity_not_said", qty.Steps[0].Reason);
 
         var none = await VerifyAsync("Sara ka order", Step("draft_order", new() { ["customer_name"] = "Sara" }));
@@ -473,8 +473,8 @@ public sealed class PlanVerifierTests : IDisposable
     public async Task DraftOrder_AQuantityInWords_IsAccepted()
     {
         AddCustomer("Sara");
-        AddProduct("Kurti");
-        var plan = await VerifyAsync("Sara ko do Kurti", Step("draft_order", new() { ["customer_name"] = "Sara" }, new PlanItem(null, "Kurti", 2)));
+        AddProduct("Frock");
+        var plan = await VerifyAsync("Sara ko do Frock", Step("draft_order", new() { ["customer_name"] = "Sara" }, new PlanItem(null, "Frock", 2)));
         Assert.Equal(StepVerdict.Run, plan.Steps[0].Verdict);
     }
 
@@ -485,11 +485,11 @@ public sealed class PlanVerifierTests : IDisposable
     {
         AddCustomer("Sara");
         var polo = AddProduct("Polo Shirt");
-        AddProduct("Kurti");
-        var plan = await VerifyAsync("Hat 100 add karo, Polo shirt 600 kar do, Sara ko Kurti",
+        AddProduct("Frock");
+        var plan = await VerifyAsync("Hat 100 add karo, Polo shirt 600 kar do, Sara ko Frock",
             Step("add_product", new() { ["name"] = "Hat", ["price"] = "100" }),
             Step("edit_product", new() { ["product_id"] = polo.Id.ToString(), ["price"] = "600" }),
-            Step("draft_order", new() { ["customer_name"] = "Sara" }, new PlanItem(null, "Kurti", 1)));
+            Step("draft_order", new() { ["customer_name"] = "Sara" }, new PlanItem(null, "Frock", 1)));
 
         Assert.Equal(new[] { StepVerdict.Run, StepVerdict.Confirm, StepVerdict.Run }, plan.Steps.Select(s => s.Verdict));
         Assert.Single(plan.Runnable);

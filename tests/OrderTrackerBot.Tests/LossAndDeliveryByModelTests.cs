@@ -32,7 +32,7 @@ public class LossAndDeliveryByModelTests : IDisposable
         var sara = new Customer { SellerId = seller.Id, Name = "Sara Khan", Phone = "03004445566" };
         var bilal = new Customer { SellerId = seller.Id, Name = "Bilal Ahmed", Phone = "03215557788" };
         db.Customers.AddRange(sara, bilal);
-        db.Products.Add(new Product { SellerId = seller.Id, Name = "Kurti", Price = 1800, CostPrice = 1000, StockQty = 10, IsActive = true });
+        db.Products.Add(new Product { SellerId = seller.Id, Name = "Frock", Price = 1800, CostPrice = 1000, StockQty = 10, IsActive = true });
         await db.SaveChangesAsync();
         var pending = new Order { SellerId = seller.Id, CustomerId = sara.Id, Status = OrderStatus.Pending, Subtotal = 4000, Total = 4000 };
         var shipped = new Order { SellerId = seller.Id, CustomerId = bilal.Id, Status = OrderStatus.Shipped, Subtotal = 3000, Total = 3000 };
@@ -63,18 +63,18 @@ public class LossAndDeliveryByModelTests : IDisposable
         });
     }
 
-    private static TurnAction Loss(int pieces) => new() { Action = TurnAction.RecordLoss, Products = [new AiNewProduct { Name = "Kurti", Stock = pieces }], Value = "damaged" };
+    private static TurnAction Loss(int pieces) => new() { Action = TurnAction.RecordLoss, Products = [new AiNewProduct { Name = "Frock", Stock = pieces }], Value = "damaged" };
 
     [Fact]
     public async Task DamagedStock_AsksYes_ThenWritesItOff()
     {
         var (db, say) = await ShopAsync();
         using var _ = db;
-        const string text = "meri 2 Kurti paani mein bheeg ke bekaar ho gayin";
+        const string text = "meri 2 Frock paani mein bheeg ke bekaar ho gayin";
         _model[text] = Loss(2);
 
         await say(text);
-        Assert.Contains(MessageTemplates.Get("model-loss.001", 2, "Kurti"), _sent);
+        Assert.Contains(MessageTemplates.Get("model-loss.001", 2, "Frock"), _sent);
         Assert.Empty(await db.Losses.ToListAsync());
 
         await say("yes");
@@ -87,7 +87,7 @@ public class LossAndDeliveryByModelTests : IDisposable
     {
         var (db, say) = await ShopAsync();
         using var _ = db;
-        const string text = "meri Kurti paani mein bheeg ke bekaar ho gayin";
+        const string text = "meri Frock paani mein bheeg ke bekaar ho gayin";
         _model[text] = Loss(7);
 
         await say(text);
@@ -97,16 +97,16 @@ public class LossAndDeliveryByModelTests : IDisposable
     }
 
     [Theory]
-    [InlineData("godown ginne ke baad Kurti sirf 4 nikli hain", 4, "set", 4)]
-    [InlineData("Kurti ki ginti mein se 3 ghata dena", 3, "reduce", 7)]
+    [InlineData("godown ginne ke baad Frock sirf 4 nikli hain", 4, "set", 4)]
+    [InlineData("Frock ki ginti mein se 3 ghata dena", 3, "reduce", 7)]
     public async Task AStockCorrection_AsksYes_ThenOverwritesOrReduces_NeverAdds(string text, int figure, string value, int expected)
     {
         var (db, say) = await ShopAsync();
         using var _ = db;
-        _model[text] = new TurnAction { Action = TurnAction.SetStock, Products = [new AiNewProduct { Name = "Kurti", Stock = figure }], Value = value };
+        _model[text] = new TurnAction { Action = TurnAction.SetStock, Products = [new AiNewProduct { Name = "Frock", Stock = figure }], Value = value };
 
         await say(text);
-        Assert.Contains(MessageTemplates.Get("model-stock.001", "Kurti", "10", expected), _sent);
+        Assert.Contains(MessageTemplates.Get("model-stock.001", "Frock", "10", expected), _sent);
         Assert.Equal(10, (await db.Products.AsNoTracking().SingleAsync()).StockQty);
         await say("yes");
 

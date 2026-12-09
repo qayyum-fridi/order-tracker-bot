@@ -19,7 +19,7 @@ public class SpokenNumbersTests
     [InlineData("Ali Raza ko bhi list mein rakh lo, Saddar Karachi, zero teen do ek, paanch paanch paanch, saat saat, aath aath", "03215557788")]
     [InlineData("number zero teen sau, chaar chaar chaar, paanch paanch, chay chay", "03004445566")]
     [InlineData("zero teen double do ek triple paanch saat saat aath aath", "032215557788")]
-    [InlineData("Ali ko do kurti", null)]
+    [InlineData("Ali ko do frock", null)]
     [InlineData("zero teen do ek", null)]
     public void DictatedPhone_ReadsTheSpokenNumber(string said, string? expected)
         => Assert.Equal(expected, SpokenNumbers.DictatedPhone(said));

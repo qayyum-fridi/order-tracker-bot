@@ -177,13 +177,13 @@ public class ParkAndSpokenTests : IDisposable
     {
         var (db, type, _) = await ShopAsync();
         using var _db = db;
-        const string message = "Dupatta ki qeemat 500 kar do";
-        _model[message] = new TurnAction { Action = TurnAction.EditProduct, Products = new List<AiNewProduct> { new() { Name = "Dupatta", Price = 500 } } };
+        const string message = "Stole ki qeemat 500 kar do";
+        _model[message] = new TurnAction { Action = TurnAction.EditProduct, Products = new List<AiNewProduct> { new() { Name = "Stole", Price = 500 } } };
 
         await type(message);
 
         Assert.Equal(ConversationState.Idle, (await db.Sessions.AsNoTracking().SingleAsync()).State);
-        Assert.Contains(_sent, m => m == MessageTemplates.Get("commands.026", "Dupatta"));
+        Assert.Contains(_sent, m => m == MessageTemplates.Get("commands.026", "Stole"));
     }
 
     [Fact]
@@ -192,17 +192,17 @@ public class ParkAndSpokenTests : IDisposable
         var (db, type, _) = await ShopAsync();
         using var _db = db;
         var seller = await db.Sellers.SingleAsync();
-        db.Products.AddRange(new Product { SellerId = seller.Id, Name = "Kurti Red", Price = 900, IsActive = false },
-            new Product { SellerId = seller.Id, Name = "Kurti Blue", Price = 950, IsActive = false });
+        db.Products.AddRange(new Product { SellerId = seller.Id, Name = "Frock Red", Price = 900, IsActive = false },
+            new Product { SellerId = seller.Id, Name = "Frock Blue", Price = 950, IsActive = false });
         await db.SaveChangesAsync();
-        const string message = "Kurti wapas lagao";
-        _model[message] = new TurnAction { Action = TurnAction.RestoreProduct, Products = new List<AiNewProduct> { new() { Name = "Kurti" } } };
+        const string message = "Frock wapas lagao";
+        _model[message] = new TurnAction { Action = TurnAction.RestoreProduct, Products = new List<AiNewProduct> { new() { Name = "Frock" } } };
 
         await type(message);
 
         Assert.Equal(ConversationState.Idle, (await db.Sessions.AsNoTracking().SingleAsync()).State);   // no YES question for a guessed product
-        Assert.Contains(_sent, m => m.Contains("Kurti Red") && m.Contains("Kurti Blue"));
-        Assert.DoesNotContain(await db.Products.AsNoTracking().ToListAsync(), p => p.Name.StartsWith("Kurti") && p.IsActive);
+        Assert.Contains(_sent, m => m.Contains("Frock Red") && m.Contains("Frock Blue"));
+        Assert.DoesNotContain(await db.Products.AsNoTracking().ToListAsync(), p => p.Name.StartsWith("Frock") && p.IsActive);
     }
 
     [Fact]
@@ -211,17 +211,17 @@ public class ParkAndSpokenTests : IDisposable
         var (db, type, _) = await ShopAsync();
         using var _db = db;
         var seller = await db.Sellers.SingleAsync();
-        var plain = new Product { SellerId = seller.Id, Name = "Kurti", Price = 900, IsActive = false };
-        db.Products.AddRange(plain, new Product { SellerId = seller.Id, Name = "Kurti Blue", Price = 950, IsActive = false });
+        var plain = new Product { SellerId = seller.Id, Name = "Frock", Price = 900, IsActive = false };
+        db.Products.AddRange(plain, new Product { SellerId = seller.Id, Name = "Frock Blue", Price = 950, IsActive = false });
         await db.SaveChangesAsync();
-        const string message = "Kurti wapas lagao";
-        _model[message] = new TurnAction { Action = TurnAction.RestoreProduct, Products = new List<AiNewProduct> { new() { Name = "Kurti" } } };
+        const string message = "Frock wapas lagao";
+        _model[message] = new TurnAction { Action = TurnAction.RestoreProduct, Products = new List<AiNewProduct> { new() { Name = "Frock" } } };
 
         await type(message);
         await type("yes");
 
         Assert.True((await db.Products.AsNoTracking().SingleAsync(p => p.Id == plain.Id)).IsActive);
-        Assert.False((await db.Products.AsNoTracking().SingleAsync(p => p.Name == "Kurti Blue")).IsActive);
+        Assert.False((await db.Products.AsNoTracking().SingleAsync(p => p.Name == "Frock Blue")).IsActive);
     }
 
     [Fact]
@@ -341,7 +341,7 @@ public class ParkAndSpokenTests : IDisposable
     public void AList_IsSummedUp_WithoutEmojiOrFormatting()
     {
         var text = "❓ *Kaun sa order* cancel karna hai? Neeche se chunein 👇\n\n" +
-                   string.Join("\n", Enumerable.Range(1, 6).Select(i => $"{i}️⃣ #{i} Customer {i} — 1 Shirt, 2 Dupatta, 1 Lawn Suit (pending, Rs.4,000)"));
+                   string.Join("\n", Enumerable.Range(1, 6).Select(i => $"{i}️⃣ #{i} Customer {i} — 1 Shirt, 2 Stole, 1 Lawn Suit (pending, Rs.4,000)"));
 
         var spoken = ConversationEngine.SpokenVersion(text);
 
@@ -461,9 +461,9 @@ public class ParkAndSpokenTests : IDisposable
     {
         var (db, type, _) = await ShopAsync();
         using var _db = db;
-        const string message = "shirt 5 aur nahi aayi, dupatta 500 ka bhi jodo";
+        const string message = "shirt 5 aur nahi aayi, stole 500 ka bhi jodo";
         var action = ShirtStock();
-        action.Also.Add(new TurnAction { Action = TurnAction.AddProduct, Products = { new AiNewProduct { Name = "Dupatta", Price = 500 } } });
+        action.Also.Add(new TurnAction { Action = TurnAction.AddProduct, Products = { new AiNewProduct { Name = "Stole", Price = 500 } } });
         _model[message] = action;
 
         await type(message);
@@ -471,9 +471,9 @@ public class ParkAndSpokenTests : IDisposable
         await type("no");
 
         Assert.Contains(_sent, m => m.Contains("(Shirt x 5)"));
-        Assert.Contains(_sent, m => m.Contains("(Dupatta, Price Rs.500)"));
+        Assert.Contains(_sent, m => m.Contains("(Stole, Price Rs.500)"));
         Assert.Equal(ConversationState.Idle, (await db.Sessions.AsNoTracking().SingleAsync()).State);
-        Assert.False(await db.Products.AnyAsync(p => p.Name == "Dupatta"));
+        Assert.False(await db.Products.AnyAsync(p => p.Name == "Stole"));
     }
 
     // ----- Number repair runs before the held question: the seller approves the figures that are saved -----
@@ -558,19 +558,19 @@ public class ParkAndSpokenTests : IDisposable
 
     [Theory]
     [InlineData("cancel mat karna", true)]
-    [InlineData("kurti 5 aur nahi aayi", true)]
+    [InlineData("frock 5 aur nahi aayi", true)]
     [InlineData("don't add it", true)]
     [InlineData("یہ آرڈر نہیں بھیجنا", true)]
-    [InlineData("nai kurti 1500 ki", false)]          // "nai" is also "new"
-    [InlineData("kurti ki قیمت 1500", false)]         // "مت" inside "قیمت" is not a word
-    [InlineData("sorry, kurti 5 aur aa gayi", false)]
-    [InlineData("kurti 5 aur aa gayi", false)]
-    [InlineData("dupatta sarhay chay sau, tees adad, khareed abhi yaad nahi", false)]
-    [InlineData("kurti 1500 ki, cost pata nahi", false)]
-    [InlineData("kurti 1500 ki, kharid nahi maloom", false)]
+    [InlineData("nai frock 1500 ki", false)]          // "nai" is also "new"
+    [InlineData("frock ki قیمت 1500", false)]         // "مت" inside "قیمت" is not a word
+    [InlineData("sorry, frock 5 aur aa gayi", false)]
+    [InlineData("frock 5 aur aa gayi", false)]
+    [InlineData("stole sarhay chay sau, tees adad, khareed abhi yaad nahi", false)]
+    [InlineData("frock 1500 ki, cost pata nahi", false)]
+    [InlineData("frock 1500 ki, kharid nahi maloom", false)]
     [InlineData("دوپٹہ 650 کا، خرید یاد نہیں", false)]
-    [InlineData("kharid yaad nahi, aur kurti mat jodna", true)]   // another "no" in the same message still counts
-    [InlineData("kurti 5 aayi ya nahi pata nahi", true)]
+    [InlineData("kharid yaad nahi, aur frock mat jodna", true)]   // another "no" in the same message still counts
+    [InlineData("frock 5 aayi ya nahi pata nahi", true)]
     public void SaysNo_MatchesWholeNegationWordsOnly(string message, bool expected) => Assert.Equal(expected, ActionRisk.SaysNo(message));
 
     // ----- An open model YES / NO expires after 10 minutes -----
@@ -654,7 +654,7 @@ public class ParkAndSpokenTests : IDisposable
     {
         var (db, type, _) = await ShopAsync();
         using var _db = db;
-        const string old = "Kya aap is dupatte ka rate badalna chahte hain?";
+        const string old = "Kya aap is stole ka rate badalna chahte hain?";
         db.MessageLogs.Add(new MessageLog { Phone = Phone, Direction = "outbound", RawText = MessageTemplates.Get("model-first.clarify", old) });
         await db.SaveChangesAsync();
         var reply = new TurnAction { Action = TurnAction.Clarify, Question = old };

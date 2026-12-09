@@ -622,7 +622,7 @@ public partial class ConversationEngine
         Trace.SelectAction(action.Action);
         // A price, cost or delivery charge the model returned must be a figure the seller actually said. Otherwise nothing runs; the seller is asked.
         // Figures and details taken from the shop's own records are not "unsaid": the catalog price of an item, the usual delivery charge,
-        // and a saved customer's name and phone ("Bilal ko do kurti" comes back as Bilal Ahmed, his number and Rs.1800 each).
+        // and a saved customer's name and phone ("Bilal ko do frock" comes back as Bilal Ahmed, his number and Rs.1800 each).
         var savedCustomers = await _db.Customers.Where(c => c.SellerId == seller.Id && c.DeletedAt == null).Select(c => new { c.Name, c.Phone }).ToListAsync(ct);
         var recordAmounts = catalog.Select(c => (long)Math.Round(c.Product.Price, MidpointRounding.AwayFromZero))
             .Concat(catalog.Select(c => ProductPack.Of(c.Product)?.Price).Where(p => p is not null).Select(p => (long)Math.Round(p!.Value, MidpointRounding.AwayFromZero)))
@@ -685,7 +685,7 @@ public partial class ConversationEngine
             return true;
         }
 
-        // The message also says no / don't / wrong: the model may have read the opposite of what was meant ("kurti 5 aur nahi aayi"). A write that would
+        // The message also says no / don't / wrong: the model may have read the opposite of what was meant ("frock 5 aur nahi aayi"). A write that would
         // run straight away waits for YES instead. A product screenshot or pasted page was already shown for YES (above).
         // Asked only after the number repairs and the figure check above, so the question shows the figures that will be saved.
         if (!confirmed && UnconfirmedWrites.Contains(action.Action) && ActionRisk.SaysNo(message))
@@ -1010,7 +1010,7 @@ public partial class ConversationEngine
         SpokenNumbers.DigitAmounts(message).Concat(SpokenNumbers.Amounts(message)).Concat(SpokenNumbers.SmallCounts(message).Select(c => (long)c)).ToHashSet();
 
     /// <summary>
-    /// "tel ke 2 carton aur aaye" / "kurti 5 aur aa gayi": stock added to one existing product, in pieces or in whole packs (packs x the product's pieces
+    /// "tel ke 2 carton aur aaye" / "frock 5 aur aa gayi": stock added to one existing product, in pieces or in whole packs (packs x the product's pieces
     /// per pack). The count must be a number the seller said; packs of a product with no pack size are asked about, never guessed.
     /// </summary>
     private async Task HandleModelStockAsync(Seller seller, AiNewProduct said, IReadOnlySet<long> saidNumbers, CancellationToken ct)

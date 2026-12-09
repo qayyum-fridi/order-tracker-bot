@@ -28,7 +28,7 @@ Business used throughout: **Ayesha Collections, Lahore** (clothes + a few grocer
 |---|---|---|
 | 2.0 | `naya product: Shirt - 1800` (wording the menu shows) | Saved like `Shirt - 1800` |
 | 2.1 | `Lawn Suit - 3500, cost 2200, stock 20, color white` | Saved; confirmation echoes cost, stock, color. Quick bar after it: `walkin Lawn Suit 1` / `catalog` / `Menu` |
-| 2.2 | `Dupatta - 600, cost 300, stock 50` | Saved |
+| 2.2 | `Stole - 600, cost 300, stock 50` | Saved |
 | 2.3 | `Polo Shirt - 500, cost 300, stock 10, color white, fabric: cotton` | Saved with attribute fabric |
 | 2.4 | `Sugar 5 kg - 500` | Saved as a 5 kg pack |
 | 2.5 | `Kaju - price tiers: 1kg=320, 10kg=300, 25kg=280` | Bulk pricing saved (3 tiers) |
@@ -39,12 +39,12 @@ Business used throughout: **Ayesha Collections, Lahore** (clothes + a few grocer
 | 2.10 | `products category Shirts` | Before any product has a category: "Category abhi kisi product par likha hua nahi" (correct). Set one first with `Polo Shirt - 500, category: Shirts`, then the filter lists Polo Shirt |
 | 2.11 | `share catalog` | Shareable catalog text |
 | 2.12 | `delete product Handbag` | Handbag removed (if it exists) |
-| 2.13 🔑 | `teen chadar aur do dupatte naye products hain` | Treated as new products, asks prices (not an order) |
+| 2.13 🔑 | `teen chadar aur do stole naye products hain` | Treated as new products, asks prices (not an order) |
 
 ## 3. Stock
 | # | Send | Expect |
 |---|---|---|
-| 3.1 | `stock` | Stock list: Lawn Suit 20, Dupatta 50, Polo 10 |
+| 3.1 | `stock` | Stock list: Lawn Suit 20, Stole 50, Polo 10 |
 | 3.2 | `stock Shirt 20` | Shirt now tracked, 20 |
 | 3.3 | `stock Shirt +10` | 30 |
 | 3.4 | `stock Polo Shirt 4` | 4 |
@@ -56,7 +56,7 @@ Business used throughout: **Ayesha Collections, Lahore** (clothes + a few grocer
 |---|---|---|
 | 4.1 🔑 | `Sara: Lawn Suit 2, 03001112222, Gulberg Lahore, COD` | Draft confirmation: Customer Sara, total 7,000, phone, COD |
 | 4.2 | `yes` | Order #1 saved + action buttons (shipped / receipt…) |
-| 4.3 🔑 | `Bilal: Shirt 1, Dupatta 2, 03004445555, Johar Town, easypaisa` | Draft total 3,100 (1900 + 1200), advance/manual payment |
+| 4.3 🔑 | `Bilal: Shirt 1, Stole 2, 03004445555, Johar Town, easypaisa` | Draft total 3,100 (1900 + 1200), advance/manual payment |
 | 4.4 | `delivery 200` | Draft total 3,300 |
 | 4.5 | `yes` | Order #2 saved |
 | 4.6 | `customer list` | Sara, Bilal |
@@ -72,7 +72,7 @@ Business used throughout: **Ayesha Collections, Lahore** (clothes + a few grocer
 | # | Send | Expect |
 |---|---|---|
 | 5.1 | `order for Sara` (or `Sara ke liye order`) | "Sara ke liye order — items likhein" |
-| 5.2 | `Shirt 2, Dupatta` | Draft for Sara with her phone/address, total 4,400 |
+| 5.2 | `Shirt 2, Stole` | Draft for Sara with her phone/address, total 4,400 |
 | 5.3 | `yes` | Order #3 saved, still one Sara in customer list |
 | 5.4 | `order for Zainab` | "saved nahi hai" + how to start |
 | 5.5 | `order for Sara` then `catalog` | Request dropped, catalog shown; a later `Shirt 2` is **not** treated as Sara's |
@@ -117,7 +117,7 @@ Business used throughout: **Ayesha Collections, Lahore** (clothes + a few grocer
 | # | Send | Expect |
 |---|---|---|
 | 8.1 | `walkin` | Usage help |
-| 8.2 | `walkin Shirt 2, Dupatta` | Draft for **Walk-in**, no phone asked, "counter sale, paid", total 4,400 |
+| 8.2 | `walkin Shirt 2, Stole` | Draft for **Walk-in**, no phone asked, "counter sale, paid", total 4,400 |
 | 8.3 | `yes` | Saved Delivered + Paid |
 | 8.4 | `counter sale 1500` | Draft "Counter sale" 1,500 |
 | 8.5 | `offline sale Chai - 200 bank` | Ad-hoc item, bank payment |
@@ -174,9 +174,9 @@ Prepare: 3 COD orders (1900 + 3500 + 1800 …), each `mark N shipped`, `add trac
 | # | Send | Expect |
 |---|---|---|
 | 12.1 | `barcode Shirt 8961234567890` | Code stored |
-| 12.2 | `barcode Dupatta 8961234567891` | Stored |
+| 12.2 | `barcode Stole 8961234567891` | Stored |
 | 12.3 | Send `8961234567890` (as the scanner would) | "Shirt" added to scan cart |
-| 12.4 | Send `8961234567890` again, then `8961234567891` | Shirt ×2, Dupatta ×1 |
+| 12.4 | Send `8961234567890` again, then `8961234567891` | Shirt ×2, Stole ×1 |
 | 12.5 | `scan cart` | Cart with total |
 | 12.6 | `scan done` | Draft asks customer name/phone, then confirm |
 | 12.7 | `scan clear` | Cart emptied |

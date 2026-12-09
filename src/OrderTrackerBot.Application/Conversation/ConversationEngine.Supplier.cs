@@ -7,7 +7,7 @@ using OrderTrackerBot.Application.Templates;
 
 namespace OrderTrackerBot.Application.Conversation;
 
-// "supplier Lawn Suit Shah Alam" / "supplier Shah Alam: Lawn Suit, Kurti" / "Lawn Suit ka supplier Shah Alam" / "supplier remove Lawn Suit":
+// "supplier Lawn Suit Shah Alam" / "supplier Shah Alam: Lawn Suit, Frock" / "Lawn Suit ka supplier Shah Alam" / "supplier remove Lawn Suit":
 // the supplier is a seller-only product attribute ("supplier" in Product.AttributesJson, the same place "Lawn Suit - 3500, supplier: Shah Alam" writes it),
 // so the supplier report ("kis supplier ka maal zyada bika") groups by it. This command only saves typing the whole product line again.
 // "courier fee 12 250" / "order 12 courier fee 250": what the courier charged for the parcel (Order.CourierFee); shown in the return-loss and courier-fee reports.

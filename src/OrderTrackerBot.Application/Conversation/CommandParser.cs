@@ -28,7 +28,7 @@ public enum CommandKind
     CustomerList,
     CustomerDetail,
     CustomerSearch,
-    // "search order Sara" / "find order 12" / "order search Kurti": orders by number, customer, product or design code. Text = the words searched for.
+    // "search order Sara" / "find order 12" / "order search Frock": orders by number, customer, product or design code. Text = the words searched for.
     OrderSearch,
     DetailedForm,
     HowTo,
@@ -244,7 +244,7 @@ public static class CommandParser
     private static readonly Regex ClientLogoutCmd = new(@"^(?:dashboard\s+)?(?:logout|log\s+out|sign\s*out)(?:\s+all)?$", Opts);
     // "margin last month", "margin 7 days", "profit margin this week": the margin each product made in that period. Text2 = period key.
     private static readonly Regex MarginPeriodCmd = new(@"^(?:margins?|profit\s+margins?)\s+(?<p>.+)$", Opts);
-    // Buyer questions. The bot never sees a buyer's chat, so the seller writes a question down ("enquiry Kurti blue", "buyer ne pucha Kurti"),
+    // Buyer questions. The bot never sees a buyer's chat, so the seller writes a question down ("enquiry Frock blue", "buyer ne pucha Frock"),
     // and "enquiries [period]" / "enquiry report" counts how often each product was asked about next to how many were sold.
     private static readonly Regex EnquiryReportCmd = new(@"^(?:enquiries|enquiry\s+report|inquiries|inquiry\s+report|pooch(?:ain|en)?\s+(?:report|list))(?:\s+(?<p>.+))?$", Opts);
     private static readonly Regex EnquiryLogCmd = new(@"^(?:(?:buyer|customer|gahak|گاہک)\s+(?:ne\s+)?)?(?:enquiry|inquiry|pooch(?:a|ha|hi)?|puchh?a|پوچھا)\s*[:\-]?\s+(?<t>.{2,200})$", Opts);
@@ -383,7 +383,7 @@ public static class CommandParser
     private const string FeeWord = @"(?:fee|fees|bill|charges?|charged|kharcha|kharch|cost|kiraya|فیس|بل)";
     private static readonly Regex OrderCourierFee = new(
         @"^(?:" + CourierWord + @"\s+" + FeeWord + @"\s+(?:order\s+|آرڈر\s+)?#?(?<id>\d+)\s*:?\s*(?:rs\.?\s*)?(?<a>\d+(?:\.\d+)?)|(?:order\s+|آرڈر\s+)?#?(?<id2>\d+)\s+" + CourierWord + @"\s+" + FeeWord + @"\s*:?\s*(?:rs\.?\s*)?(?<a2>\d+(?:\.\d+)?))(?:\s*(?:rs|rupees?|rupay|روپے))?$", Opts);
-    // "supplier Lawn Suit Shah Alam" / "supplier Lawn Suit: Shah Alam" / "supplier Shah Alam: Lawn Suit, Kurti" / "Lawn Suit ka supplier Shah Alam" / "supplier remove Lawn Suit" / "suppliers" (the report).
+    // "supplier Lawn Suit Shah Alam" / "supplier Lawn Suit: Shah Alam" / "supplier Shah Alam: Lawn Suit, Frock" / "Lawn Suit ka supplier Shah Alam" / "supplier remove Lawn Suit" / "suppliers" (the report).
     private static readonly Regex SupplierReport = new(@"^(?:suppliers?|supplier\s+(?:list|report|wise|wise\s+report))$", Opts);
     private static readonly Regex SupplierRemove = new(@"^supplier\s+(?:remove|hatao|hata\s+do|clear|delete)\s+(?<p>.+)$", Opts);
     private static readonly Regex SupplierFirst = new(@"^supplier\s+(?!ka\b|ki\b|ke\b|se\b|ko\b|mein\b|main\b|ne\b|wise\b|report\b|list\b|sales\b|profit\b|kaun\b|kon\b|kis\b|which\b|who\b|kya\b|takes?\b|delivers?\b|aata\b|lagta\b)(?<rest>.+)$", Opts);
@@ -562,7 +562,7 @@ public static class CommandParser
         return new ParsedCommand { Kind = CommandKind.CustomerUpdate, Text = m.Groups["name"].Value.Trim(), Text2 = field, Text3 = value };
     }
 
-    // "stock" lists tracked stock; "stock Kurti 20" sets, "stock Kurti +10" adds, "stock Kurti off" stops tracking. Text = product, Text2 = set|add|off.
+    // "stock" lists tracked stock; "stock Frock 20" sets, "stock Frock +10" adds, "stock Frock off" stops tracking. Text = product, Text2 = set|add|off.
     private static readonly Regex StockList = new(@"^(?:stock|stocks|inventory|stock\s+list|low\s+stock(?:\s+items)?|low\s+inventory|show\s+stock|current\s+stock|available\s+stock|stock\s+report|restock\s+list|stock\s+(?:kitna\s+hai|kam\s+hai)|maal\s+kitna\s+hai|short\s+stock|kam\s+stock|out\s+of\s+stock|khatam\s+maal|stock\s+check|اسٹاک)$", Opts);
     private static readonly Regex StockOff = new(@"^(?:stock|اسٹاک)\s*:?\s*(?<name>[^\d].*?)\s+(?:off|band|remove|hatao)$", Opts);
     // sign: "+10" adds, "-5" (minus right before the number) takes away; a dash with spaces ("stock Shirt - 5") is only a separator.
@@ -581,7 +581,7 @@ public static class CommandParser
     private static readonly Regex OrderPayment = new(@"^(?:order|آرڈر)?\s*#?(?<id>\d+)\s+" + PaidWord + @"\s*:?\s*(?:rs\.?\s*)?(?<a>\d+(?:\.\d+)?)(?:\s*(?:rs|rupees?|روپے))?$" +
         @"|^(?:advance|payment|paid)\s+(?:rs\.?\s*)?(?<a>\d+(?:\.\d+)?)\s+(?:for\s+|in\s+)?(?:order|آرڈر)\s*#?(?<id>\d+)$", Opts);
 
-    // An advance written inside a new order ("Sara, 1 kurti, 0300..., advance 500 jazzcash" / "1000 advance").
+    // An advance written inside a new order ("Sara, 1 frock, 0300..., advance 500 jazzcash" / "1000 advance").
     private static readonly Regex AdvanceInTextAfter = new(@"(?<![\p{L}\p{N}])(?:advance|adv|ایڈوانس)(?:\s+(?:paid|diya|di|mila|received|bheja))?\s*[:=-]?\s*(?<rs>rs\.?\s*)?(?<n>\d{1,6})(?!\d)(?<rs2>\s*(?:rs|rupees?|rupay|روپے))?", Opts);
     private static readonly Regex AdvanceInTextBefore = new(@"(?<![\p{L}\p{N}])(?<rs>rs\.?\s*)?(?<n>\d{1,6})(?<rs2>\s*(?:rs|rupees?|rupay|روپے))?\s+(?:advance|ایڈوانس)(?![\p{L}])", Opts);
 
@@ -661,7 +661,7 @@ public static class CommandParser
         return false;
     }
 
-    // A delivery charge written inside an order ("Sara, 1 kurti, 0300..., delivery 300" / "+250 delivery" / "free delivery").
+    // A delivery charge written inside an order ("Sara, 1 frock, 0300..., delivery 300" / "+250 delivery" / "free delivery").
     // Small bare numbers are left alone — "delivery 15 tareekh ko" is a date, not Rs.15 — unless "Rs"/"rupay" says it's money.
     private static readonly Regex DeliveryInTextAfter = new(@"(?<![\p{L}\p{N}])(?:delivery|deliveri|shipping|ڈیلیوری)(?:\s+(?:charges?|fee|fees|kharcha))?\s*(?:[:=]|(?<neg>-))?\s*(?<rs>rs\.?\s*)?(?<n>\d{1,5})(?!\d)(?<rs2>\s*(?:rs|rupees?|rupay|روپے))?", Opts);
     private static readonly Regex DeliveryInTextBefore = new(@"(?<![\p{L}\p{N}])(?<neg>-)?\+?\s*(?<rs>rs\.?\s*)?(?<n>\d{1,5})(?<rs2>\s*(?:rs|rupees?|rupay|روپے))?\s+(?:delivery|ڈیلیوری)(?:\s+(?:charges?|fee|kharcha))?(?![\p{L}])", Opts);
@@ -761,7 +761,7 @@ public static class CommandParser
     };
 
     // "profit" (last 30 days), "profit today|yesterday|week|month|last month", "munafa", "منافع". Text = period key ("today", "yesterday", "lastmonth", "7d", "30d").
-    // Anything else after the word (e.g. "profit margin on kurti") is not a profit command.
+    // Anything else after the word (e.g. "profit margin on frock") is not a profit command.
     private static readonly Regex ProfitLead = new(@"^(?:profit(?:\s+report)?|munafa|nafa|منافع|نفع)(?:\s+(?<p>.+))?$", Opts);
 
     private static ParsedCommand? TryParseProfit(string message)
@@ -791,7 +791,7 @@ public static class CommandParser
     // "monthly net", "net", "is mahine ka net", "last month net".
     private static readonly Regex MonthlyNetLead = new(@"^(?:(?:monthly|month|mahana|mahaana)\s+net|net|is\s+mahine\s+ka\s+net|ماہانہ\s+نیٹ)(?:\s+(?<last>last\s+month|pichle\s+mahine|pichla\s+mah(?:ina)?))?$|^(?<last>last\s+month|pichle\s+mahine\s+ka)\s+net$", Opts);
 
-    // Losses: "loss 2 Kurti damaged", "nuqsan 2 Kurti", "damage 1 Lawn Suit expired". Amount = quantity, Text = product, Text2 = reason (may be null).
+    // Losses: "loss 2 Frock damaged", "nuqsan 2 Frock", "damage 1 Lawn Suit expired". Amount = quantity, Text = product, Text2 = reason (may be null).
     private static readonly Regex LossLine = new(@"^(?:loss|nuqsan|nuksan|damage)\s*:?\s*(?<q>\d{1,6})\s+(?<name>[^\d].*?)(?:\s+(?<r>damaged|kharab|expired|chori|theft|lost|gum|stained|torn|broken|faulty|dirty|spoiled|wasted|ruined))?$", Opts);
     // Wages: "Ali ki 5000 dihari" (one day's pay), "Ali ko 3 din 1500" (daily rate x days), "wage Ali 5000" / "salary Ali 5000" (flat).
     // Text = worker, Amount = total paid, Number = days (daily-rate forms only).
@@ -1086,11 +1086,11 @@ public static class CommandParser
     private static readonly Regex UpdateBusinessInfo = new(@"^(update\s+)?business\s+(info|details)$", Opts);
     private static readonly Regex Subscribe = new(@"^(subscribe|subscription|upgrade|plans?)$", Opts);
     private static readonly Regex BroadcastNatural = new(@"\b(?:sab|saare|sare|all)\s+customers?\s+ko\s+(?:batao|bata\s+do|bhejo|bhej\s+do|message\s+karo)\s*:\s*(.+)$", RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.Singleline);
-    // The menu tells sellers to write "naya product: Kurti - 1800": the prefix is dropped and the rest read as a product line (a colon is required, so "naya product hai" sentences are left alone).
+    // The menu tells sellers to write "naya product: Frock - 1800": the prefix is dropped and the rest read as a product line (a colon is required, so "naya product hai" sentences are left alone).
     private static readonly Regex TrailingRemark = new(@"\s*[(（]\s*(?:confirm(?:ed)?|yes|ok|okay|haan|han|done)\s*[)）]\s*$", Opts);
     private static readonly Regex NewProductPrefix = new(@"^(?:naya|nayi|new)\s+products?\s*:\s*(?<r>.+)$", Opts);
     // "category is Summer Wear aur ...": the category a seller gives for the product waiting for YES. Captured text ends before "aur" / punctuation.
-    // "Kurti 1800, Dupatta 600, Lawn Suit 3500": a name and a short price per item, nothing else. A phone number or an address never fits this.
+    // "Frock 1800, Stole 600, Lawn Suit 3500": a name and a short price per item, nothing else. A phone number or an address never fits this.
     private static readonly Regex ProductPriceItem = new(@"^\p{L}[\p{L}\p{M}\d .()/&'-]{0,40}?(?:\s+|\s*-\s*)(?:rs\.?\s*)?(?:\d{1,3}(?:,\d{3})+|\d{1,6})(?:\.\d+)?(?:\s*(?:per|/)\s*(?:kg|gram|g|ltr|litre|liter|ml|pack|piece|pc|set|pair|dozen|meter|yard))?(?:\s*x\s*\d{1,4})?$", Opts);
 
     internal static bool LooksLikeProductPriceList(string message)
@@ -1243,7 +1243,7 @@ public static class CommandParser
     // Courier / gateway payouts (ConversationEngine.Payouts.cs): payout 11700 TCS orders 1 2 3 fee 300 | payout pending | payouts | payout skip 12 | payout undo.
     private static readonly Regex PayoutCmd = new(@"^(?:payouts?|settlements?)(?:\s+(?<rest>.+))?$", Opts);
     private static readonly Regex AwaitingPayoutCmd = new(@"^(?:(?:awaiting|pending|baqi|courier|tcs)\s+(?:payouts?|settlements?))$", Opts);
-    // Offline / counter sales (ConversationEngine.WalkIn.cs): walkin Kurti 2, Dupatta cash | counter sale 1500 | offline sale Chai - 200 kal.
+    // Offline / counter sales (ConversationEngine.WalkIn.cs): walkin Frock 2, Stole cash | counter sale 1500 | offline sale Chai - 200 kal.
     private static readonly Regex WalkInCmd = new(@"^(?:walk[\s-]?in(?:\s+(?:sale|order))?|counter\s+sale|offline\s+(?:sale|order)|dukan\s+(?:ki\s+)?sale|dukan\s+par(?!.*(?:adaigi|payment|mosool)))(?:\s+(?<rest>.+))?$", Opts);
     // "order for Sara" / "Sara ke liye order": start an order for a saved customer (ConversationEngine.WalkIn.cs).
     private static readonly Regex NewCustomerOrderCmd = new(@"^(?:➕\s*)?(?:naya|nayi|new)\s+(?:customer|gahak|grahak|client)(?:\s+ka)?(?:\s+order)?$", Opts);
@@ -1290,8 +1290,8 @@ public static class CommandParser
         @"^(reset|delete)\s+account$|^account\s+(reset|delete)$|^(?:(?:mera|meri|mere)\s+)?account\s+(?:reset|delete)(?:\s+kar\s*(?:do|dein|den|dijiye))?$|^(?:میرا\s+)?اکا[ؤو]نٹ\s+(?:ری\s*سیٹ|حذف)(?:\s*کر\s*(?:دیں|دو|دیجیے))?$", Opts);
     private static readonly Regex Feedback = new(@"^feedback:\s*(.+)$", RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.Singleline);
     private static readonly Regex Broadcast = new(@"^broadcast:\s*(.+)$", RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.Singleline);
-    // "Lawn Suit - 3500" / "Lawn suite-3500" / "Kurti = 1800" with no command prefix. The name has no digits,
-    // commas or colons, so real orders ("Sara, 1 kurti, 0300...") never match.
+    // "Lawn Suit - 3500" / "Lawn suite-3500" / "Frock = 1800" with no command prefix. The name has no digits,
+    // commas or colons, so real orders ("Sara, 1 frock, 0300...") never match.
     private static readonly Regex BareProductLine = new(@"^([^\d,:\n]{2,50}?)\s*[-–=]\s*(\d{1,7}(?:\.\d+)?)$", Opts);
     // Names with digits ("3 Piece Lawn Suit", "Design 1203", "Lawn Suit 2-piece"): the same line shapes, but the name must look like a product, not a
     // bookkeeping / address fragment ("order 12 - 500", "House 5 - 300").
@@ -1473,7 +1473,7 @@ public static class CommandParser
     {
         if (!ParseProductLineCore(line, out product)) return false;
         product = ApplyUnitAttribute(SplitColourWord(product!));
-        // "Kurti - -5" (name "Kurti -", price 5) is a typo, not a product: never saved. (A price of 0 stays allowed: free sample products.)
+        // "Frock - -5" (name "Frock -", price 5) is a typo, not a product: never saved. (A price of 0 stays allowed: free sample products.)
         var name = product!.Name.Trim();
         if (!name.Any(char.IsLetter) || name.EndsWith('-') || name.EndsWith('–') || name.EndsWith('='))
         {
@@ -1547,7 +1547,7 @@ public static class CommandParser
         var m = SpacedPriceLine.Match(line.Trim());
         if (!m.Success) return false;
         var name = m.Groups[1].Value.Trim();
-        // "stock Kurti 20" is a command: a command word starting the name disqualifies it.
+        // "stock Frock 20" is a command: a command word starting the name disqualifies it.
         if (BookkeepingWords.Contains(name.Split(' ')[0]) || IsAddressFragment(name)) return false;
         product = new ProductLine(name, decimal.Parse(m.Groups[2].Value), "piece", 1);
         return true;
@@ -1692,7 +1692,7 @@ public static class CommandParser
     /// (speech-to-text ends sentences with "." or "?") are ignored; a question mark also stops a status question from being read as an update.
     /// </summary>
     // Seller-defined attributes (English / Roman Urdu / Urdu-script words, same word order): "add field product Fabric",
-    // "remove field customer Birthday", "fields", "fields product Kurti", "set product Kurti Fabric = Cotton", "set product Kurti".
+    // "remove field customer Birthday", "fields", "fields product Frock", "set product Frock Fabric = Cotton", "set product Frock".
     // Text = product|customer|order, Text2 = field name / record, Text3 = value.
     private const string FieldEntity = @"(?<e>products?|customers?|orders?|پروڈکٹ|پراڈکٹ|مصنوعات|کسٹمر|گاہک|آرڈر)";
     private const string FieldWord = @"(?:custom\s+)?(?:fields?|attributes?|فیلڈز?|خصوصیت|خصوصیات)";
@@ -2092,8 +2092,8 @@ public static class CommandParser
         if (TryParseExpenseNatural(message) is { } spent) return spent;
         if (StockList.IsMatch(message)) return new ParsedCommand { Kind = CommandKind.Stock };
         if ((m = StockOff.Match(message)).Success) return new ParsedCommand { Kind = CommandKind.Stock, Text = m.Groups["name"].Value.Trim(), Text2 = "off" };
-        // "Kurti - 1800, stock 10" ends in a stock amount but is a product line (price + details), not "Kurti stock 10".
-        // "Kurti - 1800, stock 10" is a product line; "stock Shirt -5" / "Shirt ka stock -3" (a minus on the number) are stock changes.
+        // "Frock - 1800, stock 10" ends in a stock amount but is a product line (price + details), not "Frock stock 10".
+        // "Frock - 1800, stock 10" is a product line; "stock Shirt -5" / "Shirt ka stock -3" (a minus on the number) are stock changes.
         if ((m = StockSet.Match(message)).Success && (StartsWithStock.IsMatch(message) || m.Groups["sign"].Value == "-" || !TryParseProductLine(message, out _)))
             return new ParsedCommand
             {

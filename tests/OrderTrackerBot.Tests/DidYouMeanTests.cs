@@ -15,23 +15,23 @@ public class TextDistanceNearestTests
     [Fact]
     public void Nearest_ReturnsNearMisses_NearestFirst_AtMostTake()
     {
-        var found = TextDistance.Nearest("Kurta", new[] { "Dupatta", "Kurti", "Kurtas", "Kurtaa", "Kurtab", "Shawl" }, 2, 3);
-        Assert.Equal(new[] { "Kurti", "Kurtas", "Kurtaa" }, found);
+        var found = TextDistance.Nearest("Kurta", new[] { "Stole", "Kurto", "Kurtas", "Kurtaa", "Kurtab", "Shawl" }, 2, 3);
+        Assert.Equal(new[] { "Kurto", "Kurtas", "Kurtaa" }, found);
     }
 
     [Theory]
-    [InlineData("Kurti")]   // exact match is not a typo
+    [InlineData("Kurto")]   // exact match is not a typo
     [InlineData("Ku")]      // too short to guess
     [InlineData("Sofa")]    // nothing close
     public void Nearest_IsEmpty_WhenExactShortOrFar(string text) =>
-        Assert.Empty(TextDistance.Nearest(text, new[] { "Kurti", "Dupatta" }, 2, 3));
+        Assert.Empty(TextDistance.Nearest(text, new[] { "Kurto", "Stole" }, 2, 3));
 }
 
 public class DidYouMeanTests : IDisposable
 {
     private const string Phone = "923001234567";
     private const string OrderText = "Sara Khan 2 Kurta 03001112222 Model Town Lahore";
-    private const string LongOrderText = "Sara Khan 2 Embroidered Kurtis Set 03001112222 Model Town Lahore";
+    private const string LongOrderText = "Sara Khan 2 Embroidered Frocks Set 03001112222 Model Town Lahore";
     private readonly TestDbContextFactory _dbFactory = new();
     private readonly Mock<IWhatsAppSender> _sender = new();
     private readonly Mock<IAiOrderAssistant> _ai = new();
@@ -47,7 +47,7 @@ public class DidYouMeanTests : IDisposable
         _ai.Setup(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AiMessageAnalysis { Intent = "unclear", AiUnavailable = true });
         _ai.Setup(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), OrderText, It.IsAny<CancellationToken>())).ReturnsAsync(OrderOf("Kurta"));
-        _ai.Setup(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), LongOrderText, It.IsAny<CancellationToken>())).ReturnsAsync(OrderOf("Embroidered Kurtis Set"));
+        _ai.Setup(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), LongOrderText, It.IsAny<CancellationToken>())).ReturnsAsync(OrderOf("Embroidered Frocks Set"));
     }
 
     private static AiMessageAnalysis OrderOf(string product) => new()
@@ -81,29 +81,29 @@ public class DidYouMeanTests : IDisposable
     [Fact]
     public async Task SingleNearMiss_OffersThatProduct_AndANewProductTap()
     {
-        var (_, db) = await StartAsync(new[] { "Kurti", "Dupatta" });
+        var (_, db) = await StartAsync(new[] { "Kurto", "Stole" });
         using var db2 = db;
 
         var offer = Assert.Single(_buttons);
-        Assert.Equal(new[] { "Kurti Rs.1800", "➕ Naya product" }, offer.Labels);
+        Assert.Equal(new[] { "Kurto Rs.1800", "➕ Naya product" }, offer.Labels);
         Assert.Contains("aapke catalog mein nahi mila", offer.Body);
     }
 
     [Fact]
     public async Task ThreeNearMisses_AreAllOffered_WithPrices_AndTitlesFit20()
     {
-        var (_, db) = await StartAsync(new[] { "Kurti", "Kurtas", "Kurtaa", "Shawl" });
+        var (_, db) = await StartAsync(new[] { "Kurto", "Kurtas", "Kurtaa", "Shawl" });
         using var db2 = db;
 
         var offer = Assert.Single(_buttons);
-        Assert.Equal(new[] { "Kurti Rs.1800", "Kurtas Rs.1900", "Kurtaa Rs.2000" }, offer.Labels);
+        Assert.Equal(new[] { "Kurto Rs.1800", "Kurtas Rs.1900", "Kurtaa Rs.2000" }, offer.Labels);
         Assert.All(offer.Labels, l => Assert.True(l.Length <= 20));
     }
 
     [Fact]
     public async Task LongProductName_IsCutToTheButtonLimit_AndTheTapStillMapsBack()
     {
-        var (engine, db) = await StartAsync(new[] { "Embroidered Kurti Set" }, orderText: LongOrderText);
+        var (engine, db) = await StartAsync(new[] { "Embroidered Frock Set" }, orderText: LongOrderText);
         using var db2 = db;
 
         var offer = Assert.Single(_buttons);
@@ -118,22 +118,22 @@ public class DidYouMeanTests : IDisposable
     [Fact]
     public async Task TapOnProduct_ResolvesTheDraft_LikeTypingIt()
     {
-        var (engine, db) = await StartAsync(new[] { "Kurti", "Dupatta" });
+        var (engine, db) = await StartAsync(new[] { "Kurto", "Stole" });
         using var db2 = db;
 
-        await engine.HandleIncomingMessageAsync(Phone, "Kurti Rs.1800", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Kurto Rs.1800", default);
 
         // The draft moves on (no more product question) and uses the catalog product at its catalog price.
         var session = (await db.Sellers.AsNoTracking().Include(s => s.Session).FirstAsync()).Session!;
         Assert.Equal(ConversationState.AwaitingOrderConfirmation, session.State);
-        Assert.Contains(_text.Concat(_buttons.Select(b => b.Body)), t => t.Contains("Kurti") && t.Contains("Total"));
+        Assert.Contains(_text.Concat(_buttons.Select(b => b.Body)), t => t.Contains("Kurto") && t.Contains("Total"));
         Assert.Empty(await db.Products.Where(p => p.Name == "Kurta").ToListAsync());
     }
 
     [Fact]
     public async Task TapOnNewProduct_AsksForThePrice()
     {
-        var (engine, db) = await StartAsync(new[] { "Kurti", "Dupatta" });
+        var (engine, db) = await StartAsync(new[] { "Kurto", "Stole" });
         using var db2 = db;
 
         await engine.HandleIncomingMessageAsync(Phone, "➕ Naya product", default);
@@ -144,14 +144,14 @@ public class DidYouMeanTests : IDisposable
     [Fact]
     public async Task StaleTap_AfterTheQuestionIsGone_SavesNothing_AndSaysSo()
     {
-        var (engine, db) = await StartAsync(new[] { "Kurti", "Dupatta" });
+        var (engine, db) = await StartAsync(new[] { "Kurto", "Stole" });
         using var db2 = db;
-        await engine.HandleIncomingMessageAsync(Phone, "Kurti Rs.1800", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Kurto Rs.1800", default);
         await engine.HandleIncomingMessageAsync(Phone, "yes", default);
         var orders = await db.Orders.CountAsync();
         var products = await db.Products.CountAsync();
 
-        await engine.HandleIncomingMessageAsync(Phone, "Kurti Rs.1800", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Kurto Rs.1800", default);
 
         Assert.Equal(orders, await db.Orders.CountAsync());
         Assert.Equal(products, await db.Products.CountAsync());
@@ -161,7 +161,7 @@ public class DidYouMeanTests : IDisposable
     [Fact]
     public async Task NothingClose_KeepsTheTypedQuestion()
     {
-        var (_, db) = await StartAsync(new[] { "Dupatta", "Shawl" });
+        var (_, db) = await StartAsync(new[] { "Stole", "Shawl" });
         using var db2 = db;
 
         Assert.Empty(_buttons);
@@ -171,11 +171,11 @@ public class DidYouMeanTests : IDisposable
     [Fact]
     public async Task ButtonsOff_KeepsTheTypedHint()
     {
-        var (_, db) = await StartAsync(new[] { "Kurti", "Dupatta" }, buttons: false);
+        var (_, db) = await StartAsync(new[] { "Kurto", "Stole" }, buttons: false);
         using var db2 = db;
 
         Assert.Empty(_buttons);
-        Assert.Contains(_text, t => t.Contains("Kya aap \"Kurti\" keh rahe hain?") && t.Contains("2 Kurti"));
+        Assert.Contains(_text, t => t.Contains("Kya aap \"Kurto\" keh rahe hain?") && t.Contains("2 Kurto"));
     }
 
     public void Dispose() => _dbFactory.Dispose();

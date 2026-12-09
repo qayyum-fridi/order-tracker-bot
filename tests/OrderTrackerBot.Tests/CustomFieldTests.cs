@@ -40,14 +40,14 @@ public class CustomFieldTests : IDisposable
     {
         var engine = new ConversationEngine(db, _ai.Object, _sender.Object, _founderAlerts.Object,
             exportWriter: new OrderTrackerBot.Infrastructure.Export.ExportXlsxWriter());
-        foreach (var m in new[] { "start", "Roman Urdu", "Setup shuru karein", "Ayesha Collections", "Lahore, Clothing, @ayesha.collections", "Lawn Suit - 3500", "Kurti - 1800", "done" })
+        foreach (var m in new[] { "start", "Roman Urdu", "Setup shuru karein", "Ayesha Collections", "Lahore, Clothing, @ayesha.collections", "Lawn Suit - 3500", "Frock - 1800", "done" })
             await engine.HandleIncomingMessageAsync(Phone, m, default);
         var seller = await db.Sellers.FirstAsync();
         var sara = new Customer { SellerId = seller.Id, Name = "Sara", Phone = "03001112222" };
         db.Customers.Add(sara);
         await db.SaveChangesAsync();
         var order = new Order { SellerId = seller.Id, CustomerId = sara.Id, Subtotal = 1800, Total = 1800 };
-        order.Items.Add(new OrderItem { ProductNameSnapshot = "Kurti", UnitPrice = 1800, Quantity = 1 });
+        order.Items.Add(new OrderItem { ProductNameSnapshot = "Frock", UnitPrice = 1800, Quantity = 1 });
         db.Orders.Add(order);
         await db.SaveChangesAsync();
         _sent.Clear();
@@ -76,10 +76,10 @@ public class CustomFieldTests : IDisposable
     {
         Assert.Equal(CommandKind.CustomFieldList, CommandParser.TryParse("fields")!.Kind);
         Assert.Equal(CommandKind.CustomFieldList, CommandParser.TryParse("custom fields")!.Kind);
-        var show = CommandParser.TryParse("fields product Kurti")!;
-        Assert.Equal((CommandKind.CustomFieldList, "product", "Kurti"), (show.Kind, show.Text, show.Text2));
-        var set = CommandParser.TryParse("set product Kurti Fabric = Pure Cotton")!;
-        Assert.Equal((CommandKind.CustomFieldSet, "product", "Kurti Fabric", "Pure Cotton"), (set.Kind, set.Text, set.Text2, set.Text3));
+        var show = CommandParser.TryParse("fields product Frock")!;
+        Assert.Equal((CommandKind.CustomFieldList, "product", "Frock"), (show.Kind, show.Text, show.Text2));
+        var set = CommandParser.TryParse("set product Frock Fabric = Pure Cotton")!;
+        Assert.Equal((CommandKind.CustomFieldSet, "product", "Frock Fabric", "Pure Cotton"), (set.Kind, set.Text, set.Text2, set.Text3));
         Assert.Equal("12 May", CommandParser.TryParse("set customer Sara Birthday: 12 May")!.Text3);
     }
 
@@ -96,20 +96,20 @@ public class CustomFieldTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "add field product fabric", default);
         Assert.Contains(_sent, m => m.Contains("pehle se maujood"));
 
-        await engine.HandleIncomingMessageAsync(Phone, "set product kurti Fabric = Cotton", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product frock Fabric = Cotton", default);
         await engine.HandleIncomingMessageAsync(Phone, "set customer Sara Birthday = 12 May", default);
         await engine.HandleIncomingMessageAsync(Phone, $"set order {orderId} Gift Note = Eid card", default);
-        Assert.Contains(_sent, m => m.Contains("Kurti — Fabric: Cotton"));
+        Assert.Contains(_sent, m => m.Contains("Frock — Fabric: Cotton"));
         Assert.Contains(_sent, m => m.Contains("Sara — Birthday: 12 May"));
         Assert.Contains(_sent, m => m.Contains($"Order #{orderId} — Gift Note: Eid card"));
 
         _sent.Clear();
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Fabric = Lawn", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Fabric = Lawn", default);
         Assert.Contains(_sent, m => m.Contains("Fabric: Lawn (pehle: Cotton)"));
-        Assert.Single(await db.CustomFieldValues.Where(v => v.EntityId == (db.Products.First(p => p.Name == "Kurti").Id)).ToListAsync());
+        Assert.Single(await db.CustomFieldValues.Where(v => v.EntityId == (db.Products.First(p => p.Name == "Frock").Id)).ToListAsync());
 
         _sent.Clear();
-        await engine.HandleIncomingMessageAsync(Phone, "fields product Kurti", default);
+        await engine.HandleIncomingMessageAsync(Phone, "fields product Frock", default);
         Assert.Contains(_sent, m => m.Contains("🏷️ Fabric: Lawn"));
         await engine.HandleIncomingMessageAsync(Phone, "customer Sara", default);
         Assert.Contains(_sent, m => m.Contains("🏷️ Birthday: 12 May"));
@@ -127,7 +127,7 @@ public class CustomFieldTests : IDisposable
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
 
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Fabric = Cotton", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Fabric = Cotton", default);
         Assert.Contains(_sent, m => m.Contains("Pehle product field banayein"));
 
         await engine.HandleIncomingMessageAsync(Phone, "add field product Fabric", default);
@@ -142,10 +142,10 @@ public class CustomFieldTests : IDisposable
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
         await engine.HandleIncomingMessageAsync(Phone, "add field product Fabric", default);
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Fabric = Cotton", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Fabric = Cotton", default);
         await engine.HandleIncomingMessageAsync(Phone, "set product Lawn Suit Fabric = Lawn", default);
 
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Fabric = -", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Fabric = -", default);
         Assert.Single(await db.CustomFieldValues.ToListAsync());
 
         await engine.HandleIncomingMessageAsync(Phone, "remove field product Fabric", default);
@@ -173,13 +173,13 @@ public class CustomFieldTests : IDisposable
         var engine = await OnboardAsync(db);
         await engine.HandleIncomingMessageAsync(Phone, "add field product Fabric", default);
         await engine.HandleIncomingMessageAsync(Phone, "add field product Notes", default); // collides with nothing on Catalog, but exercises naming
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Fabric = Cotton", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Fabric = Cotton", default);
 
         await engine.HandleIncomingMessageAsync(Phone, "export catalog", default);
 
         var (_, bytes) = Assert.Single(_files);
         var rows = MiniExcelLibs.MiniExcel.Query(new MemoryStream(bytes), useHeaderRow: true, sheetName: "Catalog").Cast<IDictionary<string, object>>().ToList();
-        Assert.Equal("Cotton", rows.Single(r => (string)r["Product"] == "Kurti")["Fabric"]);
+        Assert.Equal("Cotton", rows.Single(r => (string)r["Product"] == "Frock")["Fabric"]);
         Assert.Null(rows.Single(r => (string)r["Product"] == "Lawn Suit")["Fabric"]);
     }
 
@@ -189,7 +189,7 @@ public class CustomFieldTests : IDisposable
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
         await engine.HandleIncomingMessageAsync(Phone, "add field product Fabric", default);
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Fabric = Cotton", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Fabric = Cotton", default);
 
         await engine.HandleIncomingMessageAsync(Phone, "reset account", default);
         await engine.HandleIncomingMessageAsync(Phone, "yes", default);
@@ -203,9 +203,9 @@ public class CustomFieldTests : IDisposable
     {
         var add = CommandParser.TryParse("add field product Fabric: Cotton, Lawn, Silk")!;
         Assert.Equal((CommandKind.CustomFieldAdd, "product", "Fabric: Cotton, Lawn, Silk"), (add.Kind, add.Text, add.Text2));
-        var pick = CommandParser.TryParse("set product Kurti")!;
-        Assert.Equal((CommandKind.CustomFieldSet, "product", "Kurti", (string?)null), (pick.Kind, pick.Text, pick.Text2, pick.Text3));
-        Assert.Equal(CommandKind.CustomFieldSet, CommandParser.TryParse("set product Kurti Fabric")!.Kind);
+        var pick = CommandParser.TryParse("set product Frock")!;
+        Assert.Equal((CommandKind.CustomFieldSet, "product", "Frock", (string?)null), (pick.Kind, pick.Text, pick.Text2, pick.Text3));
+        Assert.Equal(CommandKind.CustomFieldSet, CommandParser.TryParse("set product Frock Fabric")!.Kind);
         var option = CommandParser.TryParse("add option product Fabric: Chiffon")!;
         Assert.Equal((CommandKind.CustomFieldOption, "product", "Fabric", "Chiffon"), (option.Kind, option.Text, option.Text2, option.Text3));
     }
@@ -218,12 +218,12 @@ public class CustomFieldTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "add field product Fabric: Cotton, Lawn, Silk", default);
         Assert.Contains(_sent, m => m.Contains("Fabric (Cotton/Lawn/Silk)") && m.Contains("ban gayi"));
 
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Fabric", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Fabric", default);
         Assert.Equal(new[] { "Cotton", "Lawn", "Silk" }, Assert.Single(_buttons));
         Assert.Equal(OrderTrackerBot.Domain.Enums.ConversationState.AwaitingCustomFieldChoice, (await db.Sessions.FirstAsync()).State);
 
         await engine.HandleIncomingMessageAsync(Phone, "Lawn", default); // the tapped button's title
-        Assert.Contains(_sent, m => m.Contains("Kurti — Fabric: Lawn"));
+        Assert.Contains(_sent, m => m.Contains("Frock — Fabric: Lawn"));
         Assert.Equal("Lawn", (await db.CustomFieldValues.SingleAsync()).Value);
         Assert.Equal(OrderTrackerBot.Domain.Enums.ConversationState.Idle, (await db.Sessions.FirstAsync()).State);
     }
@@ -256,16 +256,16 @@ public class CustomFieldTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "add field product Season: Summer, Winter", default);
         await engine.HandleIncomingMessageAsync(Phone, "add field product Care", default); // free text
 
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock", default);
         Assert.Equal(new[] { "Fabric", "Season", "Care" }, Assert.Single(_buttons));
 
         await engine.HandleIncomingMessageAsync(Phone, "Season", default);
         Assert.Equal(new[] { "Summer", "Winter" }, _buttons.Last());
         await engine.HandleIncomingMessageAsync(Phone, "2", default); // a number picks by position too
-        Assert.Contains(_sent, m => m.Contains("Kurti — Season: Winter"));
+        Assert.Contains(_sent, m => m.Contains("Frock — Season: Winter"));
 
         _sent.Clear();
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock", default);
         await engine.HandleIncomingMessageAsync(Phone, "Care", default);
         Assert.Contains(_sent, m => m.Contains("Care likhein"));
         await engine.HandleIncomingMessageAsync(Phone, "Dry clean only", default);
@@ -280,17 +280,17 @@ public class CustomFieldTests : IDisposable
         var engine = await OnboardAsync(db);
         await engine.HandleIncomingMessageAsync(Phone, "add field product Fabric: Cotton, Lawn", default);
 
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Fabric", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Fabric", default);
         await engine.HandleIncomingMessageAsync(Phone, "cancel", default);
         Assert.Equal(OrderTrackerBot.Domain.Enums.ConversationState.Idle, (await db.Sessions.FirstAsync()).State);
 
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Fabric", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Fabric", default);
         _sent.Clear();
         await engine.HandleIncomingMessageAsync(Phone, "orders today", default);
         Assert.Equal(OrderTrackerBot.Domain.Enums.ConversationState.Idle, (await db.Sessions.FirstAsync()).State);
         Assert.Contains(_sent, m => m.Contains("Orders") || m.Contains("order"));
 
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Fabric", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Fabric", default);
         _sent.Clear();
         await engine.HandleIncomingMessageAsync(Phone, "blah blah", default);
         Assert.Contains(_sent, m => m.Contains("option chunein"));
@@ -342,8 +342,8 @@ public class CustomFieldTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "add field product Fabric", default);
         await engine.HandleIncomingMessageAsync(Phone, "add field product Cost: number private", default);
         Assert.Contains(_sent, m => m.Contains("🔒 Private"));
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Fabric = Cotton", default);
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Cost = 900", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Fabric = Cotton", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Cost = 900", default);
 
         _sent.Clear();
         await engine.HandleIncomingMessageAsync(Phone, "catalog", default);
@@ -366,15 +366,15 @@ public class CustomFieldTests : IDisposable
         using var db = _dbFactory.CreateContext();
         var captured = new List<ReceiptData>();
         var engine = EngineWithReceipt(db, captured);
-        foreach (var m in new[] { "start", "Roman Urdu", "Setup shuru karein", "Ayesha Collections", "Lahore, Clothing, @ayesha.collections", "Lawn Suit - 3500", "Kurti - 1800", "done" })
+        foreach (var m in new[] { "start", "Roman Urdu", "Setup shuru karein", "Ayesha Collections", "Lahore, Clothing, @ayesha.collections", "Lawn Suit - 3500", "Frock - 1800", "done" })
             await engine.HandleIncomingMessageAsync(Phone, m, default);
         var seller = await db.Sellers.FirstAsync();
         var sara = new Customer { SellerId = seller.Id, Name = "Sara", Phone = "03001112222" };
         db.Customers.Add(sara);
         await db.SaveChangesAsync();
-        var kurti = await db.Products.FirstAsync(p => p.Name == "Kurti");
+        var frock = await db.Products.FirstAsync(p => p.Name == "Frock");
         var order = new Order { SellerId = seller.Id, CustomerId = sara.Id, Subtotal = 1800, Total = 1800 };
-        order.Items.Add(new OrderItem { ProductId = kurti.Id, ProductNameSnapshot = "Kurti", UnitPrice = 1800, Quantity = 1 });
+        order.Items.Add(new OrderItem { ProductId = frock.Id, ProductNameSnapshot = "Frock", UnitPrice = 1800, Quantity = 1 });
         db.Orders.Add(order);
         await db.SaveChangesAsync();
 
@@ -382,8 +382,8 @@ public class CustomFieldTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "add field product Cost: number private", default);
         await engine.HandleIncomingMessageAsync(Phone, "add field order Gift Note", default);
         await engine.HandleIncomingMessageAsync(Phone, "add field order Margin private", default);
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Fabric = Cotton", default);
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Cost = 900", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Fabric = Cotton", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Cost = 900", default);
         await engine.HandleIncomingMessageAsync(Phone, $"set order {order.Id} Gift Note = Eid card", default);
         await engine.HandleIncomingMessageAsync(Phone, $"set order {order.Id} Margin = 40%", default);
 
@@ -406,9 +406,9 @@ public class CustomFieldTests : IDisposable
         _ai.Setup(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(new AiMessageAnalysis
         {
             Intent = "new_order", IsOrderAttempt = true,
-            Order = new AiOrderDraft { CustomerName = "Bilal", Phone = "03005556666", Items = { new AiOrderItemDraft { ProductName = "Kurti", MatchedCatalogProductName = "Kurti", Quantity = 1 } } }
+            Order = new AiOrderDraft { CustomerName = "Bilal", Phone = "03005556666", Items = { new AiOrderItemDraft { ProductName = "Frock", MatchedCatalogProductName = "Frock", Quantity = 1 } } }
         });
-        await engine.HandleIncomingMessageAsync(Phone, "Bilal, 1 kurti, 03005556666", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Bilal, 1 frock, 03005556666", default);
         await engine.HandleIncomingMessageAsync(Phone, "yes", default);
         Assert.Contains(_buttons, b => b.SequenceEqual(new[] { "🏷️ Set fields" }));
 
@@ -463,14 +463,14 @@ public class CustomFieldTests : IDisposable
         Assert.Equal(ConversationState.AwaitingCustomFieldChoice, (await db.Sessions.FirstAsync()).State);
 
         await engine.HandleIncomingMessageAsync(Phone, "Product", default);
-        var kurtiId = (await db.Products.FirstAsync(p => p.Name == "Kurti")).Id;
-        Assert.Contains($"r{kurtiId}", _lists.Last());
+        var frockId = (await db.Products.FirstAsync(p => p.Name == "Frock")).Id;
+        Assert.Contains($"r{frockId}", _lists.Last());
 
-        await engine.HandleIncomingMessageAsync(Phone, $"r{kurtiId}", default); // the tapped list row
+        await engine.HandleIncomingMessageAsync(Phone, $"r{frockId}", default); // the tapped list row
         Assert.Equal(new[] { "Fabric", "Season" }, _buttons.Last());
         await engine.HandleIncomingMessageAsync(Phone, "Season", default);
         await engine.HandleIncomingMessageAsync(Phone, "Winter", default);
-        Assert.Contains(_sent, m => m.Contains("Kurti — Season: Winter"));
+        Assert.Contains(_sent, m => m.Contains("Frock — Season: Winter"));
         Assert.Equal(ConversationState.Idle, (await db.Sessions.FirstAsync()).State);
     }
 
@@ -490,7 +490,7 @@ public class CustomFieldTests : IDisposable
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
         await engine.HandleIncomingMessageAsync(Phone, "add field product Fabric: Cotton, Lawn, Silk", default);
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Fabric = Silk", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Fabric = Silk", default);
 
         await engine.HandleIncomingMessageAsync(Phone, "remove option product Fabric: Silk", default);
         Assert.Contains(_sent, m => m.Contains("1 record(s) par purani value rahegi"));
@@ -513,16 +513,16 @@ public class CustomFieldTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "add field product Weight: number", default);
         Assert.Contains(_sent, m => m.Contains("Weight (number)"));
 
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Weight = Rs 1,250.50", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Weight = Rs 1,250.50", default);
         Assert.Equal("1250.5", (await db.CustomFieldValues.SingleAsync()).Value);
 
         _sent.Clear();
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Weight = heavy", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Weight = heavy", default);
         Assert.Contains(_sent, m => m.Contains("number likhein"));
         Assert.Equal("1250.5", (await db.CustomFieldValues.SingleAsync()).Value);
 
         // tapped/typed text stage validates too and keeps asking
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Weight", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Weight", default);
         Assert.Contains(_sent, m => m.Contains("number, jaise 1500"));
         await engine.HandleIncomingMessageAsync(Phone, "light", default);
         Assert.Equal(ConversationState.AwaitingCustomFieldChoice, (await db.Sessions.FirstAsync()).State);
@@ -532,7 +532,7 @@ public class CustomFieldTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "export catalog", default);
         var (_, bytes) = Assert.Single(_files);
         var rows = MiniExcelLibs.MiniExcel.Query(new MemoryStream(bytes), useHeaderRow: true, sheetName: "Catalog").Cast<IDictionary<string, object>>().ToList();
-        Assert.Equal(2d, Convert.ToDouble(rows.Single(r => (string)r["Product"] == "Kurti")["Weight"]));
+        Assert.Equal(2d, Convert.ToDouble(rows.Single(r => (string)r["Product"] == "Frock")["Weight"]));
     }
 
     [Theory]
@@ -575,8 +575,8 @@ public class CustomFieldTests : IDisposable
         var remove = CommandParser.TryParse("ہٹائیں فیلڈ آرڈر تحفہ")!;
         Assert.Equal((CommandKind.CustomFieldRemove, "order", "تحفہ"), (remove.Kind, remove.Text, remove.Text2));
         Assert.Equal(CommandKind.CustomFieldList, CommandParser.TryParse("فیلڈز")!.Kind);
-        var set = CommandParser.TryParse("سیٹ پروڈکٹ Kurti Fabric = Cotton")!;
-        Assert.Equal((CommandKind.CustomFieldSet, "product", "Kurti Fabric", "Cotton"), (set.Kind, set.Text, set.Text2, set.Text3));
+        var set = CommandParser.TryParse("سیٹ پروڈکٹ Frock Fabric = Cotton")!;
+        Assert.Equal((CommandKind.CustomFieldSet, "product", "Frock Fabric", "Cotton"), (set.Kind, set.Text, set.Text2, set.Text3));
         Assert.Equal(CommandKind.CustomFieldSet, CommandParser.TryParse("سیٹ کسٹمر Sara")!.Kind);
         Assert.Equal(CommandKind.CustomFieldPickLast, CommandParser.TryParse("🏷️ فیلڈ سیٹ کریں")!.Kind);
         Assert.Equal(CommandKind.CustomFieldPickLast, CommandParser.TryParse("🏷️ Set fields")!.Kind);
@@ -593,7 +593,7 @@ public class CustomFieldTests : IDisposable
         var engine = await OnboardAsync(db);
 
         await engine.HandleIncomingMessageAsync(Phone, "نئی فیلڈ پروڈکٹ Fabric", default);
-        await engine.HandleIncomingMessageAsync(Phone, "سیٹ پروڈکٹ Kurti Fabric = Cotton", default);
+        await engine.HandleIncomingMessageAsync(Phone, "سیٹ پروڈکٹ Frock Fabric = Cotton", default);
         Assert.Equal("Cotton", (await db.CustomFieldValues.SingleAsync()).Value);
 
         await engine.HandleIncomingMessageAsync(Phone, "فیلڈز", default);
@@ -607,18 +607,18 @@ public class CustomFieldTests : IDisposable
         var engine = await OnboardAsync(db);
         await engine.HandleIncomingMessageAsync(Phone, "add field product Fabric", default);
 
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Fabric = Cotton", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Fabric = Cotton", default);
         Assert.Contains(_sent, m => m.Contains("Ghalti ho to \"undo\""));
         await engine.HandleIncomingMessageAsync(Phone, "undo", default); // first value -> removed again
         Assert.Empty(await db.CustomFieldValues.ToListAsync());
         Assert.Contains(_sent, m => m.Contains("Wapas ho gaya") && m.Contains("hata di"));
 
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Fabric = Cotton", default);
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Fabric = Lawn", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Fabric = Cotton", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Fabric = Lawn", default);
         await engine.HandleIncomingMessageAsync(Phone, "undo", default); // overwrite -> previous value
         Assert.Equal("Cotton", (await db.CustomFieldValues.SingleAsync()).Value);
 
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Fabric = -", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Fabric = -", default);
         Assert.Empty(await db.CustomFieldValues.ToListAsync());
         await engine.HandleIncomingMessageAsync(Phone, "undo", default); // cleared -> back
         Assert.Equal("Cotton", (await db.CustomFieldValues.SingleAsync()).Value);
@@ -630,7 +630,7 @@ public class CustomFieldTests : IDisposable
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
         await engine.HandleIncomingMessageAsync(Phone, "add field product Fabric: Cotton, Lawn", default);
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Fabric", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Fabric", default);
         await engine.HandleIncomingMessageAsync(Phone, "Lawn", default);
         Assert.Single(await db.CustomFieldValues.ToListAsync());
 
@@ -653,7 +653,7 @@ public class CustomFieldTests : IDisposable
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
         await engine.HandleIncomingMessageAsync(Phone, "add field product Fabric", default);
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Fabric = Cotton", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Fabric = Cotton", default);
         await engine.HandleIncomingMessageAsync(Phone, "remove field product Fabric", default);
 
         _sent.Clear();
@@ -679,7 +679,7 @@ public class CustomFieldTests : IDisposable
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
         await engine.HandleIncomingMessageAsync(Phone, "add field product Fabric", default);
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Fabric = Cotton", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Fabric = Cotton", default);
         await engine.HandleIncomingMessageAsync(Phone, "remove field product Fabric", default);
 
         await engine.HandleIncomingMessageAsync(Phone, "reset account", default);
@@ -696,17 +696,17 @@ public class CustomFieldTests : IDisposable
         var engine = await OnboardAsync(db);
         await engine.HandleIncomingMessageAsync(Phone, "add field product Fabric", default);
         await engine.HandleIncomingMessageAsync(Phone, "add field product Cost: number private", default);
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Fabric = Cotton", default);
-        await engine.HandleIncomingMessageAsync(Phone, "set product Kurti Cost = 900", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Fabric = Cotton", default);
+        await engine.HandleIncomingMessageAsync(Phone, "set product Frock Cost = 900", default);
         _sent.Clear();
 
         _ai.Setup(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(new AiMessageAnalysis
         {
             Intent = "new_order", IsOrderAttempt = true,
-            Order = new AiOrderDraft { CustomerName = "Bilal", Phone = "03005556666", Items = { new AiOrderItemDraft { ProductName = "Kurti", MatchedCatalogProductName = "Kurti", Quantity = 1 } } }
+            Order = new AiOrderDraft { CustomerName = "Bilal", Phone = "03005556666", Items = { new AiOrderItemDraft { ProductName = "Frock", MatchedCatalogProductName = "Frock", Quantity = 1 } } }
         });
-        await engine.HandleIncomingMessageAsync(Phone, "Bilal, 1 kurti, 03005556666", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Bilal, 1 frock, 03005556666", default);
 
-        Assert.Contains(_sent, m => m.Contains("Confirm order") && m.Contains("🏷️ Kurti: Fabric: Cotton · Cost: 900"));
+        Assert.Contains(_sent, m => m.Contains("Confirm order") && m.Contains("🏷️ Frock: Fabric: Cotton · Cost: 900"));
     }
 }

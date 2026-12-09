@@ -8,7 +8,7 @@ using OrderTrackerBot.Domain.Enums;
 
 namespace OrderTrackerBot.Application.Conversation;
 
-// Changing a saved order's items from speech or text ("order 3 mein kurti ki quantity 2 kar do", "Ali ke order se shirt nikal do").
+// Changing a saved order's items from speech or text ("order 3 mein frock ki quantity 2 kar do", "Ali ke order se shirt nikal do").
 // The model's changes are checked against the order and the seller's own words, shown for YES, and on YES run through the same
 // edit instructions as "edit order", so the stock, totals and undo behave exactly as for a typed edit.
 public partial class ConversationEngine

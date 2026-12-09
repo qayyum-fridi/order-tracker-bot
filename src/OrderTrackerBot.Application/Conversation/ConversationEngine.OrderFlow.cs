@@ -552,7 +552,7 @@ public partial class ConversationEngine
             return;
         }
 
-        // No phone in the message, but the seller already has exactly one customer with this exact name: that customer's phone is used (seen live: "Sara Ali ko 2 Kurti"
+        // No phone in the message, but the seller already has exactly one customer with this exact name: that customer's phone is used (seen live: "Sara Ali ko 2 Frock"
         // asked for her number again). Two customers with the same name are not guessed: the phone is still asked.
         if (string.IsNullOrWhiteSpace(pending.Phone) && !pending.PaidInFull && !string.IsNullOrWhiteSpace(pending.CustomerName))
         {
@@ -1296,7 +1296,7 @@ public partial class ConversationEngine
             return;
         }
 
-        // A real command (e.g. "Dupatta - 600, cost 300") sent while the draft waits on "which product?" is not an answer: drop the draft and run it,
+        // A real command (e.g. "Stole - 600, cost 300") sent while the draft waits on "which product?" is not an answer: drop the draft and run it,
         // instead of searching the catalog for the command text over and over.
         if (ctx.PendingMissingField is "ProductChoice" or "MappedProductName" or "NewProductPrice" or "VariantChoice"
             && !IsProductStepAnswer(message)
@@ -1341,7 +1341,7 @@ public partial class ConversationEngine
                 && new[] { ctx.PendingOrder! }.Concat(ctx.QueuedOrders ?? new List<PendingOrderData>())
                     .Any(o => !string.IsNullOrWhiteSpace(o.CustomerName) && text.Contains(o.CustomerName.Trim(), StringComparison.OrdinalIgnoreCase)))
                 newOrderInstead = false;
-            // A name is a few plain words: digits or several lines mean the seller sent a whole new order ("Sara 0300 1234567 / Kurti 2"), not a name.
+            // A name is a few plain words: digits or several lines mean the seller sent a whole new order ("Sara 0300 1234567 / Frock 2"), not a name.
             if (ctx.PendingMissingField == "CustomerName" && (text.Any(char.IsDigit) || text.Contains('\n') || text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length > 5))
                 newOrderInstead = true;
             if (OpensWithLeavePhrase(text) || CancelWords.Contains(text) || newOrderInstead)

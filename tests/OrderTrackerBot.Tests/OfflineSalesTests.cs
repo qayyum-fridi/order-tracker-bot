@@ -25,8 +25,8 @@ public class WalkInParserTests
     [Fact]
     public void Items_Quantities_Prices_Payment_AndDay()
     {
-        var a = ConversationEngine.ParseWalkIn("Shirt 2, 3 Dupatta aur Chai - 200 bank kal");
-        Assert.Equal(new[] { ("Shirt", 2, (decimal?)null), ("Dupatta", 3, null), ("Chai", 1, 200m) }, a.Items.Select(i => (i.Name, i.Quantity, i.Price)));
+        var a = ConversationEngine.ParseWalkIn("Shirt 2, 3 Stole aur Chai - 200 bank kal");
+        Assert.Equal(new[] { ("Shirt", 2, (decimal?)null), ("Stole", 3, null), ("Chai", 1, 200m) }, a.Items.Select(i => (i.Name, i.Quantity, i.Price)));
         Assert.Equal("bank", a.Payment);
         Assert.Equal(1, a.DaysAgo);
 

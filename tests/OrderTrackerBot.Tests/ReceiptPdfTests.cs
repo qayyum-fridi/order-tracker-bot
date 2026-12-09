@@ -37,7 +37,7 @@ public class ReceiptPdfTests
     {
         var data = Sample(paid: true) with
         {
-            Lines = new[] { new ReceiptLine("Kurti", 1, 1800, 1800, "Fabric: Cotton · Season: Winter"), new ReceiptLine("Lawn Suit", 1, 3500, 3500) },
+            Lines = new[] { new ReceiptLine("Frock", 1, 1800, 1800, "Fabric: Cotton · Season: Winter"), new ReceiptLine("Lawn Suit", 1, 3500, 3500) },
             Fields = new[] { new ReceiptField("Gift Note", "Eid card"), new ReceiptField("تحفہ", "ہاں") }
         };
 

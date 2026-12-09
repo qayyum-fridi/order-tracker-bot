@@ -40,7 +40,7 @@ public class AdversarialInputTests : IDisposable
         "delivery -200", "free delivery free delivery", "stock -5", "stock Shirt -99999999999", "expense -100 food",
         "create discount: %%% 150%", "create discount: ' OR 1=1 --", "<script>alert(1)</script>", "=SUM(A1)", "@cmd|' /C calc'!A0",
         "customer: ", "customer: Sara name ", "Sara ka phone 0300", "Sara ka phone " + new string('1', 300),
-        "payout 99999999999 TCS orders 1 2 3 fee -5", "courier fee 0 -1", "walkin Shirt -2, Dupatta - -4",
+        "payout 99999999999 TCS orders 1 2 3 fee -5", "courier fee 0 -1", "walkin Shirt -2, Stole - -4",
         "edit order 1", "edit order -1", "edit order 99999999999999", "done", "yes", "no", "cancel", "1", "0", "-1",
         "catalog page -3", "catalog size 99999", "search ", "find \u0000", "barcode ", "scan done", "drawer close -100",
         "receipt design color #zzzzzz", "label size 1x1", "industry ../../etc/passwd", "supplier: ",
@@ -87,7 +87,7 @@ public class AdversarialInputTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
-        var probes = new[] { "Shirt 2, Dupatta", "Ayesha 2 suit, 03001234567, advance 500", "walkin Shirt 1 then yes", "Shirt - 1800, cost 1000, stock 5", "payout 500 TCS orders 1" };
+        var probes = new[] { "Shirt 2, Stole", "Ayesha 2 suit, 03001234567, advance 500", "walkin Shirt 1 then yes", "Shirt - 1800, cost 1000, stock 5", "payout 500 TCS orders 1" };
 
         foreach (var first in probes)
         {

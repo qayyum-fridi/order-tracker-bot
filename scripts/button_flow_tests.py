@@ -91,11 +91,11 @@ FLOWS = [
         ("aaj ka hisaab", None),
     ]),
     ("did-you-mean: Naya product", [
-        ("Shirt 1, Dupatta 2", "Naya product"),
+        ("Shirt 1, Stole 2", "Naya product"),
         ("➕ Naya product", None),
     ]),
     ("did-you-mean: catalog suggestion (wrong item)", [
-        ("Shirt 1, Dupatta 2", "Shirt"),
+        ("Shirt 1, Stole 2", "Shirt"),
         ("Shirt Rs.2000", None),
     ]),
     ("language: change language, tap English (switch)", [

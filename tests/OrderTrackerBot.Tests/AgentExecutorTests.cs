@@ -198,7 +198,7 @@ public class AgentExecutorTests : IDisposable
         Assert.Contains("Pehla product likhein", Said);
 
         await engine.HandleIncomingMessageAsync(Phone, "Shirt - 500", default);
-        await engine.HandleIncomingMessageAsync(Phone, "Dupatta - 300", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Stole - 300", default);
 
         Assert.Equal(2, await db.Products.CountAsync());
         Assert.Contains("2 products save ho gaye", Said);
@@ -221,7 +221,7 @@ public class AgentExecutorTests : IDisposable
 
         await engine.HandleIncomingMessageAsync(Phone, msg, default);
         await engine.HandleIncomingMessageAsync(Phone, "Shirt - 500", default);
-        await engine.HandleIncomingMessageAsync(Phone, "Dupatta - 300", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Stole - 300", default);
         await engine.HandleIncomingMessageAsync(Phone, "Shawl - 900", default);
         Assert.True(SessionContextData.FromJson((await db.Sellers.Include(s => s.Session).AsNoTracking().FirstAsync()).Session!.ContextJson).AgentAwaiting?.Done == 3, Said);
 

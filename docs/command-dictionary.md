@@ -41,8 +41,8 @@ Capital words in `[ ]` are values you fill in. Case does not matter. Roman Urdu,
 | Change size or colour of one order item (same product, other variant; stock moves, undo works) | `exchange 12 1 to L` · `size exchange 12 2 to color white` |
 | Add a custom field (text, choice, number, date; `private` keeps it off receipts) | `add field product Fabric` · `add field product Fabric: Cotton, Lawn, Silk` · `add field product Cost: number private` |
 | Remove a custom field (undo brings it back) | `remove field product Fabric` |
-| List fields, or one record's values | `fields` · `fields product Kurti` |
-| Set or clear a custom value (or pick the field by tap) | `set product Kurti Fabric = Cotton` · `set product Kurti Fabric = -` · `set product Kurti` |
+| List fields, or one record's values | `fields` · `fields product Frock` |
+| Set or clear a custom value (or pick the field by tap) | `set product Frock Fabric = Cotton` · `set product Frock Fabric = -` · `set product Frock` |
 | Add or remove a choice of a choice field | `add option product Fabric: Silk` · `remove option product Fabric: Silk` |
 | Hide or show a field on receipts and the shared catalog | `hide field product Cost` · `show field product Cost` |
 | A customer's orders | `Ayesha ka order` | |
@@ -115,7 +115,7 @@ Add a period if you want one (`pichle hafte`, `last month`, `is mahine`, `30 din
 |---|---|
 | Dearest / cheapest product and how often it sold | `sab se mehnga product kaun sa hai` · `sab se sasta product` |
 | Average daily sale (and best day) | `pichle 30 din ki average sale` · `roz ki average bikri` |
-| Should the price go up? | `dupatte ki qeemat barhani chahiye` · `price review` |
+| Should the price go up? | `stole ki qeemat barhani chahiye` · `price review` |
 | What a discount does to the margin | `lawn suit par 10% discount do to margin kitna bachega` |
 | Discount given | `pichle mahine kitna discount diya` |
 | Lowest margin / best margin / room for a discount | `sab se kam margin kis item par hai` · `kis product par sab se zyada munafa` · `kitna discount de sakta hoon` |

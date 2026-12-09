@@ -116,7 +116,7 @@ public class MarginEngineTests : IDisposable
         using var db2 = db;
         await ProductAsync(db, "Shirt", 1800, 1000);
         await ProductAsync(db, "Sample", 500, 500);       // sells at cost
-        await ProductAsync(db, "Dupatta", 600, null);     // no cost saved
+        await ProductAsync(db, "Stole", 600, null);     // no cost saved
         await ProductAsync(db, "Old Shawl", 900, 100, active: false); // switched off
 
         await engine.HandleIncomingMessageAsync(Phone, "margin", default);
@@ -125,7 +125,7 @@ public class MarginEngineTests : IDisposable
         Assert.Contains("Sample", reply);
         Assert.Contains("margin nahi", reply);
         Assert.Contains("1 product(s) ki cost save nahi", reply);
-        Assert.DoesNotContain("Dupatta —", reply);
+        Assert.DoesNotContain("Stole —", reply);
         Assert.DoesNotContain("Old Shawl", reply);
     }
 

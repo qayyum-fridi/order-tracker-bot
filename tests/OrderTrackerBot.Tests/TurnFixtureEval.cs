@@ -28,7 +28,7 @@ public class TurnFixtureEval
 
     internal static readonly AiCatalogItem[] Catalog =
     {
-        new() { Name = "Shirt", Price = 1800 }, new() { Name = "Dupatta", Price = 600 }, new() { Name = "Lawn Suit", Price = 3500 },
+        new() { Name = "Shirt", Price = 1800 }, new() { Name = "Stole", Price = 600 }, new() { Name = "Lawn Suit", Price = 3500 },
         new() { Name = "Sharara Set", Price = 4200 }, new() { Name = "Shawl", Price = 2500 }, new() { Name = "Polo Shirt", Price = 500 },
     };
 
@@ -62,7 +62,7 @@ public class TurnFixtureEval
     internal static readonly IReadOnlyDictionary<string, string> KnownParserMisses = new Dictionary<string, string>
     {
         ["U070"] = "'Shirt 3000, Lawn Suit 4000' is read as adding products (AddProductsBulk), not an order",
-        ["U071"] = "'Shirt 1800, Dupatta 600, Lawn Suit 3500' is read as adding products (AddProductsBulk), not an order",
+        ["U071"] = "'Shirt 1800, Stole 600, Lawn Suit 3500' is read as adding products (AddProductsBulk), not an order",
         ["U089"] = "walk-in sale: cut by Features:MvpOnly, the seller gets 'not available yet'",
         ["U090"] = "counter sale: cut by Features:MvpOnly",
         ["U091"] = "'dukan par ...' sale: cut by Features:MvpOnly",

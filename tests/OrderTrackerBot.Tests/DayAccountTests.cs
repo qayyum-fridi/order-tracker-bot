@@ -66,7 +66,7 @@ public class DayAccountTests : IDisposable
     {
         var (engine, db) = await SetupAsync();
         using var db2 = db;
-        await OrderAsync(db, OrderStatus.Delivered, ("Lawn Suit", 2, 3500m), ("Dupatta", 1, 600m));
+        await OrderAsync(db, OrderStatus.Delivered, ("Lawn Suit", 2, 3500m), ("Chaddar", 1, 600m));
         await OrderAsync(db, OrderStatus.Pending, ("Shirt", 1, 1800m));
         await OrderAsync(db, OrderStatus.Cancelled, ("Shawl", 9, 100m));      // cancelled: not counted
         db.Expenses.Add(new Expense { SellerId = _seller.Id, Amount = 1500, Category = "akram", Note = "akram petrol", CreatedAt = DateTime.UtcNow });
@@ -134,12 +134,12 @@ public class DayAccountTests : IDisposable
     {
         var (engine, db) = await SetupAsync();
         using var db2 = db;
-        await OrderAsync(db, OrderStatus.Delivered, ("Shirt", 1, 1800m), ("Dupatta", 2, 600m));
+        await OrderAsync(db, OrderStatus.Delivered, ("Shirt", 1, 1800m), ("Chaddar", 2, 600m));
         await OrderAsync(db, OrderStatus.Delivered, ("Shirt", 1, 1800m));
 
         await engine.HandleIncomingMessageAsync(Phone, "aaj ka hisaab", default);
 
-        Assert.Contains("Dupatta (2 pieces)", Assert.Single(_text));
+        Assert.Contains("Chaddar (2 pieces)", Assert.Single(_text));
     }
 
     public void Dispose() => _dbFactory.Dispose();

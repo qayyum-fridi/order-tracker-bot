@@ -48,7 +48,7 @@ Test seller: **Ayesha Collections**, shehar **Lahore**, business type **Clothing
 | CLO-11 | `3 Piece Lawn Suit - 3500, cost 2400, stock 20, category lawn` | "pehle se catalog mein hai — koi tabdeeli nahi" (dobara bhejne par kuch nahi badalta) |  | ☐ |
 | CLO-12 | `3 Piece Lawn Suit - 3600` | "price updated: 3,500 → 3,600" |  | ☐ |
 | CLO-13 | `3 Piece Lawn Suit - 3500` | Price wapas 3,500 |  | ☐ |
-| CLO-14 | `Shirt - 1800, cost 1100, stock 15, category stitched<br>Dupatta - 600` | Dono products ek saath save (do lines wala message): Shirt, Dupatta |  | ☐ |
+| CLO-14 | `Shirt - 1800, cost 1100, stock 15, category stitched<br>Stole - 600` | Dono products ek saath save (do lines wala message): Shirt, Stole |  | ☐ |
 | CLO-15 | `catalog` | Teeno products ki list, qeematon ke saath |  | ☐ |
 | CLO-16 | `3 Piece Lawn Suit - -5` | Product save NAHI hota (naam '-' par khatam, price -5): `catalog` mein is naam ka koi naya product nahi |  | ☐ |
 | CLO-17 | `3 Piece Lawn Suit - abc` | Product save NAHI hota (price 'abc' number nahi): `catalog` mein badlav nahi |  | ☐ |

@@ -580,7 +580,7 @@ public partial class ConversationEngine
 
     /// <summary>
     /// True when a transcript can run exactly as typed, skipping the AI rewrite: a short sentence with no hedge, reversal, spoken or retracted amount, that is a bare
-    /// yes / no for a state waiting on one, or parses as a plain non-risky command (stock Kurti 20, expense 500 petrol, delivery 250). Anything else is rewritten.
+    /// yes / no for a state waiting on one, or parses as a plain non-risky command (stock Frock 20, expense 500 petrol, delivery 250). Anything else is rewritten.
     /// </summary>
     internal static bool CanRunVoiceAsTyped(ConversationState state, string transcript)
     {
@@ -1145,7 +1145,7 @@ public partial class ConversationEngine
             if (!counts.Contains(count) && !(knownNumbers?.Contains(count) ?? false)) return $"count {count} appears in the rewrite but was not said";
         }
 
-        // "Kurti nahi, Lawn chahiye": an item the seller refused may not come back in the rewrite without a negation.
+        // "Frock nahi, Lawn chahiye": an item the seller refused may not come back in the rewrite without a negation.
         var rewriteWords = WordsOf(rewritten).ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (!rewriteWords.Any(RefusalWords.Contains) && NegatedItemWords(transcript).FirstOrDefault(rewriteWords.Contains) is { } refusedItem)
             return $"'{refusedItem}' was refused in the transcript but is in the rewrite";
@@ -1187,7 +1187,7 @@ public partial class ConversationEngine
         "mat", "nahi", "nahin", "nahee", "nai", "na", "no", "never", "نہیں", "مت"
     };
 
-    // Words that are never the item a seller refused ("Kurti nahi" refuses the kurti, not "bhai" or "do").
+    // Words that are never the item a seller refused ("Frock nahi" refuses the frock, not "bhai" or "do").
     private static readonly HashSet<string> NonItemWords = new(StringComparer.OrdinalIgnoreCase)
     {
         "bhai", "ji", "haan", "han", "ha", "yar", "ok", "lekin", "aur", "ka", "ki", "ke", "ko", "mein", "me", "se", "to", "hi", "ye", "yeh", "wo", "woh",
@@ -1199,7 +1199,7 @@ public partial class ConversationEngine
     private static string[] WordsOf(string text) =>
         Regex.Split(text.ToLowerInvariant(), @"[^\p{L}\p{N}]+").Where(w => w.Length > 0).ToArray();
 
-    /// <summary>Words the seller refused: the one or two words right before a negation, minus numbers and filler ("Kurti nahi" -> kurti).
+    /// <summary>Words the seller refused: the one or two words right before a negation, minus numbers and filler ("Frock nahi" -> frock).
     /// A word the seller says again after the negation ("cancel mat karna... cancel kar do") was not refused.</summary>
     private static IEnumerable<string> NegatedItemWords(string transcript)
     {
@@ -1235,7 +1235,7 @@ public partial class ConversationEngine
         var core = state switch
         {
             ConversationState.Idle when seller.OnboardingComplete =>
-                "The bot is idle: the seller can type a command (orders today, mark 3 shipped, stock Kurti 20, catalog, delivery 250, receipt), dictate a customer order, or tell the bot about new products they sell.",
+                "The bot is idle: the seller can type a command (orders today, mark 3 shipped, stock Frock 20, catalog, delivery 250, receipt), dictate a customer order, or tell the bot about new products they sell.",
             ConversationState.Idle => "The bot is at the start of setup; the seller can say start, pick a language or say \"Setup shuru karein\".",
             ConversationState.OnboardingLanguage or ConversationState.AwaitingLanguageChoice => "Waiting for the seller to choose a language: Roman Urdu, Urdu or English.",
             ConversationState.OnboardingStartChoice => "Waiting for a choice: \"Setup shuru karein\", \"Guide dekhein\" or \"Purana data\" (bring customers/products from an old system).",
@@ -1270,7 +1270,7 @@ public partial class ConversationEngine
             core += " " + waitingProduct;
         if (ctx.PendingPriceProducts is { Count: > 0 } waiting)
             core += $" The bot is waiting for the price of these new products: {string.Join(", ", waiting)}. A spoken price (one price for all, or one each) is for them: " +
-                    "write it as one sentence naming that price and who it is for (\"sab ki price 5000\" or \"chadar 800, dupatte 1200\"), never as a new product.";
+                    "write it as one sentence naming that price and who it is for (\"sab ki price 5000\" or \"chadar 800, stole 1200\"), never as a new product.";
         if (ctx.PendingNewProductName is { } unknown)
             core += $" The bot asked about the product \"{unknown}\" which is not in the catalog: 1 = add it as a new product, 2 = it is another name for an existing catalog product (then the seller names which one).";
         return core;

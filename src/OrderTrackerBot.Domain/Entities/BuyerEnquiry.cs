@@ -1,7 +1,7 @@
 namespace OrderTrackerBot.Domain.Entities;
 
 /// <summary>
-/// A question a buyer asked, as the seller wrote it down ("enquiry Kurti blue"). The bot never sees buyers' chats, so this only holds
+/// A question a buyer asked, as the seller wrote it down ("enquiry Frock blue"). The bot never sees buyers' chats, so this only holds
 /// what the seller logged. <see cref="ProductId"/> is set when the text names a catalog product.
 /// </summary>
 public class BuyerEnquiry

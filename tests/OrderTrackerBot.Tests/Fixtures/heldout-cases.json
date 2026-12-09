@@ -18,10 +18,10 @@
   "id": "H002",
   "job": "order",
   "intent": "create_order",
-  "text": "Hina madam ko teen dupatte bhijwane hain",
+  "text": "Hina madam ko teen stole bhijwane hain",
   "entities": [
    "hina",
-   "dupatt",
+   "stol",
    "\"quantity\":3"
   ],
   "lang": "roman",
@@ -94,11 +94,11 @@
   "id": "H007",
   "job": "order",
   "intent": "create_order",
-  "text": "Hina ka naya order: 1 shirt, 1 dupatta",
+  "text": "Hina ka naya order: 1 shirt, 1 stole",
   "entities": [
    "hina",
    "shirt",
-   "dupatta"
+   "stole"
   ],
   "lang": "roman",
   "voice": false,
@@ -139,11 +139,11 @@
   "id": "H010",
   "job": "order",
   "intent": "create_order",
-  "text": "Maryam ne do shirt aur aik dupatta liya, advance 1000 diya",
+  "text": "Maryam ne do shirt aur aik stole liya, advance 1000 diya",
   "entities": [
    "maryam",
    "shirt",
-   "dupatta",
+   "stole",
    "1000"
   ],
   "lang": "roman",
@@ -239,11 +239,11 @@
   "id": "H017",
   "job": "order",
   "intent": "create_order",
-  "text": "New order from Bilal: one polo shirt and one dupatta",
+  "text": "New order from Bilal: one polo shirt and one stole",
   "entities": [
    "bilal",
    "polo",
-   "dupatta"
+   "stole"
   ],
   "lang": "english",
   "voice": false,
@@ -314,10 +314,10 @@
   "id": "H022",
   "job": "order",
   "intent": "create_order",
-  "text": "Sara ne aik dupatta aur aik shirt mangwaya tha wo likh do",
+  "text": "Sara ne aik stole aur aik shirt mangwaya tha wo likh do",
   "entities": [
    "sara",
-   "dupatta",
+   "stole",
    "shirt"
   ],
   "lang": "roman",
@@ -671,9 +671,9 @@
   "id": "H048",
   "job": "edit",
   "intent": "edit_product",
-  "text": "Dupatta ki nayi qeemat 750 rakhni hai",
+  "text": "Stole ki nayi qeemat 750 rakhni hai",
   "entities": [
-   "dupatt",
+   "stol",
    "\"price\":750"
   ],
   "lang": "roman",
@@ -755,9 +755,9 @@
   "id": "H054",
   "job": "edit",
   "intent": "edit_product",
-  "text": "dupatta ab se 650 mein dena hai sab ko",
+  "text": "stole ab se 650 mein dena hai sab ko",
   "entities": [
-   "dupatt",
+   "stol",
    "\"price\":650"
   ],
   "lang": "roman",
@@ -850,9 +850,9 @@
   "id": "H061",
   "job": "edit",
   "intent": "edit_product",
-  "text": "Make dupatta 800 from now on",
+  "text": "Make stole 800 from now on",
   "entities": [
-   "dupatt",
+   "stol",
    "\"price\":800"
   ],
   "lang": "english",
@@ -1044,9 +1044,9 @@
   "id": "H075",
   "job": "stock",
   "intent": "add_stock",
-  "text": "dupatte 30 aur mangwa liye, stock mein jor do",
+  "text": "stole 30 aur mangwa liye, stock mein jor do",
   "entities": [
-   "dupatt"
+   "stol"
   ],
   "lang": "roman",
   "voice": false,
@@ -1930,7 +1930,7 @@
   "id": "H150",
   "job": "no-figure",
   "intent": "none",
-  "text": "Dupatta ki price badal do",
+  "text": "Stole ki price badal do",
   "entities": [],
   "lang": "roman",
   "voice": false,

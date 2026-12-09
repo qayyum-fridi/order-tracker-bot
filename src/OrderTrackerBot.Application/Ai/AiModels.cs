@@ -67,7 +67,7 @@ public sealed class AiMessageAnalysis
     /// <summary>True when the AI could not be reached (no API key, or the call failed) — distinct from "reached it, not an order".</summary>
     public bool AiUnavailable { get; init; }
     public AiOrderDraft? Order { get; init; }
-    /// <summary>Further orders for other customers in the same message ("Ayesha 2 suit, Bilal 1 kurti").</summary>
+    /// <summary>Further orders for other customers in the same message ("Ayesha 2 suit, Bilal 1 frock").</summary>
     public List<AiOrderDraft> AdditionalOrders { get; init; } = new();
     /// <summary>Set for customer_feedback: the merchant relaying what a buyer thought of an order.</summary>
     public AiCustomerFeedback? Feedback { get; init; }

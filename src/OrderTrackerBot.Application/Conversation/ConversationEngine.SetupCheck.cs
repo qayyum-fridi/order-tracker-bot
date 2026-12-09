@@ -94,7 +94,7 @@ public sealed partial class ConversationEngine
                 if (a.Length < 5) continue;
                 var t1 = n1.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
                 var t2 = n2.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                // "Kurti S" / "Kurti M" differ in one short token: sizes and colours, not a typo.
+                // "Frock S" / "Frock M" differ in one short token: sizes and colours, not a typo.
                 var sizeVariant = t1.Length == t2.Length && t1.Zip(t2).Count(x => x.First != x.Second) == 1
                     && t1.Zip(t2).First(x => x.First != x.Second) is var d && Math.Max(d.First.Length, d.Second.Length) <= 2;
                 if (!sizeVariant && (a == b || TextDistance.Closest(a, new[] { b }, 1) is not null))

@@ -76,7 +76,7 @@ public class ConversationEngineTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "skip", default);
         await engine.HandleIncomingMessageAsync(Phone, default);
         await engine.HandleIncomingMessageAsync(Phone, "Lawn Suit - 3500", default);
-        await engine.HandleIncomingMessageAsync(Phone, "Kurti - 1800", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Frock - 1800", default);
         await engine.HandleIncomingMessageAsync(Phone, "done", default);
         _sentMessages.Clear();
     }
@@ -210,7 +210,7 @@ public class ConversationEngineTests : IDisposable
         await OnboardSellerAsync(db);
         var engine = CreateEngine(db);
 
-        await engine.HandleIncomingMessageAsync(Phone, "Dupatta - 900\nScarf - 600\nShawl - 2500", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Stole - 900\nScarf - 600\nShawl - 2500", default);
 
         Assert.Equal(5, await db.Products.CountAsync());
         Assert.Contains(_sentMessages, m => m.Contains("3 products aapke catalog mein save ho gaye"));
@@ -231,7 +231,7 @@ public class ConversationEngineTests : IDisposable
         await OnboardSellerAsync(db);
         var engine = CreateEngine(db);
         _catalogSheets.Setup(s => s.FetchProductLinesAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new[] { "Dupatta - 900", "Scarf - 600" });
+            .ReturnsAsync(new[] { "Stole - 900", "Scarf - 600" });
 
         await engine.HandleIncomingMessageAsync(Phone, "https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOp/edit", default);
 
@@ -255,8 +255,8 @@ public class ConversationEngineTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Sara, 1 kurti, 03009876543, Gulberg Lahore")]
-    [InlineData("new order: Nimra, 1 kurti, 03211112233")]
+    [InlineData("Sara, 1 frock, 03009876543, Gulberg Lahore")]
+    [InlineData("new order: Nimra, 1 frock, 03211112233")]
     public void OrderText_IsNotMistakenForProductLine(string message)
     {
         Assert.False(CommandParser.TryParseProductLine(message, out _, out _));
@@ -824,7 +824,7 @@ public class ConversationEngineTests : IDisposable
 
         await engine.HandleIncomingMessageAsync(Phone, "add product (detailed)", default);
 
-        Assert.Contains(_sentMessages, m => m.Contains("setup nahi hua") && m.Contains("Kurti - 1800"));
+        Assert.Contains(_sentMessages, m => m.Contains("setup nahi hua") && m.Contains("Frock - 1800"));
     }
 
     [Fact]
@@ -888,7 +888,7 @@ public class ConversationEngineTests : IDisposable
     [Fact]
     public void Clarification_never_offers_the_draft_buttons_as_choices()
     {
-        Assert.Equal(new[] { "Lawn Suit", "Kurti" }, ConversationEngine.UsableClarificationOptions(new[] { "✅ Save", "Lawn Suit", "✏️ Edit", "Kurti", "❌ Cancel" }));
+        Assert.Equal(new[] { "Lawn Suit", "Frock" }, ConversationEngine.UsableClarificationOptions(new[] { "✅ Save", "Lawn Suit", "✏️ Edit", "Frock", "❌ Cancel" }));
         Assert.Equal(new[] { "Naya order add karna chahte hain", "Kisi order ka status update karna chahte hain" },
             ConversationEngine.UsableClarificationOptions(new[] { "✅ Save", "❌ Cancel" }));
     }
@@ -910,15 +910,15 @@ public class ConversationEngineTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Kurti 1800, Dupatta 600, Lawn Suit 3500")]
-    [InlineData("Kurti 3000, Lawn Suit 4000")]
+    [InlineData("Frock 1800, Stole 600, Lawn Suit 3500")]
+    [InlineData("Frock 3000, Lawn Suit 4000")]
     [InlineData("Lipstick Matte Red - 950")]
-    [InlineData("Kurti 1,800")]
-    [InlineData("Kurti 1800 per kg x2")]
-    [InlineData("🧕 Kurti 2 ✨, 🎀 Dupatta 1")]
-    [InlineData("​Kurti 2, Dupatta 1")]
-    [InlineData("Kurti 2, Dupatta 1,,, Shawl 1,")]
-    [InlineData("`Kurti 2 ; Dupatta 1\nShawl 1 & Chadar 1")]
+    [InlineData("Frock 1,800")]
+    [InlineData("Frock 1800 per kg x2")]
+    [InlineData("🧕 Frock 2 ✨, 🎀 Stole 1")]
+    [InlineData("​Frock 2, Stole 1")]
+    [InlineData("Frock 2, Stole 1,,, Shawl 1,")]
+    [InlineData("`Frock 2 ; Stole 1\nShawl 1 & Chadar 1")]
     public void A_list_of_names_and_prices_is_not_a_phone_number(string message) =>
         Assert.True(CommandParser.LooksLikeProductPriceList(message));
 
@@ -949,7 +949,7 @@ public class ConversationEngineTests : IDisposable
         await db.SaveChangesAsync();
         var engine = CreateEngine(db);
 
-        await engine.HandleIncomingMessageAsync(Phone, "Kurti 1800, Dupatta 600, Lawn Suit 3500", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Frock 1800, Stole 600, Lawn Suit 3500", default);
 
         Assert.DoesNotContain(_sentMessages, m => m.Contains("Phone number sahi nahi lagta"));
     }
@@ -1224,8 +1224,8 @@ public class ConversationEngineTests : IDisposable
     }
 
     [Theory]
-    [InlineData("{\"name\":\"Kurti\",\"price\":\"1800\"}")]
-    [InlineData("{\"flow_token\":\"unused\",\"name\":\"Kurti\",\"price\":\"1800\"}")]
+    [InlineData("{\"name\":\"Frock\",\"price\":\"1800\"}")]
+    [InlineData("{\"flow_token\":\"unused\",\"name\":\"Frock\",\"price\":\"1800\"}")]
     public async Task ProductForm_IsRecognizedFromItsFields_WhenFlowTokenIsMissingOrForeign(string json)
     {
         using var db = _dbFactory.CreateContext();
@@ -1234,7 +1234,7 @@ public class ConversationEngineTests : IDisposable
 
         await engine.HandleFlowSubmissionAsync(Phone, json, default);
 
-        Assert.Contains(await db.Products.ToListAsync(), p => p.Name == "Kurti" && p.Price == 1800m);
+        Assert.Contains(await db.Products.ToListAsync(), p => p.Name == "Frock" && p.Price == 1800m);
     }
 
     [Fact]
@@ -1412,13 +1412,13 @@ public class ConversationEngineTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "skip", default);
         await engine.HandleIncomingMessageAsync(Phone, default);
 
-        await engine.HandleIncomingMessageAsync(Phone, "Kurti - 1800", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Frock - 1800", default);
         Assert.Equal(new[] { "➕ Aur product", "📋 Catalog dekhein", "✅ Done" }, labels);
-        Assert.Contains("✅ Add ho gaya: Kurti - Rs.1,800", body);
+        Assert.Contains("✅ Add ho gaya: Frock - Rs.1,800", body);
         Assert.Contains("Catalog mein ab 1 product hain", body);
 
         await engine.HandleIncomingMessageAsync(Phone, "📋 Catalog dekhein", default);
-        Assert.Contains("1. Kurti - Rs.1,800", body);
+        Assert.Contains("1. Frock - Rs.1,800", body);
 
         await engine.HandleIncomingMessageAsync(Phone, "✅ Done", default);
         await engine.HandleIncomingMessageAsync(Phone, "🏪 Sirf dukan par", default);
@@ -1495,7 +1495,7 @@ public class ConversationEngineTests : IDisposable
         Assert.DoesNotContain(_sentMessages, m => m.Contains("pehle catalog complete karein"));
 
         // Onboarding catalog step is still open afterward — a product line still adds to the catalog.
-        await engine.HandleIncomingMessageAsync(Phone, "Kurti - 1800", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Frock - 1800", default);
         Assert.Equal(ConversationState.OnboardingAddProduct, (await db.Sessions.FirstAsync()).State);
         Assert.Equal(1, await db.Products.CountAsync());
     }
@@ -1511,10 +1511,10 @@ public class ConversationEngineTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "Ayesha Collections", default);
         await engine.HandleIncomingMessageAsync(Phone, "skip", default);
         await engine.HandleIncomingMessageAsync(Phone, default);
-        await engine.HandleIncomingMessageAsync(Phone, "Kurti - 1800", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Frock - 1800", default);
         _sentMessages.Clear();
 
-        await engine.HandleIncomingMessageAsync(Phone, "stock Kurti 20", default);
+        await engine.HandleIncomingMessageAsync(Phone, "stock Frock 20", default);
 
         Assert.DoesNotContain(_sentMessages, m => m.Contains("pehle catalog complete karein"));
         Assert.Equal(20, (await db.Products.SingleAsync()).StockQty);
@@ -1574,7 +1574,7 @@ public class ConversationEngineTests : IDisposable
         Assert.Equal(ConversationState.OnboardingAddProduct, (await db.Sessions.FirstAsync()).State);
 
         // The catalog step is genuinely still open — a product line still adds to the catalog.
-        await engine.HandleIncomingMessageAsync(Phone, "Kurti - 1800", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Frock - 1800", default);
         Assert.Equal(1, await db.Products.CountAsync());
     }
 
@@ -1609,7 +1609,7 @@ public class ConversationEngineTests : IDisposable
             });
 
         await engine.HandleIncomingMessageAsync(Phone,
-            "Ayesha 2 lawn suit aur 1 kurti, 0300-1234567, Gulberg Lahore, jazzcash advance, code EID10", default);
+            "Ayesha 2 lawn suit aur 1 frock, 0300-1234567, Gulberg Lahore, jazzcash advance, code EID10", default);
 
         Assert.DoesNotContain(_sentMessages, m => m.Contains("samajh nahi aaya"));
         Assert.True((await db.Sellers.FirstAsync()).OnboardingComplete);
@@ -1756,7 +1756,7 @@ public class ConversationEngineTests : IDisposable
         _ai.Setup(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AiMessageAnalysis { Intent = "unclear", IsOrderAttempt = false, AiUnavailable = true });
 
-        await engine.HandleIncomingMessageAsync(Phone, "Ayesha 2 lawn suit aur 1 kurti, 0300-1234567, Gulberg Lahore", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Ayesha 2 lawn suit aur 1 frock, 0300-1234567, Gulberg Lahore", default);
 
         Assert.Contains(_sentMessages, m => m.Contains("abhi main yeh order parh nahi pa raha"));
         Assert.DoesNotContain(_sentMessages, m => m.Contains("Maaf kijiye, samajh nahi aaya"));
@@ -1779,8 +1779,8 @@ public class ConversationEngineTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Kurti: 1800", "Kurti", 1800)]
-    [InlineData("Kurti = Rs 1800", "Kurti", 1800)]
+    [InlineData("Frock: 1800", "Frock", 1800)]
+    [InlineData("Frock = Rs 1800", "Frock", 1800)]
     [InlineData("Lawn Suit - 3500 rs", "Lawn Suit", 3500)]
     public async Task CatalogStep_AcceptsLooserProductLines(string line, string name, int price)
     {
@@ -1830,7 +1830,7 @@ public class ConversationEngineTests : IDisposable
 
     [Fact]
     public void ProfitMarginQuestion_IsNotAProfitCommand() =>
-        Assert.NotEqual(CommandKind.Profit, CommandParser.TryParse("profit margin on kurti")?.Kind);
+        Assert.NotEqual(CommandKind.Profit, CommandParser.TryParse("profit margin on frock")?.Kind);
 
     [Fact]
     public async Task Profit_UsesSnapshotCost_FallsBackToProductCost_AndSkipsOrdersWithoutCost()
@@ -1839,8 +1839,8 @@ public class ConversationEngineTests : IDisposable
         await OnboardSellerAsync(db);
         var seller = await db.Sellers.FirstAsync();
         var customer = new OrderTrackerBot.Domain.Entities.Customer { SellerId = seller.Id, Name = "Sara", Phone = "03001112222" };
-        var withCost = new OrderTrackerBot.Domain.Entities.Product { SellerId = seller.Id, Name = "Kurti", Price = 400, CostPrice = 200 };
-        var noCost = new OrderTrackerBot.Domain.Entities.Product { SellerId = seller.Id, Name = "Dupatta", Price = 300 };
+        var withCost = new OrderTrackerBot.Domain.Entities.Product { SellerId = seller.Id, Name = "Frock", Price = 400, CostPrice = 200 };
+        var noCost = new OrderTrackerBot.Domain.Entities.Product { SellerId = seller.Id, Name = "Stole", Price = 300 };
         db.AddRange(customer, withCost, noCost);
         await db.SaveChangesAsync();
 
@@ -1853,9 +1853,9 @@ public class ConversationEngineTests : IDisposable
         // Snapshot cost 300 x2 @500, Rs.100 discount: sales 900, cost 600.
         db.Orders.Add(Make(OrderStatus.Pending, 1000, 100, new OrderTrackerBot.Domain.Entities.OrderItem { ProductNameSnapshot = "Suit", UnitPrice = 500, UnitCost = 300, Quantity = 2 }));
         // No snapshot (older order): falls back to the product's current cost 200: sales 400, cost 200.
-        db.Orders.Add(Make(OrderStatus.Delivered, 400, 0, new OrderTrackerBot.Domain.Entities.OrderItem { ProductId = withCost.Id, ProductNameSnapshot = "Kurti", UnitPrice = 400, Quantity = 1 }));
+        db.Orders.Add(Make(OrderStatus.Delivered, 400, 0, new OrderTrackerBot.Domain.Entities.OrderItem { ProductId = withCost.Id, ProductNameSnapshot = "Frock", UnitPrice = 400, Quantity = 1 }));
         // Cost unknown anywhere: left out and reported.
-        db.Orders.Add(Make(OrderStatus.Pending, 300, 0, new OrderTrackerBot.Domain.Entities.OrderItem { ProductId = noCost.Id, ProductNameSnapshot = "Dupatta", UnitPrice = 300, Quantity = 1 }));
+        db.Orders.Add(Make(OrderStatus.Pending, 300, 0, new OrderTrackerBot.Domain.Entities.OrderItem { ProductId = noCost.Id, ProductNameSnapshot = "Stole", UnitPrice = 300, Quantity = 1 }));
         // Cancelled: ignored entirely.
         db.Orders.Add(Make(OrderStatus.Cancelled, 5000, 0, new OrderTrackerBot.Domain.Entities.OrderItem { ProductNameSnapshot = "Suit", UnitPrice = 5000, UnitCost = 1, Quantity = 1 }));
         await db.SaveChangesAsync();
@@ -2069,9 +2069,9 @@ public class ConversationEngineTests : IDisposable
         await db.SaveChangesAsync();
         var order = new OrderTrackerBot.Domain.Entities.Order { SellerId = seller.Id, CustomerId = sara.Id, Subtotal = 5300, DiscountAmount = 300, Total = 5000, DiscountCode = "EID" };
         order.Items.Add(new OrderTrackerBot.Domain.Entities.OrderItem { ProductNameSnapshot = "Lawn Suit", UnitPrice = 3500, Quantity = 1 });
-        order.Items.Add(new OrderTrackerBot.Domain.Entities.OrderItem { ProductNameSnapshot = "Kurti", UnitPrice = 1800, Quantity = 1 });
+        order.Items.Add(new OrderTrackerBot.Domain.Entities.OrderItem { ProductNameSnapshot = "Frock", UnitPrice = 1800, Quantity = 1 });
         var old = new OrderTrackerBot.Domain.Entities.Order { SellerId = seller.Id, CustomerId = sara.Id, Total = 700, CreatedAt = DateTime.UtcNow.AddDays(-90) };
-        old.Items.Add(new OrderTrackerBot.Domain.Entities.OrderItem { ProductNameSnapshot = "Dupatta", UnitPrice = 700, Quantity = 1 });
+        old.Items.Add(new OrderTrackerBot.Domain.Entities.OrderItem { ProductNameSnapshot = "Stole", UnitPrice = 700, Quantity = 1 });
         db.Orders.AddRange(order, old);
         db.Discounts.Add(new OrderTrackerBot.Domain.Entities.Discount { SellerId = seller.Id, Code = "EID10", Type = OrderTrackerBot.Domain.Enums.DiscountType.Percent, Value = 10 });
         await db.SaveChangesAsync();
@@ -2095,7 +2095,7 @@ public class ConversationEngineTests : IDisposable
         var orders = MiniExcelLibs.MiniExcel.Query(new MemoryStream(bytes), useHeaderRow: true, sheetName: "Orders").Cast<IDictionary<string, object>>().ToList();
         var row = Assert.Single(orders);
         Assert.Equal("Sara", row["Customer"]);
-        Assert.Equal("1 x Lawn Suit; 1 x Kurti", row["Items"]);
+        Assert.Equal("1 x Lawn Suit; 1 x Frock", row["Items"]);
         Assert.Equal("03001112222", row["Phone"]);
         var items = MiniExcelLibs.MiniExcel.Query(new MemoryStream(bytes), useHeaderRow: true, sheetName: "Order Items").Cast<IDictionary<string, object>>().ToList();
         Assert.Equal(2, items.Count);
@@ -2482,11 +2482,11 @@ public class ConversationEngineTests : IDisposable
                     CustomerName = "Sara",
                     Phone = "03009876543",
                     Address = "Gulberg Lahore",
-                    Items = { new AiOrderItemDraft { ProductName = "Kurti", MatchedCatalogProductName = "Kurti", Quantity = 1 } }
+                    Items = { new AiOrderItemDraft { ProductName = "Frock", MatchedCatalogProductName = "Frock", Quantity = 1 } }
                 }
             });
 
-        await engine.HandleIncomingMessageAsync(Phone, "Sara, 1 kurti, 03009876543, Gulberg Lahore", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Sara, 1 frock, 03009876543, Gulberg Lahore", default);
         Assert.Contains(_sentMessages, m => m.Contains("Confirm order") && m.Contains("Sara"));
 
         _sentMessages.Clear();
@@ -2499,12 +2499,12 @@ public class ConversationEngineTests : IDisposable
         Assert.Equal(OrderStatus.Pending, order.Status);
     }
 
-    // Kurti is 1800 in the catalog; Price B for it is 1600. Sara is the buyer; her price group is the argument.
+    // Frock is 1800 in the catalog; Price B for it is 1600. Sara is the buyer; her price group is the argument.
     private async Task SetupPriceGroupAsync(AppDbContext db, string? buyerGroup)
     {
         var seller = await db.Sellers.FirstAsync(s => s.WhatsAppPhoneNumber == Phone);
-        var kurti = await db.Products.FirstAsync(p => p.SellerId == seller.Id && p.Name == "Kurti");
-        kurti.PriceB = 1600;
+        var frock = await db.Products.FirstAsync(p => p.SellerId == seller.Id && p.Name == "Frock");
+        frock.PriceB = 1600;
         db.Customers.Add(new OrderTrackerBot.Domain.Entities.Customer { SellerId = seller.Id, Name = "Sara", Phone = "03009876543", PriceGroup = buyerGroup });
         await db.SaveChangesAsync();
     }
@@ -2518,7 +2518,7 @@ public class ConversationEngineTests : IDisposable
         var engine = CreateEngine(db);
         StatedPriceOrder(null);
 
-        await engine.HandleIncomingMessageAsync(Phone, "Sara ne kurti li, 03009876543, Gulberg Lahore", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Sara ne frock li, 03009876543, Gulberg Lahore", default);
         Assert.Contains(_sentMessages, m => m.Contains("Confirm order"));
         await engine.HandleIncomingMessageAsync(Phone, "yes", default);
 
@@ -2535,7 +2535,7 @@ public class ConversationEngineTests : IDisposable
         var engine = CreateEngine(db);
         StatedPriceOrder(null);
 
-        await engine.HandleIncomingMessageAsync(Phone, "Sara ne kurti li, 03009876543, Gulberg Lahore", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Sara ne frock li, 03009876543, Gulberg Lahore", default);
         await engine.HandleIncomingMessageAsync(Phone, "yes", default);
 
         var order = await db.Orders.SingleAsync();
@@ -2555,7 +2555,7 @@ public class ConversationEngineTests : IDisposable
         _sender.Setup(s => s.SendListMessageAsync(Phone, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<MenuSection>>(), It.IsAny<CancellationToken>()))
             .Callback<string, string, string, IReadOnlyList<MenuSection>, CancellationToken>((_, body, _, _, _) => _sentMessages.Add(body)).Returns(Task.CompletedTask);
 
-        await engine.HandleIncomingMessageAsync(Phone, "Sara ne kurti 1800 ki li, 03009876543, Gulberg Lahore", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Sara ne frock 1800 ki li, 03009876543, Gulberg Lahore", default);
         Assert.Contains(_sentMessages, m => m.Contains("Qeemat mein farq") && m.Contains("1,600") && m.Contains("1,800"));
 
         _sentMessages.Clear();
@@ -2595,7 +2595,7 @@ public class ConversationEngineTests : IDisposable
                     CustomerName = customer,
                     Phone = phone,
                     Address = "Gulberg Lahore",
-                    Items = { new AiOrderItemDraft { ProductName = "Kurti", MatchedCatalogProductName = "Kurti", Quantity = 1, StatedUnitPrice = stated } }
+                    Items = { new AiOrderItemDraft { ProductName = "Frock", MatchedCatalogProductName = "Frock", Quantity = 1, StatedUnitPrice = stated } }
                 }
             });
     }
@@ -2613,7 +2613,7 @@ public class ConversationEngineTests : IDisposable
         _sender.Setup(s => s.SendListMessageAsync(Phone, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<MenuSection>>(), It.IsAny<CancellationToken>()))
             .Callback<string, string, string, IReadOnlyList<MenuSection>, CancellationToken>((_, body, _, _, _) => _sentMessages.Add(body)).Returns(Task.CompletedTask);
 
-        await engine.HandleIncomingMessageAsync(Phone, "Sara ne kurti 1500 ki li, 03009876543, Gulberg Lahore", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Sara ne frock 1500 ki li, 03009876543, Gulberg Lahore", default);
         Assert.Contains(_sentMessages, m => m.Contains("Qeemat mein farq") && m.Contains("1,800") && m.Contains("1,500"));
         Assert.DoesNotContain(_sentMessages, m => m.Contains("Confirm order"));
 
@@ -2623,7 +2623,7 @@ public class ConversationEngineTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "yes", default);
 
         Assert.Equal(expectedTotal, (int)(await db.Orders.SingleAsync()).Total);
-        var catalogPrice = (await db.Products.FirstAsync(p => p.Name == "Kurti")).Price;
+        var catalogPrice = (await db.Products.FirstAsync(p => p.Name == "Frock")).Price;
         Assert.Equal(choice == "3" ? 1500m : 1800m, catalogPrice);
     }
 
@@ -2637,7 +2637,7 @@ public class ConversationEngineTests : IDisposable
         var engine = CreateEngine(db);
         StatedPriceOrder(stated);
 
-        await engine.HandleIncomingMessageAsync(Phone, "Sara ne kurti li, 03009876543, Gulberg Lahore", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Sara ne frock li, 03009876543, Gulberg Lahore", default);
 
         Assert.Contains(_sentMessages, m => m.Contains("Confirm order"));
         Assert.DoesNotContain(_sentMessages, m => m.Contains("Qeemat mein farq"));
@@ -2652,7 +2652,7 @@ public class ConversationEngineTests : IDisposable
         StatedPriceOrder(1500);
         _sender.Setup(s => s.SendListMessageAsync(Phone, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<MenuSection>>(), It.IsAny<CancellationToken>()))
             .Callback<string, string, string, IReadOnlyList<MenuSection>, CancellationToken>((_, body, _, _, _) => _sentMessages.Add(body)).Returns(Task.CompletedTask);
-        await engine.HandleIncomingMessageAsync(Phone, "Sara ne kurti 1500 ki li, 03009876543, Gulberg Lahore", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Sara ne frock 1500 ki li, 03009876543, Gulberg Lahore", default);
 
         _sentMessages.Clear();
         await engine.HandleIncomingMessageAsync(Phone, "haan theek hai", default);
@@ -2676,15 +2676,15 @@ public class ConversationEngineTests : IDisposable
                     CustomerName = "Sara",
                     Phone = "03009876543",
                     Address = "Gulberg Lahore",
-                    Items = { new AiOrderItemDraft { ProductName = "Kurti", MatchedCatalogProductName = "Kurti", Quantity = 1 } }
+                    Items = { new AiOrderItemDraft { ProductName = "Frock", MatchedCatalogProductName = "Frock", Quantity = 1 } }
                 }
             });
 
-        await engine.HandleIncomingMessageAsync(Phone, "Sara, 1 kurti, 03009876543, Gulberg Lahore", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Sara, 1 frock, 03009876543, Gulberg Lahore", default);
         await engine.HandleIncomingMessageAsync(Phone, "yes", default);
         _sentMessages.Clear();
 
-        await engine.HandleIncomingMessageAsync(Phone, "Sara, 1 kurti, 03009876543, Gulberg Lahore", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Sara, 1 frock, 03009876543, Gulberg Lahore", default);
         Assert.Contains(_sentMessages, m => m.Contains("Milta-julta order"));
         Assert.Equal(ConversationState.AwaitingDuplicateOrderConfirmation, (await db.Sessions.FirstAsync()).State);
         _sentMessages.Clear();
@@ -2713,10 +2713,10 @@ public class ConversationEngineTests : IDisposable
                 {
                     CustomerName = "Bilal",
                     Phone = "03001112222",
-                    Items = { new AiOrderItemDraft { ProductName = "Kurti", MatchedCatalogProductName = "Kurti", Quantity = 1 } }
+                    Items = { new AiOrderItemDraft { ProductName = "Frock", MatchedCatalogProductName = "Frock", Quantity = 1 } }
                 }
             });
-        await engine.HandleIncomingMessageAsync(Phone, "Bilal, 1 kurti, 03001112222", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Bilal, 1 frock, 03001112222", default);
         await engine.HandleIncomingMessageAsync(Phone, "yes", default);
         var order = await db.Orders.SingleAsync();
         _sentMessages.Clear();
@@ -2775,7 +2775,7 @@ public class ConversationEngineTests : IDisposable
     private async Task PlaceOrderAsync(ConversationEngine engine, int n, string? answer)
     {
         StatedPriceOrder(1500, $"Buyer {n}", $"03001{n:D6}");
-        await engine.HandleIncomingMessageAsync(Phone, $"Buyer {n} ne kurti 1500 ki li, Gulberg Lahore", default);
+        await engine.HandleIncomingMessageAsync(Phone, $"Buyer {n} ne frock 1500 ki li, Gulberg Lahore", default);
         if (answer is not null) await engine.HandleIncomingMessageAsync(Phone, answer, default);
     }
 
@@ -2902,14 +2902,14 @@ public class ConversationEngineTests : IDisposable
         for (var n = 1; n <= 6; n++)
         {
             StatedPriceOrder(null, $"Buyer {n}", $"03001{n:D6}");
-            await engine.HandleIncomingMessageAsync(Phone, $"Buyer {n} ne kurti li, delivery 200, Gulberg Lahore", default);
+            await engine.HandleIncomingMessageAsync(Phone, $"Buyer {n} ne frock li, delivery 200, Gulberg Lahore", default);
             await engine.HandleIncomingMessageAsync(Phone, "delivery 350", default);
             await engine.HandleIncomingMessageAsync(Phone, "yes", default);
         }
 
         StatedPriceOrder(null, "Buyer 7", "03001000007");
         _sentMessages.Clear();
-        await engine.HandleIncomingMessageAsync(Phone, "Buyer 7 ne kurti li, delivery 200, Gulberg Lahore", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Buyer 7 ne frock li, delivery 200, Gulberg Lahore", default);
         Assert.Contains(_sentMessages, m => m.Contains("Delivery charge kaunsa"));
 
         await engine.HandleIncomingMessageAsync(Phone, "1", default);

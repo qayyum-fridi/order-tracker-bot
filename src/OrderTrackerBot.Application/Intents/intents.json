@@ -754,8 +754,8 @@
       "kind": "Loss",
       "description": "Record damaged, lost or stained stock.",
       "examples": [
-        "2 Kurti kharab ho gayi",
-        "loss 2 Kurti damaged"
+        "2 Frock kharab ho gayi",
+        "loss 2 Frock damaged"
       ],
       "slots": {
         "qty": {
@@ -979,8 +979,8 @@
       "description": "Add a product with its sale price: name and price.",
       "examples": [
         "naya product",
-        "Kurti 1800 wala product add karo",
-        "Kurti - 1800 rakh do"
+        "Frock 1800 wala product add karo",
+        "Frock - 1800 rakh do"
       ],
       "slots": {
         "name": {
@@ -1236,8 +1236,8 @@
       "kind": "EditProduct",
       "description": "Change a product's sale price.",
       "examples": [
-        "Kurti ka rate 1900 kar do",
-        "edit product: Kurti - 1900"
+        "Frock ka rate 1900 kar do",
+        "edit product: Frock - 1900"
       ],
       "slots": {
         "name": {
@@ -1262,8 +1262,8 @@
       "kind": "DeleteProduct",
       "description": "Remove a product from the catalog.",
       "examples": [
-        "Kurti hata do",
-        "delete product: Kurti"
+        "Frock hata do",
+        "delete product: Frock"
       ],
       "slots": {
         "name": {
@@ -1341,7 +1341,7 @@
       "description": "One product's sales this month against last month.",
       "examples": [
         "Polo Shirt ka report",
-        "Kurti ki sale is mahine"
+        "Frock ki sale is mahine"
       ],
       "slots": {
         "product": {
@@ -1357,7 +1357,7 @@
       "kind": "BuyerEnquiry",
       "description": "Write down a buyer's question about a product.",
       "examples": [
-        "enquiry Kurti blue",
+        "enquiry Frock blue",
         "buyer ne pucha Lawn Suit"
       ],
       "slots": {
@@ -1387,7 +1387,7 @@
       "kind": "BarcodeSet",
       "description": "Save a product's barcode for the scanner.",
       "examples": [
-        "Kurti ka barcode 8961234567890"
+        "Frock ka barcode 8961234567890"
       ],
       "slots": {
         "product": {
@@ -1406,7 +1406,7 @@
       "kind": "BarcodeSet",
       "description": "Remove a product's barcode.",
       "examples": [
-        "barcode remove Kurti"
+        "barcode remove Frock"
       ],
       "slots": {
         "product": {
@@ -1502,8 +1502,8 @@
       "kind": "Stock",
       "description": "Set a product's stock count.",
       "examples": [
-        "Kurti ka stock 20",
-        "stock Kurti 20"
+        "Frock ka stock 20",
+        "stock Frock 20"
       ],
       "slots": {
         "product": {
@@ -1526,8 +1526,8 @@
       "kind": "Stock",
       "description": "Add units to a product's stock.",
       "examples": [
-        "Kurti mein 10 aur aaye",
-        "stock Kurti +10"
+        "Frock mein 10 aur aaye",
+        "stock Frock +10"
       ],
       "slots": {
         "product": {
@@ -1547,8 +1547,8 @@
       "kind": "Stock",
       "description": "Stop tracking a product's stock.",
       "examples": [
-        "Kurti ka stock band karo",
-        "stock Kurti off"
+        "Frock ka stock band karo",
+        "stock Frock off"
       ],
       "slots": {
         "product": {
@@ -2977,7 +2977,7 @@
       "description": "Products whose price should go up.",
       "examples": [
         "price review",
-        "dupatte ki qeemat barhani chahiye"
+        "stole ki qeemat barhani chahiye"
       ],
       "slots": {},
       "template": "price review"
@@ -3476,7 +3476,7 @@
       "kind": "Insight",
       "description": "What sells together with one product.",
       "examples": [
-        "kurti ke saath kya bikta hai"
+        "frock ke saath kya bikta hai"
       ],
       "slots": {
         "product": {
@@ -4240,10 +4240,10 @@
       "entity": "custom_field",
       "action": "set",
       "kind": "CustomFieldSet",
-      "description": "Set a custom field's value on one named product, customer or order (e.g. Kurti ka Fabric Cotton hai).",
+      "description": "Set a custom field's value on one named product, customer or order (e.g. Frock ka Fabric Cotton hai).",
       "examples": [
-        "Kurti ka fabric cotton set karo",
-        "set product Kurti Fabric = Cotton",
+        "Frock ka fabric cotton set karo",
+        "set product Frock Fabric = Cotton",
         "customer Sara ka birthday 5 May set karo"
       ],
       "slots": {

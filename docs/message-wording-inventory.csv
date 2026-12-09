@@ -104,7 +104,7 @@ cash-drawer.004,src/OrderTrackerBot.Application/Templates/Messages/cash-drawer.j
 Din bhar likhein:
 cash in 500 chhutta
 cash out 300 chai
-cash sale 1200 dupatta
+cash sale 1200 stole
 
 Shaam ko gine hue paise likhein:
 drawer close 12000",dynamic (has slots),,yes,yes,,
@@ -129,7 +129,7 @@ cash-drawer.012,src/OrderTrackerBot.Application/Templates/Messages/cash-drawer.j
 Ab yeh likh sakte hain:
 cash in 500 chhutta
 cash out 300 chai
-cash sale 1200 dupatta
+cash sale 1200 stole
 drawer close 12000",dynamic (has slots),,yes,yes,,
 cash-drawer.013,src/OrderTrackerBot.Application/Templates/Messages/cash-drawer.json:14,Pehle drawer kholein: drawer open 5000 (phir cash in / cash out likh sakte hain).,static,,yes,yes,,
 cash-drawer.014,src/OrderTrackerBot.Application/Templates/Messages/cash-drawer.json:15,Is drawer mein hatane ko koi entry nahi.,static,,yes,yes,,
@@ -638,14 +638,14 @@ Apni fields banayein:
 • add field order Gift Note
 • add field product Cost: number private (receipt par nahi aayegi)
 
-Phir value likhein: set product Kurti Fabric = Cotton, ya sirf ""set product Kurti"" likh kar chunein.",static,,yes,yes,,
+Phir value likhein: set product Frock Fabric = Cotton, ya sirf ""set product Frock"" likh kar chunein.",static,,yes,yes,,
 customfields.053,src/OrderTrackerBot.Application/Templates/Messages/customfields.json:54,"🏷️ Custom fields:
 
 {0}
 
 Nayi: ""add field product Fabric"" · chunne wali: ""add field product Fabric: Cotton, Lawn"" · ""…: number"" / ""…: date"" · ""…private""
-Value: ""set product Kurti Fabric = Cotton"" ya ""set product Kurti""
-Dekhein: ""fields product Kurti""
+Value: ""set product Frock Fabric = Cotton"" ya ""set product Frock""
+Dekhein: ""fields product Frock""
 Hatayein: ""remove field product Fabric""",dynamic (has slots),,yes,yes,,
 customfields.054,src/OrderTrackerBot.Application/Templates/Messages/customfields.json:55,"Pehle {0} field banayein: ""add field {0} Fabric"" (ya choices ke saath: ""add field {0} Fabric: Cotton, Lawn"")",dynamic (has slots),,yes,yes,,
 customfields.055,src/OrderTrackerBot.Application/Templates/Messages/customfields.json:56,"{0} ki yeh field nahi mili. Maujood: {1}
@@ -2199,7 +2199,7 @@ pack.002,src/OrderTrackerBot.Application/Templates/Messages/model-first.json:35,
 pack.003,src/OrderTrackerBot.Application/Templates/Messages/model-first.json:36,✅ {0} ka stock {1} piece barh gaya. Ab stock: {2}.,dynamic (has slots),,yes,yes,,
 model-first.howto.addstock,src/OrderTrackerBot.Application/Templates/Messages/model-first.json:37,"📦 Stock barhane ke liye product ka naam aur ginti bol dein, jaise:
 
-""tel ke 2 carton aur aaye"" ya ""kurti 5 aur aa gayi""",static,,yes,yes,,
+""tel ke 2 carton aur aaye"" ya ""frock 5 aur aa gayi""",static,,yes,yes,,
 notice.buyer.001,src/OrderTrackerBot.Application/Templates/Messages/notice.json:2,"ℹ️ Bot buyer ko message nahi bhejta. Buyer ko receipt dene ke liye ""receipt 12"" likhein, phir PDF unhe forward karein.",static,,yes,yes,,
 notice.undo.001,src/OrderTrackerBot.Application/Templates/Messages/notice.json:3,"ℹ️ Abhi sirf aakhri kaam wapas kiya ja sakta hai. ""undo"" likhein. Kisi ek order ke liye alag undo abhi nahi hai.",static,,yes,yes,,
 notice.phone.001,src/OrderTrackerBot.Application/Templates/Messages/notice.json:4,"⚠️ Phone sahi nahi hai. 11 digit likhein, jaise: ""Sara ka phone 03001234567"".",static,,yes,yes,,

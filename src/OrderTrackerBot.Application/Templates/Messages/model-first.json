@@ -7,11 +7,11 @@
   "model-first.pick": "🤔 Pakka nahi hua ke aap kya karna chahte hain. Neeche se ek chunein:",
   "model-first.decline": "🙏 Yeh kaam abhi main nahi karta. Kya aap in mein se kuch karna chahte hain?",
   "model-stock.001": "❓ {0} ka stock {1} se {2} kar dein? Haan ke liye YES likhein, nahi ke liye NO.",
-  "guided.stock": "📦 Kis product ka stock kitna rakhna hai? Barae meherbani aise likhein: \"stock Kurti 20\"",
+  "guided.stock": "📦 Kis product ka stock kitna rakhna hai? Barae meherbani aise likhein: \"stock Frock 20\"",
   "model-loss.001": "❓ {0} x {1} kharab / zaya stock likh dein? Stock kam ho jayega. Haan ke liye YES likhein, nahi ke liye NO.",
   "model-delivery.001": "❓ Naye orders ki delivery {0} rakh dein? Haan ke liye YES likhein, nahi ke liye NO.",
   "model-delivery.002": "❓ Order #{0} ({1}) ki delivery {2} kar dein? Haan ke liye YES likhein, nahi ke liye NO.",
-  "guided.loss": "📉 Kaun sa product aur kitne kharab ya gum hue? Barae meherbani aise likhein: \"loss 2 Kurti damaged\"",
+  "guided.loss": "📉 Kaun sa product aur kitne kharab ya gum hue? Barae meherbani aise likhein: \"loss 2 Frock damaged\"",
   "guided.delivery": "🚚 Delivery charge kitna aur kis ke liye? Barae meherbani aise likhein: \"order 12 delivery 300\" ya \"delivery charge 200\"",
   "model-expense.001": "❓ {0} ka kharcha {1} likh dein? Haan ke liye YES likhein, nahi ke liye NO.",
   "model-expense.002": "❓ Har mahine ki 1 tareekh ko {0}: {1} khud likh dein? Haan ke liye YES likhein, nahi ke liye NO.",
@@ -42,5 +42,5 @@
   "pack.001": "❓ {0} ke ek carton mein kitne piece aate hain? Barae meherbani bata dein, jaise: \"ek carton mein 10 piece\".",
   "pack.002": "❓ {0} ke kitne piece ya carton aaye hain? Barae meherbani ginti bata dein.",
   "pack.003": "✅ {0} ka stock {1} piece barh gaya. Ab stock: {2}.",
-  "model-first.howto.addstock": "📦 Stock barhane ke liye product ka naam aur ginti bol dein, jaise:\n\n\"tel ke 2 carton aur aaye\" ya \"kurti 5 aur aa gayi\""
+  "model-first.howto.addstock": "📦 Stock barhane ke liye product ka naam aur ginti bol dein, jaise:\n\n\"tel ke 2 carton aur aaye\" ya \"frock 5 aur aa gayi\""
 }

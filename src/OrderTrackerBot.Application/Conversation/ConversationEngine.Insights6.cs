@@ -312,7 +312,7 @@ public partial class ConversationEngine
         var units = returned.SelectMany(o => o.Items).ToList();
         var backInStock = units.Where(i => i.ProductId is { } id && tracked.Contains(id)).Sum(i => i.Quantity);
         await ReplyAsync(seller,
-            MessageTemplates.Get("insights6.019", label, returned.Count, units.Sum(i => i.Quantity), backInStock, (units.Sum(i => i.Quantity) - backInStock > 0 ? $"Stock track na hone wale: {units.Sum(i => i.Quantity) - backInStock} piece\n" : ""), losses.Sum(l => l.Quantity), Formatters.Money(losses.Sum(l => l.Quantity * l.UnitCost)), (losses.Count == 0 ? "\nRaaste mein kharab ya gum hone ka bot khud nahi jaanta — jab ho to likhein: \"loss Kurti 2 damaged\"." : "")), ct);
+            MessageTemplates.Get("insights6.019", label, returned.Count, units.Sum(i => i.Quantity), backInStock, (units.Sum(i => i.Quantity) - backInStock > 0 ? $"Stock track na hone wale: {units.Sum(i => i.Quantity) - backInStock} piece\n" : ""), losses.Sum(l => l.Quantity), Formatters.Money(losses.Sum(l => l.Quantity * l.UnitCost)), (losses.Count == 0 ? "\nRaaste mein kharab ya gum hone ka bot khud nahi jaanta — jab ho to likhein: \"loss Frock 2 damaged\"." : "")), ct);
         SuggestNext("stock", "return rate");
     }
 

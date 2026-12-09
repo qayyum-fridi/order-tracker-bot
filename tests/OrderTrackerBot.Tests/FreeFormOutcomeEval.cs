@@ -95,9 +95,9 @@ public class FreeFormOutcomeEval
         await db.SaveChangesAsync();
         var shirt = new Product { SellerId = seller.Id, Name = "Shirt", Price = 1800 };
         var lawn = new Product { SellerId = seller.Id, Name = "Lawn Suit", Price = 3500 };
-        var dupatta = new Product { SellerId = seller.Id, Name = "Dupatta", Price = 600 };
-        var kurti = new Product { SellerId = seller.Id, Name = "Kurti", Price = 1200 };
-        db.Products.AddRange(shirt, lawn, dupatta, kurti);
+        var stole = new Product { SellerId = seller.Id, Name = "Stole", Price = 600 };
+        var frock = new Product { SellerId = seller.Id, Name = "Frock", Price = 1200 };
+        db.Products.AddRange(shirt, lawn, stole, frock);
         var sara = new Customer { SellerId = seller.Id, Name = "Sara Khan", Phone = "03004445566", Address = "Model Town", City = "Lahore" };
         var bilal = new Customer { SellerId = seller.Id, Name = "Bilal Ahmed", Phone = "03215557788", Address = "Gulberg", City = "Lahore" };
         var aliRaza = new Customer { SellerId = seller.Id, Name = "Ali Raza", Phone = "03331112233", Address = "Saddar", City = "Karachi" };
@@ -107,7 +107,7 @@ public class FreeFormOutcomeEval
         db.Orders.AddRange(
             OrderOf(seller, sara, OrderStatus.Pending, (shirt, 2)),
             OrderOf(seller, bilal, OrderStatus.Pending, (lawn, 1)),
-            OrderOf(seller, aliRaza, OrderStatus.Shipped, (dupatta, 3)));
+            OrderOf(seller, aliRaza, OrderStatus.Shipped, (stole, 3)));
         await db.SaveChangesAsync();
     }
 
@@ -408,7 +408,7 @@ public class FreeFormOutcomeEval
     [Fact]
     public async Task Scorer_counts_the_generic_reply_as_a_dead_end()
     {
-        var row = Load().Single(r => r.Id == "F026"); // "Dupatta ab nahi bechti, list se hata do"
+        var row = Load().Single(r => r.Id == "F026"); // "Stole ab nahi bechti, list se hata do"
         var outcome = await RunAsync(row, new FixedInterpreter(new TurnAction { Action = TurnAction.HelpOrChat }));
 
         Assert.True(outcome.Verdict == Verdict.DeadEnd, $"{outcome.Verdict}: {outcome.Replies}");

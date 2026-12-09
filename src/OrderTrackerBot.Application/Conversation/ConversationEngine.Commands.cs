@@ -1204,7 +1204,7 @@ public partial class ConversationEngine
     }
 
     /// <summary>
-    /// The seller described products they sell ("teen khaddar chadar aur do wool dupatte naye products hain") — not an order. Products that came
+    /// The seller described products they sell ("teen khaddar chadar aur do wool stole naye products hain") — not an order. Products that came
     /// with a price are saved; for the rest the bot asks for the price instead of guessing one.
     /// </summary>
     private async Task HandleNewProductsAsync(Seller seller, SessionContextData ctx, IReadOnlyList<AiNewProduct> products, string? sourceText, CancellationToken ct)

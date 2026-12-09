@@ -46,11 +46,11 @@ public class ScreenshotProductTests
             Attributes = new Dictionary<string, string>
             {
                 ["fabric"] = "Premium Khaddar",
-                ["dupatta"] = "Printed Tissue Silk 2.5m",
+                ["stole"] = "Printed Tissue Silk 2.5m",
             },
         };
 
-        Assert.Equal("Unstitched 3 Piece Printed Suit - 7590, color Mustard, fabric: Premium Khaddar, dupatta: Printed Tissue Silk 2.5m",
+        Assert.Equal("Unstitched 3 Piece Printed Suit - 7590, color Mustard, fabric: Premium Khaddar, stole: Printed Tissue Silk 2.5m",
             ConversationEngine.ScreenshotProductLine(product));
     }
 

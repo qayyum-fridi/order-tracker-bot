@@ -65,7 +65,7 @@ public class CasualPhrasingTests
     [InlineData("Ali ko list se hata do", false)]
     [InlineData("Shirt ab nahi bechti, list se hata do", false)]
     [InlineData("Bilal ko customer list se hata do", false)]
-    [InlineData("order 5 se kurti hata do", false)]
+    [InlineData("order 5 se frock hata do", false)]
     public void ProductRemoval_OnlyForAShortProductName(string text, bool isDeleteProduct) =>
         Assert.Equal(isDeleteProduct, CommandParser.TryParse(text)?.Kind == CommandKind.DeleteProduct);
 

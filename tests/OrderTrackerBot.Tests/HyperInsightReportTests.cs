@@ -527,7 +527,7 @@ public class HyperInsightReportTests : IDisposable
         await SaleAsync(sara, now.AddDays(-45), lawn, 1); await SaleAsync(sara, now.AddDays(-45), tee, 10);       // premium 3500 / 6500
         await SaleAsync(sara, now.AddDays(-5), lawn, 3); await SaleAsync(sara, now.AddDays(-5), tee, 4);          // premium 10500 / 11700
 
-        var reply = await AskAsync("kya customers ab mehnge lawn suit ki taraf ja rahe hain ya sasti kurtion ki sale barh rahi hai trend kis taraf shift ho raha hai");
+        var reply = await AskAsync("kya customers ab mehnge lawn suit ki taraf ja rahe hain ya sasti frocks ki sale barh rahi hai trend kis taraf shift ho raha hai");
 
         Assert.Contains("Pehle 30 din: mehnge maal ka hissa 53.8% sale (1 piece)", reply);
         Assert.Contains("Pichle 30 din: mehnge maal ka hissa 89.7% sale (3 piece)", reply);

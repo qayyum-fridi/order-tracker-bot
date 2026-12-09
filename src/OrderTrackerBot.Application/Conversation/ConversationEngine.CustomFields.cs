@@ -12,7 +12,7 @@ namespace OrderTrackerBot.Application.Conversation;
 // Seller-defined attributes (WordPress-style custom fields) on products, customers and orders.
 //   add field product Fabric            free text          add field product Fabric: Cotton, Lawn   choice (tap to select)
 //   add field product Weight: number    add field customer Birthday: date    add field product Cost private   (never on receipts / shared catalog)
-//   set product Kurti Fabric = Cotton   set product Kurti Fabric   set product Kurti   fields   fields product Kurti
+//   set product Frock Fabric = Cotton   set product Frock Fabric   set product Frock   fields   fields product Frock
 public partial class ConversationEngine
 {
     private const int MaxCustomFieldsPerEntity = 10;
@@ -44,14 +44,14 @@ public partial class ConversationEngine
 
     private static string FieldExample(CustomFieldEntity entity, string field) => entity switch
     {
-        CustomFieldEntity.Product => $"set product Kurti {field} = ...",
+        CustomFieldEntity.Product => $"set product Frock {field} = ...",
         CustomFieldEntity.Customer => $"set customer Sara {field} = ...",
         _ => $"set order 12 {field} = ..."
     };
 
     private static string FieldRecordExample(CustomFieldEntity entity) => entity switch
     {
-        CustomFieldEntity.Product => "Kurti",
+        CustomFieldEntity.Product => "Frock",
         CustomFieldEntity.Customer => "Sara",
         _ => "12"
     };
@@ -354,9 +354,9 @@ public partial class ConversationEngine
         var label = FieldEntityLabel(entity);
         var fields = await FieldsForAsync(seller, entity, ct);
         var lhs = cmd.Text2!.Trim();
-        var tapping = cmd.Text3 is null; // "set product Kurti [Fabric]" without "=" -> pick from buttons/list
+        var tapping = cmd.Text3 is null; // "set product Frock [Fabric]" without "=" -> pick from buttons/list
 
-        // The field name is the longest defined name that ends the text before "=": "Kurti Fabric" -> record "Kurti", field "Fabric".
+        // The field name is the longest defined name that ends the text before "=": "Frock Fabric" -> record "Frock", field "Fabric".
         var field = fields
             .Where(f => lhs.EndsWith(f.Name, StringComparison.OrdinalIgnoreCase)
                         && (lhs.Length == f.Name.Length || char.IsWhiteSpace(lhs[lhs.Length - f.Name.Length - 1])))

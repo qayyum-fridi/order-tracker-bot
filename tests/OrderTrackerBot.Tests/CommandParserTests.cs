@@ -88,7 +88,7 @@ public class CommandParserTests
     [Theory]
     [InlineData("Lawn Suit 3pc - 3500, cost 2400, stock 20, category lawn")]
     [InlineData("Shirt - 1800, cost 1100, stock 15, category stitched")]
-    [InlineData("Dupatta - 600")]
+    [InlineData("Stole - 600")]
     public void OnboardingExampleLines_AreProductLines(string line) => Assert.Equal(CommandKind.AddProduct, CommandParser.TryParse(line)!.Kind);
 
     [Theory]
@@ -952,7 +952,7 @@ public class NewProductPrefixTests
 {
     [Theory]
     [InlineData("naya product: Shirt - 1800", "Shirt", 1800)]
-    [InlineData("new product: Dupatta - 600, cost 300,", "Dupatta", 600)]
+    [InlineData("new product: Stole - 600, cost 300,", "Stole", 600)]
     [InlineData("Naya Product : Shawl - 2,200", "Shawl", 2200)]
     public void TheMenuWording_AddsAProduct(string text, string name, int price)
     {
@@ -972,9 +972,9 @@ public class NewProductPrefixTests
 public class ProductLineEndingInStockTests
 {
     [Theory]
-    [InlineData("Dupatta - 600, cost 300, stock 50", "Dupatta", 600)]
+    [InlineData("Stole - 600, cost 300, stock 50", "Stole", 600)]
     [InlineData("Shirt - 1800, stock 10", "Shirt", 1800)]
-    [InlineData("Dupatta - 600, cost 300,", "Dupatta", 600)]
+    [InlineData("Stole - 600, cost 300,", "Stole", 600)]
     public void AProductLineWithTrailingStock_IsAProduct_NotAStockCommand(string text, string name, int price)
     {
         var parsed = CommandParser.TryParse(text)!;

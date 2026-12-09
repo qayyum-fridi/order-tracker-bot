@@ -28,7 +28,7 @@ public class TurnHeldOutEval
 
     private static readonly string[] Names = { "Zainab", "Fatima", "Usman", "Nadia", "Bilal", "Sana", "Zara", "Ahmed", "Hina", "Ali", "Sara", "Imran" };
     private static readonly string[] UrduNames = { "فاطمہ", "عثمان", "نادیہ", "بلال", "سانیہ", "زارا", "احمد", "حنا", "علی", "سارہ", "عمران", "یاسمین" };
-    private static readonly string[] Products = { "shirt", "kurti", "shawl", "dupatta", "lawn suit", "bag", "chappal" };
+    private static readonly string[] Products = { "shirt", "frock", "shawl", "stole", "lawn suit", "bag", "chappal" };
     private static readonly string[] UrduProducts = { "شرٹ", "کرتی", "شال", "دوپٹہ", "لان سوٹ", "بیگ", "چپل" };
     private static readonly string[] UrduCounts = { "ایک", "دو", "تین", "چار", "پانچ" };
     private static readonly string[] Amounts = { "500", "1000", "2000", "750" };
@@ -36,7 +36,7 @@ public class TurnHeldOutEval
     private static readonly string[] RomanOrder =
     {
         "{C} ko {N} {P} bhej do", "{C} ke liye {N} {P} likh do", "{N} {P} {C} ko, cod", "order: {C}, {N} {P}, delivery 150",
-        "new order {C} {N} {P}", "{C} ka order {N} {P}", "send {N} {P} to {C}", "order for {C}: {N} {P}", "{C} ko {N} {P} aur 1 dupatta bhej dein",
+        "new order {C} {N} {P}", "{C} ka order {N} {P}", "send {N} {P} to {C}", "order for {C}: {N} {P}", "{C} ko {N} {P} aur 1 stole bhej dein",
     };
     private static readonly string[] UrduOrder = { "{C} کو {N} {P} بھیج دیں", "{C} کے لیے {N} {P} لکھ دو", "{C} کو {N} {P} چاہئیں" };
     private static readonly string[] RomanStatus = { "order {N} shipped kar do", "order {N} delivered kar do", "order {N} wapas aa gaya", "order {N} pahuch gaya" };
@@ -144,7 +144,7 @@ public class TurnHeldOutEval
         return rows.ToArray();
     }
 
-    private static readonly string[] ShopProducts = { "Shirt - 1800", "Kurti - 1200", "Shawl - 2500" };
+    private static readonly string[] ShopProducts = { "Shirt - 1800", "Frock - 1200", "Shawl - 2500" };
     private static readonly string[] ShopCustomers = { "Sara Khan (03004445566, Model Town Lahore)", "Ali Raza (03215557788, Saddar Karachi)", "Bilal Ahmed (03001234567, Gulberg Lahore)" };
     private static readonly string[] ShopOrders = { "#3 Sara Khan Shipped", "#2 Ali Raza Pending", "#1 Sara Khan Pending" };
 

@@ -24,7 +24,7 @@ public partial class ConversationEngine
         @"[\s,;.]*(?:(?:(?:catalog|catalogue|product|products|list|dukan|dukaan)\s+(?:mein|me|mai)|product\s+ke\s+(?:taur|tor)\s+par)\s+)?(?:add|ad)\s+(?:kar\s*)?(?:do|dein|den|karo|kardo|kardein)[\s.!]*$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
-    // "kurti price 1800": the price word is not part of the product name, so it becomes "kurti - 1800".
+    // "frock price 1800": the price word is not part of the product name, so it becomes "frock - 1800".
     private static readonly Regex PriceWordBeforeAmount = new(
         @"^(.+?)(?:\s+(?:ki|ka|ke|کی|کا|کے))?\s+(?:price|rate|qeemat|keemat|kimat|قیمت|ریٹ)\s*[-–—:=]?\s*(?=(?:rs\.?\s*)?\d[\d.,]*\s*(?:/-|rs\.?|rupay|rupees|pkr)?\s*$)",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
@@ -84,7 +84,7 @@ public partial class ConversationEngine
     }
 
     /// <summary>
-    /// One line is one product, but "Lawn Suit - 3500; Kurti - 1800" may hold several separated by ';'.
+    /// One line is one product, but "Lawn Suit - 3500; Frock - 1800" may hold several separated by ';'.
     /// A line that parses whole (including "cost 300; stock 10" details) is never split.
     /// </summary>
     private static IEnumerable<ProductLine?> ExpandProductLine(string line)
@@ -107,7 +107,7 @@ public partial class ConversationEngine
     }
 
     /// <summary>
-    /// A real order text typed while onboarding is still open ("Ayesha 2 lawn suit aur 1 kurti, 0300-1234567, Lahore, ...").
+    /// A real order text typed while onboarding is still open ("Ayesha 2 lawn suit aur 1 frock, 0300-1234567, Lahore, ...").
     /// Instead of rejecting it, treat it as an implicit "skip" of the rest of setup and hand it to the normal order flow —
     /// which already saves the customer and walks through adding unmatched products to the catalog.
     /// <paramref name="requirePhoneHint"/> avoids an AI call on steps where free text is normally something else (business name, city...).
@@ -159,7 +159,7 @@ public partial class ConversationEngine
 
     /// <summary>
     /// A setup step normally expects a short answer (a shop name, a city, a number). A message with an order / customer word, one that names a product
-    /// already in the catalog next to another word ("Ali Kurti"), or a longer one (4+ words, or digits) may instead be one of the three basics
+    /// already in the catalog next to another word ("Ali Frock"), or a longer one (4+ words, or digits) may instead be one of the three basics
     /// (add a product, a customer or an order), so it is worth one AI read. A plain name or city never is.
     /// </summary>
     private async Task<bool> LooksLikeBasicActionAsync(Seller seller, string message, CancellationToken ct)
@@ -190,7 +190,7 @@ public partial class ConversationEngine
         "میرے", "میرا", "میری", "میں", "ہم", "ہمارے"
     };
 
-    /// <summary>True when the buyer the model found is a name the seller really wrote ("Ayesha ko 2 Kurti"), not a pronoun and not invented.</summary>
+    /// <summary>True when the buyer the model found is a name the seller really wrote ("Ayesha ko 2 Frock"), not a pronoun and not invented.</summary>
     private static bool NamedBuyerInMessage(string? buyer, string message)
     {
         var name = buyer?.Trim();
@@ -199,7 +199,7 @@ public partial class ConversationEngine
     }
 
     /// <summary>
-    /// "Kurti - 1800" at any setup step: the product is saved (after YES with Features:ProductConfirmation, as after setup), then the step's own
+    /// "Frock - 1800" at any setup step: the product is saved (after YES with Features:ProductConfirmation, as after setup), then the step's own
     /// question is asked again.
     /// </summary>
     private async Task<bool> TrySaveProductDuringOnboardingAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
@@ -461,7 +461,7 @@ public partial class ConversationEngine
         {
             case ConversationState.OnboardingBusinessName:
                 if (await TryOnboardingShortcutAsync(seller, session, ctx, message, ct)) return;
-                // A product line is not a shop name: it is saved and the name is asked again, instead of saving "Kurti - 1800" as the shop.
+                // A product line is not a shop name: it is saved and the name is asked again, instead of saving "Frock - 1800" as the shop.
                 if (await TrySaveProductDuringOnboardingAsync(seller, session, ctx, message, ct)) return;
                 if (await TryOrderDuringOnboardingAsync(seller, session, ctx, message, requirePhoneHint: true, ct)) return;
                 seller.BusinessName = FitShopName(CommandParser.TryParseShopName(message, out var typedName) ? typedName : message);
@@ -666,7 +666,7 @@ public partial class ConversationEngine
                     return;
                 }
 
-                // "teen chadar aur do dupatte naye products hain": the seller is naming products (maybe without prices) — read it and ask for the prices.
+                // "teen chadar aur do stole naye products hain": the seller is naming products (maybe without prices) — read it and ask for the prices.
                 var stockAnalysis = probe.Analysis ?? await _ai.AnalyzeMessageAsync(AiContext(seller, await LoadCatalogAsync(seller, ct), ctx), message, ct);
                 // "naya client Muhammad Ali, address Model Town Lahore": a buyer to save before any order (no items, so not an order).
                 if (stockAnalysis is { Intent: "add_customer", NewCustomer: { } buyer })

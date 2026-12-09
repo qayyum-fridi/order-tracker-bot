@@ -405,12 +405,12 @@ public class FirstRunTests : IDisposable
 
         await engine.HandleIncomingMessageAsync(Phone, "add product", default);
         await engine.HandleIncomingMessageAsync(Phone, "kurta 2200\nshalwar 900", default);   // several lines save at once
-        await engine.HandleIncomingMessageAsync(Phone, "dupatta 600", default);   // no tap needed: still adding
+        await engine.HandleIncomingMessageAsync(Phone, "stole 600", default);   // no tap needed: still adding
         await engine.HandleIncomingMessageAsync(Phone, "yes", default);
         await engine.HandleIncomingMessageAsync(Phone, "orders today", default);  // ends the chain
         await engine.HandleIncomingMessageAsync(Phone, "topi 300", default);
 
-        Assert.Equal(new[] { "dupatta", "kurta", "shalwar" }, (await db.Products.Select(p => p.Name).ToListAsync()).OrderBy(n => n).ToArray());
+        Assert.Equal(new[] { "kurta", "shalwar", "stole" }, (await db.Products.Select(p => p.Name).ToListAsync()).OrderBy(n => n).ToArray());
     }
 
     [Fact]

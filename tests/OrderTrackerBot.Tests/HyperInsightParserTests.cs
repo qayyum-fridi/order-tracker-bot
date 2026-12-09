@@ -162,7 +162,7 @@ public class HyperInsightParserTests
 
     [Theory]
     [InlineData("کیا کسٹمرز اب مہنگے لان سوٹ کی طرف جا رہے ہیں یا سستی کرتیوں کی سیل بڑھ رہی ہے؟ دکان کا کسٹمر ٹرینڈ کس طرف شفٹ ہو رہا ہے؟")]
-    [InlineData("kya customers ab mehnge lawn suit ki taraf ja rahe hain ya sasti kurtion ki sale barh rahi hai trend kis taraf shift ho raha hai")]
+    [InlineData("kya customers ab mehnge lawn suit ki taraf ja rahe hain ya sasti frocks ki sale barh rahi hai trend kis taraf shift ho raha hai")]
     public void PriceMixShift(string text) => Topic(text, "pricemix");
 
     [Theory]

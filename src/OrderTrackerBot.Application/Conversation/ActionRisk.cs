@@ -39,7 +39,7 @@ public static class ActionRisk
     public static bool IsRetractedCommand(string message) =>
         CommandParser.TryParse(message) is { } command && RetractionSensitive.Contains(command.Kind) && Retraction.IsMatch(message);
 
-    // Whole words only, Urdu script included ("مت" is inside "قیمت"). Not "nai" (also "new": "nai kurti") and not "sorry" (a polite opener).
+    // Whole words only, Urdu script included ("مت" is inside "قیمت"). Not "nai" (also "new": "nai frock") and not "sorry" (a polite opener).
     private static readonly Regex Negation = new(
         @"(?<![\p{L}\p{N}])(?:nahi|nahin|nhi|mat|galat|wrong|dont|don't|not|نہیں|مت|غلط)(?![\p{L}\p{N}])",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
@@ -55,7 +55,7 @@ public static class ActionRisk
 
     /// <summary>
     /// True when the message says no / don't / wrong anywhere. An action the model read from such a message may be the opposite of what was meant
-    /// ("kurti 5 aur nahi aayi"), so a write that would run without a YES asks first. "Yaad / pata / maloom nahi" alone does not count.
+    /// ("frock 5 aur nahi aayi"), so a write that would run without a YES asks first. "Yaad / pata / maloom nahi" alone does not count.
     /// </summary>
     public static bool SaysNo(string message) => Negation.IsMatch(NotKnown.Replace(message, " "));
 

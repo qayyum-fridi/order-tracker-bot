@@ -20,7 +20,7 @@ public class TurnAudioEval
     private readonly ITestOutputHelper _output;
     public TurnAudioEval(ITestOutputHelper output) => _output = output;
 
-    private static readonly string[] ShopNames = { "Sara Khan", "Ali Raza", "Bilal Ahmed", "Zainab", "Fatima", "Usman", "shirt", "kurti", "shawl", "dupatta" };
+    private static readonly string[] ShopNames = { "Sara Khan", "Ali Raza", "Bilal Ahmed", "Zainab", "Fatima", "Usman", "shirt", "frock", "shawl", "stole" };
 
     /// <summary>Every voice case from the mix and the hard-case sets: they are typed text today, spoken here.</summary>
     internal static IReadOnlyList<(string Message, string[] Actions)> VoiceCases() =>
@@ -55,7 +55,7 @@ public class TurnAudioEval
                     BusinessName = "Ayesha Collection", ShopType = "Clothing", CatalogSize = 3, FromVoice = true,
                     Catalog = new List<AiCatalogItem>
                     {
-                        new() { Name = "Shirt", Price = 1800 }, new() { Name = "Kurti", Price = 1200 }, new() { Name = "Shawl", Price = 2500 },
+                        new() { Name = "Shirt", Price = 1800 }, new() { Name = "Frock", Price = 1200 }, new() { Name = "Shawl", Price = 2500 },
                     },
                     KnownCustomers = new[] { "Sara Khan (03004445566, Model Town Lahore)", "Ali Raza (03215557788, Saddar Karachi)" },
                 };

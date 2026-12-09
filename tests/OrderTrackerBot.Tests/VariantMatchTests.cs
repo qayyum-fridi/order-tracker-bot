@@ -35,8 +35,8 @@ public class VariantMatchTests : IDisposable
     [Fact]
     public void AOneWordName_MatchesOnlyAShortPageName()
     {
-        Assert.Equal(new[] { "Kurti" }, ConversationEngine.VariantNameMatches("Kurti Blue", new[] { "Kurti" }));
-        Assert.Empty(ConversationEngine.VariantNameMatches("Embroidered Cotton Kurti Blue", new[] { "Kurti" }));
+        Assert.Equal(new[] { "Frock" }, ConversationEngine.VariantNameMatches("Frock Blue", new[] { "Frock" }));
+        Assert.Empty(ConversationEngine.VariantNameMatches("Embroidered Cotton Frock Blue", new[] { "Frock" }));
     }
 
     [Fact]

@@ -43,7 +43,7 @@ public sealed class PlanVerifier
 {
     public const decimal MaxAmount = 10_000_000m;
 
-    // Words that say WHICH field of a product the owner means. The model sometimes puts a cost into price ("Kurti ki cost 900 hai" -> price=900); the number was said,
+    // Words that say WHICH field of a product the owner means. The model sometimes puts a cost into price ("Frock ki cost 900 hai" -> price=900); the number was said,
     // so the amount check passes and a YES would change the selling price. When the message names one field and the plan edits the other, the owner is asked.
     internal static readonly System.Text.RegularExpressions.Regex CostWords = new(
         @"(?<![\p{L}\p{N}])(?:cost|costing|lagat|kharid|kharidi|kharida|khareed|purchase|buying|خرید|خریداری|لاگت|کوسٹ)(?![\p{L}\p{N}])",
@@ -54,7 +54,7 @@ public sealed class PlanVerifier
         @"(?<![\p{L}\p{N}])(?:barha|barhao|barhado|barhaido|badha|badhao|badhado|zyada|ziada|mehnga|mehenga|increase|kam|ghata|ghatao|ghatado|kum|sasta|sasti|decrease|reduce|bhaw\s+kam)(?![\p{L}\p{N}])|بڑھا|بڑھاؤ|کم\s+کر|سستا|سستی|مہنگا|گھٹا|گھٹاؤ",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Compiled);
 
-    // Titles that name a person, not a customer: "madam ne kaha 2 kurti" must not create a customer called "madam".
+    // Titles that name a person, not a customer: "madam ne kaha 2 frock" must not create a customer called "madam".
     private static readonly HashSet<string> GenericNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "madam", "madame", "mam", "maam", "ma'am", "sir", "bhai", "bhaiya", "ji", "aap", "apka", "apki", "bibi", "baji", "didi", "aunty", "uncle",
@@ -62,7 +62,7 @@ public sealed class PlanVerifier
         "بھائی", "باجی", "آپ", "میڈم", "صاحب", "بی بی",
     };
 
-    // "kurti khatam ho gayi" = stock 0: zero is never a number the owner says, so it is accepted only with a sold-out word.
+    // "frock khatam ho gayi" = stock 0: zero is never a number the owner says, so it is accepted only with a sold-out word.
     private static readonly System.Text.RegularExpressions.Regex SoldOutWords = new(
         @"khatam|khatam\s+ho|out\s+of\s+stock|stock\s+khatam|nahi\s+hai|ختم|ہو\s+گی|ہو\s+گیا",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Compiled);
@@ -241,7 +241,7 @@ public sealed class PlanVerifier
     /// <summary>
     /// The labels of the chosen entity and every other one that competes with it for the same words of the message (their names share a word and the other matches at
     /// least as well), or null when the chosen one stands alone. The planner picks an id; this stops it choosing between equals ("Sara" with Sara Khan and Sara Ali)
-    /// on the seller's behalf. Entities that merely appear in the same message ("Kurti" and "Dupatta") do not compete.
+    /// on the seller's behalf. Entities that merely appear in the same message ("Frock" and "Stole") do not compete.
     /// </summary>
     private static List<string>? Rivals(IEnumerable<(int Id, double Score, string Name, string Label)> hits, int chosen)
     {

@@ -20,7 +20,7 @@ public sealed record IndustryProfile(
     string MenuTip,
     string[] Units)
 {
-    /// <summary>One simple example line ("Kurti - 1800"), for short prompts.</summary>
+    /// <summary>One simple example line ("Frock - 1800"), for short prompts.</summary>
     public string SimpleProduct => ProductLines.Last(l => !l.Contains(',')) ;
 
     /// <summary>The category word of the full example ("lawn", "rashan"), for "category: ..." hints.</summary>

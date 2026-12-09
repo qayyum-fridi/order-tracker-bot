@@ -79,7 +79,7 @@ public class LossWageEngineTests : IDisposable
         return await db.Sellers.FirstAsync();
     }
 
-    private static async Task SetKurtiAsync(AppDbContext db, int? stock, decimal? cost)
+    private static async Task SetFrockAsync(AppDbContext db, int? stock, decimal? cost)
     {
         var shirt = await db.Products.FirstAsync(p => p.Name == "Shirt");
         shirt.StockQty = stock;
@@ -92,7 +92,7 @@ public class LossWageEngineTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         await OnboardAsync(db);
-        await SetKurtiAsync(db, stock: 10, cost: 800);
+        await SetFrockAsync(db, stock: 10, cost: 800);
         var engine = CreateEngine(db);
 
         await engine.HandleIncomingMessageAsync(Phone, "loss 2 Shirt damaged", default);
@@ -151,7 +151,7 @@ public class LossWageEngineTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         var seller = await OnboardAsync(db);
-        await SetKurtiAsync(db, stock: null, cost: 800);
+        await SetFrockAsync(db, stock: null, cost: 800);
         var customer = db.Customers.Add(new Customer { SellerId = seller.Id, Name = "Sara", Phone = "03001112222" }).Entity;
         await db.SaveChangesAsync();
         db.Orders.Add(new Order { SellerId = seller.Id, CustomerId = customer.Id, Status = OrderStatus.Delivered, Subtotal = 1000, Total = 1000 });

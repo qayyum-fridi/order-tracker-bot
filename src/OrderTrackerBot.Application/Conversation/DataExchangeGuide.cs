@@ -67,7 +67,7 @@ public static class DataExchangeGuide
         C("Customer", typeof(string), GuideLevel.Info, "Customer ka naam.", "Ayesha Khan"),
         C("Phone", typeof(string), GuideLevel.Info, "Customer ka phone.", "03001234567"),
         C("Address", typeof(string), GuideLevel.Info, "Address aur shehar.", "House 12, Gulberg, Lahore"),
-        C("Items", typeof(string), GuideLevel.Info, "Items: \"quantity x product\".", "2 x Lawn Suit; 1 x Dupatta"),
+        C("Items", typeof(string), GuideLevel.Info, "Items: \"quantity x product\".", "2 x Lawn Suit; 1 x Stole"),
         C("Subtotal", typeof(decimal), GuideLevel.Info, "Discount aur delivery se pehle ka total.", "7500"),
         C("Discount", typeof(decimal), GuideLevel.Info, "Discount ki raqam.", "500"),
         C("Discount code", typeof(string), GuideLevel.Info, "Istemal hua discount code.", "EID10"),

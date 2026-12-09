@@ -8,7 +8,7 @@ using OrderTrackerBot.Application.Templates;
 
 namespace OrderTrackerBot.Application.Conversation;
 
-// Losses and wages (owner phone): "loss 2 Kurti damaged" writes stock off and is valued at the product's cost; "Ali ki 5000 dihari"
+// Losses and wages (owner phone): "loss 2 Frock damaged" writes stock off and is valued at the product's cost; "Ali ki 5000 dihari"
 // logs a worker's pay. Both are undoable like expenses. "monthly net" subtracts wages and shows losses at cost on their own line.
 public partial class ConversationEngine
 {
