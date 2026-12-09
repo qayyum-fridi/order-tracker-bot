@@ -475,7 +475,26 @@ public partial class ConversationEngine
         // The taps say "mark 1 paid" ...: their numbers point into this list.
         ctx.LastListOrderIds = orders.Select(o => o.Id).ToList();
         await ReplyAsync(seller, MessageTemplates.Get("tapflow.paid.owes", matched[0].Name, orders.Count, Formatters.Money(orders.Sum(OrderMoney.Balance))), ct);
+        ctx.PaidPickOrderIds = orders.Take(PickerUnpaid).Select(o => o.Id).ToList();
+        ctx.PaidPickFirstNumber = 1;
         await SendMarkPaidPickerAsync(seller, orders, 1, ct);
+    }
+
+    /// <summary>"1 3" or "sab" right after the "Paid karein" picker: the order ids to mark paid; null for anything else (a lone number is not a pick).</summary>
+    internal static List<int>? TryParseMarkPaidPick(string text, int firstNumber, IReadOnlyList<int> offered)
+    {
+        var tokens = text.Split(new[] { ',', '،', ' ', ';' }, StringSplitOptions.RemoveEmptyEntries);
+        if (tokens.Length == 1 && tokens[0].ToLowerInvariant() is "all" or "sab" or "سب") return offered.ToList();
+        if (tokens.Length < 2 || tokens.Length > offered.Count) return null;
+        var ids = new List<int>();
+        foreach (var token in tokens)
+        {
+            if (!int.TryParse(token, NumberStyles.None, CultureInfo.InvariantCulture, out var n)) return null;
+            var index = n - firstNumber;
+            if (index < 0 || index >= offered.Count || ids.Contains(offered[index])) return null;
+            ids.Add(offered[index]);
+        }
+        return ids;
     }
 
     /// <summary>

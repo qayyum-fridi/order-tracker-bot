@@ -285,6 +285,20 @@ public partial class ConversationEngine
         // Button titles are stored as written ("…" included), so a tap is matched on the raw text, not the NFKC-normalized one ("…" → "...").
         var tapText = TextHygiene.StripInvisible(rawMessage ?? string.Empty).Trim();
 
+        // "1 3" / "sab" right after the "Paid karein" picker: each named order is marked paid like its own "mark N paid" tap.
+        if (ctx.PaidPickOrderIds is { Count: > 0 } paidIds)
+        {
+            var picked = session.State == ConversationState.Idle ? TryParseMarkPaidPick(message.Trim(), ctx.PaidPickFirstNumber, paidIds) : null;
+            ctx.PaidPickOrderIds = null;
+            if (picked is not null)
+            {
+                foreach (var id in picked)
+                    await HandleMarkStatusAsync(seller, session, ctx, new ParsedCommand { Kind = CommandKind.MarkStatus, Number = id, Text = "paid", Text2 = "id" }, ct);
+                await PersistAsync(session, ctx, ct);
+                return;
+            }
+        }
+
         // A tap-by-tap order in progress (ConversationEngine.TapFlow.cs): product taps, "➕ 1 aur", a number, "✅ Order banayein".
         if (await TryTapCartAsync(seller, session, ctx, message, tapText, ct))
         {

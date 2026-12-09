@@ -302,6 +302,9 @@ public sealed class SessionContextData
     public ConversationState? ImportReturnState { get; set; }
 
     public List<int>? LastListOrderIds { get; set; }
+    /// <summary>Order ids offered by the last "Paid karein" picker and the list number of the first; "1 3" / "sab" typed next marks several paid.</summary>
+    public List<int>? PaidPickOrderIds { get; set; }
+    public int PaidPickFirstNumber { get; set; }
     public List<int>? LastListCustomerIds { get; set; }
     public int CustomerListPage { get; set; }
     public List<PendingOrderItemData>? QueuedSeparateOrderItems { get; set; }

@@ -36,5 +36,5 @@
   "tapflow.wage.amount": "✍️ {0} ko kitne diye? Sirf rakam likhein, jaise: 1500",
   "tapflow.paid.nothing": "✅ {0} ka koi paisa baqi nahi. Sab orders paid hain.",
   "tapflow.paid.nocustomer": "Maaf kijiye, \"{0}\" naam ka customer nahi mila. Saare customers dekhne ke liye \"customer list\" likhein.",
-  "tapflow.unpaid.pick": "👇 Paisa mil gaya? Customer tap karein, order paid ho jayega. Ghalti ho to \"undo\" likhein."
+  "tapflow.unpaid.pick": "👇 Paisa mil gaya? Customer tap karein, order paid ho jayega. Ghalti ho to \"undo\" likhein.\nKai orders ek saath: unke number likhein, jaise: 1 3 (ya \"sab\")."
 }

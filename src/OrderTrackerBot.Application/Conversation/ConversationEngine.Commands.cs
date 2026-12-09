@@ -1900,7 +1900,10 @@ public partial class ConversationEngine
         await ReplyOrderPageAsync(seller,
             MessageTemplates.Get("commands.032", orders.Count, string.Join("\n", lines), Formatters.Money(orders.Sum(OrderMoney.Balance))), paging, ct);
         // Each order on this page as a tap that marks it paid.
-        await SendMarkPaidPickerAsync(seller, orders.Skip(paging.Skip).Take(paging.Take).ToList(), paging.Skip + 1, ct);
+        var paidPage = orders.Skip(paging.Skip).Take(paging.Take).ToList();
+        ctx.PaidPickOrderIds = paidPage.Take(PickerUnpaid).Select(o => o.Id).ToList();
+        ctx.PaidPickFirstNumber = paging.Skip + 1;
+        await SendMarkPaidPickerAsync(seller, paidPage, paging.Skip + 1, ct);
         // Heard after a voice note: how much is owed in all, and who owes the most.
         var topDebtor = orders.GroupBy(o => o.Customer?.Name ?? "Customer")
             .Select(g => (Name: g.Key, Owed: g.Sum(OrderMoney.Balance))).OrderByDescending(x => x.Owed).First();
