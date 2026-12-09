@@ -37,7 +37,7 @@
   "order-flow.031": "✅ Loyalty discount applied — {0} got {1} off. New total: {2}.",
   "order-flow.032": "A category is not created separately — write it with the product: Polo Shirt - 500, category: Women Cloths.\nTo see: catalog category",
   "order-flow.033": "Sorry, I did not understand. To make a discount, write \"create discount\", or open the \"menu\".",
-  "order-flow.034": "Please also tell me the customer's phone number. If you do not have it now, type \"skip\" — you can add it later.",
+  "order-flow.034": "📞 Please provide the customer's phone number.\n\nEnter the customer's phone number so you can contact them when needed.\n\nExample: 03001234567\n\nIf the phone number is not available right now, type \"skip\". You can add it later.\n\nTo cancel the current order, type \"cancel\".",
   "order-flow.phonemany": "Please also send {0}'s phone number? After this there are {1} more orders too: you can send everyone's numbers together, in the same order.",
   "order-flow.draftexpired": "ℹ️ The previous unfinished order was older than 20 minutes, so it was cancelled. Please send the order again.",
   "order-flow.unitmismatch": "Sorry, \"{0}\" is priced per \"{1}\" in the catalog, not per \"{2}\". Please write it in \"{1}\" (like 2 {0}), or change the product's unit.",
