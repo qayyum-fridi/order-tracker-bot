@@ -1362,7 +1362,7 @@ public partial class ConversationEngine
                 if (choice.Success && choice.Groups[1].Value == "1" && !choice.Groups[2].Success)
                 {
                     ctx.PendingMissingField = "NewProductPrice";
-                    await ReplyAsync(seller, MessageTemplates.Get("order-flow.016", ctx.PendingNewProductName, PriceHowToText(ctx.PendingNewProductName!)), ct);
+                    await ReplyAsync(seller, MessageTemplates.Get("order-flow.016", ctx.PendingNewProductName), ct);
                     return;
                 }
                 if (choice.Success && choice.Groups[1].Value == "2")
@@ -1414,7 +1414,7 @@ public partial class ConversationEngine
                 if (message.Trim() == "1")
                 {
                     ctx.PendingMissingField = "NewProductPrice";
-                    await ReplyAsync(seller, MessageTemplates.Get("order-flow.016", ctx.PendingNewProductName, PriceHowToText(ctx.PendingNewProductName!)), ct);
+                    await ReplyAsync(seller, MessageTemplates.Get("order-flow.016", ctx.PendingNewProductName), ct);
                     return;
                 }
                 var catalog = await LoadCatalogAsync(seller, ct);
