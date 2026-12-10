@@ -299,6 +299,30 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
         }
     }
 
+    public async Task<AiAmountReading?> ReadAmountWithQuoteAsync(string situation, string message, CancellationToken cancellationToken = default)
+    {
+        var json = await CompleteTextAsync(
+            "A WhatsApp order-tracking bot for a small shop owner in Pakistan (the seller) asked for an amount of money or a count. The reply may be in Urdu script, Roman Urdu, English or a mix, " +
+            "as digits or as spoken words, with filler around it (\"is ki qeemat\", \"rupay\", \"lagbhag\", \"approx\"). Work out the ONE amount it says, composing it from its parts. " +
+            "Idioms: dedh/ڈیڑھ = 1.5x, dhai/dhaai/ڈھائی/اڑھائی = 2.5x, sawa/سوا = +0.25x, sadhe/saade/ساڑھے = +0.5x, paune/پونے = -0.25x of the unit that follows (sau = 100, hazar/ہزار = 1000, lakh = 100000); " +
+            "e.g. sawa do hazar = 2250, paune teen hazar = 2750, saade teen sau = 350, dedh sau = 150. " +
+            "Return ONLY JSON {\"amount\": <number or null>, \"quote\": \"<the exact words of the reply that say it, copied as written>\"}. " +
+            "Use null when there is no amount, more than one, a taken-back one, or it is unclear. The quote must be copied from the reply; never write words that are not in it.",
+            $"Bot's question: {situation}\nSeller's reply: {message}", 0, "amount reading", cancellationToken, jsonMode: true);
+        if (json is null) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("amount", out var a) || a.ValueKind != JsonValueKind.Number || !a.TryGetDecimal(out var amount)) return null;
+            var quote = doc.RootElement.TryGetProperty("quote", out var q) && q.ValueKind == JsonValueKind.String ? q.GetString() : null;
+            return new AiAmountReading { Amount = amount, Quote = quote?.Trim() ?? "" };
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
     public async Task<AiChoiceReading?> ReadChoiceWithQuoteAsync(string situation, IReadOnlyList<string> options, string message, CancellationToken cancellationToken = default)
     {
         if (options.Count == 0) return null;

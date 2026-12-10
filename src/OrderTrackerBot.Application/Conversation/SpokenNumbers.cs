@@ -64,7 +64,7 @@ public static class SpokenNumbers
         Add(1, "ik"); Add(5, "paanj", "panjj"); Add(6, "chheh", "chhey"); Add(10, "dus", "duss"); Add(12, "baarah"); Add(20, "bis");
 
         // "one and a half / two and a half": dedh sau = 150, dhai hazar = 2500
-        Add(1.5m, "dedh", "derh"); Add(2.5m, "dhai", "dhaai");
+        Add(1.5m, "dedh", "derh", "derh", "dedah"); Add(2.5m, "dhai", "dhaai", "adhai", "arhai", "ardhai", "اڑھائی", "اڑہائی", "اڑائی");
 
         // Urdu script 0-10 and the round tens
         Add(0, "صفر"); Add(1, "ایک"); Add(2, "دو"); Add(3, "تین"); Add(4, "چار"); Add(5, "پانچ"); Add(6, "چھ"); Add(7, "سات"); Add(8, "آٹھ"); Add(9, "نو"); Add(10, "دس"); Add(10, "دیس");
@@ -147,7 +147,7 @@ public static class SpokenNumbers
     // Only the spelling with its diacritics removed is listed: Normalize strips combining marks before tokenising.
     private static readonly Dictionary<string, decimal> FractionWords = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["sadhe"] = 0.5m, ["saadhe"] = 0.5m, ["sadhay"] = 0.5m, ["saadhay"] = 0.5m, ["sarhay"] = 0.5m, ["sarhe"] = 0.5m, ["sarhey"] = 0.5m,
+        ["sadhe"] = 0.5m, ["saadhe"] = 0.5m, ["saade"] = 0.5m, ["sade"] = 0.5m, ["saarhe"] = 0.5m, ["sadhay"] = 0.5m, ["saadhay"] = 0.5m, ["sarhay"] = 0.5m, ["sarhe"] = 0.5m, ["sarhey"] = 0.5m,
         ["ساڑھے"] = 0.5m,
         ["sawa"] = 0.25m, ["سوا"] = 0.25m,
         ["paune"] = -0.25m, ["pauney"] = -0.25m, ["پونے"] = -0.25m,
@@ -479,6 +479,26 @@ public static class SpokenNumbers
         var tokens = Tokens(text);
         if (tokens.Any(t => !(IsNumberWord(t) || IsMultiplier(t) || PriceAnswerWords.Contains(t) || t.All(char.IsDigit)))) return null;
         return Amounts(text) is { Count: 1 } one ? one.Single() : null;
+    }
+
+    /// <summary>
+    /// The price in a short spoken or written reply, whatever else is said around it ("اس کی قیمت بارہ سو روپے", "lagbhag barah sau", "ساڑھے چار ہزار"): the one amount the
+    /// text holds, or null when it holds none, several, a taken-back one or a number word this reader does not know (the caller then fails safe or asks the AI).
+    /// Amounts are composed from their parts (units, hundreds, thousands, "dedh / dhai / sadhe / sawa / paune"), not looked up as whole phrases.
+    /// </summary>
+    public static decimal? PriceAmount(string text)
+    {
+        if (RetractedAmounts(text).Count > 0 || NegatedAmounts(text).Count > 0 || UnknownAmountWords(text).Count > 0) return null;
+        var all = Amounts(text);
+        if (all.Count > 1) return null;
+        if (all.Count == 1) return all.Single();
+        // A small price said as one word ("pachas rupay"): only in a short reply, and "do" (also "give") needs a currency word beside it.
+        var tokens = Tokens(text);
+        var numbers = tokens.Where(t => Words.ContainsKey(t)).ToList();
+        if (tokens.Count > 5 || numbers.Count != 1 || tokens.Any(Multipliers.ContainsKey)) return null;
+        var value = Words[numbers[0]];
+        var currency = tokens.Any(t => t is "rupay" or "rupaye" or "rupees" or "rs" or "روپے" or "روپیہ");
+        return value > 0 && value < MinAmount && value == decimal.Truncate(value) && (value != 2 || currency) ? value : null;
     }
 
     /// <summary>How many words after the negation a corrected amount may appear. A correction spoken in words ("char sau bees") may follow a short

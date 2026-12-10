@@ -1507,8 +1507,9 @@ public partial class ConversationEngine
 
             case "NewProductPrice":
                 // A price is a positive amount: "-500", "0" or "99999999999" is a typo, not a product to save.
-                if (!decimal.TryParse(message.Trim().Replace("Rs.", "", StringComparison.OrdinalIgnoreCase).Replace(",", ""), System.Globalization.NumberStyles.AllowDecimalPoint | System.Globalization.NumberStyles.AllowLeadingWhite | System.Globalization.NumberStyles.AllowTrailingWhite,
-                        System.Globalization.CultureInfo.InvariantCulture, out var price) || price <= 0 || price > MaxProductPrice)
+                var read = await ReadAmountAsync(MessageTemplates.Get("order-flow.016", ctx.PendingNewProductName), message, ct);
+                var price = read ?? 0m;
+                if (read is null || price <= 0 || price > MaxProductPrice)
                 {
                     await ReplyAsync(seller, MessageTemplates.Get("order-flow.020"), ct);
                     return;

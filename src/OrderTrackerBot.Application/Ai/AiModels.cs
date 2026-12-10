@@ -109,6 +109,13 @@ public sealed class AiYesNoReading
     public string Quote { get; init; } = "";
 }
 
+/// <summary>The AI's reading of an amount said in words (any of Urdu script, Roman Urdu, English, mixed), plus the exact words of the reply that say it.</summary>
+public sealed class AiAmountReading
+{
+    public decimal Amount { get; init; }
+    public string Quote { get; init; } = "";
+}
+
 public sealed class AiNewProduct
 {
     public string Name { get; init; } = "";
@@ -328,6 +335,12 @@ public interface IAiOrderAssistant
     /// The model also quotes the exact words of the reply it based that on; the engine acts only when the quote is really in the message. Null = unknown / no AI.
     /// </summary>
     Task<AiChoiceReading?> ReadChoiceWithQuoteAsync(string situation, IReadOnlyList<string> options, string message, CancellationToken cancellationToken = default) => Task.FromResult<AiChoiceReading?>(null);
+
+    /// <summary>
+    /// The bot asked for an amount (<paramref name="situation"/>) and the reply says one in words the rule reader did not understand ("sawa do hazar", "ساڑھے تین سو", a mix of languages):
+    /// what amount is it? The model also quotes the exact words that say it; the engine acts only when the quote is really in the message. Null = unknown / no AI / no single amount.
+    /// </summary>
+    Task<AiAmountReading?> ReadAmountWithQuoteAsync(string situation, string message, CancellationToken cancellationToken = default) => Task.FromResult<AiAmountReading?>(null);
 
     /// <summary>A seller once taught that <paramref name="taughtPhrase"/> means a command; they now wrote <paramref name="newPhrase"/>. Do both ask for the same thing? <c>null</c> = unknown / no AI.</summary>
     Task<bool?> ConfirmSamePhraseAsync(string taughtPhrase, string newPhrase, CancellationToken cancellationToken = default) => Task.FromResult<bool?>(null);

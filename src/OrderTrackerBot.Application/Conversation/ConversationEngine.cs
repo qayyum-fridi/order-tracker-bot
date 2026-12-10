@@ -740,7 +740,7 @@ public partial class ConversationEngine
         BareAmount.Match(message.Trim()) is { Success: true } bare
         && decimal.TryParse(bare.Groups["n"].Value.Replace(",", ""), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var digits)
             ? digits > 0 ? digits : null
-            : SpokenNumbers.LoneAmount(message.Trim().TrimEnd('.', '!', '۔'));
+            : message.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length <= 6 ? SpokenNumbers.PriceAmount(message.Trim().TrimEnd('.', '!', '۔')) : null;
 
     private async Task HandleIdleCoreAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
