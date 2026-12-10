@@ -634,7 +634,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
             "OUTPUT: every step is an object {\"action\": ..., \"text\": ...} and action is ONE of the ALLOWED ACTIONS, nothing else. Meaning of the actions: " +
             "reply = typed text that answers the bot's question, or a dictated order / product lines; command = a typed bot command (orders today, mark 3 shipped, edit order 12, catalog...); " +
             "yes / no = the seller agrees / refuses (text empty); choose = picks a numbered option (text is only the number); edit_step = one edit line while changing an order " +
-            "(price 1 = 1500, qty 2 = 3, remove 1, delivery 250...); done = the seller says they are finished (text empty); skip = the seller says skip (text empty); help = kya karun / guide. " +
+            "(price 1 = 1500, qty 2 = 3, remove 1, delivery 250...), or, while an order draft waits for YES, one draft line (item 1 price 1500, item 2 qty 3, item 2 remove); done = the seller says they are finished (text empty); skip = the seller says skip (text empty); help = kya karun / guide. " +
             "Only the ALLOWED ACTIONS listed in the SELLER CONTEXT are allowed. " +
             "SPAN: every step also has \"span\": the exact words of the transcript that the step was made from, copied as they were spoken (\"\" only when the step comes from the chat context alone, e.g. yes / no / done). " +
             "Never write a span that is not in the transcript, and keep every amount of the step inside its span (words such as \"do\" or \"teen\" count, digits too). " +

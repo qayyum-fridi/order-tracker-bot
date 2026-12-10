@@ -1271,6 +1271,12 @@ public partial class ConversationEngine
         Regex.Matches(Regex.Replace(text, @"(?<=\d)[,-](?=\d)", ""), @"\d{3,}").Select(m => m.Value).ToHashSet();
 
 
+    /// <summary>The draft's items by number, so a spoken "pehli item ka price 1500" can be written as "item 1 price 1500" (edit_step).</summary>
+    private static string DraftEditSituation(SessionContextData ctx) => ctx.PendingOrder is { Items.Count: > 0 } draft
+        ? " Draft items: " + string.Join("; ", draft.Items.Select((item, n) => $"{n + 1}) {item.ProductName}")) +
+          ". A price, quantity or removal of one draft item is the step edit_step: \"item <n> price <amount>\", \"item <n> qty <count>\", \"item <n> remove\" (n = the number above). Never use command for these."
+        : "";
+
     /// <summary>English description of what the bot is waiting for, given to the AI so a spoken answer is read in context.</summary>
     internal static string DescribeVoiceSituation(Seller seller, SessionContextData ctx)
     {
@@ -1290,7 +1296,7 @@ public partial class ConversationEngine
                 "Waiting for products to add to the catalog, each as \"Name - price\" (e.g. \"Lawn Suit - 3500\"), or \"done\" when finished. " +
                 "A seller saying what they stock (\"4 lawn suits at 3500\") is adding a product, not placing an order.",
             ConversationState.AwaitingOrderConfirmation =>
-                "Waiting for yes or no on the order draft just shown; a change such as \"delivery 300\" or \"advance 500\" is also valid.",
+                "Waiting for yes or no on the order draft just shown; a change such as \"delivery 300\" or \"advance 500\" is also valid." + DraftEditSituation(ctx),
             ConversationState.AwaitingOrderMissingFields when ctx.PendingMissingField == "Phone" =>
                 "Waiting for the buyer's phone number. It is optional: the seller can give the number or skip it, and the order is saved without it.",
             ConversationState.AwaitingOrderMissingFields => $"Waiting for a missing order detail ({ctx.PendingMissingField ?? "customer name or phone"}).",
