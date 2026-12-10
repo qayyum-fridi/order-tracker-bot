@@ -275,6 +275,18 @@ public partial class ConversationEngine
         }
         message = tapMessage;
 
+        // Before anything else reads them: the taps of the "cancel this draft?" question (ConversationEngine.MidFlow.cs).
+        if (HasUnsavedWork(session.State, ctx))
+        {
+            if (message == KeepDraftTap)
+            {
+                await ReplyAsync(seller, MessageTemplates.Get("midflow.kept"), ct);
+                await PersistAsync(session, ctx, ct);
+                return;
+            }
+            message = message == CancelDraftTap ? "cancel" : message == SkipDetailTap ? "skip" : message;
+        }
+
         // A product line waiting for YES: saved on YES, dropped on NO (see ConversationEngine.ProductConfirm.cs).
         if (await TryHandlePendingProductAsync(seller, ctx, message, ct))
         {
@@ -447,18 +459,6 @@ public partial class ConversationEngine
             }
         }
 
-        // The taps of the "cancel this draft?" question (ConversationEngine.MidFlow.cs).
-        if (ctx.PendingOrder is not null)
-        {
-            if (message == KeepDraftTap)
-            {
-                await ReplyAsync(seller, MessageTemplates.Get("guidance.001", GuidanceFor(session.State, ctx, seller)), ct);
-                await PersistAsync(session, ctx, ct);
-                return;
-            }
-            message = message == CancelDraftTap ? "cancel" : message == SkipDetailTap ? "skip" : message;
-        }
-
         // A typed sentence while a question is open is read by the understanding call: a mid-flow answer runs in this step, and a new request at a
         // YES / NO step is kept for after the answer (ConversationEngine.Parking.cs), before the yes / no reading below could drop it.
         if (await TryUnderstandTypedAsync(seller, session, ctx, message, ct))
@@ -468,7 +468,16 @@ public partial class ConversationEngine
         }
 
         // A reply that is not a plain yes / no word is read by the AI (with a quoted proof) instead of being asked again.
-        if (await TryReadYesNoAsync(seller, session, ctx, message, ct) is { } readAnswer) message = readAnswer;
+        if (await TryReadYesNoAsync(seller, session, ctx, message, ct) is { } readAnswer)
+        {
+            if (readAnswer == "no" && HasUnsavedWork(session.State, ctx))
+            {
+                await AskBeforeDiscardAsync(seller, session.State, ctx, ct);
+                await PersistAsync(session, ctx, ct);
+                return;
+            }
+            message = readAnswer;
+        }
 
         if (await TryRouteMidFlowReplyAsync(seller, session, ctx, message, ct))
         {

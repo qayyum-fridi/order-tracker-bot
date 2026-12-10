@@ -280,6 +280,13 @@ public partial class ConversationEngine
         // Shown on every reply path (clarify, refuse and run), not only the run path.
         foreach (var (step, template) in _droppedVoiceSteps)
             heard += $"\n{MessageTemplates.Get(template, step)}";
+        if (IsDiscardQuestion(decision))
+        {
+            // Sent without the clarification state: the draft's own step must still be open when the seller taps.
+            await AskBeforeDiscardAsync(seller, seller.Session!.State, SessionContextData.FromJson(seller.Session.ContextJson), ct, heard);
+            await _db.SaveChangesAsync(ct);
+            return;
+        }
         if (decision.Kind == DecisionKind.Clarify)
         {
             // Clear intent but a detail is missing (which order, the new price): ask for it instead of guessing or failing.
@@ -743,6 +750,8 @@ public partial class ConversationEngine
             _logger?.LogInformation("Voice yes/no: the model read the answer as {Meaning}", meaning ?? "unavailable");
             if (meaning == "yes" && ExplicitYesStates.Contains(seller.Session!.State))
                 return TurnDecision.Execute(new[] { "ok" });
+            if (meaning == "no" && HasUnsavedWork(seller.Session!.State, SessionContextData.FromJson(seller.Session.ContextJson)))
+                return DiscardQuestion();
             if (meaning is "yes" or "no") return TurnDecision.Execute(new[] { meaning });
         }
         // Intent first (idle seller): the kind of note decides the narrowest step. The router and the amount guard are the ones the typed path already uses.
@@ -809,6 +818,7 @@ public partial class ConversationEngine
             if (IsUnexplainedCancel(seller, transcript, result.Steps, result.Actions))
             {
                 _droppedVoiceSteps.Clear();
+                if (HasUnsavedWork(seller.Session!.State, ctx)) return DiscardQuestion();
                 return TurnDecision.Clarify(MessageTemplates.Get("voice-confirm.fieldentry"),
                     FieldEntryKind(seller) == "Phone" ? new[] { "skip", "cancel" } : new[] { "cancel" });
             }

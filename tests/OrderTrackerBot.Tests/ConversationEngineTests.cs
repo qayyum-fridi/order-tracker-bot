@@ -373,7 +373,7 @@ public class ConversationEngineTests : IDisposable
 
         var session = await db.Sessions.FirstAsync();
         Assert.Equal(ConversationState.AwaitingOrderMissingFields, session.State);
-        Assert.Contains(_sentMessages, m => m.Contains("pakka samajh nahi aaya"));
+        Assert.Contains(_sentMessages, m => m.Contains(OrderTrackerBot.Application.Templates.MessageTemplates.Get("midflow.cancelask")));
     }
 
     [Fact]

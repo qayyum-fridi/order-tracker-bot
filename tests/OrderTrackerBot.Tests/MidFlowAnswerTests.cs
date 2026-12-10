@@ -21,6 +21,10 @@ public class MidFlowAnswerTests : IDisposable
     private readonly TestDbContextFactory _dbFactory = new();
     private readonly List<string> _sent = new();
     private TurnAction? _next;
+    // The older readers used when the understanding call gives no mid-flow answer: null = they read nothing.
+    private string? _route;
+    private string? _yesNo;
+    private AiVoiceInterpretation? _rewrite;
     private string _transcript = "";
     private int _notes;
 
@@ -45,6 +49,10 @@ public class MidFlowAnswerTests : IDisposable
         var older = new Mock<IAiOrderAssistant>();
         older.Setup(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AiMessageAnalysis { Intent = "unclear", AiUnavailable = true });
+        older.Setup(a => a.ClassifyMidFlowReplyAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(() => _route);
+        older.Setup(a => a.ReadYesNoWithQuoteAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string _, string text, CancellationToken _) => _yesNo is null ? null : new AiYesNoReading { Answer = _yesNo, Quote = text });
+        older.Setup(a => a.InterpretVoiceAsync(It.IsAny<AiVoiceContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(() => _rewrite);
         var turn = new Mock<ITurnInterpreter>();
         turn.Setup(t => t.UnderstandAsync(It.IsAny<TurnContext>(), It.IsAny<string>(), It.IsAny<AiImageInput?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => _next);
@@ -55,7 +63,7 @@ public class MidFlowAnswerTests : IDisposable
         transcriber.Setup(t => t.IsConfigured).Returns(true);
         transcriber.Setup(t => t.TranscribeAsync(It.IsAny<byte[]>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => _transcript);
-        var features = new FeatureOptions { ModelFirst = "on", MvpOnly = true, ShortcutButtons = false, SuggestionButtons = false };
+        var features = new FeatureOptions { ModelFirst = "on", MvpOnly = true, ShortcutButtons = false, SuggestionButtons = false, DynamicAnswers = true };
 
         ConversationEngine Engine() => new(db, older.Object, sender.Object, Mock.Of<IFounderAlertNotifier>(), media: media.Object, features: features,
             transcriber: transcriber.Object, turn: turn.Object);
@@ -190,6 +198,85 @@ public class MidFlowAnswerTests : IDisposable
         Assert.Null((await ContextAsync(db)).PendingOrder!.CustomerName);
         Assert.Equal(ConversationState.AwaitingOrderMissingFields, (await SessionAsync(db)).State);
         Assert.Contains(_sent, m => m.Contains(MessageTemplates.Get("midflow.required", "").Trim()));
+    }
+
+    private bool Asked => _sent.Any(m => m.Contains(MessageTemplates.Get("midflow.cancelask")));
+
+    // Gap 1: the understanding call gives nothing, and an older reader guesses "cancel" / "no". Nothing is dropped until the tap.
+    [Theory]
+    [InlineData("cancel", null)]
+    [InlineData(null, "no")]
+    public async Task AFallbackCancelOfTheDraft_AsksFirst(string? route, string? yesNo)
+    {
+        var (db, type, speak) = await AtPhoneStepAsync();
+        using var __ = db;
+        await speak("number nahi hai", new TurnAction { Action = TurnAction.SkipField });
+        _sent.Clear();
+        _next = null;
+        (_route, _yesNo) = (route, yesNo);
+
+        await type("woh cheez ab nahi chahiye");
+
+        Assert.True(Asked);
+        Assert.NotNull((await ContextAsync(db)).PendingOrder);
+        Assert.Equal(ConversationState.AwaitingOrderConfirmation, (await SessionAsync(db)).State);
+
+        (_route, _yesNo) = (null, null);
+        await type(ConversationEngine.CancelDraftTap);
+        Assert.Null((await ContextAsync(db)).PendingOrder);
+    }
+
+    [Fact]
+    public async Task ARewrittenVoiceNo_AsksFirst_AndKeepsTheStep()
+    {
+        var (db, _, speak) = await AtPhoneStepAsync();
+        using var __ = db;
+        _rewrite = new AiVoiceInterpretation { Steps = { "cancel" }, Actions = { "command" } };
+
+        await speak("acha woh jo bola tha usko dekh lena zara", new TurnAction { Action = TurnAction.HelpOrChat });
+
+        Assert.True(Asked);
+        Assert.NotNull((await ContextAsync(db)).PendingOrder);
+        Assert.Equal(ConversationState.AwaitingOrderMissingFields, (await SessionAsync(db)).State);
+    }
+
+    // Gap 2: a product waiting for Save, or for its price, is unsaved work too.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARejectedPendingProduct_AsksFirst(bool waitingForSave)
+    {
+        var (db, type, _) = await AtPhoneStepAsync();
+        using var __ = db;
+        var session = await db.Sessions.SingleAsync();
+        var ctx = new SessionContextData();
+        if (waitingForSave) ctx.PendingProductJson = JsonSerializer.Serialize(new List<ProductLine> { new("Chadar", 1000, "piece", 1) });
+        else
+        {
+            ctx.PendingPriceProducts = new() { "Chadar" };
+            ctx.PendingPriceSetAt = DateTime.UtcNow;
+        }
+        session.State = ConversationState.Idle;
+        session.ContextJson = ctx.ToJson();
+        await db.SaveChangesAsync();
+        _sent.Clear();
+
+        _next = new TurnAction { Action = TurnAction.RejectAction };
+        await type("is wali cheez se dil bhar gaya hai");
+
+        Assert.True(Asked);
+        var kept = await ContextAsync(db);
+        Assert.True(waitingForSave ? kept.PendingProductJson is not null : kept.PendingPriceProducts is { Count: 1 });
+
+        _next = null;
+        await type(ConversationEngine.KeepDraftTap);
+        kept = await ContextAsync(db);
+        Assert.True(waitingForSave ? kept.PendingProductJson is not null : kept.PendingPriceProducts is { Count: 1 });
+
+        await type(ConversationEngine.CancelDraftTap);
+        kept = await ContextAsync(db);
+        Assert.True(kept.PendingProductJson is null && kept.PendingPriceProducts is null);
+        Assert.Equal(1, await db.Products.CountAsync());
     }
 
     [Fact]

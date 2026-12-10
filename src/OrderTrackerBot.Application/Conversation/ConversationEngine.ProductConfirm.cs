@@ -226,7 +226,14 @@ public partial class ConversationEngine
         // A product save is harmless to undo, so the AI's yes is accepted here (it is not for order writes: ExplicitYesStates).
         ctx.PendingProductJson = JsonSerializer.Serialize(pending); // the reader and the situation text it sends need the waiting product
         var read = await TryReadYesNoAsync(seller, seller.Session!, ctx, message, ct);
-        if (read is not null) return await TryHandlePendingProductAsync(seller, ctx, read, ct);
+        if (read == "yes") return await TryHandlePendingProductAsync(seller, ctx, read, ct);
+        // A model-read "no" is a guess: ask before dropping. So is a rejection the understanding call finds in other words.
+        if (read == "no")
+        {
+            await AskBeforeDiscardAsync(seller, seller.Session!.State, ctx, ct);
+            return true;
+        }
+        if (await TryUnderstandTypedAsync(seller, seller.Session!, ctx, message, ct)) return true;
         ctx.PendingProductJson = null;
         // Anything else drops the waiting product: say so, so a later "yes" is not taken for a save. A new product line shows its own preview instead.
         if (CommandParser.TryParse(message) is not { Kind: CommandKind.AddProduct })

@@ -43,6 +43,32 @@ public partial class ConversationEngine
         _ => false,
     };
 
+    /// <summary>
+    /// True when a "no" or "cancel" now would throw away something not saved yet: an order draft (one or several), or, while idle,
+    /// a product waiting for Save or for its price.
+    /// </summary>
+    internal static bool HasUnsavedWork(ConversationState state, SessionContextData ctx) =>
+        ctx.PendingOrder is not null || ctx.MultiOrders is { Count: > 0 }
+        || state == ConversationState.Idle && (ctx.PendingProductJson is not null || ctx.PendingPriceProducts is { Count: > 0 });
+
+    /// <summary>
+    /// The one question asked before a model's reading (the understanding call or an older reader) discards unsaved work. The state is not
+    /// changed, so the seller's tap, or a typed answer, still reaches the step that was open.
+    /// </summary>
+    private async Task AskBeforeDiscardAsync(Seller seller, ConversationState state, SessionContextData ctx, CancellationToken ct, string? heard = null)
+    {
+        var taps = CanSkip(state, ctx) ? new[] { CancelDraftTap, KeepDraftTap, SkipDetailTap } : new[] { CancelDraftTap, KeepDraftTap };
+        var question = MessageTemplates.Get("midflow.cancelask");
+        await SendChoicesAsync(seller.WhatsAppPhoneNumber, heard is null ? question : $"{heard}\n\n{question}",
+            taps.Select(t => new ChoiceOption(t, t)).ToList(), ct);
+    }
+
+    /// <summary>The voice rewrite's form of the same question: the caller sends it with <see cref="AskBeforeDiscardAsync"/>.</summary>
+    private static TurnDecision DiscardQuestion() => TurnDecision.Clarify(MessageTemplates.Get("midflow.cancelask"));
+
+    private static bool IsDiscardQuestion(TurnDecision decision) =>
+        decision.Kind == DecisionKind.Clarify && decision.Message == MessageTemplates.Get("midflow.cancelask");
+
     /// <summary>What the understanding call is told the bot is waiting for; null when idle with nothing open.</summary>
     private static string? TurnSituation(Seller seller)
     {
@@ -112,11 +138,9 @@ public partial class ConversationEngine
                 answer = ExplicitYesStates.Contains(state) && action.Score is < SureConfirmScore ? "ok" : "yes";
                 break;
             case TurnAction.RejectAction:
-                if (ctx.PendingOrder is not null)
+                if (HasUnsavedWork(state, ctx))
                 {
-                    var taps = CanSkip(state, ctx) ? new[] { CancelDraftTap, KeepDraftTap, SkipDetailTap } : new[] { CancelDraftTap, KeepDraftTap };
-                    await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("midflow.cancelask"),
-                        taps.Select(t => new ChoiceOption(t, t)).ToList(), ct);
+                    await AskBeforeDiscardAsync(seller, state, ctx, ct);
                     return true;
                 }
                 answer = IsYesNoPrompt(state, ctx) ? "no" : "cancel";

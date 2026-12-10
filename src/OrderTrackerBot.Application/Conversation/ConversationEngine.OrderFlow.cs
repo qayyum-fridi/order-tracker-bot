@@ -1302,6 +1302,11 @@ public partial class ConversationEngine
     private async Task<bool> TryRescuePhoneAnswerAsync(Seller seller, ConversationSession session, SessionContextData ctx, string text, CancellationToken ct)
     {
         var decision = await InterpretVoiceAsync(seller, text, ct);
+        if (IsDiscardQuestion(decision))
+        {
+            await AskBeforeDiscardAsync(seller, session.State, ctx, ct);
+            return true;
+        }
         if (decision.Kind == DecisionKind.Clarify && decision.Message == MessageTemplates.Get("voice-confirm.fieldentry"))
         {
             await ReplyAsync(seller, decision.Message!, ct);
@@ -2193,13 +2198,19 @@ public partial class ConversationEngine
         }
         if (route is not ("new_order" or "cancel" or "other") || (freeText && route == "other")) return false;
         LogNotUnderstood("router-" + route, session.State, message);
+        if (route == "cancel" && HasUnsavedWork(session.State, ctx))
+        {
+            await AskBeforeDiscardAsync(seller, session.State, ctx, ct);
+            return true;
+        }
 
         // A side question or command in the middle of an order ("Ayesha ka phone kya hai?", "aaj ka hisaab") PAUSES the order: it is answered, then the order carries on.
-        var pausedDraft = route == "other" && session.State is ConversationState.AwaitingOrderConfirmation or ConversationState.AwaitingOrderMissingFields
+        // "new_order" too: if it turns out to start nothing, the draft it was read over comes back.
+        var pausedDraft = route is "other" or "new_order" && session.State is ConversationState.AwaitingOrderConfirmation or ConversationState.AwaitingOrderMissingFields
             && ctx.PendingOrder is not null
             ? (Draft: ctx.PendingOrder, Queued: ctx.QueuedOrders, State: session.State, Missing: ctx.PendingMissingField, NewName: ctx.PendingNewProductName)
             : default((PendingOrderData? Draft, List<PendingOrderData>? Queued, ConversationState State, string? Missing, string? NewName));
-        _draftPutOnHold = pausedDraft.Draft is not null;
+        _draftPutOnHold = route == "other" && pausedDraft.Draft is not null;
 
         if (route == "cancel") await RetractAutoPricesAsync(seller, ctx.PendingOrder, ct);
         ResetFlowContext(ctx);

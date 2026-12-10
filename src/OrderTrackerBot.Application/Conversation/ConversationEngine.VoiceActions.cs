@@ -39,12 +39,16 @@ public partial class ConversationEngine
     }
 
     /// <summary>
-    /// While a value (name / phone) is awaited, or the order draft waits for its YES, a step that cancels or says "no" is kept only if the transcript
-    /// says "cancel" outright. Anything else is a doubt, not an abort: true tells the caller to ask instead of running it.
+    /// While a value (name / phone) is awaited, or anything unsaved is open, a step that cancels or says "no" is run only if the seller
+    /// said "cancel" outright, with no negation. Anything else is a doubt, not an abort: true tells the caller to ask instead.
     /// </summary>
     internal static bool IsUnexplainedCancel(Seller seller, string transcript, IReadOnlyList<string> steps, IReadOnlyList<string> actions) =>
-        (FieldEntryKind(seller) is not null || seller.Session is { State: ConversationState.AwaitingOrderConfirmation or ConversationState.AwaitingMultiOrderConfirmation }) && !ExplicitCancel.IsMatch(transcript)
-        && (actions.Any(a => a.Trim().Equals("no", StringComparison.OrdinalIgnoreCase)) || steps.Any(s => CancelWords.Contains(s.Trim())));
+        (FieldEntryKind(seller) is not null
+         || seller.Session is { State: ConversationState.AwaitingOrderConfirmation or ConversationState.AwaitingMultiOrderConfirmation }
+         || seller.Session is { } open && HasUnsavedWork(open.State, SessionContextData.FromJson(open.ContextJson)))
+        && !(ExplicitCancel.IsMatch(transcript) && !ActionRisk.SaysNo(transcript))
+        && (actions.Any(a => a.Trim().Equals("no", StringComparison.OrdinalIgnoreCase))
+            || steps.Any(s => s.Trim().Equals("no", StringComparison.OrdinalIgnoreCase) || CancelWords.Contains(s.Trim())));
 
     /// <summary>The step kinds the bot accepts for a voice note in this state: reply, command, yes, no, choose, edit_step, done, skip, help.</summary>
     internal static IReadOnlyList<string> AllowedVoiceActions(Seller seller, ConversationState state) => state switch

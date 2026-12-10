@@ -156,7 +156,7 @@ public class ProductConfirmScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task AnAiNo_DropsTheProduct()
+    public async Task AnAiNo_AsksBeforeDroppingTheProduct()
     {
         _dynamicAnswers = true;
         _ai.Setup(a => a.ReadYesNoWithQuoteAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -167,6 +167,10 @@ public class ProductConfirmScreenTests : IDisposable
 
         using var db = _dbFactory.CreateContext();
         Assert.Equal(0, await db.Products.CountAsync());
+        Assert.Contains(_sent, m => m.Contains(MessageTemplates.Get("midflow.cancelask")));
+        Assert.DoesNotContain(MessageTemplates.Get("commands.051"), _sent);
+
+        await SendAsync(ConversationEngine.CancelDraftTap);
         Assert.Contains(MessageTemplates.Get("commands.051"), _sent);
     }
 
