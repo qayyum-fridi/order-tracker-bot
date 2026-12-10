@@ -12,5 +12,11 @@
   "clash.command": "🙏 Aap ka order abhi mukammal nahi hua, is liye woh nahi hataya. Pehle usay save karein ya \"cancel\" likhein, phir yeh dobara likhein.",
   "clash.askorder": "🙏 Aap ka pichla order abhi mukammal nahi hua, aur aap ne ek naya message bheja hai. Kya karun?\n\n1) Pehle pichla order mukammal karein (sawal ka jawab dein).\n2) Pichla order discard karke yeh naya message chalayen.",
   "clash.orderfinish": "✅ Theek hai, pichla order jaari hai. Is ka jawab dein, phir naya message dobara bhej dein.\n\n{0}",
-  "clash.orderdiscarded": "🗑️ Pichla order discard kar diya. Ab naya message chala raha hoon."
+  "clash.orderdiscarded": "🗑️ Pichla order discard kar diya. Ab naya message chala raha hoon.",
+  "stuck.guide": "⚠️ {0}\n\n✅ Complete karne ke liye: {1}\n↩️ Naya order shuru karne ya bahar nikalne ke liye: neeche ka button dabayein ya \"cancel\" likhein.",
+  "stuck.pending.price": "Abhi \"{0}\" ki price pending hai.",
+  "stuck.howto.price": "sirf price likhein ya bolein (misal: 1200 ya barah sau).",
+  "stuck.pending.product": "Abhi \"{0}\" ka product chunna pending hai.",
+  "stuck.howto.product": "1 ya 2 likhein.",
+  "stuck.skipped": "⏭️ \"{0}\" order se hata diya. Baqi order jaari hai."
 }

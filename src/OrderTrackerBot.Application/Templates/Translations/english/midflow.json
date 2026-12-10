@@ -12,5 +12,11 @@
   "clash.command": "🙏 Your order is not finished, so it was not removed. Save it first or type \"cancel\", then send this again.",
   "clash.askorder": "🙏 Your earlier order is not finished, and you sent a new message. What should I do?\n\n1) Finish the earlier order first (answer the question).\n2) Discard the earlier order and run this new message.",
   "clash.orderfinish": "✅ Okay, the earlier order goes on. Answer it, then send the new message again.\n\n{0}",
-  "clash.orderdiscarded": "🗑️ Earlier order discarded. Running the new message now."
+  "clash.orderdiscarded": "🗑️ Earlier order discarded. Running the new message now.",
+  "stuck.guide": "⚠️ {0}\n\n✅ To finish: {1}\n↩️ To start a new order or get out: tap the button below or type \"cancel\".",
+  "stuck.pending.price": "The price of \"{0}\" is still pending.",
+  "stuck.howto.price": "just type or say the price (for example: 1200 or barah sau).",
+  "stuck.pending.product": "Choosing the product for \"{0}\" is still pending.",
+  "stuck.howto.product": "type 1 or 2.",
+  "stuck.skipped": "⏭️ \"{0}\" was removed from the order. The rest of the order goes on."
 }

@@ -113,6 +113,35 @@ public class SpokenPriceTests : IDisposable
     }
 
     [Theory]
+    [InlineData("Sara, 1 shirt, code FLAT300")]
+    [InlineData("Ali, 1 shirt, advance 5000")]
+    public async Task A_new_order_never_loops_on_the_price_error(string order)
+    {
+        var (db, engine, sent) = await PriceAskedAsync();
+        for (var i = 0; i < 3; i++) await engine.HandleIncomingMessageAsync("923001234567", order, default);
+        Assert.DoesNotContain(sent, m => m.Contains("Maaf kijiye, price sirf number mein"));
+        Assert.Equal(order, SessionContextData.FromJson(db.Sessions.AsNoTracking().Single().ContextJson).ClashText);
+    }
+
+    [Fact]
+    public async Task A_wrong_price_gets_guidance_with_buttons_naming_what_is_pending()
+    {
+        var (db, engine, sent) = await PriceAskedAsync();
+        await engine.HandleIncomingMessageAsync("923001234567", "pata nahi", default);
+        Assert.Contains(sent, m => m.Contains("\"Stole\" ki price pending") && m.Contains("barah sau") && m.Contains("cancel"));
+        Assert.DoesNotContain(sent, m => m.Contains("Maaf kijiye, price sirf number mein"));
+    }
+
+    [Fact]
+    public async Task The_stuck_cancel_tap_drops_the_draft()
+    {
+        var (db, engine, _) = await PriceAskedAsync();
+        await engine.HandleIncomingMessageAsync("923001234567", ConversationEngine.StuckCancelTap, default);
+        Assert.Null(SessionContextData.FromJson(db.Sessions.AsNoTracking().Single().ContextJson).PendingOrder);
+        Assert.Equal(ConversationState.Idle, db.Sessions.AsNoTracking().Single().State);
+    }
+
+    [Theory]
     [InlineData("NewProductPrice")]
     [InlineData("Phone")]
     public async Task A_new_order_where_a_field_is_asked_is_held_not_taken_as_the_field(string field)

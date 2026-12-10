@@ -14,6 +14,9 @@ public partial class ConversationEngine
     // Taps of the clash question. The engine matches these labels, so they stay in code (<= 20 chars).
     internal const string ClashFinishTap = "Pehle order save";
     internal const string ClashDiscardTap = "Order discard karo";
+    // Taps under the "this is still pending" guidance (<= 20 chars: WhatsApp's button limit).
+    internal const string StuckCancelTap = "❌ Cancel Order";
+    internal const string StuckSkipTap = "⏭️ Skip / Edit";
 
     private static readonly RegexOptions ClashOpts = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled;
 
@@ -87,6 +90,27 @@ public partial class ConversationEngine
     private async Task<bool> TryHandleCustomerClashAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
         var trimmed = message.Trim();
+
+        // The two taps under the "still pending" guidance (SendStuckGuidanceAsync).
+        if (session.State == ConversationState.AwaitingOrderMissingFields && ctx.PendingOrder is { } stuck && trimmed is StuckCancelTap or StuckSkipTap)
+        {
+            var skipped = trimmed == StuckSkipTap ? stuck.Items.Where(i => i.UnitPrice < 0).ToList() : new();
+            if (skipped.Count > 0 && skipped.Count < stuck.Items.Count)
+            {
+                // Skip: the item that is still unresolved leaves the draft; the rest carries on.
+                foreach (var item in skipped) stuck.Items.Remove(item);
+                ctx.PendingNewProductName = null;
+                ctx.PendingMissingField = null;
+                await ReplyAsync(seller, MessageTemplates.Get("stuck.skipped", string.Join(", ", skipped.Select(i => i.ProductName))), ct);
+                await ContinueResolvingDraftAsync(seller, session, ctx, ct);
+                return true;
+            }
+            await RetractAutoPricesAsync(seller, ctx.PendingOrder, ct);
+            ResetFlowContext(ctx);
+            SetState(session, ConversationState.Idle);
+            await ReplyAsync(seller, MessageTemplates.Get("order-flow.015"), ct);
+            return true;
+        }
 
         if (ctx.ClashText is { } heldText)
         {
@@ -192,7 +216,7 @@ public partial class ConversationEngine
         if (state != ConversationState.AwaitingOrderMissingFields) return true;
         var tap = text.Trim();
         // The taps of the bot's own questions are answers, whatever they look like.
-        if (tap is CancelDraftTap or KeepDraftTap or SkipDetailTap or ClashFinishTap or ClashDiscardTap || Array.IndexOf(ConfirmButtonLabels, tap) >= 0) return true;
+        if (tap is CancelDraftTap or KeepDraftTap or SkipDetailTap or ClashFinishTap or ClashDiscardTap or StuckCancelTap or StuckSkipTap || Array.IndexOf(ConfirmButtonLabels, tap) >= 0) return true;
         if (IsPlainAnswer(ctx, text) || CancelWords.Contains(text.Trim())) return true;
         switch (ctx.PendingMissingField)
         {
@@ -213,6 +237,14 @@ public partial class ConversationEngine
                 return true;
         }
     }
+
+    /// <summary>
+    /// The answer did not fit the open question: say what is pending, how to finish it and how to leave, with the two taps. Used instead of a bare
+    /// "Maaf kijiye" so the seller is never left repeating the same error.
+    /// </summary>
+    private async Task SendStuckGuidanceAsync(Seller seller, string pending, string howTo, CancellationToken ct) =>
+        await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("stuck.guide", pending, howTo),
+            new[] { StuckCancelTap, StuckSkipTap }, ct);
 
     private async Task AskClashAsync(Seller seller, string name, CancellationToken ct) =>
         await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("clash.ask", name),

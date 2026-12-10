@@ -489,6 +489,8 @@ public static class SpokenNumbers
     public static decimal? PriceAmount(string text)
     {
         if (RetractedAmounts(text).Count > 0 || NegatedAmounts(text).Count > 0 || UnknownAmountWords(text).Count > 0) return null;
+        // A price is one number in one phrase. A list ("Ali, 1 shirt, advance 5000") or a second number is a sentence about something else.
+        if (Regex.IsMatch(text, @",(?!\d{3}(?!\d))|\n") || Tokens(text).Count(t => t.All(char.IsDigit)) > 1) return null;
         var all = Amounts(text);
         if (all.Count > 1) return null;
         if (all.Count == 1) return all.Single();

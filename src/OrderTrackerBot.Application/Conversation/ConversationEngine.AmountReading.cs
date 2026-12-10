@@ -16,6 +16,8 @@ public partial class ConversationEngine
         // A sign is not read by the word reader: "-500" is a typo, not 500.
         if (System.Text.RegularExpressions.Regex.IsMatch(text, @"(?:^|\s)[-−–]\s*\d")) return null;
         if (SpokenNumbers.PriceAmount(text) is { } spoken) return spoken;
+        // A list or a second number is a sentence about something else: the AI is not asked to pick one amount out of it.
+        if (System.Text.RegularExpressions.Regex.IsMatch(text, @",(?!\d{3}(?!\d))|\n|\d\D+\d")) return null;
         if (!_features.DynamicAnswers || text.Length == 0 || text.Contains('\n') || text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length > 12 || !text.Any(char.IsLetter)) return null;
         var reading = await _ai.ReadAmountWithQuoteAsync(situation, text, ct);
         if (reading is null || reading.Amount <= 0 || !QuoteIsInMessage(reading.Quote, text)) return null;

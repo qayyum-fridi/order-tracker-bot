@@ -1501,7 +1501,8 @@ public partial class ConversationEngine
                     return;
                 }
                 // Say again what 1 and 2 are, instead of leaving the seller to scroll up.
-                await ReplyAsync(seller, MessageTemplates.Get("order-flow.019") + "\n\n" + MessageTemplates.Get("order-flow.049", ctx.PendingNewProductName ?? "") + "\n\n" + MessageTemplates.Get("order-flow.retry.exit"), ct);
+                await SendStuckGuidanceAsync(seller, MessageTemplates.Get("stuck.pending.product", ctx.PendingNewProductName ?? ""),
+                    MessageTemplates.Get("order-flow.019") + "\n" + MessageTemplates.Get("stuck.howto.product"), ct);
                 return;
             }
 
@@ -1511,7 +1512,7 @@ public partial class ConversationEngine
                 var price = read ?? 0m;
                 if (read is null || price <= 0 || price > MaxProductPrice)
                 {
-                    await ReplyAsync(seller, MessageTemplates.Get("order-flow.020"), ct);
+                    await SendStuckGuidanceAsync(seller, MessageTemplates.Get("stuck.pending.price", ctx.PendingNewProductName), MessageTemplates.Get("stuck.howto.price"), ct);
                     return;
                 }
                 var product = new Product { SellerId = seller.Id, Name = ctx.PendingNewProductName!, Price = price };
