@@ -49,6 +49,13 @@ public static class ActionRisk
         @"(?<![\p{L}\p{N}])(?:(?:yaad|pata|maloom|malum|یاد|پتا|پتہ|معلوم)\s+(?:nahi|nahin|nhi|نہیں)|(?:nahi|nahin|nhi|نہیں)\s+(?:yaad|pata|maloom|malum|یاد|پتا|پتہ|معلوم))(?![\p{L}\p{N}])",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+    // "number nahi hai", "phone nahi", "ابھی نمبر نہیں": a data field is absent, the action itself is not refused. The negation must close the
+    // clause (optionally "hai"), so "number nahi badalna" / "address mat badlo" still count as a refusal.
+    private static readonly Regex FieldAbsent = new(
+        @"(?<![\p{L}\p{N}])(?:number|nmbr|nambar|no|phone|phn|mobile|contact|address|adress|pata|email|mail|naam|name|نمبر|فون|موبائل|ایڈریس|پتہ|پتا|نام|ای میل)"
+        + @"(?:\s+(?:abhi|ka|ki|ke|to|bhi|mere\s+paas|معلوم|ابھی|کا|کی|کے|تو|بھی))*\s+(?:nahi|nahin|nhi|نہیں)(?:\s+(?:hai|hain|he|ہے|ہیں))?(?=\s*(?:$|[,.;\n،۔!?]))",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
     /// <summary>True when one clause names the cost and says it is not known or remembered ("khareed abhi yaad nahi", "cost pata nahi").</summary>
     public static bool SaysCostUnknown(string message) =>
         message.Split(',', '.', ';', '\n', '،', '۔').Any(clause => NotKnown.IsMatch(clause) && Agent.PlanVerifier.CostWords.IsMatch(clause));
@@ -57,7 +64,7 @@ public static class ActionRisk
     /// True when the message says no / don't / wrong anywhere. An action the model read from such a message may be the opposite of what was meant
     /// ("frock 5 aur nahi aayi"), so a write that would run without a YES asks first. "Yaad / pata / maloom nahi" alone does not count.
     /// </summary>
-    public static bool SaysNo(string message) => Negation.IsMatch(NotKnown.Replace(message, " "));
+    public static bool SaysNo(string message) => Negation.IsMatch(FieldAbsent.Replace(NotKnown.Replace(message, " "), " "));
 
     /// <summary>True when the step names a money or order-state word, or parses to a risky command.</summary>
     public static bool IsRiskyStep(string step) =>
