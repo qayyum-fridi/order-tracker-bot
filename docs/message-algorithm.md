@@ -109,6 +109,27 @@ otherwise ─► echo "🎤 Maine suna / ➡️ Samjha" ─► each step is sent
 
 So a voice note is **speech-to-text, then an AI rewrite into typed text, then the ordinary text path**. Every limitation of the text path (states, rules) applies to voice too; the rewrite is where meaning can be lost.
 
+## 3b. A voice note the bot cannot place (as of 2026-12-10)
+
+Section 3 predates the model-first turn interpreter (`Features:ModelFirst`), which now reads a transcript first. Main branches only; onboarding and the product Save screen are not drawn.
+
+```mermaid
+flowchart TD
+    A["Voice note<br/>length, duplicate and usage checks"] -->|refused| A1["Stop: reply says why"]
+    A --> B["Speech to text<br/>second model for unread number words"]
+    B -->|no text| B1["Send again, or type it"]
+    B --> C["AI picks one action<br/>model-first, from a closed list"]
+    C -->|handled| C1["Run, ask, suggest or decline"]
+    C -->|not handled| D["Voice fallback reading<br/>local rules, intent router, AI rewrite"]
+    D --> E["Safety checks<br/>numbers and cancel must be spoken"]
+    E --> F["Execute<br/>risky steps wait for YES"]
+    E --> G["Confirm<br/>show best guess"]
+    E --> H["Clarify<br/>question and taps"]
+    E --> I["Reject<br/>nothing runs"]
+    H --> J["Second miss in a row:<br/>short guide with tap options"]
+    I --> J
+```
+
 ## 4. The AI router — `TryRouteMidFlowReplyAsync`
 Runs only when the bot is waiting for an answer, after the draft escape (step 13) and before the state handler.
 - **States covered:** the draft states and the choice/confirmation states (19). Free-text modes (discount details, business info, payment method, support reply edit, order edit, receipt design) use a conservative version: only a reply of 4+ words that is not a command, and only "new order" / "cancel" leave the mode.
