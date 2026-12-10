@@ -47,7 +47,16 @@ public partial class ConversationEngine
         && (actions.Any(a => a.Trim().Equals("no", StringComparison.OrdinalIgnoreCase)) || steps.Any(s => CancelWords.Contains(s.Trim())));
 
     /// <summary>The step kinds the bot accepts for a voice note in this state: reply, command, yes, no, choose, edit_step, done, skip, help.</summary>
-    internal static IReadOnlyList<string> AllowedVoiceActions(Seller seller, ConversationState state) => state switch
+    internal static IReadOnlyList<string> AllowedVoiceActions(Seller seller, ConversationState state)
+    {
+        // An order draft waiting for YES takes item edits ("item 1 price 1500") as edit_step lines, the same lines as the typed edit menu.
+        if (state == ConversationState.AwaitingOrderConfirmation && seller.Session is { } session
+            && SessionContextData.FromJson(session.ContextJson).PendingOrder is not null)
+            return new[] { "yes", "no", "edit_step", "reply", "help" };
+        return AllowedVoiceActionsFor(seller, state);
+    }
+
+    private static IReadOnlyList<string> AllowedVoiceActionsFor(Seller seller, ConversationState state) => state switch
     {
         ConversationState.Idle when seller.OnboardingComplete => new[] { "command", "reply", "help" },
         ConversationState.Idle => new[] { "reply", "help" },
@@ -98,7 +107,9 @@ public partial class ConversationEngine
                     if (System.Text.RegularExpressions.Regex.IsMatch(text, @"^\d{1,2}$")) kept.Add(text);
                     break;
                 case "edit_step":
-                    if (CommandParser.TryParseOrderEdit(text, out _)) kept.Add(text);
+                    // While a draft waits for YES only its item lines ("item 1 price 1500") are edits; otherwise an order edit line ("price 1 = 1500").
+                    if (state == ConversationState.AwaitingOrderConfirmation ? DraftItemEdit.IsMatch(text) : CommandParser.TryParseOrderEdit(text, out _))
+                        kept.Add(text);
                     break;
                 case "command":
                     var command = CommandParser.TryParse(text);
