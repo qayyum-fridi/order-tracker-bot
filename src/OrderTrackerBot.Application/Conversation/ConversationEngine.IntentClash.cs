@@ -88,6 +88,38 @@ public partial class ConversationEngine
     {
         var trimmed = message.Trim();
 
+        if (ctx.ClashText is { } heldText)
+        {
+            if (!HasUnsavedWork(session.State, ctx)) ctx.ClashText = null;
+            else if (trimmed == ClashFinishTap)
+            {
+                // The draft goes on: its own question is asked again. The held message is not run later, the seller sends it again after saving.
+                ctx.ClashText = null;
+                await ReplyAsync(seller, MessageTemplates.Get("clash.orderfinish", GuidanceFor(session.State, ctx, seller)), ct);
+                return true;
+            }
+            else if (trimmed == ClashDiscardTap)
+            {
+                await RetractAutoPricesAsync(seller, ctx.PendingOrder, ct);
+                ctx.ClashText = null;
+                ctx.PendingProductJson = null;
+                ctx.PendingPriceProducts = null;
+                ResetFlowContext(ctx);
+                SetState(session, ConversationState.Idle);
+                await ReplyAsync(seller, MessageTemplates.Get("clash.orderdiscarded"), ct);
+                await HandleFreeformMessageAsync(seller, session, ctx, heldText, ct);
+                return true;
+            }
+            else
+            {
+                // Still the same question: the draft is untouched. A plain answer to the draft's own step goes on to it; anything else asks again.
+                if (IsFieldAnswer(session.State, ctx, trimmed)) { ctx.ClashText = null; return false; }
+                await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("clash.askorder"),
+                    new[] { new ChoiceOption(ClashFinishTap, ClashFinishTap), new ChoiceOption(ClashDiscardTap, ClashDiscardTap) }, ct);
+                return true;
+            }
+        }
+
         if (ctx.ClashRequest is { } held)
         {
             if (!HasUnsavedWork(session.State, ctx)) { ctx.ClashRequest = null; }
@@ -120,6 +152,16 @@ public partial class ConversationEngine
             }
         }
 
+        // A whole new order sent where one field of the draft was asked ("Sara, 1 shirt, code FLAT300" when the price is asked): never taken as that field.
+        if (session.State == ConversationState.AwaitingOrderMissingFields && ctx.PendingOrder is not null && !IsFieldAnswer(session.State, ctx, trimmed)
+            && LooksLikeNewRequest(trimmed))
+        {
+            ctx.ClashText = message;
+            await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("clash.askorder"),
+                new[] { new ChoiceOption(ClashFinishTap, ClashFinishTap), new ChoiceOption(ClashDiscardTap, ClashDiscardTap) }, ct);
+            return true;
+        }
+
         // The draft is waiting for a buyer's name / phone: a customer sentence there is the answer, not a clash.
         if (session.State == ConversationState.AwaitingOrderMissingFields && ctx.PendingMissingField is "CustomerName" or "Phone") return false;
         // Taken back ("add mat karna"): nothing is searched or created, and the open draft / question stays as it is.
@@ -134,6 +176,42 @@ public partial class ConversationEngine
         ctx.ClashRequest = new QueuedModelTurn(action, message);
         await AskClashAsync(seller, action.Customer!.Name, ct);
         return true;
+    }
+
+    /// <summary>A sentence, not a value: three or more words with letters, and a comma, a line break or a digit (a quantity, a code, a phone) in it.</summary>
+    internal static bool LooksLikeNewRequest(string text) =>
+        text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length >= 3 && text.Any(char.IsLetter)
+        && (text.Contains(',') || text.Contains('\n') || text.Any(char.IsDigit));
+
+    /// <summary>
+    /// True when the text is a valid answer to the field the draft is waiting on (a price, a phone, a 1 / 2 pick, a few plain words for a name),
+    /// or when the engine has no rule for that field. Only a text that is no answer, and reads as a sentence, is held as a new request.
+    /// </summary>
+    internal static bool IsFieldAnswer(ConversationState state, SessionContextData ctx, string text)
+    {
+        if (state != ConversationState.AwaitingOrderMissingFields) return true;
+        var tap = text.Trim();
+        // The taps of the bot's own questions are answers, whatever they look like.
+        if (tap is CancelDraftTap or KeepDraftTap or SkipDetailTap or ClashFinishTap or ClashDiscardTap || Array.IndexOf(ConfirmButtonLabels, tap) >= 0) return true;
+        if (IsPlainAnswer(ctx, text) || CancelWords.Contains(text.Trim())) return true;
+        switch (ctx.PendingMissingField)
+        {
+            case "NewProductPrice":
+                return SpokenNumbers.PriceAmount(text) is not null || decimal.TryParse(text.Replace("Rs.", "", StringComparison.OrdinalIgnoreCase).Replace(",", ""),
+                    System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out _);
+            case "ProductChoice":
+                return Regex.IsMatch(text, @"^\s*[12](?:\s|$)") || ChoiceAnswer.Parse(text) is not null;
+            case "VariantChoice" or "PriceChoice" or "DeliveryChoice":
+                return ChoiceAnswer.Parse(text) is not null || SpokenNumbers.PriceAmount(text) is not null;
+            case "Phone":
+                return IsPlausiblePhone(JoinSpacedPhones(text)) || PhoneLaterWords.IsMatch(text)
+                    || new[] { ctx.PendingOrder! }.Concat(ctx.QueuedOrders ?? new List<PendingOrderData>())
+                        .Any(o => !string.IsNullOrWhiteSpace(o.CustomerName) && text.Contains(o.CustomerName.Trim(), StringComparison.OrdinalIgnoreCase) && Regex.IsMatch(JoinSpacedPhones(text), @"\d{10}"));
+            case "CustomerName":
+                return !(text.Any(char.IsDigit) || text.Contains('\n') || text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length > 5);
+            default:
+                return true;
+        }
     }
 
     private async Task AskClashAsync(Seller seller, string name, CancellationToken ct) =>

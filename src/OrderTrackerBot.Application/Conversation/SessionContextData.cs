@@ -253,6 +253,9 @@ public sealed class SessionContextData
     /// <summary>A separate request ("Naya customer Zia add karo") held while an unsaved draft is open, until the seller picks finish-first or discard (ConversationEngine.IntentClash.cs).</summary>
     public QueuedModelTurn? ClashRequest { get; set; }
 
+    /// <summary>A whole new order (or other sentence) sent while the bot waited for one field of an unsaved draft: held until the seller picks finish-first or discard.</summary>
+    public string? ClashText { get; set; }
+
     /// <summary>
     /// The queued action being run right now (set when it leaves <see cref="ModelQueue"/>, cleared when it ends). Still set at the start of the
     /// next message means the app died while running it: it may have changed data, so it is reported, never re-run.

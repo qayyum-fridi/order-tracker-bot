@@ -9,5 +9,8 @@
   "clash.notproduct": "🙏 This sounds like a customer, not a product name. Type the product name, or type \"cancel\" to drop the order.",
   "clash.negated": "✅ Okay, {0} was not added. Your earlier work is unchanged.",
   "clash.negated.noname": "✅ Okay, no customer was added. Your earlier work is unchanged.",
-  "clash.command": "🙏 Your order is not finished, so it was not removed. Save it first or type \"cancel\", then send this again."
+  "clash.command": "🙏 Your order is not finished, so it was not removed. Save it first or type \"cancel\", then send this again.",
+  "clash.askorder": "🙏 Your earlier order is not finished, and you sent a new message. What should I do?\n\n1) Finish the earlier order first (answer the question).\n2) Discard the earlier order and run this new message.",
+  "clash.orderfinish": "✅ Okay, the earlier order goes on. Answer it, then send the new message again.\n\n{0}",
+  "clash.orderdiscarded": "🗑️ Earlier order discarded. Running the new message now."
 }
