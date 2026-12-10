@@ -138,9 +138,9 @@ public class MidFlowAnswerTests : IDisposable
     }
 
     [Theory]
-    [InlineData(9, true)]
+    [InlineData(9, false)] // a model-read yes never saves by itself any more: it asks for an explicit YES
     [InlineData(5, false)]
-    public async Task AReadYes_SavesTheDraft_OnlyWhenSure(int score, bool saved)
+    public async Task AReadYes_NeverSavesTheDraftOnItsOwn(int score, bool saved)
     {
         var (db, _, speak) = await AtPhoneStepAsync();
         using var __ = db;

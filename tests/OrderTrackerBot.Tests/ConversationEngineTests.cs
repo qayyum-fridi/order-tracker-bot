@@ -308,6 +308,8 @@ public class ConversationEngineTests : IDisposable
         var engine = CreateEngine(db);
 
         await engine.HandleIncomingMessageAsync(Phone, word, default);
+        if (word != "Cancel") // a bare cancel word drops at once; anything longer asks first, and the confirm tap drops it
+            await engine.HandleIncomingMessageAsync(Phone, ConversationEngine.CancelDraftTap, default);
 
         Assert.Equal(ConversationState.Idle, (await db.Sessions.FirstAsync()).State);
         Assert.Contains(_sentMessages, m => m.Contains("order cancel kar diya"));

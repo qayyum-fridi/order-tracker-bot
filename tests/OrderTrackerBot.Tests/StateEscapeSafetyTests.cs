@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Moq;
 using OrderTrackerBot.Application.Abstractions;
 using OrderTrackerBot.Application.Ai;
@@ -64,7 +65,7 @@ public class StateEscapeSafetyTests : IDisposable
     [InlineData("khatam karo")]
     [InlineData("shuru se karenge")]
     [InlineData("chhoro yaar")]
-    public async Task RomanUrduEscape_OpeningTheMessage_ClearsTheDraft(string text)
+    public async Task RomanUrduEscape_OpeningTheMessage_AsksThenClearsTheDraft(string text)
     {
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
@@ -73,6 +74,8 @@ public class StateEscapeSafetyTests : IDisposable
         _sent.Clear();
 
         await engine.HandleIncomingMessageAsync(Phone, text, default);
+        Assert.NotNull((await db.Sessions.FirstAsync()).ContextJson); // asks first: the draft is still there
+        await engine.HandleIncomingMessageAsync(Phone, ConversationEngine.CancelDraftTap, default);
 
         Assert.Contains(_sent, m => m.Contains("order cancel kar diya"));
     }

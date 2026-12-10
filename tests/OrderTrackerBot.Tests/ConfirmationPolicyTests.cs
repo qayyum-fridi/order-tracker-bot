@@ -119,7 +119,7 @@ public class ConfirmationPolicyTests : IDisposable
     [Theory]
     [InlineData("Nahi bhai, cancel karo")]          // a refusal followed by an instruction to cancel: cancels the draft
     [InlineData("nahi cancel kar do")]
-    public async Task RefusalThenCancelInstruction_CancelsTheDraft(string reply)
+    public async Task RefusalThenCancelInstruction_AsksThenCancelsTheDraft(string reply)
     {
         using var db = _dbFactory.CreateContext();
         var engine = CreateEngine(db);
@@ -127,6 +127,10 @@ public class ConfirmationPolicyTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "ORDER Shirt 2", default);
 
         await engine.HandleIncomingMessageAsync(Phone, reply, default);
+
+        // Unsaved work is never dropped on a guess: it asks first, and the confirm tap drops it.
+        Assert.Equal(ConversationState.AwaitingOrderConfirmation, (await db.Sessions.FirstAsync()).State);
+        await engine.HandleIncomingMessageAsync(Phone, ConversationEngine.CancelDraftTap, default);
 
         Assert.Equal(0, await db.Orders.CountAsync());
         Assert.Equal(ConversationState.Idle, (await db.Sessions.FirstAsync()).State);

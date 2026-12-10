@@ -88,7 +88,6 @@ public class ProductConfirmVoiceTests : IDisposable
 
     [Theory]
     [InlineData("nahi")]
-    [InlineData("cancel")]
     [InlineData("rehne do")]
     public async Task ASpokenNo_DropsTheWaitingProduct_AndSaysSo(string transcript)
     {
