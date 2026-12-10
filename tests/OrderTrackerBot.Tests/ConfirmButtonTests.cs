@@ -141,8 +141,11 @@ public class ConfirmButtonTests : IDisposable
         }
         else
         {
+            // A tap on Cancel asks first and keeps the draft; the confirming tap then drops it.
+            Assert.Equal(ConversationState.AwaitingOrderConfirmation, state);
+            await engine.HandleIncomingMessageAsync(Phone, ConversationEngine.CancelDraftTap, default);
             Assert.Contains(_text, t => t.Contains("order cancel kar diya"));
-            Assert.Equal(ConversationState.Idle, state);
+            Assert.Equal(ConversationState.Idle, (await db.Sellers.AsNoTracking().Include(s => s.Session).FirstAsync()).Session!.State);
         }
     }
 

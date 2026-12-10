@@ -17,6 +17,7 @@ public class CustomerClashTests : IDisposable
     private const string Phone = "923001234567";
     private readonly TestDbContextFactory _dbFactory = new();
     private readonly List<string> _sent = new();
+    private readonly Mock<IWhatsAppSender> _sender = new();
 
     public void Dispose() => _dbFactory.Dispose();
 
@@ -85,13 +86,18 @@ public class CustomerClashTests : IDisposable
         db.Sellers.Add(new Seller { WhatsAppPhoneNumber = Phone, BusinessName = "Shop", OnboardingComplete = true,
             Session = new ConversationSession { State = ConversationState.AwaitingOrderConfirmation, ContextJson = ctx.ToJson(), UpdatedAt = DateTime.UtcNow } });
         await db.SaveChangesAsync();
-        var sender = new Mock<IWhatsAppSender>();
+        var sender = _sender;
         sender.Setup(s => s.SendTextMessageAsync(Phone, It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Callback<string, string, CancellationToken>((_, t, _) => _sent.Add(t)).Returns(Task.CompletedTask);
         sender.Setup(s => s.SendButtonsMessageAsync(Phone, It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>()))
             .Callback<string, string, IReadOnlyList<string>, CancellationToken>((_, b, _, _) => _sent.Add(b)).Returns(Task.CompletedTask);
         var ai = new Mock<IAiOrderAssistant>();
-        return (db, new ConversationEngine(db, ai.Object, sender.Object, Mock.Of<IFounderAlertNotifier>()));
+        // A model that reads every short word as "no": the buttons must not depend on it.
+        var turn = new Mock<ITurnInterpreter>();
+        turn.Setup(t => t.UnderstandAsync(It.IsAny<TurnContext>(), It.IsAny<string>(), It.IsAny<AiImageInput?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TurnAction { Action = TurnAction.RejectAction });
+        var features = new FeatureOptions { ModelFirst = "on", ConfirmButtons = true };
+        return (db, new ConversationEngine(db, ai.Object, sender.Object, Mock.Of<IFounderAlertNotifier>(), features: features, turn: turn.Object));
     }
 
     private static SessionContextData Ctx(AppDbContext db) => SessionContextData.FromJson(db.Sessions.AsNoTracking().Single().ContextJson);
@@ -131,5 +137,25 @@ public class CustomerClashTests : IDisposable
         Assert.Null(ctx.PendingOrder);
         Assert.Null(ctx.ClashRequest);
         Assert.Contains(db.Customers, c => c.Name == "Zia");
+    }
+
+    [Fact]
+    public async Task Edit_tap_opens_edit_menu_not_cancel_question()
+    {
+        var (db, engine) = await OpenDraftAsync();
+        await engine.HandleIncomingMessageAsync(Phone, ConversationEngine.ConfirmButtonLabels[1], default);
+        Assert.DoesNotContain(_sent, m => m.Contains(MessageTemplates.Get("midflow.cancelask")));
+        Assert.NotNull(Ctx(db).PendingOrder);
+        _sender.Verify(x => x.SendListMessageAsync(Phone, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<MenuSection>>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Cancel_tap_asks_before_discarding()
+    {
+        var (db, engine) = await OpenDraftAsync();
+        await engine.HandleIncomingMessageAsync(Phone, ConversationEngine.ConfirmButtonLabels[2], default);
+        Assert.NotNull(Ctx(db).PendingOrder);
+        Assert.Contains(_sent, m => m.Contains(MessageTemplates.Get("midflow.cancelask")));
+        Assert.Equal(ConversationState.AwaitingOrderConfirmation, db.Sessions.AsNoTracking().Single().State);
     }
 }

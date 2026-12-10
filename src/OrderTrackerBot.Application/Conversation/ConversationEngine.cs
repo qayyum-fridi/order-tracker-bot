@@ -347,6 +347,13 @@ public partial class ConversationEngine
         // A tap on the draft's Save / Edit / Cancel buttons arrives as its label: it acts as typed yes / edit / cancel, and is told apart from a stale tap.
         if (Array.IndexOf(ConfirmButtonLabels, message.Trim()) is var tapped and >= 0)
         {
+            if (session.State == ConversationState.AwaitingOrderConfirmation && tapped == 2 && HasUnsavedWork(session.State, ctx))
+            {
+                // A tap on Cancel is asked once more before the draft goes; the confirm tap then cancels it (see ConversationEngine.MidFlow.cs).
+                await AskBeforeDiscardAsync(seller, session.State, ctx, ct);
+                await PersistAsync(session, ctx, ct);
+                return;
+            }
             if (session.State == ConversationState.AwaitingOrderConfirmation) message = ConfirmButtonCommands[tapped];
             else
             {
