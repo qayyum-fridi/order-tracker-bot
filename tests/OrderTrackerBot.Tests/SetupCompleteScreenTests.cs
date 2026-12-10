@@ -49,7 +49,7 @@ public class SetupCompleteScreenTests : IDisposable
 
     [Theory]
     [InlineData("Roman Urdu", "Aapka setup mukammal ho gaya hai", "Kapray / Lawn / Boutique", "14 din ka FREE trial", "Zaroori hidayat", "➕ Pehla product add", "Aap apni products kaise bechte hain?")]
-    [InlineData("English", "Your setup is complete", "Clothing / Lawn / Boutique", "14-day FREE trial", "Important notice", "➕ Add First Product", "How do you sell your products?")]
+    [InlineData("English", "Your setup is complete", "Clothing / Boutique", "14-day FREE trial", "Important notice", "➕ Add First Product", "How do you sell your products?")]
     [InlineData("اردو", "آپ کا سیٹ اپ مکمل ہو گیا ہے", "کپڑے", "14 دن کا مفت ٹرائل", "اہم ہدایت", "➕ پہلی پروڈکٹ شامل کریں", "آپ اپنی مصنوعات کیسے فروخت کرتے ہیں؟")]
     public async Task Screen_IsWrittenInTheSellersLanguage_AndFitsWhatsApp(
         string language, string done, string shop, string trial, string notice, string firstRow, string question)

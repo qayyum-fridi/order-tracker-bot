@@ -52,5 +52,6 @@
   "commands2.051": "\n\nOverall sentiment: Mostly positive",
   "commands2.052": "\n\nOverall sentiment: Kuch customers naraz hain — follow-up karein",
   "commands2.053": "no expiry",
-  "commands2.054": "⭐ Top Customers:\n\n{0}"
+  "commands2.054": "⭐ Top Customers:\n\n{0}",
+  "commands2.lookup.none": "{0} ka koi order nahi mila.\n\nAaj ke orders dekhne ke liye \"orders today\" likhein, ya naya order darj karne ke liye tafseel bhejein, jaise: \"{0}, 1 shirt\"."
 }

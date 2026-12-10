@@ -584,6 +584,16 @@ public partial class ConversationEngine
             return;
         }
 
+        // A delivery shop needs somewhere to send the parcel: the address is asked once, after the phone, and "skip" moves on without it.
+        if (seller.SalesMode == "delivery" && string.IsNullOrWhiteSpace(pending.Address) && !pending.AddressAsked && !pending.PaidInFull)
+        {
+            pending.AddressAsked = true;
+            ctx.PendingMissingField = "Address";
+            SetState(session, ConversationState.AwaitingOrderMissingFields);
+            await ReplyAsync(seller, MessageTemplates.Get("order-flow.address.ask", pending.CustomerName ?? ""), ct);
+            return;
+        }
+
         // "Ali" with the phone of the saved "Muhammad Ali": ask before a second, split customer record is created.
         if (!pending.PaidInFull && !pending.CustomerMatchResolved && await FindRelatedCustomerByPhoneAsync(seller, pending, ct) is { } related)
         {
@@ -836,6 +846,7 @@ public partial class ConversationEngine
         @"^(?:nahi|nahin|no)[\s,.!]*(?:bhai|yar|ji|sir|please|bas)?[\s,.!]*(?:cancel|chhoro|chhodo)\s+(?:karo|kar\s*do|kardo|kar\s+dein|karein|krdo|kr\s+do|kr\s+dein)[.!]*$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+    private static readonly System.Text.RegularExpressions.Regex StopPhrase = new(@"^(?:band|rok|mat)\s+(?:karo|kro|do|kar\s*do)\b|^(?:بند|روک)\s+(?:کرو|دو)", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
     private static readonly HashSet<string> CancelWords = new(StringComparer.OrdinalIgnoreCase)
     {
         "cancel", "stop", "back", "no", "nahi", "nahin", "chhod do", "chhodo", "chhoro", "chhor do", "rehne do", "رہنے دو", "نہیں"
@@ -923,6 +934,7 @@ public partial class ConversationEngine
         return true;
     }
 
+    internal const string ShortStockSaveTap = "Phir bhi save";
     internal const string DraftEditRowPrefix = "draft-edit:";
 
     /// <summary>"Edit" on the draft: what to change as a tap list. Each row asks for one new value, so the seller never has to know the typed syntax.</summary>
@@ -1055,6 +1067,9 @@ public partial class ConversationEngine
             return;
         }
 
+        // "Phir bhi save": the seller saw the short-stock warning and saves anyway.
+        if (message.Trim() == ShortStockSaveTap && ctx.PendingOrder is not null) { ctx.AllowShortStock = true; message = "yes"; }
+
         // "Reply YES to save": only an explicit yes saves.
         if (CommandParser.IsAffirmative(message))
         {
@@ -1074,11 +1089,21 @@ public partial class ConversationEngine
                 await ReplyAsync(seller, MessageTemplates.Get("order-flow.empty.001"), ct);
                 return;
             }
-            if (await StockShortfallReplyAsync(seller, new[] { pending }, ct) is { } stockShort)
+            // Items that are all free make a Rs.0 order: the seller fixes the price first.
+            if (pending.Items.Sum(i => i.UnitPrice * i.Quantity) <= 0)
             {
-                await ReplyAsync(seller, stockShort, ct);
+                await ReplyAsync(seller, MessageTemplates.Get("order-flow.zero.001"), ct);
                 return;
             }
+            if (!ctx.AllowShortStock && await StockShortfallReplyAsync(seller, new[] { pending }, ct) is { } stockShort)
+            {
+                // Short stock does not cost the seller the draft: it stays open, and they edit the quantity or save anyway.
+                ctx.PendingOrder = pending;
+                SetState(session, ConversationState.AwaitingOrderConfirmation);
+                await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, stockShort, new[] { ConfirmButtonLabels[1], ShortStockSaveTap }, ct);
+                return;
+            }
+            ctx.AllowShortStock = false;
             var order = await SaveOrderFromDraftAsync(seller, pending, ct);
             RememberAutoPriceUse(ctx, pending, order);
             RememberTextDeliveryUse(ctx, pending, order);
@@ -1553,6 +1578,12 @@ public partial class ConversationEngine
                 await ContinueResolvingDraftAsync(seller, session, ctx, ct);
                 return;
 
+            case "Address":
+                if (!DoneOrSkip.IsMatch(message.Trim().Trim('.', '!', ' '))) pending.Address = message.Trim();
+                ctx.PendingMissingField = null;
+                await ContinueResolvingDraftAsync(seller, session, ctx, ct);
+                return;
+
             case "CustomerName":
                 pending.CustomerName = message.Trim();
                 ctx.PendingMissingField = null;
@@ -1971,6 +2002,8 @@ public partial class ConversationEngine
         var choice = message.Trim();
         var answer = choice.Equals(DuplicateButtonLabels[0], StringComparison.Ordinal) ? 1
             : choice.Equals(DuplicateButtonLabels[1], StringComparison.Ordinal) ? 2 : ChoiceAnswer.Parse(choice);
+        // "no" / "cancel" / "nahi" / "band karo" are a refusal, never a save: they drop the duplicate the same as the second button (a bare YES still saves nothing).
+        if (answer is null && (CommandParser.IsNegative(choice) || CancelWords.Contains(choice) || StopPhrase.IsMatch(choice))) answer = 2;
         if (answer == 1)
         {
             var pending = ctx.PendingOrder!;

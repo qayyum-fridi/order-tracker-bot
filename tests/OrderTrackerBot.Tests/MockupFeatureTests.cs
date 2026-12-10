@@ -641,6 +641,9 @@ public class MockupFeatureTests : IDisposable
         Assert.Equal(2, await StockOf(db, "Shirt"));
         Assert.Equal(ordersBefore, await db.Orders.CountAsync());
         Assert.Contains(_sent, m => m.Contains("stock kam hai") && m.Contains("stock 2, order 3"));
+        // The draft is kept (F8): the seller edits it or saves anyway. Here it is dropped on purpose.
+        Assert.Equal(ConversationState.AwaitingOrderConfirmation, db.Sessions.AsNoTracking().Single().State);
+        await engine.HandleIncomingMessageAsync(Phone, "cancel", default);
 
         // Exactly the stock left: saved, and the last piece is flagged.
         AiReturns(Order("Sara", "Shirt", 2));

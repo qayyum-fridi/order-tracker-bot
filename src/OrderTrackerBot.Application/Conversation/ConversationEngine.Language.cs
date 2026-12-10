@@ -112,7 +112,8 @@ public partial class ConversationEngine
         }
         // The shop's name typed straight away ("Ali Clothing") answers the next question, but a spoken or typed sentence ("Mera naam Ali Clothing hai")
         // may not be a name, so it is saved only after the seller says yes.
-        else if (IsTypedShopName(message))
+        // A greeting is not a shop name: "kya haal hai" / "assalam o alaikum" / "hello ji" show the start choice again instead of asking to save them as one.
+        else if (IsTypedShopName(message) && !IsSmallTalkOnly(message))
         {
             ctx.PendingShopName = message.Trim();
             await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("business.name.confirm", ctx.PendingShopName),

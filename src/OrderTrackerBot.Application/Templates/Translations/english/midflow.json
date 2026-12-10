@@ -18,5 +18,9 @@
   "stuck.howto.price": "just type or say the price (for example: 1200 or barah sau).",
   "stuck.pending.product": "Choosing the product for \"{0}\" is still pending.",
   "stuck.howto.product": "type 1 or 2.",
-  "stuck.skipped": "⏭️ \"{0}\" was removed from the order. The rest of the order goes on."
+  "stuck.skipped": "⏭️ \"{0}\" was removed from the order. The rest of the order goes on.",
+  "order-flow.address.ask": "📍 Type {0}'s delivery address.\nExample: House 12, Model Town, Lahore\n\nIf you do not have it yet, type \"skip\".",
+  "status.regress.ask": "⚠️ Order #{0} is {1} and paid. Do you really want to move it back to \"{2}\"?",
+  "status.regress.kept": "✅ Okay, order #{0} is unchanged.",
+  "order-flow.zero.001": "Sorry, this order totals Rs.0, so it was not saved. Fix the product price (for example: Shirt - 1800), then send the order again."
 }

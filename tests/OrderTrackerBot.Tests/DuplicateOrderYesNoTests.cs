@@ -99,8 +99,7 @@ public class DuplicateOrderYesNoTests : IDisposable
     [Theory]
     [InlineData("yes")]
     [InlineData("Yes")]
-    [InlineData("no")]
-    public async Task DuplicateQuestion_ABareYesOrNo_NeverSaves_AndAsksAgain(string answer)
+    public async Task DuplicateQuestion_ABareYes_NeverSaves_AndAsksAgain(string answer)
     {
         var (engine, db) = await DuplicateAsync();
         using var _ = db;
@@ -109,6 +108,21 @@ public class DuplicateOrderYesNoTests : IDisposable
 
         Assert.Equal(1, await db.Orders.CountAsync());
         Assert.Equal(ConversationState.AwaitingDuplicateOrderConfirmation, db.Sessions.Single().State);
+    }
+
+    [Theory]
+    [InlineData("no")]
+    [InlineData("cancel")]
+    [InlineData("nahi")]
+    [InlineData("band karo")]
+    public async Task DuplicateQuestion_ARefusal_DropsTheDuplicate_AndSavesNothing(string answer)
+    {
+        var (engine, db) = await DuplicateAsync();
+        using var _ = db;
+        await engine.HandleIncomingMessageAsync(Phone, answer, default);
+
+        Assert.Equal(1, await db.Orders.CountAsync());
+        Assert.Equal(ConversationState.Idle, db.Sessions.Single().State);
     }
 
     public void Dispose() => _dbFactory.Dispose();

@@ -480,7 +480,8 @@ public partial class ConversationEngine
         var order = await FindLatestOrderByCustomerNameAsync(seller, cmd.Text!, ct);
         if (order is null)
         {
-            await ReplyAsync(seller, MessageTemplates.Get("commands2.023", cmd.Text), ct);
+            // Nothing found: say what to type next, with a way back to the menu.
+            await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("commands2.lookup.none", cmd.Text), new[] { "📋 Menu" }, ct);
             return;
         }
 

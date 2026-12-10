@@ -1768,6 +1768,14 @@ public partial class ConversationEngine
         {
             await MarkOrderPaidAsync(seller, order, ct);
         }
+        else if (cmd.Text is "shipped" or "pending" && order.Status == OrderStatus.Delivered && order.PaymentStatus == PaymentStatus.Paid)
+        {
+            // A delivered and paid order moving back is rarely meant: ask first (the answer is read in ConversationEngine.IntentClash.cs).
+            ctx.StatusRegression = $"{order.Id}:{cmd.Text}";
+            await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber,
+                MessageTemplates.Get("status.regress.ask", order.Id, Formatters.Status(OrderStatus.Delivered), Formatters.Status(cmd.Text == "shipped" ? OrderStatus.Shipped : OrderStatus.Pending)),
+                new[] { RegressYesTap, RegressNoTap }, ct);
+        }
         else
         {
             await ApplyStatusChangeAsync(seller, session, ctx, order, cmd.Text!, ct);

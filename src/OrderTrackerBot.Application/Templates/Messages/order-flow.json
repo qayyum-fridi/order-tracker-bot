@@ -91,5 +91,6 @@
   "order-flow.edit.020": "🏷️ Kis item ki price badalni hai? Item number aur nayi price (har piece ki) likhein, jaise: 2 1500\n{0}\nYeh sirf is order ki price hai, catalog nahi badlegi.",
   "order-flow.edit.021": "Maaf kijiye, price 0 se {0} ke darmiyan honi chahiye. Dobara likhein, jaise: 1500.",
   "order-flow.suggest.list": "Yeh milte julte products hain:\n{0}",
-  "order-flow.undo.hint": "↩️ Wapas karna ho to \"undo\" likhein."
+  "order-flow.undo.hint": "↩️ Wapas karna ho to \"undo\" likhein.",
+  "order-flow.address.ask": "📍 {0} ka delivery address likhein.\nMisal: House 12, Model Town, Lahore\n\nAbhi maloom nahi to \"skip\" likhein."
 }

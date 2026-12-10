@@ -609,6 +609,14 @@ public partial class ConversationEngine
             var rest = (message[..count.Index] + " " + message[(count.Index + count.Length)..]).Trim();
             return (false, $"expense {n} {job["expense:".Length..]} {rest}".TrimEnd());
         }
+        // "cancel" / "nahi" / "band karo" on the customer list leaves the new order: it is never searched as a customer's name.
+        if (job is "order-pick-customer" or "order-customer" && session.State == ConversationState.Idle
+            && (CancelWords.Contains(message.Trim()) || CommandParser.IsNegative(message) || StopPhrase.IsMatch(message.Trim())))
+        {
+            ctx.TapJob = null;
+            await ReplyAsync(seller, MessageTemplates.Get("tapflow.order.left"), ct);
+            return (true, message);
+        }
         if (job.Contains(':')) return (false, message);
         if (session.State != ConversationState.Idle || CommandParser.TryParse(message) is not null
             || CommandParser.IsAffirmative(message) || CommandParser.IsNegative(message))

@@ -115,5 +115,6 @@
   "commands2.051": "\n\nOverall sentiment: Mostly positive",
   "commands2.052": "\n\nOverall sentiment: Some customers are unhappy — please follow up",
   "commands2.053": "no expiry",
-  "commands2.054": "⭐ Top Customers:\n\n{0}"
+  "commands2.054": "⭐ Top Customers:\n\n{0}",
+  "commands2.lookup.none": "No order found for {0}.\n\nType \"orders today\" to see today's orders, or send the details to record a new order, for example: \"{0}, 1 shirt\"."
 }

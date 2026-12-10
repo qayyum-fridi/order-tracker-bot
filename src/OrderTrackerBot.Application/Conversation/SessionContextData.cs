@@ -45,6 +45,8 @@ public sealed class PendingOrderData
     /// <summary>The seller said the phone is not known yet and will be added later ("Hamira ka phone 0300…"): the order is saved without one.</summary>
     public bool PhoneLater { get; set; }
     public string? Address { get; set; }
+    /// <summary>A delivery shop's address question was already asked for this draft (answered or skipped), so it is not asked again.</summary>
+    public bool AddressAsked { get; set; }
     public string? PaymentMethodText { get; set; }
     public string? DiscountCode { get; set; }
     public string? OrderSource { get; set; }
@@ -255,6 +257,12 @@ public sealed class SessionContextData
 
     /// <summary>A whole new order (or other sentence) sent while the bot waited for one field of an unsaved draft: held until the seller picks finish-first or discard.</summary>
     public string? ClashText { get; set; }
+
+    /// <summary>The seller chose to save a draft although tracked stock is short (F8); read once by the save.</summary>
+    public bool AllowShortStock { get; set; }
+
+    /// <summary>"orderId:status" of a delivered and paid order the seller asked to move back, waiting for a Yes / No tap (F11).</summary>
+    public string? StatusRegression { get; set; }
 
     /// <summary>
     /// The queued action being run right now (set when it leaves <see cref="ModelQueue"/>, cleared when it ends). Still set at the start of the

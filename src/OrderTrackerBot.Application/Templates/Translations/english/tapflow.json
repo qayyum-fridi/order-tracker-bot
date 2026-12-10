@@ -36,5 +36,6 @@
   "tapflow.wage.amount": "✍️ How much was {0} paid? Type only the amount, for example: 1500",
   "tapflow.paid.nothing": "✅ {0} owes nothing. All orders are paid.",
   "tapflow.paid.nocustomer": "Sorry, no customer named \"{0}\" was found. Type \"customer list\" to see all customers.",
-  "tapflow.unpaid.pick": "👇 Got the money? Tap the customer and the order is marked paid. If it was a mistake, type \"undo\".\nSeveral orders at once: type their numbers, for example: 1 3 (or \"sab\")."
+  "tapflow.unpaid.pick": "👇 Got the money? Tap the customer and the order is marked paid. If it was a mistake, type \"undo\".\nSeveral orders at once: type their numbers, for example: 1 3 (or \"sab\").",
+  "tapflow.order.left": "↩️ New order dropped. To start again type \"new order\", or type \"menu\" to see the options."
 }

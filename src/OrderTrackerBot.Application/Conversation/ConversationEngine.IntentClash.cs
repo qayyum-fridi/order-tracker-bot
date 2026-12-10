@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
 using OrderTrackerBot.Application.Ai;
 using OrderTrackerBot.Application.Templates;
 using OrderTrackerBot.Domain.Entities;
@@ -15,6 +16,8 @@ public partial class ConversationEngine
     internal const string ClashFinishTap = "Pehle order save";
     internal const string ClashDiscardTap = "Order discard karo";
     // Taps under the "this is still pending" guidance (<= 20 chars: WhatsApp's button limit).
+    internal const string RegressYesTap = "Haan, wapas karein";
+    internal const string RegressNoTap = "Nahi, rehne dein";
     internal const string StuckCancelTap = "❌ Cancel Order";
     internal const string StuckSkipTap = "⏭️ Skip / Edit";
 
@@ -90,6 +93,24 @@ public partial class ConversationEngine
     private async Task<bool> TryHandleCustomerClashAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
         var trimmed = message.Trim();
+
+        // "mark 5 shipped" on a delivered and paid order waits for a Yes / No; any other message drops the question.
+        if (ctx.StatusRegression is { } regress)
+        {
+            ctx.StatusRegression = null;
+            var parts = regress.Split(':');
+            var yes = trimmed == RegressYesTap || CommandParser.IsAffirmative(trimmed);
+            var no = trimmed == RegressNoTap || CommandParser.IsNegative(trimmed) || CancelWords.Contains(trimmed);
+            if ((yes || no) && parts.Length == 2 && int.TryParse(parts[0], out var regressId))
+            {
+                if (no) { await ReplyAsync(seller, MessageTemplates.Get("status.regress.kept", regressId), ct); return true; }
+                if (await _db.Orders.Include(o => o.Customer).Include(o => o.Items).FirstOrDefaultAsync(o => o.SellerId == seller.Id && o.Id == regressId, ct) is { } moving)
+                {
+                    await ApplyStatusChangeAsync(seller, session, ctx, moving, parts[1], ct);
+                    return true;
+                }
+            }
+        }
 
         // The two taps under the "still pending" guidance (SendStuckGuidanceAsync).
         if (session.State == ConversationState.AwaitingOrderMissingFields && ctx.PendingOrder is { } stuck && trimmed is StuckCancelTap or StuckSkipTap)

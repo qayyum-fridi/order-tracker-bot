@@ -416,9 +416,10 @@ public partial class ConversationEngine
         var seller = await LoadOrCreateSellerAsync(fromPhoneNumber, ct);
         if (seller.Session is not { } session) return;
         var ctx = SessionContextData.FromJson(session.ContextJson);
-        if (ctx.ModelQueue.Count == 0 || session.State != ConversationState.Idle) return;
+        // A queued request never runs over an unsaved draft or a product waiting for Save: it waits until that is answered.
+        if (ctx.ModelQueue.Count == 0 || session.State != ConversationState.Idle || HasUnsavedWork(session.State, ctx)) return;
         var catalog = await LoadCatalogAsync(seller, ct);
-        while (ctx.ModelQueue.Count > 0 && session.State == ConversationState.Idle)
+        while (ctx.ModelQueue.Count > 0 && session.State == ConversationState.Idle && !HasUnsavedWork(session.State, ctx))
         {
             var next = ctx.ModelQueue[0];
             ctx.ModelQueue.RemoveAt(0);

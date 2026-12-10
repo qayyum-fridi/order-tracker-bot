@@ -10,7 +10,7 @@
     ]
   },
   "clothing": {
-    "title": "Clothing / Lawn / Boutique",
+    "title": "Clothing / Boutique",
     "menuTip": "Write the size and colour with the product name, then check stock with \"stock\".",
     "dataFocus": "cost price, category (lawn / stitched / bridal) and stock",
     "tips": [
@@ -60,7 +60,7 @@
     ]
   },
   "hardware": {
-    "title": "Hardware / Building Materials",
+    "title": "Hardware / Building",
     "menuTip": "Write the size and unit in the name, and see the credit balance with \"unpaid orders\".",
     "dataFocus": "stock, cost price and supplier",
     "tips": [

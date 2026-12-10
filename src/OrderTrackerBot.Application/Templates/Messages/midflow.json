@@ -18,5 +18,8 @@
   "stuck.howto.price": "sirf price likhein ya bolein (misal: 1200 ya barah sau).",
   "stuck.pending.product": "Abhi \"{0}\" ka product chunna pending hai.",
   "stuck.howto.product": "1 ya 2 likhein.",
-  "stuck.skipped": "⏭️ \"{0}\" order se hata diya. Baqi order jaari hai."
+  "stuck.skipped": "⏭️ \"{0}\" order se hata diya. Baqi order jaari hai.",
+  "status.regress.ask": "⚠️ Order #{0} {1} aur paid hai. Kya aap isay wapas \"{2}\" karna chahte hain?",
+  "status.regress.kept": "✅ Theek hai, order #{0} jaisa tha waisa hi hai.",
+  "order-flow.zero.001": "Maaf kijiye, is order ki total Rs.0 hai, is liye save nahi hua. Product ki price theek karein (jaise: Shirt - 1800), phir order dobara likhein."
 }
