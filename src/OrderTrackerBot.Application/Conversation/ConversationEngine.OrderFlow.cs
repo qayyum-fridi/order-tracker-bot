@@ -911,7 +911,8 @@ public partial class ConversationEngine
             new(DraftEditRowPrefix + "phone", "📞 Phone number"),
             new(DraftEditRowPrefix + "address", "📍 Address"),
             new(DraftEditRowPrefix + "payment", "💳 Payment"),
-            new(DraftEditRowPrefix + "qty", "🔢 Quantity")
+            new(DraftEditRowPrefix + "qty", "🔢 Quantity"),
+            new(DraftEditRowPrefix + "price", "🏷️ Item ki price")
         };
         if (draft.Items.Count > 1) rows.Add(new(DraftEditRowPrefix + "remove", "🗑️ Item hatayein"));
         rows.Add(new(DraftEditRowPrefix + "back", "↩️ Draft par wapas"));
@@ -935,6 +936,11 @@ public partial class ConversationEngine
                     ? MessageTemplates.Get("order-flow.edit.015", MaxEditQuantity)
                     : MessageTemplates.Get("order-flow.edit.016", DraftItemList(draft));
                 break;
+            case "price":
+                ask = draft.Items.Count == 1
+                    ? MessageTemplates.Get("order-flow.edit.019")
+                    : MessageTemplates.Get("order-flow.edit.020", DraftItemList(draft));
+                break;
             case "remove":
                 ask = draft.Items.Count > 1 ? MessageTemplates.Get("order-flow.edit.017", DraftItemList(draft)) : MessageTemplates.Get("order-flow.edit.005");
                 if (draft.Items.Count <= 1) { await ReplyAsync(seller, ask, ct); return; }
@@ -952,7 +958,8 @@ public partial class ConversationEngine
         string.Join("\n", draft.Items.Select((item, i) => $"{i + 1}) {item.ProductName} x{Formatters.Quantity(item.Quantity)}"));
 
     private static string DraftEditNumberExample(string field, PendingOrderData draft) =>
-        field == "qty" ? (draft.Items.Count == 1 ? "3" : "2 3") : "1";
+        field == "qty" ? (draft.Items.Count == 1 ? "3" : "2 3")
+        : field == "price" ? (draft.Items.Count == 1 ? "1500" : "2 1500") : "1";
 
     /// <summary>The seller's plain value for a tapped field, as the typed edit line the existing checks understand; null when it is not usable (a number was expected).</summary>
     private static string? DraftEditValueAsTyped(string field, PendingOrderData draft, string value)
@@ -968,6 +975,9 @@ public partial class ConversationEngine
             case "qty":
                 if (draft.Items.Count == 1) return int.TryParse(value, out var only) && only >= 0 ? $"item 1 qty {only}" : null;
                 return System.Text.RegularExpressions.Regex.Match(value, @"^(?<n>\d{1,3})\D+(?<q>\d{1,4})$") is { Success: true } m ? $"item {m.Groups["n"].Value} qty {m.Groups["q"].Value}" : null;
+            case "price":
+                if (draft.Items.Count == 1) return System.Text.RegularExpressions.Regex.IsMatch(value, @"^\d{1,8}(?:\.\d{1,2})?$") ? $"item 1 price {value}" : null;
+                return System.Text.RegularExpressions.Regex.Match(value, @"^(?<n>\d{1,3})\s+(?<p>\d{1,8}(?:\.\d{1,2})?)$") is { Success: true } pm ? $"item {pm.Groups["n"].Value} price {pm.Groups["p"].Value}" : null;
             case "remove":
                 return System.Text.RegularExpressions.Regex.IsMatch(value, @"^\d{1,3}$") ? $"item {value} remove" : null;
             default:
@@ -977,7 +987,7 @@ public partial class ConversationEngine
 
     private static readonly string[] DraftPaymentWords = { "cod", "cash", "bank", "jazzcash", "easypaisa", "card", "transfer" };
 
-    private static readonly System.Text.RegularExpressions.Regex DraftItemEdit = new(@"^item\s+(?<n>\d{1,3})\s+(?:qty\s+(?<q>\d{1,4})|(?<rm>remove))$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+    private static readonly System.Text.RegularExpressions.Regex DraftItemEdit = new(@"^item\s+(?<n>\d{1,3})\s+(?:qty\s+(?<q>\d{1,4})|(?:price|rate)\s+(?<p>\d{1,8}(?:\.\d{1,2})?)|(?<rm>remove))$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
 
     private static readonly System.Text.RegularExpressions.Regex DraftFieldEdit = new(@"^(?<field>phone|address|name|payment)\s+(?<value>.{2,200})$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
 
@@ -1145,6 +1155,19 @@ public partial class ConversationEngine
                     return;
                 }
                 editingItems.Items.RemoveAt(number - 1);
+            }
+            else if (itemEdit.Groups["p"].Success)
+            {
+                // This order's price for the line only (a discount or a markup): the catalog is not touched, and a price answer given earlier no longer applies to it.
+                var price = decimal.Parse(itemEdit.Groups["p"].Value, System.Globalization.CultureInfo.InvariantCulture);
+                if (price > MaxProductPrice)
+                {
+                    await ReplyAsync(seller, MessageTemplates.Get("order-flow.edit.021", MaxProductPrice.ToString("0", System.Globalization.CultureInfo.InvariantCulture)), ct);
+                    return;
+                }
+                line.UnitPrice = price;
+                line.StatedPrice = null;
+                line.AutoPriceArm = null;
             }
             else
             {

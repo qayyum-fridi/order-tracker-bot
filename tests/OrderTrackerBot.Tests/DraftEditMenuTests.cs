@@ -137,5 +137,69 @@ public class DraftEditMenuTests : IDisposable
         Assert.Empty(_rowIds);
     }
 
+    [Fact]
+    public async Task Edit_OffersAPriceRow()
+    {
+        var (engine, db) = await DraftAsync();
+        using var _ = db;
+        await engine.HandleIncomingMessageAsync(Phone, "edit", default);
+
+        Assert.Contains("draft-edit:price", _rowIds);
+    }
+
+    // A discount or a markup on one line of the draft: this order only, the catalog price stays.
+    [Fact]
+    public async Task TappedPriceRow_TakesAPlainNumber_SavesThatPriceOnTheOrder_AndLeavesTheCatalog()
+    {
+        var (engine, db) = await DraftAsync();
+        using var _ = db;
+        _text.Clear();
+        await engine.HandleIncomingMessageAsync(Phone, "draft-edit:price", default);
+        Assert.Contains(_text, m => m.Contains("catalog nahi badlegi"));
+
+        _text.Clear();
+        await engine.HandleIncomingMessageAsync(Phone, "kuch bhi", default);
+        Assert.Contains(_text, m => m.Contains("Sirf number likhein"));
+
+        _buttonBodies.Clear();
+        await engine.HandleIncomingMessageAsync(Phone, "1500", default);
+        Assert.Contains(_buttonBodies, b => b.Contains("2x") && b.Contains("3,000"));
+        Assert.Equal(0, await db.Orders.CountAsync());
+
+        await engine.HandleIncomingMessageAsync(Phone, "yes", default);
+
+        var item = await db.OrderItems.SingleAsync();
+        Assert.Equal(1500m, item.UnitPrice);
+        Assert.Equal(1800m, (await db.Products.SingleAsync()).Price);
+        Assert.Equal(3000m, (await db.Orders.SingleAsync()).Subtotal);
+    }
+
+    [Fact]
+    public async Task TypedItemPrice_ChangesThatLine_AndAMarkupWorksToo()
+    {
+        var (engine, db) = await DraftAsync();
+        using var _ = db;
+
+        _buttonBodies.Clear();
+        await engine.HandleIncomingMessageAsync(Phone, "item 1 price 2500", default);
+
+        Assert.Contains(_buttonBodies, b => b.Contains("5,000"));
+        Assert.Equal(ConversationState.AwaitingOrderConfirmation, db.Sessions.Single().State);
+    }
+
+    [Fact]
+    public async Task TypedItemPrice_ForAMissingItem_IsRefused_AndTheDraftStays()
+    {
+        var (engine, db) = await DraftAsync();
+        using var _ = db;
+
+        _text.Clear();
+        await engine.HandleIncomingMessageAsync(Phone, "item 5 price 100", default);
+
+        Assert.Contains(_text, m => m.Contains("5"));
+        Assert.Equal(ConversationState.AwaitingOrderConfirmation, db.Sessions.Single().State);
+        Assert.Equal(0, await db.Orders.CountAsync());
+    }
+
     public void Dispose() => _dbFactory.Dispose();
 }
