@@ -1,0 +1,4 @@
+{
+  "midflow.cancelask": "🙏 Do you want to cancel this order? It is still safe.",
+  "midflow.required": "🙏 Sorry, this detail is required and cannot be skipped.\n{0}"
+}

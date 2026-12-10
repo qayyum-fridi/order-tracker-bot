@@ -1,0 +1,129 @@
+using System.Globalization;
+using OrderTrackerBot.Application.Ai;
+using OrderTrackerBot.Application.Templates;
+using OrderTrackerBot.Domain.Entities;
+using OrderTrackerBot.Domain.Enums;
+
+namespace OrderTrackerBot.Application.Conversation;
+
+// Mid-flow answers. While the bot waits for something, typed text and voice transcripts go to the same understanding call, which says what the
+// seller MEANS (provide_field, skip_field, confirm_action, reject_action). The safety rules here act on that meaning and the state, never on words.
+public partial class ConversationEngine
+{
+    /// <summary>The lowest score a model-read YES needs where it saves orders; below it the draft is kept and asked again.</summary>
+    private const int SureConfirmScore = 8;
+
+    // Taps of the "cancel this draft?" question. The engine matches these labels, so they stay in code.
+    internal const string CancelDraftTap = "Haan, cancel karein";
+    internal const string KeepDraftTap = "Nahi, jari rakhein";
+    internal const string SkipDetailTap = "Skip karein";
+
+    /// <summary>States whose answer is taken exactly as written (commands, dates, account numbers, a message to a person): no model value replaces it.</summary>
+    private static readonly HashSet<ConversationState> VerbatimStates = new()
+    {
+        ConversationState.AwaitingSupportReplyEdit, ConversationState.AwaitingOrderEdit, ConversationState.AwaitingReceiptDesign,
+        ConversationState.AwaitingBusinessInfo, ConversationState.AwaitingDiscountDetails, ConversationState.AwaitingCustomDateRange,
+        ConversationState.AwaitingPaymentMethodInput, ConversationState.AwaitingSubscriptionPayment,
+    };
+
+    /// <summary>True while the bot has asked something: a state other than idle, or a product / price question held while idle.</summary>
+    private static bool HasOpenPrompt(ConversationState state, SessionContextData ctx) =>
+        state != ConversationState.Idle || ctx.PendingProductJson is not null || ctx.PendingNewProductName is not null || ctx.PendingPriceProducts is { Count: > 0 };
+
+    internal static bool IsYesNoPrompt(ConversationState state, SessionContextData ctx) =>
+        YesNoVoiceStates.Contains(state) || state == ConversationState.AwaitingModelStatusConfirmation
+        || state == ConversationState.Idle && ctx.PendingProductJson is not null;
+
+    internal static bool CanSkip(ConversationState state, SessionContextData ctx) => state switch
+    {
+        ConversationState.AwaitingOrderMissingFields => ctx.PendingMissingField == "Phone",
+        ConversationState.OnboardingStartChoice or ConversationState.OnboardingIndustry or ConversationState.OnboardingOptionalDetails
+            or ConversationState.OnboardingAddProduct or ConversationState.AwaitingGuideStep or ConversationState.AwaitingCustomFieldChoice
+            or ConversationState.AwaitingSupportReplyConfirmation => true,
+        _ => false,
+    };
+
+    /// <summary>What the understanding call is told the bot is waiting for; null when idle with nothing open.</summary>
+    private static string? TurnSituation(Seller seller)
+    {
+        if (seller.Session is not { } open) return null;
+        var ctx = SessionContextData.FromJson(open.ContextJson);
+        if (HasOpenPrompt(open.State, ctx) || !seller.OnboardingComplete) return DescribeVoiceSituation(seller, ctx);
+        return SessionStateContext.From(open.State, ctx).Render() is { Length: > 0 } waiting ? waiting : null;
+    }
+
+    /// <summary>
+    /// A typed sentence while a question is open goes to the understanding call first. Only a mid-flow answer (or, at a YES / NO step, a new
+    /// request to keep for later) is acted on; anything else is left to the step's own handler, unchanged.
+    /// </summary>
+    private async Task<bool> TryUnderstandTypedAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct) =>
+        _features.ModelFirst == "on" && HasOpenPrompt(session.State, ctx) && !VerbatimStates.Contains(session.State) && !IsPlainAnswer(ctx, message)
+        && await TryModelFirstAsync(seller, session, ctx, message, ct, parkOnly: true);
+
+    /// <summary>Command syntax, a yes / no word, a number, a phone, a tap or a pasted block: the step's handler reads these without a model.</summary>
+    private static bool IsPlainAnswer(SessionContextData ctx, string message)
+    {
+        var text = message.Trim().Trim('.', '!', '?', '،', '۔', ' ');
+        return text.Length == 0 || text.Contains('\n') || CommandParser.TryParse(message) is not null
+            || CommandParser.IsAffirmative(text) || CommandParser.IsNegative(text) || CommandParser.IsAcknowledgement(text)
+            || CancelWords.Contains(text) || DoneOrSkip.IsMatch(text) || JustANumber.IsMatch(text) || IsAmbiguousLeave(text)
+            || IsPlausiblePhone(JoinSpacedPhones(text)) || Array.IndexOf(ConfirmButtonLabels, text) >= 0
+            || CommandParser.TryParseProductLine(text, out ProductLine? _)
+            || ctx.PendingMissingField == "Phone" && PhoneLaterWords.IsMatch(text)
+            || ctx.ClarificationOptions?.Contains(text, StringComparer.OrdinalIgnoreCase) == true;
+    }
+
+    /// <summary>
+    /// Runs a mid-flow answer in the step the bot is waiting on, as if the seller had typed the same words there. False = leave the message to the
+    /// step's own reading. A required detail is never skipped, a YES only answers a YES / NO question, and an unsaved draft is never dropped
+    /// on a model's reading: the seller taps first.
+    /// </summary>
+    private async Task<bool> RunMidFlowAnswerAsync(Seller seller, ConversationSession session, SessionContextData ctx, TurnAction action,
+        bool fromVoice, Func<Task>? beforeRun, CancellationToken ct)
+    {
+        var state = session.State;
+        string? answer = null;
+        if (action.Action == TurnAction.ProvideField)
+        {
+            answer = action.Value?.Trim() ?? action.OrderId?.ToString(CultureInfo.InvariantCulture) ?? action.Amount?.ToString("0.##", CultureInfo.InvariantCulture);
+            if (string.IsNullOrWhiteSpace(answer) || VerbatimStates.Contains(state)) return false;
+            // Typed words are already exact: the model's value only stands in for a number it read out of them, or for a missing order detail.
+            if (!fromVoice && !answer.All(char.IsDigit) && state != ConversationState.AwaitingOrderMissingFields) return false;
+        }
+
+        if (beforeRun is not null) await beforeRun();
+        switch (action.Action)
+        {
+            case TurnAction.SkipField:
+                if (!CanSkip(state, ctx))
+                {
+                    await ReplyAsync(seller, MessageTemplates.Get("midflow.required", GuidanceFor(state, ctx, seller)), ct);
+                    return true;
+                }
+                answer = "skip";
+                break;
+            case TurnAction.ConfirmAction:
+                if (!IsYesNoPrompt(state, ctx))
+                {
+                    await ReplyAsync(seller, MessageTemplates.Get("guidance.001", GuidanceFor(state, ctx, seller)), ct);
+                    return true;
+                }
+                // "ok" keeps a draft and asks again.
+                answer = ExplicitYesStates.Contains(state) && action.Score is < SureConfirmScore ? "ok" : "yes";
+                break;
+            case TurnAction.RejectAction:
+                if (ctx.PendingOrder is not null)
+                {
+                    var taps = CanSkip(state, ctx) ? new[] { CancelDraftTap, KeepDraftTap, SkipDetailTap } : new[] { CancelDraftTap, KeepDraftTap };
+                    await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("midflow.cancelask"),
+                        taps.Select(t => new ChoiceOption(t, t)).ToList(), ct);
+                    return true;
+                }
+                answer = IsYesNoPrompt(state, ctx) ? "no" : "cancel";
+                break;
+        }
+
+        await RouteToStateHandlerAsync(seller, session, ctx, answer!, answer!, ct);
+        return true;
+    }
+}

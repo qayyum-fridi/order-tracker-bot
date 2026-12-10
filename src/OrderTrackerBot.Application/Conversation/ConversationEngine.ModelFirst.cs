@@ -37,7 +37,11 @@ public partial class ConversationEngine
         _logger?.LogInformation("ModelFirst {Mode}: action={Action} actions={Count} length={Length}", _features.ModelFirst, action?.Action ?? "none",
             action is null ? 0 : 1 + action.Also.Count, message.Length);
         if (_features.ModelFirst != "on") return false;
-        if (action is null) return image is null && await TryReportAiDownAsync(seller, session, ctx, message, beforeRun, ct);
+        if (action is null) return !parkOnly && image is null && await TryReportAiDownAsync(seller, session, ctx, message, beforeRun, ct);
+        // A mid-flow answer (a value, a skip, a YES or a NO to the open question) is run by the step the bot is on, never parked or re-read as a request.
+        if (HasOpenPrompt(session.State, ctx) && action.Action is TurnAction.ProvideField or TurnAction.SkipField or TurnAction.ConfirmAction or TurnAction.RejectAction
+            && action.Also.Count == 0)
+            return await RunMidFlowAnswerAsync(seller, session, ctx, action, fromVoice, beforeRun, ct);
         action = DropCopiedQuestions(action, context.RecentExchanges);
         RepairNamesCopiedFromChat(action, message, context.RecentExchanges);
         TidySpokenProductNames(action);
@@ -60,7 +64,7 @@ public partial class ConversationEngine
         var actions = MergeOrderActions(action);
         // One action is left after filler was dropped or several orders were merged: that one is the turn's action.
         if (actions.Count == 1 && !ReferenceEquals(actions[0], action)) action = actions[0];
-        if (parkOnly) return image is null && session.State != ConversationState.Idle && await TryParkAsync(seller, session, ctx, actions, message, beforeRun, ct);
+        if (parkOnly) return image is null && TypedParkStates.Contains(session.State) && await TryParkAsync(seller, session, ctx, actions, message, beforeRun, ct);
 
         // A new request while a YES / NO or a tap is open: keep it, ask the open question again, run it once that is answered (ConversationEngine.Parking.cs).
         if (!final && image is null && session.State != ConversationState.Idle && await TryParkAsync(seller, session, ctx, actions, message, beforeRun, ct))
@@ -258,7 +262,7 @@ public partial class ConversationEngine
             KnownCustomers = voice.KnownCustomers,
             RecentExchanges = voice.Exchanges,
             FromVoice = fromVoice,
-            Situation = seller.Session is { } open && SessionStateContext.From(open.State, SessionContextData.FromJson(open.ContextJson)).Render() is { Length: > 0 } waiting ? waiting : null,
+            Situation = TurnSituation(seller),
             ConfirmedAction = confirmedAction,
         };
     }

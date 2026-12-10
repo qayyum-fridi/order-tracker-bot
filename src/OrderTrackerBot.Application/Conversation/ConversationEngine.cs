@@ -447,9 +447,21 @@ public partial class ConversationEngine
             }
         }
 
-        // A typed sentence asking for something new at a YES / NO step is kept for after the answer (ConversationEngine.Parking.cs), before the
-        // yes / no reading below could take it as a NO and drop it.
-        if (await TryParkTypedAsync(seller, session, ctx, message, ct))
+        // The taps of the "cancel this draft?" question (ConversationEngine.MidFlow.cs).
+        if (ctx.PendingOrder is not null)
+        {
+            if (message == KeepDraftTap)
+            {
+                await ReplyAsync(seller, MessageTemplates.Get("guidance.001", GuidanceFor(session.State, ctx, seller)), ct);
+                await PersistAsync(session, ctx, ct);
+                return;
+            }
+            message = message == CancelDraftTap ? "cancel" : message == SkipDetailTap ? "skip" : message;
+        }
+
+        // A typed sentence while a question is open is read by the understanding call: a mid-flow answer runs in this step, and a new request at a
+        // YES / NO step is kept for after the answer (ConversationEngine.Parking.cs), before the yes / no reading below could drop it.
+        if (await TryUnderstandTypedAsync(seller, session, ctx, message, ct))
         {
             await PersistAsync(session, ctx, ct);
             return;
@@ -464,6 +476,17 @@ public partial class ConversationEngine
             return;
         }
 
+        await RouteToStateHandlerAsync(seller, session, ctx, message, rawMessage, ct);
+
+        await PersistAsync(session, ctx, ct);
+    }
+
+    /// <summary>
+    /// Runs the seller's reply in the step the bot is waiting on (one handler per state). Also the way a mid-flow answer from the understanding call
+    /// reaches that step (ConversationEngine.ModelFirst.cs): the same words, handled the same as typed.
+    /// </summary>
+    private async Task RouteToStateHandlerAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, string rawMessage, CancellationToken ct)
+    {
         switch (session.State)
         {
             case ConversationState.AwaitingOrderConfirmation:
@@ -561,8 +584,6 @@ public partial class ConversationEngine
                 await HandleIdleAsync(seller, session, ctx, message, ct);
                 break;
         }
-
-        await PersistAsync(session, ctx, ct);
     }
 
     /// <summary>A disabled or cancelled seller gets the block reply and nothing else, whatever they sent. Saves the reply and the inbound log row.</summary>

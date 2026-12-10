@@ -68,9 +68,16 @@ public class FieldEntryGuardTests
     }
 
     [Fact]
+    public void AtTheDraftConfirmation_AnUnsaidCancel_IsAQuestion()
+    {
+        var waiting = Waiting(null, ConversationState.AwaitingOrderConfirmation);
+        Assert.True(ConversationEngine.IsUnexplainedCancel(waiting, "hmm", new[] { "no" }, new[] { "no" }));
+        Assert.False(ConversationEngine.IsUnexplainedCancel(waiting, "order cancel kar do", new[] { "cancel" }, new[] { "command" }));
+    }
+
+    [Fact]
     public void OutsideAValueStep_TheGuardDoesNothing()
     {
-        Assert.False(ConversationEngine.IsUnexplainedCancel(Waiting("Phone", ConversationState.AwaitingOrderConfirmation), "hmm", new[] { "no" }, new[] { "no" }));
         Assert.False(ConversationEngine.IsUnexplainedCancel(Waiting("ProductChoice"), "hmm", new[] { "no" }, new[] { "no" }));
     }
 

@@ -31,14 +31,6 @@ public partial class ConversationEngine
         ConversationState.AwaitingDuplicateOrderConfirmation, ConversationState.AwaitingCodCollectedConfirmation, ConversationState.AwaitingDeleteCustomerConfirmation,
     };
 
-    /// <summary>
-    /// A typed sentence at a YES / NO step that asks for something new (not a yes / no word, not a typed command): it is kept and the question asked
-    /// again, instead of being read as NO and lost. True when it was parked.
-    /// </summary>
-    private async Task<bool> TryParkTypedAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct) =>
-        seller.OnboardingComplete && TypedParkStates.Contains(session.State) && !LooksLikeAnswer(message) && CommandParser.TryParse(message) is null
-        && await TryModelFirstAsync(seller, session, ctx, message, ct, parkOnly: true);
-
     /// <summary>Actions that do a job for the seller. Chat, a question back, a how-to or "not yet" is never parked.</summary>
     private static readonly HashSet<string> RequestActions = new()
     {

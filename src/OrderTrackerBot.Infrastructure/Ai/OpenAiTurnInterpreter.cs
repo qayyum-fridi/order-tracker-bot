@@ -149,6 +149,17 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "'Ali ke order pe 200 kam karo' / 'order 12 pe 10 percent discount' = edit_order discount; 'rate kam karo' with no order = edit_product. 'stock aaya' = add_stock; 'stock N kar do' / 'stock kam karo' = set_stock; 'stock kharab / zaya hua' = record_loss.\n" +
         "MESSY TEXT: typos and misspellings are the same words ('shrt' = shirt, 'odr' = order, 'cathalog' = catalog, 'shiped' = shipped); read the meaning. " +
         "Emoji carry no meaning on their own (📦, ✅, 🙏, 👍): ignore them and read the words.\n" +
+        "MID-FLOW: the owner may express intent in any mix of Urdu script, Roman Urdu, Punjabi or English, with unseen slang, indirect phrasing or speech-to-text typos. " +
+        "When WHAT THE BOT IS WAITING FOR RIGHT NOW is given, always infer the conversational intent from it. Judge the meaning, never particular words. Return one entry:\n" +
+        "- provide_field: the owner supplies the information, value or option the bot asked for (name, phone, address, city, price, quantity, date, choice). " +
+        "value = the clean value only, without the words around it; spoken number words in any dialect become digits; when numbered choices are listed, " +
+        "an ordinal or descriptive pick ('the first one', 'pehla wala', 'dooja') is that option's number ('1', '2').\n" +
+        "- skip_field: the situation says the question is optional or may be skipped, and the owner does not have it, does not know it, puts it off or wants to move on. " +
+        "Deferring or lacking a detail is NEVER reject_action or cancel_order. If a required answer is put off the same way, still return skip_field; the bot explains that it is needed.\n" +
+        "- confirm_action: the situation is a confirmation, and the owner agrees, approves or is ready to proceed. A doubt, a condition or a change is not agreement.\n" +
+        "- reject_action: only a clear wish to abort the open draft or prompt, or to refuse the confirmation. Between skip_field and reject_action, prefer skip_field when the question is optional, otherwise clarify.\n" +
+        "- A new topic: when the owner ignores the question and gives a new command or question ('aaj ke orders dikhao'), return that action (show_orders), not a mid-flow one.\n" +
+        "Without a waiting question, never return these four.\n" +
         "SURENESS: for every entry give score = how sure you are, from 0 to 10, that its action is what the owner means (10 = certain, 5 = it could easily be something else, 0 = a guess), " +
         "and alternatives = up to 2 OTHER actions from the list that could also fit the message, each with its own score (an empty list when nothing else fits). " +
         "Be honest: a very short or unclear message, or a task none of the actions really covers, gets a low score. Use out_of_scope when no action fits.";

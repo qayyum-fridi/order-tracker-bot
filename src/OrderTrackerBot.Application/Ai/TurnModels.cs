@@ -42,21 +42,35 @@ public sealed class TurnAction
     public const string HelpOrChat = "help_or_chat";
     public const string OutOfScope = "out_of_scope";
 
+    // Mid-flow answers: only meaningful while the bot waits for one (a value, an optional detail, a YES / NO). The engine runs each one in the step
+    // the bot is on, as if the seller had typed the same words there.
+    /// <summary>The answer to the prompt the bot is waiting on: a phone, a name, a city, a choice number, a price. The answer is <see cref="Value"/>.</summary>
+    public const string ProvideField = "provide_field";
+    /// <summary>The seller skips an optional prompt (the buyer's phone, optional shop details), or has no such detail.</summary>
+    public const string SkipField = "skip_field";
+    /// <summary>The seller agrees to the question just asked.</summary>
+    public const string ConfirmAction = "confirm_action";
+    /// <summary>The seller explicitly cancels the open draft or prompt.</summary>
+    public const string RejectAction = "reject_action";
+
     /// <summary>Every action the model may pick. Anything else in a reply is discarded.</summary>
     public static readonly IReadOnlyList<string> All = new[]
     {
         CreateOrder, UpdateStatus, CancelOrder, ShowOrders, ShowOrder, ShowSummary, AddProduct, EditProduct, AddStock, ShowCatalog,
         AddCustomer, EditCustomer, EditOrder, ExchangeSize, CreateCategory, ShowCustomer, DeleteProduct, DeleteCustomer, RestoreProduct, RestoreCustomer,
-        RecordPayment, CodPending, RecordPayout, SetTracking, RecordExpense, MonthlyExpense, RecordLoss, SetDelivery, SetStock, HowTo, ContactSupport, Clarify, Undo, HelpOrChat, OutOfScope
+        RecordPayment, CodPending, RecordPayout, SetTracking, RecordExpense, MonthlyExpense, RecordLoss, SetDelivery, SetStock, HowTo, ContactSupport, Clarify, Undo, HelpOrChat, OutOfScope,
+        ProvideField, SkipField, ConfirmAction, RejectAction
     };
 
     /// <summary>
     /// Actions that only answer in the chat. Every member of <see cref="All"/> is in exactly one of this and <see cref="SideEffectActions"/>
-    /// (a test fails otherwise). Used to score the model evals.
+    /// (a test fails otherwise). Used to score the model evals. The mid-flow answers are here because they only answer the prompt the bot
+    /// is waiting on; the step's own handler still applies every rule (a draft is never dropped without its own cancel).
     /// </summary>
     public static readonly IReadOnlySet<string> SideEffectFreeActions = new HashSet<string>
     {
-        ShowOrders, ShowOrder, ShowSummary, ShowCatalog, ShowCustomer, CodPending, HowTo, Clarify, HelpOrChat, OutOfScope
+        ShowOrders, ShowOrder, ShowSummary, ShowCatalog, ShowCustomer, CodPending, HowTo, Clarify, HelpOrChat, OutOfScope,
+        ProvideField, SkipField, ConfirmAction, RejectAction
     };
 
     /// <summary>

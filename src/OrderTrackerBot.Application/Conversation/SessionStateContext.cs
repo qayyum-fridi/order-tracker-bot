@@ -41,7 +41,7 @@ public sealed record SessionStateContext(
         {
             case "Phone":
                 parts.Add("The bot is waiting for the buyer's phone number. It is optional: \"skip\" saves the order without it " +
-                          "(\"skip\", \"skip it\", \"chor do\", \"baad mein\", \"phone nahi hai\", Urdu \"اس کو سکپ کر دے\" all mean the step \"skip\"). " +
+                          "(\"skip\", \"skip it\", \"chor do\", \"baad mein\", \"baad mein bata dunga\", \"phone nahi hai\", \"نمبر نہیں ہے\", Urdu \"اس کو سکپ کر دے\" all mean the step \"skip\"). " +
                           "Never answer \"no\" or \"cancel\" unless the seller clearly said cancel.");
                 break;
             case "CustomerName":

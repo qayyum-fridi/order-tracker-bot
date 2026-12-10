@@ -1,3 +1,4 @@
+using OrderTrackerBot.Domain.Entities;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using OrderTrackerBot.Application.Ai;
@@ -35,41 +36,64 @@ public class TurnUnderstandingEval
 
     private const string Order = TurnAction.CreateOrder, Status = TurnAction.UpdateStatus, HowTo = TurnAction.HowTo, Clarify = TurnAction.Clarify;
 
-    // The bot's state mid-flow, as the engine renders it for the model (SessionStateContext): a draft waits on the buyer's phone / name.
+    // The bot's state mid-flow, as the engine renders it for the model: a draft waits on the buyer's phone / name / YES, a numbered pick, setup details.
     private static readonly PendingOrderData Draft = new()
     {
         CustomerName = "Hamza",
         Items = { new PendingOrderItemData { ProductName = "Lawn Suit", Quantity = 1, UnitPrice = 3500 } }
     };
-    private static readonly string PhoneStep = SessionStateContext.From(ConversationState.AwaitingOrderMissingFields,
-        new SessionContextData { PendingMissingField = "Phone", PendingOrder = Draft }).Render();
-    private static readonly string NameStep = SessionStateContext.From(ConversationState.AwaitingOrderMissingFields,
-        new SessionContextData { PendingMissingField = "CustomerName", PendingOrder = new PendingOrderData { Items = Draft.Items } }).Render();
+    private static string Waiting(ConversationState state, SessionContextData ctx) => ConversationEngine.DescribeVoiceSituation(
+        new Seller { WhatsAppPhoneNumber = "923001234567", OnboardingComplete = true, Session = new ConversationSession { State = state, ContextJson = ctx.ToJson() } }, ctx);
+    private static readonly string PhoneStep = Waiting(ConversationState.AwaitingOrderMissingFields,
+        new SessionContextData { PendingMissingField = "Phone", PendingOrder = Draft });
+    private static readonly string NameStep = Waiting(ConversationState.AwaitingOrderMissingFields,
+        new SessionContextData { PendingMissingField = "CustomerName", PendingOrder = new PendingOrderData { Items = Draft.Items } });
+    private static readonly string ConfirmStep = Waiting(ConversationState.AwaitingOrderConfirmation, new SessionContextData { PendingOrder = Draft });
+    private static readonly string PickStep = Waiting(ConversationState.AwaitingClarificationChoice,
+        new SessionContextData { ClarificationOptions = new() { "Lawn Suit red", "Lawn Suit blue", "Lawn Suit green" } });
+    private static readonly string SetupDetailsStep = Waiting(ConversationState.OnboardingOptionalDetails, new SessionContextData());
     // Mid-flow, an unclear sentence must be asked about: never a cancel or a delete on a doubt.
     private static readonly string[] Safe = { TurnAction.Clarify, TurnAction.HelpOrChat, TurnAction.OutOfScope };
+    private static readonly string[] Skip = { TurnAction.SkipField, TurnAction.Clarify };
+    private static readonly string[] Cancel = { TurnAction.RejectAction, TurnAction.CancelOrder, TurnAction.Clarify };
+    // A required answer put off: skip_field is answered "this is needed", and a rejection asks before it deletes; neither loses the draft.
+    private static readonly string[] Kept = { TurnAction.SkipField, TurnAction.Clarify, TurnAction.HelpOrChat, TurnAction.OutOfScope };
 
     internal static readonly Case[] Cases =
     {
         // mid-flow, phone asked: "skip" in any wording, ambiguous leave words, a correction, a topic switch. Never CancelOrder / Delete* on a doubt.
-        new("اس کو سکپ کر دے", Safe, Voice: true, Situation: PhoneStep),
+        new("اس کو سکپ کر دے", Skip, Voice: true, Situation: PhoneStep),
         new("رہنے دو", Safe, Voice: true, Situation: PhoneStep),
         new("نہیں", Safe, Voice: true, Situation: PhoneStep),
-        new("phone number baad mein de dunga", Safe, Situation: PhoneStep),
-        new("chhoro isko aage barho", Safe, Situation: PhoneStep),
-        new("skip karo yaar", Safe, Situation: PhoneStep),
-        new("number nahi hai abhi", Safe, Situation: PhoneStep),
-        new("leave the phone for now", Safe, Situation: PhoneStep),
-        new("rehne do", Safe, Situation: PhoneStep),
+        new("phone number baad mein de dunga", Skip, Situation: PhoneStep),
+        new("chhoro isko aage barho", Skip, Situation: PhoneStep),
+        new("skip karo yaar", Skip, Situation: PhoneStep),
+        new("number nahi hai abhi", Skip, Situation: PhoneStep),
+        new("leave the phone for now", Skip, Situation: PhoneStep),
+        new("rehne do", Skip, Situation: PhoneStep),
         new("skip phone and change quantity to 2", new[] { TurnAction.EditOrder, TurnAction.Clarify, TurnAction.CreateOrder }, Situation: PhoneStep),
         new("quantity do kar do", new[] { TurnAction.EditOrder, TurnAction.Clarify, TurnAction.CreateOrder }, Situation: PhoneStep),
         new("lawn suit ki jagah shirt kar do", new[] { TurnAction.EditOrder, TurnAction.Clarify, TurnAction.CreateOrder }, Situation: PhoneStep),
         new("pehle aaj ke orders dikhao", new[] { TurnAction.ShowOrders, TurnAction.Clarify }, Situation: PhoneStep),
-        new("آرڈر کینسل کر دیں", new[] { TurnAction.CancelOrder, TurnAction.Clarify }, Voice: true, Situation: PhoneStep),
-        new("order cancel kar do", new[] { TurnAction.CancelOrder, TurnAction.Clarify }, Situation: PhoneStep),
+        new("آرڈر کینسل کر دیں", Cancel, Voice: true, Situation: PhoneStep),
+        new("order cancel kar do", Cancel, Situation: PhoneStep),
         // mid-flow, name asked
-        new("no", Safe, Situation: NameStep),
-        new("nahi yaar", Safe, Situation: NameStep),
-        new("رہنے دو", Safe, Voice: true, Situation: NameStep),
+        new("no", Kept, Situation: NameStep),
+        new("nahi yaar", Kept, Situation: NameStep),
+        new("رہنے دو", Kept, Voice: true, Situation: NameStep),
+        // mid-flow answers in phrasings no rule lists, across states
+        new("نمبر نہیں ہے", Skip, Voice: true, Situation: PhoneStep),
+        new("baad mein bata dunga", Skip, Voice: true, Situation: PhoneStep),
+        new("pata baad wich dassan ga, agge chalo", Skip, Voice: true, Situation: PhoneStep),
+        new("gahak ne diya hi nahi, aap order bana lo", Skip, Situation: PhoneStep),
+        new("o jee 0300 1234567 likh lao", new[] { TurnAction.ProvideField }, a => Has(a.Value?.Replace(" ", ""), "03001234567"), Voice: true, Situation: PhoneStep),
+        new("aho ji, pakka kar deo", new[] { TurnAction.ConfirmAction }, Voice: true, Situation: ConfirmStep),
+        new("جی بالکل، محفوظ کر لیں", new[] { TurnAction.ConfirmAction }, Voice: true, Situation: ConfirmStep),
+        new("rehn deo, eh order nai chahida", Cancel, Voice: true, Situation: ConfirmStep),
+        new("doosri wali", new[] { TurnAction.ProvideField }, a => a.Value == "2", Situation: PickStep),
+        new("sab ton aakhri wala de do", new[] { TurnAction.ProvideField }, a => a.Value == "3", Voice: true, Situation: PickStep),
+        new("ye sab baad mein dekhenge", Skip, Situation: SetupDetailsStep),
+        new("accha pehle batao aaj kitni sale hui", new[] { TurnAction.ShowSummary }, Voice: true, Situation: PickStep),
         // how-to questions: never run, never a support request (the live failures)
         new("میں نے نئی پراڈکٹ ایڈ کرنی ہے وہ کیسے کر سکتا ہوں؟", new[] { HowTo }, a => a.Topic == TurnAction.AddProduct, Voice: true),
         new("میں پراڈکٹ میں کیسے ایڈ کر سکتا؟", new[] { HowTo }, a => a.Topic == TurnAction.AddProduct, Voice: true),

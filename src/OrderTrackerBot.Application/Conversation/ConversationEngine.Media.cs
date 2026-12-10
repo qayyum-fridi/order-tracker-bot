@@ -1281,11 +1281,17 @@ public partial class ConversationEngine
                 "A seller saying what they stock (\"4 lawn suits at 3500\") is adding a product, not placing an order.",
             ConversationState.AwaitingOrderConfirmation =>
                 "Waiting for yes or no on the order draft just shown; a change such as \"delivery 300\" or \"advance 500\" is also valid.",
+            ConversationState.AwaitingOrderMissingFields when ctx.PendingMissingField == "Phone" =>
+                "Waiting for the buyer's phone number. It is optional: the seller can give the number or skip it, and the order is saved without it.",
             ConversationState.AwaitingOrderMissingFields => $"Waiting for a missing order detail ({ctx.PendingMissingField ?? "customer name or phone"}).",
             ConversationState.AwaitingCancelConfirmation or ConversationState.AwaitingBulkStatusConfirmation or ConversationState.AwaitingDuplicateOrderConfirmation
                 or ConversationState.AwaitingCodCollectedConfirmation or ConversationState.AwaitingResetConfirmation or ConversationState.AwaitingDeleteCustomerConfirmation
                 or ConversationState.AwaitingLoyaltyDiscountConfirmation or ConversationState.AwaitingMultiOrderConfirmation
                 or ConversationState.AwaitingSupportReplyConfirmation => "Waiting for a yes or no confirmation.",
+            ConversationState.AwaitingModelStatusConfirmation => "Waiting for a yes or no confirmation of the change the bot just described.",
+            ConversationState.AwaitingGuideStep => "The bot is showing its guide one step at a time: the seller can move to the next step or stop the guide.",
+            ConversationState.AwaitingCustomFieldChoice => "Waiting for a choice from the list just shown, for one extra detail of a record.",
+            ConversationState.AwaitingOrderEdit => "The seller is editing a saved order: waiting for the next change (price, quantity, remove, add, delivery) or for them to finish.",
             ConversationState.AwaitingImportConfirmation =>
                 "Waiting for yes or no to import the customer/product file the seller just sent (its summary was shown). " +
                 "\"yes\", \"haan\", \"import karo\", \"save karo\", and any sentence asking to read, import, save or add that file or its customers (\"ye file import karo\", \"is ko read karein aur customers add karein\") mean \"yes\". " +
@@ -1296,6 +1302,12 @@ public partial class ConversationEngine
                 or ConversationState.AwaitingSupportQueryPick => "Waiting for a numbered choice.",
             _ => $"The bot is in the step \"{state}\" and expects a short typed answer."
         };
+
+        // Whether the question can be passed over, and whether it is a YES / NO: the same rules the dispatcher applies.
+        if (IsYesNoPrompt(state, ctx))
+            core += " This is a YES / NO confirmation.";
+        else if (state != ConversationState.Idle)
+            core += CanSkip(state, ctx) ? " This question is optional and may be skipped." : " This answer is required and cannot be skipped.";
 
         if (ctx.ClarificationOptions is { Count: > 0 } options)
             core += " Options offered: " + string.Join(" | ", options.Select((o, i) => $"{i + 1}) {o}")) + ".";
