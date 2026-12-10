@@ -29,10 +29,40 @@ public partial class ConversationEngine
         "naya", "nayi", "naye", "new", "customer", "client", "grahak", "gahak", "banda", "add", "karo", "kro", "kar", "karna", "karni", "do", "dein", "den",
         "banao", "bana", "banana", "banani", "create", "jodo", "jodna", "save", "register", "hai", "ka", "ki", "ko", "ye", "yeh", "please", "plz", "phone",
         "number", "address", "no", "ke", "liye", "naam", "name", "se", "aur", "and", "bhi",
+        "mat", "nahi", "nahin", "na", "roko", "rok", "rehne", "hain", "ab", "abhi", "wala", "wali",
     };
+
+    private static readonly Regex ActionNegation = new(
+        @"\b(?:mat|roko|rok\s+do|rehne\s+do|rehn\s+do)\b|\b(?:add|banao|bana|banani|create|jodo|save)\s+(?:na|nahi|nahin)\b|\b(?:na|nahi|nahin)\s+(?:karo|karna|kare|kijiye|add)\b|مت\s|نہیں\s+کر", ClashOpts);
+
+    /// <summary>"customer Kamran add mat karna": a customer request the seller took back. It runs nothing; it is only acknowledged.</summary>
+    internal static bool IsNegatedCustomerRequest(string message, out string name)
+    {
+        name = "";
+        var text = message.Trim();
+        if (text.Contains('\n') || !(NewCustomerPhrase.IsMatch(text) || CustomerWord.IsMatch(text) && CreateVerb.IsMatch(text)) || !ActionNegation.IsMatch(text)) return false;
+        // The read below stops at the negation words, so the name is the noun before them.
+        name = ReadCustomerName(text);
+        return true;
+    }
 
     /// <summary>True when the text names a person / buyer or one of their details. The product lookup must not run on it.</summary>
     internal static bool HasCustomerMarker(string message) => CustomerMarker.IsMatch(message);
+
+    /// <summary>Only the proper noun: the first clause, filler skipped, and the name ends at the first verb / negation / remark after it.</summary>
+    private static string ReadCustomerName(string text)
+    {
+        // Only the proper noun: the first clause, filler skipped, and the name ends at the first verb / negation / remark that follows it.
+        var clause = text.Split(',', '.', ';', '،', '۔')[0];
+        var words = new List<string>();
+        foreach (var w in Regex.Split(clause, @"[^\p{L}]+").Where(w => w.Length > 0))
+        {
+            if (ClashFiller.Contains(w)) { if (words.Count > 0) break; continue; }
+            words.Add(w);
+            if (words.Count == 2) break;
+        }
+        return string.Join(' ', words);
+    }
 
     /// <summary>"Naya customer Zia add karo" / "customer Zia 0300... add karo": a request to save a buyer, with the name it carries. False when no name is given.</summary>
     internal static bool TryReadCreateCustomer(string message, out string name, out string? phone)
@@ -41,14 +71,13 @@ public partial class ConversationEngine
         var text = message.Trim();
         if (text.Length == 0 || text.Contains('\n')) return false;
         var asksCreate = NewCustomerPhrase.IsMatch(text) || CustomerWord.IsMatch(text) && CreateVerb.IsMatch(text);
-        if (!asksCreate) return false;
+        if (!asksCreate || ActionNegation.IsMatch(text)) return false;
         // "Zia ka order" and similar are orders, not a new buyer.
         if (Regex.IsMatch(text, @"\border\b|آرڈر", ClashOpts)) return false;
 
         var phoneMatch = Regex.Match(JoinSpacedPhones(text), @"\+?\d{10,13}");
         if (phoneMatch.Success && IsPlausiblePhone(phoneMatch.Value)) phone = phoneMatch.Value;
-        var words = Regex.Split(text, @"[^\p{L}]+").Where(w => w.Length > 0 && !ClashFiller.Contains(w)).Take(3).ToList();
-        name = string.Join(' ', words);
+        name = ReadCustomerName(text);
         return name.Length > 0;
     }
 
@@ -93,6 +122,12 @@ public partial class ConversationEngine
 
         // The draft is waiting for a buyer's name / phone: a customer sentence there is the answer, not a clash.
         if (session.State == ConversationState.AwaitingOrderMissingFields && ctx.PendingMissingField is "CustomerName" or "Phone") return false;
+        // Taken back ("add mat karna"): nothing is searched or created, and the open draft / question stays as it is.
+        if (IsNegatedCustomerRequest(trimmed, out var negated))
+        {
+            await ReplyAsync(seller, MessageTemplates.Get(negated.Length > 0 ? "clash.negated" : "clash.negated.noname", negated), ct);
+            return true;
+        }
         if (!HasUnsavedWork(session.State, ctx) || !TryReadCreateCustomer(trimmed, out var name, out var phone)) return false;
 
         var action = new TurnAction { Action = TurnAction.AddCustomer, Customer = new AiNewCustomer { Name = name, Phone = phone } };

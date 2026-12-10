@@ -37,6 +37,44 @@ public class CustomerClashTests : IDisposable
     [InlineData("03001234567")]
     public void Ignores_non_create(string text) => Assert.False(ConversationEngine.TryReadCreateCustomer(text, out _, out _));
 
+    [Theory]
+    [InlineData("customer Kamran add mat karna, number nahi hai", "Kamran")]
+    [InlineData("naya customer Kamran add mat karna", "Kamran")]
+    public void Reads_negation_and_clean_name(string text, string name)
+    {
+        Assert.True(ConversationEngine.IsNegatedCustomerRequest(text, out var read));
+        Assert.Equal(name, read);
+        Assert.False(ConversationEngine.TryReadCreateCustomer(text, out _, out _));
+    }
+
+    [Fact]
+    public void Clean_name_ignores_trailing_remarks()
+    {
+        Assert.True(ConversationEngine.TryReadCreateCustomer("customer Kamran add karo, number nahi hai", out var n, out _));
+        Assert.Equal("Kamran", n);
+    }
+
+    [Fact]
+    public async Task Negated_request_keeps_draft_and_creates_nothing()
+    {
+        var (db, engine) = await OpenDraftAsync();
+        await engine.HandleIncomingMessageAsync(Phone, "customer Kamran add mat karna, number nahi hai", default);
+        var ctx = Ctx(db);
+        Assert.NotNull(ctx.PendingOrder);
+        Assert.Null(ctx.ClashRequest);
+        Assert.Empty(db.Customers);
+        Assert.Contains(_sent, m => m.Contains("Kamran") && m.Contains("add nahi kiya"));
+    }
+
+    [Fact]
+    public async Task A_command_never_silently_drops_the_draft()
+    {
+        var (db, engine) = await OpenDraftAsync();
+        await engine.HandleIncomingMessageAsync(Phone, "orders today", default);
+        Assert.NotNull(Ctx(db).PendingOrder);
+        Assert.DoesNotContain(_sent, m => m.Contains("cancel kar diya"));
+    }
+
     private async Task<(AppDbContext Db, ConversationEngine Engine)> OpenDraftAsync()
     {
         var db = _dbFactory.CreateContext();

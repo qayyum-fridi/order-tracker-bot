@@ -897,6 +897,17 @@ public partial class ConversationEngine
             return true;
         }
 
+        // A command is not a cancel: an unsaved draft is never dropped by it. The command runs, then the draft comes back with its question.
+        if (!isCancel && HasUnsavedWork(session.State, ctx))
+        {
+            var held = PauseDraft(session, ctx);
+            ResetFlowContext(ctx);
+            SetState(session, ConversationState.Idle);
+            await ExecuteCommandAsync(seller, session, ctx, command!, ct);
+            await ResumeDraftIfNothingStartedAsync(seller, session, ctx, held, ct);
+            return true;
+        }
+
         if (isCancel) await RetractAutoPricesAsync(seller, ctx.PendingOrder, ct);
         ResetFlowContext(ctx);
         SetState(session, ConversationState.Idle);
@@ -1371,19 +1382,19 @@ public partial class ConversationEngine
             return;
         }
 
-        // A real command (e.g. "Stole - 600, cost 300") sent while the draft waits on "which product?" is not an answer: drop the draft and run it,
+        // A real command (e.g. "Stole - 600, cost 300") sent while the draft waits on "which product?" is not an answer: run it and keep the draft,
         // instead of searching the catalog for the command text over and over.
         if (ctx.PendingMissingField is "ProductChoice" or "MappedProductName" or "NewProductPrice" or "VariantChoice"
             && !IsProductStepAnswer(message)
             && CommandParser.TryParse(message) is { } leave
             && (ctx.PendingMissingField != "MappedProductName" || FindCatalogEntry(await LoadCatalogAsync(seller, ct), message.Trim()) is null))
         {
-            ctx.PendingOrder = null;
-            ctx.PendingNewProductName = null;
-            ctx.PendingMissingField = null;
+            // Not an answer, and not a cancel: the command runs and the unsaved draft comes back (see ConversationEngine.IntentClash.cs).
+            var held = PauseDraft(session, ctx);
+            ResetFlowContext(ctx);
             SetState(session, ConversationState.Idle);
-            await ReplyAsync(seller, MessageTemplates.Get("order-flow.015"), ct);
             await ExecuteCommandAsync(seller, session, ctx, leave, ct);
+            await ResumeDraftIfNothingStartedAsync(seller, session, ctx, held, ct);
             return;
         }
 

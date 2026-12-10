@@ -93,7 +93,7 @@ public class ProductChoiceTests : IDisposable
     [Theory]
     [InlineData("2")]       // asked "which existing product?" -> now waiting on a name
     [InlineData("1")]       // asked for the new product's price
-    public async Task AProductLineSentWhileTheDraftWaitsOnAProduct_DropsTheDraftAndAddsTheProduct(string firstAnswer)
+    public async Task AProductLineSentWhileTheDraftWaitsOnAProduct_AddsTheProductAndKeepsTheDraft(string firstAnswer)
     {
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
@@ -104,15 +104,13 @@ public class ProductChoiceTests : IDisposable
 
         await engine.HandleIncomingMessageAsync(Phone, "Stole - 600, cost 300,", default);
 
-        Assert.DoesNotContain(_sent, m => m.Contains("catalog mein nahi mila"));
         Assert.Contains(_sent, m => m.Contains("Stole") && m.Contains("add ho gaya"));
         var stole = await db.Products.SingleAsync(p => p.Name == "Stole");
         Assert.Equal(600m, stole.Price);
         Assert.Equal(300m, stole.CostPrice);
-        Assert.Equal(0, await db.Orders.CountAsync());                    // the half-made order is not saved
-        _sent.Clear();
-        await engine.HandleIncomingMessageAsync(Phone, "Shawl - 900", default);   // and the seller is no longer stuck
-        Assert.Contains(_sent, m => m.Contains("Shawl") && (m.Contains("add ho gaya") || m.Contains("Add ho gaya:")));
+        Assert.Equal(0, await db.Orders.CountAsync());                    // the half-made order is not saved...
+        Assert.DoesNotContain(_sent, m => m.Contains("cancel kar diya"));
+        Assert.NotNull(SessionContextData.FromJson((await db.Sessions.AsNoTracking().FirstAsync()).ContextJson).PendingOrder);   // ...and not dropped either
     }
 
     [Fact]

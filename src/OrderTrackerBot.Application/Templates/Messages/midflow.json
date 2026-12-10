@@ -6,5 +6,8 @@
   "clash.ask": "🙏 Aap ka order abhi mukammal nahi hua. Naya customer \"{0}\" kaise add karun?\n\n1) Pehle yeh order save karein, phir \"{0}\" add hoga.\n2) Yeh order discard karein, aur \"{0}\" abhi add ho.",
   "clash.finish": "✅ Theek hai. Pehle order mukammal karein, uske baad \"{0}\" add kar dunga.",
   "clash.discarded": "🗑️ Order discard kar diya. Ab naya customer add kar raha hoon.",
-  "clash.notproduct": "🙏 Yeh customer ki baat lag rahi hai, product ka naam nahi. Product ka naam likhein, ya \"cancel\" likh kar order chhor dein."
+  "clash.notproduct": "🙏 Yeh customer ki baat lag rahi hai, product ka naam nahi. Product ka naam likhein, ya \"cancel\" likh kar order chhor dein.",
+  "clash.negated": "✅ Theek hai, {0} ko add nahi kiya gaya. Aap ka pichla kaam jaisa tha waisa hi hai.",
+  "clash.negated.noname": "✅ Theek hai, customer add nahi kiya gaya. Aap ka pichla kaam jaisa tha waisa hi hai.",
+  "clash.command": "🙏 Aap ka order abhi mukammal nahi hua, is liye woh nahi hataya. Pehle usay save karein ya \"cancel\" likhein, phir yeh dobara likhein."
 }

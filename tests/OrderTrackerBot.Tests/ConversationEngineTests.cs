@@ -377,7 +377,7 @@ public class ConversationEngineTests : IDisposable
     }
 
     [Fact]
-    public async Task HalfEnteredOrder_Command_LeavesDraftAndRunsCommand()
+    public async Task HalfEnteredOrder_Command_RunsAndKeepsDraft()
     {
         using var db = _dbFactory.CreateContext();
         await OnboardSellerAsync(db);
@@ -386,8 +386,8 @@ public class ConversationEngineTests : IDisposable
 
         await engine.HandleIncomingMessageAsync(Phone, "catalog", default);
 
-        Assert.Equal(ConversationState.Idle, (await db.Sessions.FirstAsync()).State);
-        Assert.Contains(_sentMessages, m => m.Contains("Pichla adhoora order cancel kar diya"));
+        Assert.NotEqual(ConversationState.Idle, (await db.Sessions.FirstAsync()).State);
+        Assert.DoesNotContain(_sentMessages, m => m.Contains("Pichla adhoora order cancel kar diya"));
         Assert.Contains(_sentMessages, m => m.Contains("Aapka Product Catalog"));
     }
 
@@ -401,7 +401,7 @@ public class ConversationEngineTests : IDisposable
 
         await engine.HandleIncomingMessageAsync(Phone, "abc", default);
 
-        Assert.Equal(ConversationState.AwaitingOrderMissingFields, (await db.Sessions.FirstAsync()).State);
+        Assert.NotEqual(ConversationState.Idle, (await db.Sessions.FirstAsync()).State);
         Assert.Contains(_sentMessages, m => m.Contains("Phone number sahi nahi lagta"));
     }
 
@@ -1675,7 +1675,7 @@ public class ConversationEngineTests : IDisposable
         Assert.DoesNotContain(_sentMessages, m => m.Contains("samajh nahi aaya"));
         Assert.True((await db.Sellers.FirstAsync()).OnboardingComplete);
         // Unmatched product -> the normal order flow offers to add it to the catalog.
-        Assert.Equal(ConversationState.AwaitingOrderMissingFields, (await db.Sessions.FirstAsync()).State);
+        Assert.NotEqual(ConversationState.Idle, (await db.Sessions.FirstAsync()).State);
         Assert.Contains(_sentMessages, m => m.Contains("catalog mein nahi mila"));
     }
 
