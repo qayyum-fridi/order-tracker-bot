@@ -163,6 +163,37 @@ public class MidFlowAnswerTests : IDisposable
         Assert.Equal("03001234567", (await ContextAsync(db)).PendingOrder!.Phone);
     }
 
+    // A "skip" read from a message with a number in it: the phone is kept, anything else is asked again; the draft is never lost.
+    [Theory]
+    [InlineData("o jee 0300 1234567 likh lao", "03001234567")]
+    [InlineData("skip phone and change quantity to 2", null)]
+    public async Task ASkipWithANumberInIt_IsNotRunAsASkip(string said, string? phone)
+    {
+        var (db, _, speak) = await AtPhoneStepAsync();
+        using var __ = db;
+
+        await speak(said, new TurnAction { Action = TurnAction.SkipField });
+
+        var draft = (await ContextAsync(db)).PendingOrder!;
+        Assert.Equal(phone, draft.Phone);
+        Assert.False(draft.PhoneLater);
+    }
+
+    // Words with a number at the phone step look like a new order; when none starts, the open draft must still be there.
+    [Fact]
+    public async Task ATypedChangeWithANumber_AtThePhoneStep_KeepsTheDraft()
+    {
+        var (db, type, _) = await AtPhoneStepAsync();
+        using var __ = db;
+        _next = null;
+
+        await type("change quantity to 2");
+
+        var ctx = await ContextAsync(db);
+        Assert.Equal("Hina", ctx.PendingOrder?.CustomerName);
+        Assert.Equal(ConversationState.AwaitingOrderMissingFields, (await SessionAsync(db)).State);
+    }
+
     [Fact]
     public async Task ARejectionByVoice_AsksFirst_ThenTheTypedCancelDropsTheDraft()
     {

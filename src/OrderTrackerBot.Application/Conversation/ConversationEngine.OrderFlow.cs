@@ -1375,12 +1375,15 @@ public partial class ConversationEngine
             return;
         }
 
-        // A list of products and prices where the phone is asked is not a phone: leave the draft, as a real command does, and handle the list.
+        // A list of products and prices where the phone is asked is not a phone: handle the list. The check also fits a short remark with a number
+        // ("change quantity to 2"), so the draft comes back unless the list started something of its own.
         if (ctx.PendingMissingField == "Phone" && CommandParser.LooksLikeProductPriceList(message.Trim()))
         {
+            var held = PauseDraft(session, ctx);
             ResetFlowContext(ctx);
             SetState(session, ConversationState.Idle);
             await HandleIdleAsync(seller, session, ctx, message, ct);
+            await ResumeDraftIfNothingStartedAsync(seller, session, ctx, held, ct);
             return;
         }
 
@@ -1415,12 +1418,15 @@ public partial class ConversationEngine
             }
             if (OpensWithLeavePhrase(text) || CancelWords.Contains(text) || newOrderInstead)
             {
+                // Words with a number only look like a new order: if none starts ("change quantity to 2"), the draft comes back.
+                var paused = newOrderInstead && !OpensWithLeavePhrase(text) && !CancelWords.Contains(text) ? PauseDraft(session, ctx) : null;
                 ctx.PendingOrder = null;
                 ctx.PendingMissingField = null;
                 SetState(session, ConversationState.Idle);
                 if (newOrderInstead)
                 {
                     await HandleFreeformMessageAsync(seller, session, ctx, message, ct);
+                    await ResumeDraftIfNothingStartedAsync(seller, session, ctx, paused, ct);
                     return;
                 }
                 await ReplyAsync(seller, MessageTemplates.Get("order-flow.015"), ct);
@@ -2164,6 +2170,28 @@ public partial class ConversationEngine
         ConversationState.AwaitingPaymentMethodInput, ConversationState.AwaitingOrderEdit, ConversationState.AwaitingReceiptDesign
     };
 
+    private sealed record PausedDraft(PendingOrderData Draft, List<PendingOrderData>? Queued, ConversationState State, string? Missing, string? NewName);
+
+    /// <summary>The open order draft, remembered before another message is handled in its place; null when there is none.</summary>
+    private static PausedDraft? PauseDraft(ConversationSession session, SessionContextData ctx) =>
+        session.State is ConversationState.AwaitingOrderConfirmation or ConversationState.AwaitingOrderMissingFields && ctx.PendingOrder is { } draft
+            ? new PausedDraft(draft, ctx.QueuedOrders, session.State, ctx.PendingMissingField, ctx.PendingNewProductName)
+            : null;
+
+    /// <summary>Nothing new was started by the other message: the paused order comes back and its next question is asked again.</summary>
+    private async Task ResumeDraftIfNothingStartedAsync(Seller seller, ConversationSession session, SessionContextData ctx, PausedDraft? paused, CancellationToken ct)
+    {
+        if (paused is null || session.State != ConversationState.Idle || ctx.PendingOrder is not null
+            || ctx.PendingProductJson is not null || ctx.PendingPriceProducts is { Count: > 0 }) return;
+        ctx.PendingOrder = paused.Draft;
+        ctx.QueuedOrders = paused.Queued;
+        ctx.PendingMissingField = paused.Missing;
+        ctx.PendingNewProductName = paused.NewName;
+        SetState(session, paused.State);
+        await ReplyAsync(seller, MessageTemplates.Get("order-flow.058", paused.Draft.CustomerName ?? ""), ct);
+        await ContinueResolvingDraftAsync(seller, session, ctx, ct);
+    }
+
     /// <summary>
     /// The bot waits for an answer (any of <see cref="AiRoutedStates"/>) and the reply is not an obvious one (yes / no / a number / a phone / one or two words): the AI, told what the
     /// bot asked, says whether the reply answers it, is a new request (an order, a command, a question) or means "stop". Anything that is not an answer leaves the question and the
@@ -2206,11 +2234,8 @@ public partial class ConversationEngine
 
         // A side question or command in the middle of an order ("Ayesha ka phone kya hai?", "aaj ka hisaab") PAUSES the order: it is answered, then the order carries on.
         // "new_order" too: if it turns out to start nothing, the draft it was read over comes back.
-        var pausedDraft = route is "other" or "new_order" && session.State is ConversationState.AwaitingOrderConfirmation or ConversationState.AwaitingOrderMissingFields
-            && ctx.PendingOrder is not null
-            ? (Draft: ctx.PendingOrder, Queued: ctx.QueuedOrders, State: session.State, Missing: ctx.PendingMissingField, NewName: ctx.PendingNewProductName)
-            : default((PendingOrderData? Draft, List<PendingOrderData>? Queued, ConversationState State, string? Missing, string? NewName));
-        _draftPutOnHold = route == "other" && pausedDraft.Draft is not null;
+        var pausedDraft = route is "other" or "new_order" ? PauseDraft(session, ctx) : null;
+        _draftPutOnHold = route == "other" && pausedDraft is not null;
 
         if (route == "cancel") await RetractAutoPricesAsync(seller, ctx.PendingOrder, ct);
         ResetFlowContext(ctx);
@@ -2222,17 +2247,7 @@ public partial class ConversationEngine
         }
         await HandleIdleAsync(seller, session, ctx, message, ct);
 
-        // Nothing new was started by the side message: bring the paused order back and ask its next question again.
-        if (pausedDraft.Draft is not null && session.State == ConversationState.Idle && ctx.PendingOrder is null)
-        {
-            ctx.PendingOrder = pausedDraft.Draft;
-            ctx.QueuedOrders = pausedDraft.Queued;
-            ctx.PendingMissingField = pausedDraft.Missing;
-            ctx.PendingNewProductName = pausedDraft.NewName;
-            SetState(session, pausedDraft.State);
-            await ReplyAsync(seller, MessageTemplates.Get("order-flow.058", pausedDraft.Draft.CustomerName ?? ""), ct);
-            await ContinueResolvingDraftAsync(seller, session, ctx, ct);
-        }
+        await ResumeDraftIfNothingStartedAsync(seller, session, ctx, pausedDraft, ct);
         return true;
     }
 }

@@ -1,5 +1,6 @@
 {
   "midflow.cancelask": "🙏 Do you want to cancel this? Everything is still safe.",
   "midflow.required": "🙏 Sorry, this detail is required and cannot be skipped.\n{0}",
-  "midflow.kept": "✅ Okay, nothing was removed. Answer the earlier question, or type \"cancel\"."
+  "midflow.kept": "✅ Okay, nothing was removed. Answer the earlier question, or type \"cancel\".",
+  "midflow.numberinskip": "🙏 Your message also has a number, so nothing was skipped. {0}"
 }

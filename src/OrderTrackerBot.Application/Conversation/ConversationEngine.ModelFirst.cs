@@ -41,7 +41,7 @@ public partial class ConversationEngine
         // A mid-flow answer (a value, a skip, a YES or a NO to the open question) is run by the step the bot is on, never parked or re-read as a request.
         if (HasOpenPrompt(session.State, ctx) && action.Action is TurnAction.ProvideField or TurnAction.SkipField or TurnAction.ConfirmAction or TurnAction.RejectAction
             && action.Also.Count == 0)
-            return await RunMidFlowAnswerAsync(seller, session, ctx, action, fromVoice, beforeRun, ct);
+            return await RunMidFlowAnswerAsync(seller, session, ctx, action, message, fromVoice, beforeRun, ct);
         action = DropCopiedQuestions(action, context.RecentExchanges);
         RepairNamesCopiedFromChat(action, message, context.RecentExchanges);
         TidySpokenProductNames(action);

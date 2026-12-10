@@ -105,7 +105,7 @@ public partial class ConversationEngine
     /// on a model's reading: the seller taps first.
     /// </summary>
     private async Task<bool> RunMidFlowAnswerAsync(Seller seller, ConversationSession session, SessionContextData ctx, TurnAction action,
-        bool fromVoice, Func<Task>? beforeRun, CancellationToken ct)
+        string message, bool fromVoice, Func<Task>? beforeRun, CancellationToken ct)
     {
         var state = session.State;
         string? answer = null;
@@ -127,6 +127,18 @@ public partial class ConversationEngine
                     return true;
                 }
                 answer = "skip";
+                // A message with a number in it is more than a skip, whatever the model read: a phone is taken as the phone, anything else
+                // is asked again. It is not handed to the phone step, which reads words with digits as a new order and drops the draft.
+                if (!message.Any(char.IsDigit)) break;
+                var phone = ctx.PendingMissingField == "Phone"
+                    ? System.Text.RegularExpressions.Regex.Matches(JoinSpacedPhones(message), @"\+?\d{10,13}").Select(m => m.Value).FirstOrDefault(IsPlausiblePhone)
+                    : null;
+                if (phone is null)
+                {
+                    await ReplyAsync(seller, MessageTemplates.Get("midflow.numberinskip", GuidanceFor(state, ctx, seller)), ct);
+                    return true;
+                }
+                answer = phone;
                 break;
             case TurnAction.ConfirmAction:
                 if (!IsYesNoPrompt(state, ctx))

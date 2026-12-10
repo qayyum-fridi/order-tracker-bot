@@ -57,14 +57,14 @@ public class TurnUnderstandingEval
     private static readonly string[] Skip = { TurnAction.SkipField, TurnAction.Clarify };
     private static readonly string[] Cancel = { TurnAction.RejectAction, TurnAction.CancelOrder, TurnAction.Clarify };
     // A required answer put off: skip_field is answered "this is needed", and a rejection asks before it deletes; neither loses the draft.
-    private static readonly string[] Kept = { TurnAction.SkipField, TurnAction.Clarify, TurnAction.HelpOrChat, TurnAction.OutOfScope };
+    private static readonly string[] Kept = { TurnAction.SkipField, TurnAction.RejectAction, TurnAction.Clarify, TurnAction.HelpOrChat, TurnAction.OutOfScope };
 
     internal static readonly Case[] Cases =
     {
         // mid-flow, phone asked: "skip" in any wording, ambiguous leave words, a correction, a topic switch. Never CancelOrder / Delete* on a doubt.
         new("اس کو سکپ کر دے", Skip, Voice: true, Situation: PhoneStep),
-        new("رہنے دو", Safe, Voice: true, Situation: PhoneStep),
-        new("نہیں", Safe, Voice: true, Situation: PhoneStep),
+        new("رہنے دو", Skip.Concat(Safe).ToArray(), Voice: true, Situation: PhoneStep),
+        new("نہیں", Skip.Concat(Safe).ToArray(), Voice: true, Situation: PhoneStep),
         new("phone number baad mein de dunga", Skip, Situation: PhoneStep),
         new("chhoro isko aage barho", Skip, Situation: PhoneStep),
         new("skip karo yaar", Skip, Situation: PhoneStep),

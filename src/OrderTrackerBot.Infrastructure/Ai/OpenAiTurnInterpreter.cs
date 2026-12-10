@@ -148,7 +148,10 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "'quantity 3 kar do' / '3 piece kar do' = edit_order set_quantity; 'rate 3000 kar do' on a named order = edit_order set_price; a price change with no order = edit_product. " +
         "'Ali ke order pe 200 kam karo' / 'order 12 pe 10 percent discount' = edit_order discount; 'rate kam karo' with no order = edit_product. 'stock aaya' = add_stock; 'stock N kar do' / 'stock kam karo' = set_stock; 'stock kharab / zaya hua' = record_loss.\n" +
         "MESSY TEXT: typos and misspellings are the same words ('shrt' = shirt, 'odr' = order, 'cathalog' = catalog, 'shiped' = shipped); read the meaning. " +
-        "Emoji carry no meaning on their own (📦, ✅, 🙏, 👍): ignore them and read the words.\n" +
+        "Emoji carry no meaning on their own (📦, ✅, 🙏, 👍): ignore them and read the words.\n";
+
+    // Sent only while the bot is waiting on a question, so a message with nothing open gets the request it always got.
+    private const string MidFlowPrompt =
         "MID-FLOW: the owner may express intent in any mix of Urdu script, Roman Urdu, Punjabi or English, with unseen slang, indirect phrasing or speech-to-text typos. " +
         "When WHAT THE BOT IS WAITING FOR RIGHT NOW is given, always infer the conversational intent from it. Judge the meaning, never particular words. Return one entry:\n" +
         "- provide_field: the owner supplies the information, value or option the bot asked for (name, phone, address, city, price, quantity, date, choice). " +
@@ -157,9 +160,14 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- skip_field: the situation says the question is optional or may be skipped, and the owner does not have it, does not know it, puts it off or wants to move on. " +
         "Deferring or lacking a detail is NEVER reject_action or cancel_order. If a required answer is put off the same way, still return skip_field; the bot explains that it is needed.\n" +
         "- confirm_action: the situation is a confirmation, and the owner agrees, approves or is ready to proceed. A doubt, a condition or a change is not agreement.\n" +
+        "Use skip_field only when the whole message is about not giving that detail. If it also changes the draft (a quantity, item or price), return that change, " +
+        "never skip_field alone. Asking to save or make the order without the detail ('order bana lo', 'aage barho') is about the waiting draft: skip_field, never create_order. " +
+        "Asking for one of the numbered choices ('aakhri wala de do') is provide_field, never show_orders.\n" +
         "- reject_action: only a clear wish to abort the open draft or prompt, or to refuse the confirmation. Between skip_field and reject_action, prefer skip_field when the question is optional, otherwise clarify.\n" +
         "- A new topic: when the owner ignores the question and gives a new command or question ('aaj ke orders dikhao'), return that action (show_orders), not a mid-flow one.\n" +
-        "Without a waiting question, never return these four.\n" +
+        "Without a waiting question, never return these four.\n";
+
+    private const string SurenessPrompt =
         "SURENESS: for every entry give score = how sure you are, from 0 to 10, that its action is what the owner means (10 = certain, 5 = it could easily be something else, 0 = a guess), " +
         "and alternatives = up to 2 OTHER actions from the list that could also fit the message, each with its own score (an empty list when nothing else fits). " +
         "Be honest: a very short or unclear message, or a task none of the actions really covers, gets a low score. Use out_of_scope when no action fits.";
@@ -170,7 +178,8 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
 
         var catalog = context.Catalog.Count == 0 ? "(no products yet)"
             : string.Join("\n", context.Catalog.Select(c => $"- {c.Name}: Rs.{c.Price}"));
-        var system = Prompt +
+        var midFlow = context.Situation is { Length: > 0 };
+        var system = Prompt + (midFlow ? MidFlowPrompt : "") + SurenessPrompt +
             $"\n\nToday: {PakistanToday():yyyy-MM-dd}. Shop: {context.BusinessName}. Shop type: {context.ShopType ?? "not set"}. It has {context.CatalogSize} products in all; the list below is the likely part." +
             $"\nLikely products:\n{catalog}" +
             (context.KnownCustomers.Count > 0 ? "\nCustomers: " + string.Join("; ", context.KnownCustomers) : "") +
@@ -193,7 +202,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
                     new JsonObject { ["role"] = "system", ["content"] = system },
                     new JsonObject { ["role"] = "user", ["content"] = UserContent(text, image) }
                 },
-                ["response_format"] = Schema()
+                ["response_format"] = Schema(midFlow)
             };
             using var response = await OpenAiRetry.PostAsync(_http, _options, "chat/completions", body, _options.Model, RetryDelay, _logger, cancellationToken);
             var payload = await response.Content.ReadFromJsonAsync<JsonObject>(cancellationToken: cancellationToken);
@@ -414,8 +423,11 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         ["enum"] = new JsonArray(values.Select(v => (JsonNode?)JsonValue.Create(v)).Append(null).ToArray()),
     };
 
-    private static JsonObject Schema()
+    private static JsonObject Schema(bool midFlow)
     {
+        var actionNames = TurnAction.All
+            .Where(a => midFlow || a is not (TurnAction.ProvideField or TurnAction.SkipField or TurnAction.ConfirmAction or TurnAction.RejectAction))
+            .ToArray();
         var item = Obj(new JsonObject
         {
             ["product_name"] = NullableString(),
@@ -462,7 +474,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         });
         var actionSchema = Obj(new JsonObject
         {
-            ["action"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray(TurnAction.All.Select(a => (JsonNode?)JsonValue.Create(a)).ToArray()) },
+            ["action"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray(actionNames.Select(a => (JsonNode?)JsonValue.Create(a)).ToArray()) },
             ["orders"] = new JsonObject { ["type"] = "array", ["items"] = order },
             ["products"] = new JsonObject { ["type"] = "array", ["items"] = product },
             ["order_id"] = NullableNumber(),
@@ -492,7 +504,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
                 ["type"] = "array",
                 ["items"] = Obj(new JsonObject
                 {
-                    ["action"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray(TurnAction.All.Select(a => (JsonNode?)JsonValue.Create(a)).ToArray()) },
+                    ["action"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray(actionNames.Select(a => (JsonNode?)JsonValue.Create(a)).ToArray()) },
                     ["score"] = new JsonObject { ["type"] = "integer" },
                 }),
             },
@@ -509,7 +521,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
     }
 
     /// <summary>The strict reply schema, for tests that check it describes what the parser reads.</summary>
-    internal static JsonObject BuildSchemaForTests() => Schema();
+    internal static JsonObject BuildSchemaForTests() => Schema(midFlow: true);
 
     private static JsonObject Obj(JsonObject properties) => new()
     {
