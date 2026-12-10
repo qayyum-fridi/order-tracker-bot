@@ -80,14 +80,14 @@ public class IndustryProfileTests : IDisposable
 
         Assert.Equal("Grocery / Kiryana", (await db.Sellers.FindAsync(seller.Id))!.BusinessType);
         var reply = string.Join("\n", sent);
-        Assert.Contains("Chini 5 kg - 950", reply);
+        Assert.Contains("Basmati Rice 5kg - 1650", reply);
         Assert.Contains("Tips", reply);
         Assert.Contains("data check", reply);
 
         sent.Clear();
         await engine.HandleIncomingMessageAsync(Phone, "data check", default);
         Assert.Contains("Catalog abhi khali", string.Join("\n", sent));
-        Assert.Contains("Chini 5 kg - 950, cost 880", string.Join("\n", sent));
+        Assert.Contains("Basmati Rice 5kg - 1650, cost 1450", string.Join("\n", sent));
     }
 
     [Theory]
@@ -255,7 +255,7 @@ public class CatalogViewTests : IDisposable
         Assert.Contains("Aapka Product Catalog (2 products)", reply);
         Assert.DoesNotContain("📂", reply);
         Assert.Contains("Category likhne se list category-wise", reply);
-        Assert.Contains("Chini 5 kg - 950, category rashan", reply);
+        Assert.Contains("Basmati Rice 5kg - 1650, category rashan", reply);
     }
 
     [Fact]

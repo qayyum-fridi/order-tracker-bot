@@ -4,11 +4,11 @@
   "title": "Cosmetics / Jewellery",
   "aliases": "cosmetic\\w*|beauty|makeup|jewel+e?ry|jewelry|fashion\\s+accessor\\w*|bags?|purse|watch\\w*|perfume\\w*|skin\\s*care|زیور\\w*",
   "productLines": [
-    "Kajal Surma - 250, cost 120, stock 50, category makeup",
-    "Bridal Chura Set - 4500",
-    "Hand Bag - 3200"
+    "Perfume 100ml - 3200, cost 2100, stock 20, category fragrance",
+    "Face Serum - 1850, cost 1100, stock 30",
+    "Bridal Bangle Set - 4500"
   ],
-  "orderExample": "Sana, 1 kajal surma, 03001234567, Johar Town Lahore",
+  "orderExample": "Sana, 1 perfume 100ml, 03001234567, Johar Town Lahore",
   "tips": [
     "Shade / size / colour product ke naam mein likhein (\"Lipstick Matte Red\"): har shade ka stock alag rehta hai.",
     "Bar-code scanner ho to \"barcode Lipstick Matte Red 8964000123\" se code jod dein.",

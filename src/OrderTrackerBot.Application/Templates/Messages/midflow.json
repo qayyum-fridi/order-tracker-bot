@@ -23,5 +23,5 @@
   "status.regress.kept": "✅ Theek hai, order #{0} jaisa tha waisa hi hai.",
   "order-flow.zero.001": "Maaf kijiye, is order ki total Rs.0 hai, is liye save nahi hua. Product ki price theek karein (jaise: Shirt - 1800), phir order dobara likhein.",
   "escape.left": "↩️ Theek hai, yeh sawal chhod diya. Kuch aur karna ho to \"menu\" likhein, madad ke liye \"help\".",
-  "loop.guide": "⚠️ Yeh sawal abhi khula hai.\n\n{0}\n\n↩️ Bahar nikalne ke liye neeche ka button dabayein, ya \"cancel\" / \"band karo\" likhein."
+  "loop.guide": "⚠️ Yeh sawal abhi khula hai.\n\n{0}\n\n✍️ Misaal: {1}\n\n↩️ Bahar nikalne ke liye neeche ka button dabayein, ya \"cancel\" / \"band karo\" likhein."
 }

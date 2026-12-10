@@ -48,7 +48,7 @@ public class AddProductHelpScreenTests : IDisposable
         await SendAsync("add product");
 
         var help = string.Join("\n", _sent);
-        foreach (var part in new[] { heading, photo, voice, next, "YES", "size S/M/L", "unit: thaan" })
+        foreach (var part in new[] { heading, photo, voice, next, "YES", "size S/M/L", "unit: " })
             Assert.Contains(part, help);
         Assert.All(_sent, m => Assert.True(m.Length <= 4096, $"{m.Length}"));
     }
@@ -56,10 +56,31 @@ public class AddProductHelpScreenTests : IDisposable
     [Fact]
     public void EveryTypedExample_IsAProductLine()
     {
-        var examples = MessageTemplates.Get("product.formats", "Lawn Suit - 3500").Split('\n')
+        var examples = MessageTemplates.Get("product.formats", ConversationEngine.ProductFormatArgs(IndustryProfiles.General)).Split('\n')
             .Where(l => l.Contains(" - ") || l.Contains(" = ")).ToList();
 
-        Assert.True(examples.Count >= 7, string.Join(" | ", examples));
+        Assert.True(examples.Count >= 6, string.Join(" | ", examples));
         Assert.All(examples, line => Assert.True(CommandParser.TryParseProductLine(line, out ProductLine? _), line));
+    }
+}
+
+public class IndustryExampleTests
+{
+    [Fact]
+    public void EveryShopKind_GetsItsOwnExamples_NeverClothingWordsOutsideClothing()
+    {
+        foreach (var shop in IndustryProfiles.All.Append(IndustryProfiles.General))
+        {
+            var text = string.Join("\n",
+                MessageTemplates.Get("product.formats", ConversationEngine.ProductFormatArgs(shop)),
+                MessageTemplates.Get("entry-help.001", shop.SimpleProduct, shop.SimpleProductName),
+                MessageTemplates.Get("howto.addentry", shop.FullProduct, shop.MainName),
+                MessageTemplates.Get("tapflow.cart.failed", "x", shop.SimpleProductName + " 2"));
+            Assert.Contains(shop.SimpleProduct, text);
+            if (shop.Key != "clothing")
+                foreach (var word in new[] { "Dupatta", "Kurti", "Kurta", "Frock", "Stole", "Lawn" })
+                    Assert.DoesNotContain(word, text, StringComparison.OrdinalIgnoreCase);
+        }
+        Assert.DoesNotContain(IndustryProfiles.General.ProductLines, l => l.Contains("Lawn") || l.Contains("Dupatta") || l.Contains("Kurti"));
     }
 }

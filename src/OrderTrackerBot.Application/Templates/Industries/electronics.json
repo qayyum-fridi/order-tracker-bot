@@ -4,11 +4,11 @@
   "title": "Electronics / Mobile",
   "aliases": "electronic\\w*|mobile\\w*|phone\\s*acc\\w*|gadget\\w*|computer\\w*|laptop\\w*|charger\\w*|appliance\\w*|الیکٹرانک\\w*|موبائل",
   "productLines": [
-    "Charger Type-C 20W - 1800, cost 1100, stock 25, category charger",
-    "Handsfree Wired - 350, stock 40",
-    "Power Bank 10000 mAh - 3200"
+    "Wireless Earbuds - 3500, cost 2400, stock 25, category audio",
+    "Fast Charger 20W - 1800, cost 1100, stock 40",
+    "Smart Watch - 5500"
   ],
-  "orderExample": "Hamza, 1 charger type-c 20w, 03001234567, Saddar Rawalpindi",
+  "orderExample": "Hamza, 1 wireless earbuds, 03001234567, Saddar Rawalpindi",
   "tips": [
     "Model / watt / variant naam mein likhein, taake galat cheez na bike.",
     "Har cheez ka barcode jodein (\"barcode Earbuds Pro 8964000999\"), phir counter par scan se bechein.",

@@ -84,8 +84,8 @@ public class CommandListTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "commands", default);
 
         Assert.Equal(4, _sent.Count(m => m.Contains("Basic commands")));
-        Assert.Contains(_sent, m => m.Contains("`Chini 5 kg - 950`"));
-        Assert.Contains(_sent, m => m.Contains("stock Chini 5 kg 20"));
+        Assert.Contains(_sent, m => m.Contains("`Basmati Rice 5kg - 1650`"));
+        Assert.Contains(_sent, m => m.Contains("edit product: Basmati Rice 5kg - 2000"));
         Assert.DoesNotContain(_sent, m => m.Contains("{0}") || m.Contains("{4}"));
         Assert.All(_sent, m => Assert.True(m.Length < 1500, "each part stays short"));
     }

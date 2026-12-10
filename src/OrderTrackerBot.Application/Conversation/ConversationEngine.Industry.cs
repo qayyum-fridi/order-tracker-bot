@@ -10,6 +10,9 @@ public sealed partial class ConversationEngine
     private static readonly Regex SpokenIndustryNumber = new(@"(?:number|nambar|numbar|نمبر)\s*([1-7])(?![\p{L}\p{N}])", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     /// <summary>The wording profile of this seller's kind of shop (their business type); the general one when not set.</summary>
+    /// <summary>The arguments of <c>product.formats</c>: the shop's own example lines ({0} one line, {1} a second one, {2} said aloud, {3} with details).</summary>
+    internal static object[] ProductFormatArgs(IndustryProfile shop) => new object[] { shop.SimpleProduct, shop.SecondProduct, shop.VoiceExample, shop.FullProduct, shop.ExampleUnit };
+
     private static IndustryProfile Industry(Seller seller) => IndustryProfiles.Resolve(seller.BusinessType);
 
     /// <summary>

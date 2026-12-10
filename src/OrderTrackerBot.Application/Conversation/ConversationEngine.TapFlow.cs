@@ -303,7 +303,7 @@ public partial class ConversationEngine
             ctx.TapCart = null;
             var again = await LastOrderItemsAsync(seller, repeatFor, ct);
             if (again is null || !await TryHandleOrderForCustomerItemsAsync(seller, session, ctx, again, ct))
-                await ReplyAsync(seller, MessageTemplates.Get("tapflow.cart.failed", again ?? repeatFor.Name), ct);
+                await ReplyAsync(seller, MessageTemplates.Get("tapflow.cart.failed", again ?? repeatFor.Name, Industry(seller).SimpleProductName + " 2"), ct);
             return true;
         }
         if (ctx.TapCart is not { } cart || ctx.OrderForCustomer is not { } target || session.State != ConversationState.Idle) return false;
@@ -364,7 +364,7 @@ public partial class ConversationEngine
                 if (session.State == ConversationState.AwaitingOrderConfirmation) await SendOrderExtrasAsync(seller, ct);
                 return true;
             }
-            await ReplyAsync(seller, MessageTemplates.Get("tapflow.cart.failed", items), ct);
+            await ReplyAsync(seller, MessageTemplates.Get("tapflow.cart.failed", items, Industry(seller).SimpleProductName + " 2"), ct);
             return true;
         }
         // A typed word ("lawn") while picking: the products whose name has it. Items with a number ("kurta 2") still go on as typed items.

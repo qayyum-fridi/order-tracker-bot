@@ -4,11 +4,12 @@
   "title": "Kapray / Lawn / Boutique",
   "aliases": "cloth\\w*|kapr\\w*|kapd\\w*|lawn|boutique|garment\\w*|suit\\w*|stitch\\w*|fabric|abaya|shawl|dress\\w*|کپڑ\\w*",
   "productLines": [
-    "3 Piece Lawn Suit - 3500, cost 2400, stock 20, category lawn",
-    "Lawn Suit XL - 2500, cost 1500, stock 35, category: Summer Wear",
-    "Stole - 600"
+    "3-Piece Lawn Suit - 4500, cost 3000, stock 20, category lawn",
+    "Men's Cotton Suit - 3800, cost 2600, stock 15, category: Menswear",
+    "Embroidered Shawl - 3200",
+    "Formal Shirt - 2400"
   ],
-  "orderExample": "Ayesha, 2 lawn suit, 03001234567, Gulberg Lahore",
+  "orderExample": "Ayesha, 2 lawn suit, 1 formal shirt, 03001234567, Gulberg Lahore",
   "tips": [
     "Design number product ke naam mein likhein, jaise \"Design 1203 - 3500\": order mein wohi naam bol dein.",
     "Size aur colour ke liye likhein: \"Lawn Suit - 3500, size M, color blue\".",
@@ -16,5 +17,13 @@
   ],
   "dataFocus": "cost price, category (lawn / stitched / bridal) aur stock",
   "menuTip": "Size aur colour product ke naam ke saath likhein, phir \"stock\" se stock dekhein.",
-  "units": ["piece", "set", "pair", "meter", "yard", "gaz", "dozen"]
+  "units": [
+    "piece",
+    "set",
+    "pair",
+    "meter",
+    "yard",
+    "gaz",
+    "dozen"
+  ]
 }

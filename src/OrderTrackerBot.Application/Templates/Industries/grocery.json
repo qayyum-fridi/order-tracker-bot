@@ -4,11 +4,11 @@
   "title": "Grocery / Kiryana",
   "aliases": "grocer\\w*|kiryana|karyana|kariyana|rashan|ration|general\\s*store|mart|supermart|گروسری|راشن|کریانہ",
   "productLines": [
-    "Chini 5 kg - 950, cost 880, stock 40, category rashan",
-    "Ghee Dalda 2.5 kg - 1850, cost 1600, expiry: 2027-03, batch: GD-204",
-    "Daal Masoor 1 kg - 330"
+    "Basmati Rice 5kg - 1650, cost 1450, stock 40, category rashan",
+    "Cooking Oil 5L - 2600, cost 2350, stock 25",
+    "Tea Pack 950g - 1450"
   ],
-  "orderExample": "Bilal, 2 chini 5 kg, 1 ghee 2.5 kg, 03001234567, DHA Karachi",
+  "orderExample": "Bilal, 2 basmati rice 5kg, 1 cooking oil 5l, 03001234567, DHA Karachi",
   "tips": [
     "Weight ya pack naam ke saath likhein: \"Chini 5 kg - 500\": 5 kg ka pack ek hi product hai.",
     "Stock zaroor likhein (\"stock Chini 5 kg 40\"): kam hone par bot khud batata hai.",

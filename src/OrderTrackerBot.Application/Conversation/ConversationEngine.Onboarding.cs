@@ -341,7 +341,7 @@ public partial class ConversationEngine
     private async Task StartProductStepAsync(Seller seller, ConversationSession session, CancellationToken ct)
     {
         SetState(session, ConversationState.OnboardingAddProduct);
-        await ReplyAsync(seller, MessageTemplates.Get("onboarding.010", BusinessInfoSummary(seller), MessageTemplates.Get("onboarding.021", MessageTemplates.Get("product.formats", Industry(seller).SimpleProduct))), ct);
+        await ReplyAsync(seller, MessageTemplates.Get("onboarding.010", BusinessInfoSummary(seller), MessageTemplates.Get("onboarding.021", MessageTemplates.Get("product.formats", ProductFormatArgs(Industry(seller))))), ct);
         await _sender.SendListMessageAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("onboarding.012"),
             "Options dekhein", CatalogStepQuickActionsFor(), ct);
     }

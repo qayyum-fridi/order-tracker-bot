@@ -511,7 +511,7 @@ public partial class ConversationEngine
                     GuideChoices.Select(c => new ChoiceOption(c.Label, c.Value)).ToList(), ct);
                 break;
             case CommandKind.DataEntryHelp:
-                await ReplyAsync(seller, MessageTemplates.Get("entry-help.001"), ct);
+                await ReplyAsync(seller, MessageTemplates.Get("entry-help.001", IndustryProfiles.Resolve(seller.BusinessType).SimpleProduct, IndustryProfiles.Resolve(seller.BusinessType).SimpleProductName), ct);
                 break;
             case CommandKind.ClientLogout:
                 await HandleClientLogoutAsync(seller, ct);
@@ -1130,7 +1130,7 @@ public partial class ConversationEngine
     {
         "discount" => MessageTemplates.Get("howto.discount"),
         "product" =>
-            MessageTemplates.Get("product.formats", IndustryProfiles.Resolve(seller?.BusinessType).SimpleProduct),
+            MessageTemplates.Get("product.formats", ProductFormatArgs(IndustryProfiles.Resolve(seller?.BusinessType))),
         "payment" => MessageTemplates.Get("howto.payment"),
         "loyalty" =>
             MessageTemplates.Get("commands.039"),

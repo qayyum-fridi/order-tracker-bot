@@ -46,6 +46,12 @@ public sealed record IndustryProfile(
     /// <summary>The complete line with cost, stock and category, which fills the most reports.</summary>
     public string FullProduct => ProductLines.First(l => l.Contains(','));
 
+    /// <summary>A second one-line example that differs from <see cref="SimpleProduct"/> ("Cooking Oil 5L - 2600"), for "one product per line" hints.</summary>
+    public string SecondProduct => ProductLines.Select(l => l.Split(',')[0].Trim()).FirstOrDefault(l => l != SimpleProduct) ?? SimpleProduct;
+
+    /// <summary>"Basmati Rice 5kg 1650, Tea Pack 950g 1450": the two examples as they are said aloud, for the voice-note hint.</summary>
+    public string VoiceExample => string.Join(", ", new[] { SecondProduct, SimpleProduct }.Select(l => l.Replace(" - ", " ")));
+
     private Regex? _aliases;
     internal bool Matches(string text) => (_aliases ??= new Regex(@"(?<![\p{L}\p{N}])(?:" + Aliases + @")(?![\p{L}\p{N}])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)).IsMatch(text);
 }

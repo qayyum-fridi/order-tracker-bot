@@ -295,9 +295,22 @@ public partial class ConversationEngine
         if (!unchanged) { ctx.NoProgressCount = 0; return; }
         ctx.NoProgressCount++;
         if (ctx.NoProgressCount < 2) return;
-        await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("loop.guide", GuidanceFor(before, ctx, seller)),
+        await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("loop.guide", GuidanceFor(before, ctx, seller), ExampleFor(before, seller)),
             new[] { LoopExitTap, LoopMenuTap }, ct);
     }
+
+    /// <summary>One concrete line to type for the open question: a yes / no for a confirmation, a number for a pick, otherwise the shop's own example order.</summary>
+    private static string ExampleFor(ConversationState state, Seller seller) => state switch
+    {
+        ConversationState.AwaitingCancelConfirmation or ConversationState.AwaitingBulkStatusConfirmation or ConversationState.AwaitingCodCollectedConfirmation
+            or ConversationState.AwaitingResetConfirmation or ConversationState.AwaitingDeleteCustomerConfirmation or ConversationState.AwaitingLoyaltyDiscountConfirmation
+            or ConversationState.AwaitingSupportReplyConfirmation or ConversationState.AwaitingImportConfirmation or ConversationState.AwaitingVoiceConfirmation
+            or ConversationState.AwaitingDuplicateOrderConfirmation or ConversationState.AwaitingModelStatusConfirmation => "\"Haan\" / \"Nahi\"",
+        ConversationState.AwaitingClarificationChoice or ConversationState.AwaitingRuntimeFilterChoice or ConversationState.AwaitingBroadcastAudienceChoice
+            or ConversationState.AwaitingBroadcastChannelChoice or ConversationState.AwaitingReceiptOrderChoice or ConversationState.AwaitingSupportQueryPick => "\"1\"",
+        ConversationState.AwaitingLanguageChoice => "\"English\"",
+        _ => Industry(seller).OrderExample,
+    };
 
     private bool _guidedThisTurn;
 
