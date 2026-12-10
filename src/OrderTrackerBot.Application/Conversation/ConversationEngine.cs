@@ -275,6 +275,13 @@ public partial class ConversationEngine
         }
         message = tapMessage;
 
+        // A separate request (new customer) while work is unsaved: held and asked about, never read as an item of the draft (ConversationEngine.IntentClash.cs).
+        if (await TryHandleCustomerClashAsync(seller, session, ctx, message, ct))
+        {
+            await PersistAsync(session, ctx, ct);
+            return;
+        }
+
         // Before anything else reads them: the taps of the "cancel this draft?" question (ConversationEngine.MidFlow.cs).
         if (HasUnsavedWork(session.State, ctx))
         {

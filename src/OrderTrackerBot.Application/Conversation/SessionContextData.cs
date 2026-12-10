@@ -250,6 +250,9 @@ public sealed class SessionContextData
     /// <summary>Actions from one message that run once the open yes/no question is answered, in order.</summary>
     public List<QueuedModelTurn> ModelQueue { get; set; } = new();
 
+    /// <summary>A separate request ("Naya customer Zia add karo") held while an unsaved draft is open, until the seller picks finish-first or discard (ConversationEngine.IntentClash.cs).</summary>
+    public QueuedModelTurn? ClashRequest { get; set; }
+
     /// <summary>
     /// The queued action being run right now (set when it leaves <see cref="ModelQueue"/>, cleared when it ends). Still set at the start of the
     /// next message means the app died while running it: it may have changed data, so it is reported, never re-run.

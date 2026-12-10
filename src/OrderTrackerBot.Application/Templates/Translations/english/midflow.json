@@ -2,5 +2,9 @@
   "midflow.cancelask": "🙏 Do you want to cancel this? Everything is still safe.",
   "midflow.required": "🙏 Sorry, this detail is required and cannot be skipped.\n{0}",
   "midflow.kept": "✅ Okay, nothing was removed. Answer the earlier question, or type \"cancel\".",
-  "midflow.numberinskip": "🙏 Your message also has a number, so nothing was skipped. {0}"
+  "midflow.numberinskip": "🙏 Your message also has a number, so nothing was skipped. {0}",
+  "clash.ask": "🙏 Your order is not finished yet. How should I add the new customer \"{0}\"?\n\n1) Save this order first, then add \"{0}\".\n2) Discard this order, and add \"{0}\" now.",
+  "clash.finish": "✅ Okay. Finish the order first, then I will add \"{0}\".",
+  "clash.discarded": "🗑️ Order discarded. Adding the new customer now.",
+  "clash.notproduct": "🙏 This sounds like a customer, not a product name. Type the product name, or type \"cancel\" to drop the order."
 }

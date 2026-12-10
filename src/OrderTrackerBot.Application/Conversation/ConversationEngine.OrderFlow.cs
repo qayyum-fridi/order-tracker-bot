@@ -1478,6 +1478,11 @@ public partial class ConversationEngine
                             await ContinueResolvingDraftAsync(seller, session, ctx, ct);
                             return;
                         }
+                        if (HasCustomerMarker(choice.Groups[2].Value))
+                        {
+                            await ReplyAsync(seller, MessageTemplates.Get("clash.notproduct"), ct);
+                            return;
+                        }
                         await SendExistingProductPickerAsync(seller, ctx, choice.Groups[2].Value, MessageTemplates.Get("order-flow.017", choice.Groups[2].Value), ct);
                         return;
                     }
@@ -1518,6 +1523,11 @@ public partial class ConversationEngine
                 var catalog = await LoadCatalogAsync(seller, ct);
                 var typedName = message.Trim().StartsWith(ExistingProductRowPrefix, StringComparison.Ordinal) ? message.Trim()[ExistingProductRowPrefix.Length..] : message.Trim();
                 var mapped = FindCatalogEntry(catalog, typedName);
+                if (mapped is null && HasCustomerMarker(typedName))
+                {
+                    await ReplyAsync(seller, MessageTemplates.Get("clash.notproduct"), ct);
+                    return;
+                }
                 if (mapped is null)
                 {
                     await SendExistingProductPickerAsync(seller, ctx, typedName, MessageTemplates.Get("order-flow.022", typedName), ct);
