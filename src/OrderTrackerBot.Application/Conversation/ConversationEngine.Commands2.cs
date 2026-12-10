@@ -126,6 +126,7 @@ public partial class ConversationEngine
             return;
         }
         ctx.BulkStatusOrderIds = ids;
+        ctx.BulkStatusAskedAt = _clock.GetUtcNow().UtcDateTime;
         ctx.BulkStatusTarget = "delivered";
         SetState(session, ConversationState.AwaitingBulkStatusConfirmation);
         await AskYesNoAsync(seller, MessageTemplates.Get("bulk.delivered.001", ids.Count, string.Join(", #", ids)), ct);
@@ -169,6 +170,7 @@ public partial class ConversationEngine
         }
 
         ctx.BulkStatusOrderIds = ids;
+        ctx.BulkStatusAskedAt = _clock.GetUtcNow().UtcDateTime;
         SetState(session, ConversationState.AwaitingBulkStatusConfirmation);
         await AskYesNoAsync(seller,
             MessageTemplates.Get("commands2.004", ids.Count, string.Join(", #", ids)), ct);
@@ -181,10 +183,17 @@ public partial class ConversationEngine
         ctx.BulkStatusOrderIds = null;
         var target = ctx.BulkStatusTarget;
         ctx.BulkStatusTarget = null;
+        var asked = ctx.BulkStatusAskedAt;
+        ctx.BulkStatusAskedAt = null;
 
         if (!CommandParser.IsAffirmative(message))
         {
             await ReplyAsync(seller, MessageTemplates.Get("commands2.005"), ct);
+            return;
+        }
+        if (!DraftConfirmation.IsFresh(asked, _clock.GetUtcNow().UtcDateTime))
+        {
+            await ReplyAsync(seller, MessageTemplates.Get("bulk.expired"), ct);
             return;
         }
 

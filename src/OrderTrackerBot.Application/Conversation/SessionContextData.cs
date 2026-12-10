@@ -228,10 +228,12 @@ public sealed class SessionContextData
     public Dictionary<string, ProductExtras>? PendingProductExtras { get; set; }
     /// <summary>A product line waiting for the seller's YES (JSON of the ProductLine); null when nothing waits.</summary>
     public string? PendingProductJson { get; set; }
+    public DateTime? PendingProductAskedAt { get; set; }
 
     // The variant the waiting product must be (size / colour), chosen by tap or number before YES. Serialized ConversationEngine.ProductConfirm.cs.
     public string? PendingVariantJson { get; set; }
     public List<int>? BulkStatusOrderIds { get; set; }
+    public DateTime? BulkStatusAskedAt { get; set; }
     /// <summary>What the pending bulk YES does: null = shipped (the "pending as shipped" bulk); "delivered" = today's shipped orders.</summary>
     public string? BulkStatusTarget { get; set; }
     public int? CancelOrderId { get; set; }

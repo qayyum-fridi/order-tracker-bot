@@ -24,6 +24,7 @@ public partial class ConversationEngine
             return;
         }
         ctx.PendingProductJson = JsonSerializer.Serialize(lines);
+        ctx.PendingProductAskedAt = _clock.GetUtcNow().UtcDateTime;
         var preview = lines.Count == 1
             ? MessageTemplates.Get("commands.050", string.Join("\n", await ProductPreviewRowsAsync(seller, lines[0], ct)))
             : MessageTemplates.Get("commands.052", string.Join("\n", lines.Select(l =>
@@ -161,6 +162,12 @@ public partial class ConversationEngine
         }
         if (CommandParser.IsAffirmative(answer) || CommandParser.ProductSaveYes.IsMatch(answer.Trim()))
         {
+            // Same window as an order draft: a late "yes" saves nothing.
+            if (!DraftConfirmation.IsFresh(ctx.PendingProductAskedAt, _clock.GetUtcNow().UtcDateTime))
+            {
+                await ReplyAsync(seller, MessageTemplates.Get("product.pending.expired", string.Join(", ", pending.Select(p => p.Name))), ct);
+                return true;
+            }
             // A line whose name is shared by several variants and names none is not saved blindly: the variants are offered as choices first.
             if (await TryAskVariantChoiceAsync(seller, ctx, pending, ct)) return true;
             var batch = pending.Count > 1 ? new List<string>() : null;

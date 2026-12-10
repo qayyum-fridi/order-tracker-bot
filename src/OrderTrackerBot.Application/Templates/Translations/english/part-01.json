@@ -67,6 +67,7 @@
   "commands2.003": "✅ Order #{0} CANCELLED.",
   "commands2.004": "⚠️ Confirm marking {0} pending orders as shipped? (#{1})\nReply YES.",
   "commands2.005": "Okay, nothing was updated.",
+  "bulk.expired": "⚠️ This question has expired, so nothing was updated. Please send the command again.",
   "commands2.006": "✅ {0} orders marked SHIPPED.",
   "commands2.007": "There is nothing to undo.",
   "commands2.008": "↩️ Reverted — Order #{0} removed (CANCELLED).",

@@ -310,6 +310,8 @@ Field order: **Trigger/prompt · Payload · Yes / No / button / other · Expiry,
 
 **Update 2026-12-08:** order saving needs an explicit yes (typed, tapped or a spoken yes word). "ok", "theek hai", 👍, ✅ keep the draft, and no model reading, typed or spoken, can supply the yes for the order draft, multi-order or duplicate question. This changes the "Acknowledgement" line in section 0 and the order part of gap 10; loyalty, support reply and import still accept an AI-read yes.
 
+**Update 2026-12-10:** a waiting product and both bulk status questions now expire with the order draft window (20 min, `DraftConfirmation`), so those parts of gap 7 and of sections 1.5 and 2.1 are closed (`PendingExpiryTests`). The other flows in gap 7 still have no expiry.
+
 Ordered by likely consequence. Found by code reading. Gaps 1-5, the AI-read YES in 10 (order draft only), 15, 20 and the pending-product and bulk part of 7 were shown by tests (sections 3.1, 3.2). The rest are from code reading only.
 
 1. Broadcast sends to buyers on an audience number, with no final YES (2.7).

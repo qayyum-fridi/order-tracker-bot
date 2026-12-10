@@ -4,6 +4,7 @@
   "commands2.003": "✅ Order #{0} CANCELLED.",
   "commands2.004": "⚠️ {0} pending orders shipped mark karna confirm karein? (#{1})\nHaan ke liye YES likhein.",
   "commands2.005": "Theek hai, kuch update nahi hua.",
+  "bulk.expired": "⚠️ Yeh sawal purana ho gaya hai, is liye kuch update nahi hua. Barae meherbani command dobara bhejein.",
   "commands2.006": "✅ {0} orders SHIPPED mark ho gaye.",
   "commands2.007": "Undo karne ke liye kuch nahi hai.",
   "commands2.008": "↩️ Wapas ho gaya — Order #{0} hata diya (CANCELLED).",

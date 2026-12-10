@@ -203,11 +203,11 @@ public class ConfirmationAcceptanceTests : IDisposable
     }
 
     [AcceptanceFact]
-    public async Task Product_a_late_yes_after_ten_minutes_saves_nothing()
+    public async Task Product_a_late_yes_saves_nothing()
     {
         await _h.OnboardAsync();
         await _h.SendAsync("Kurta - 2200");
-        _h.Clock.Advance(Window + TimeSpan.FromSeconds(1));
+        _h.Clock.Advance(DraftConfirmation.Window + TimeSpan.FromSeconds(1));
 
         await _h.SendAsync("yes");
 
@@ -290,12 +290,12 @@ public class ConfirmationAcceptanceTests : IDisposable
     }
 
     [AcceptanceFact]
-    public async Task Bulk_a_late_yes_after_ten_minutes_applies_nothing()
+    public async Task Bulk_a_late_yes_applies_nothing()
     {
         await _h.OnboardAsync();
         await _h.SaveOrderAsync();
         await _h.SendAsync("mark all pending as shipped");
-        _h.Clock.Advance(Window + TimeSpan.FromSeconds(1));
+        _h.Clock.Advance(DraftConfirmation.Window + TimeSpan.FromSeconds(1));
 
         await _h.SendAsync("yes");
 

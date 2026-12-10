@@ -212,6 +212,7 @@ public partial class ConversationEngine
             return;
         }
         ctx.BulkStatusOrderIds = ids;
+        ctx.BulkStatusAskedAt = _clock.GetUtcNow().UtcDateTime;
         ctx.BulkStatusTarget = "delivered";
         SetState(session, ConversationState.AwaitingBulkStatusConfirmation);
         await AskYesNoAsync(seller, MessageTemplates.Get("tapflow.shipped.all", ids.Count, string.Join(", #", ids)), ct);

@@ -2,6 +2,7 @@
   "business.name.invalid": "Sorry, \"{0}\" does not appear to be a shop name.\n\nPlease enter your shop name, for example: Ali Clothing",
   "product.cost.ask": "💡 You can also give the product's cost price (purchase price) so profit is calculated accurately. Before saving, type it like this:\ncost 1400",
   "product.pending.dropped": "ℹ️ \"{0}\" was not saved because we did not receive your confirmation (\"yes\"). To save this product, please send its details again.",
+  "product.pending.expired": "ℹ️ \"{0}\" was not saved because the confirmation came too late. Please send the product details again.",
   "product.price.zero": "⚠️ The price of \"{0}\" is 0, so it was not saved. Please send the correct price, for example: {1} - 3500",
   "product.confirm.how": "If all the details are correct, tap ✅ Save or type \"yes\".\nIf any detail is incorrect, tap ❌ Cancel and send the correct product details again.",
   "product.row.name": "• Product: {0}",
