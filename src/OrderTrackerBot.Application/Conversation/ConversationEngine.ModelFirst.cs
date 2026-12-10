@@ -42,6 +42,10 @@ public partial class ConversationEngine
         if (HasOpenPrompt(session.State, ctx) && action.Action is TurnAction.ProvideField or TurnAction.SkipField or TurnAction.ConfirmAction or TurnAction.RejectAction
             && action.Also.Count == 0)
             return await RunMidFlowAnswerAsync(seller, session, ctx, action, message, fromVoice, beforeRun, ct);
+        if (seller.OnboardingComplete && HasOpenPrompt(session.State, ctx)
+            && action.Action is TurnAction.ProvideField or TurnAction.SkipField or TurnAction.ConfirmAction
+            && action.Also.Any(a => RequestActions.Contains(a.Action)))
+            return await RunAnswerThenQueueAsync(seller, session, ctx, action, message, fromVoice, beforeRun, ct);
         action = DropCopiedQuestions(action, context.RecentExchanges);
         RepairNamesCopiedFromChat(action, message, context.RecentExchanges);
         TidySpokenProductNames(action);
@@ -373,13 +377,33 @@ public partial class ConversationEngine
         }
     }
 
+    /// <summary>
+    /// "03001234567 aur Sara ka order bhi": the further requests are queued, then the answer runs in the open step. The queue is drained at the
+    /// end of the message, or after the answer to the next question. An answer that cannot run here leaves nothing queued.
+    /// </summary>
+    private async Task<bool> RunAnswerThenQueueAsync(Seller seller, ConversationSession session, SessionContextData ctx, TurnAction action,
+        string message, bool fromVoice, Func<Task>? beforeRun, CancellationToken ct)
+    {
+        var queued = action.Also.Where(a => RequestActions.Contains(a.Action)).Select(a => new QueuedModelTurn(Plain(a), message)).ToList();
+        ctx.ModelQueue.AddRange(queued);
+        if (!await RunMidFlowAnswerAsync(seller, session, ctx, Plain(action), message, fromVoice, beforeRun, ct))
+        {
+            ctx.ModelQueue.RemoveAll(queued.Contains);
+            return false;
+        }
+        // Another question is open now: say the new request is not lost.
+        if (session.State != ConversationState.Idle && ctx.ModelQueue.Count > 0)
+            await ReplyAsync(seller, MessageTemplates.Get("park.001", GuidanceFor(session.State, ctx, seller)), ct);
+        return true;
+    }
+
     /// <summary>A copy of the action without the list of further actions (the queue keeps one action per entry).</summary>
     private static TurnAction Plain(TurnAction action) => new()
     {
         Action = action.Action, Orders = action.Orders, Products = action.Products, OrderId = action.OrderId, CustomerName = action.CustomerName,
         Status = action.Status, Period = action.Period, PendingOnly = action.PendingOnly, Customer = action.Customer, Field = action.Field,
         Value = action.Value, Topic = action.Topic, Question = action.Question, OrderEdits = action.OrderEdits, ItemName = action.ItemName,
-        Amount = action.Amount, PaidInFull = action.PaidInFull, Courier = action.Courier,
+        Amount = action.Amount, PaidInFull = action.PaidInFull, Courier = action.Courier, Score = action.Score,
     };
 
     /// <summary>

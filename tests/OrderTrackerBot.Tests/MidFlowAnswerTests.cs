@@ -320,4 +320,53 @@ public class MidFlowAnswerTests : IDisposable
         Assert.Equal(TurnAction.ProvideField, parsed!.Action);
         Assert.Equal("03001234567", parsed.Value);
     }
+
+    // ----- An answer and a new request in one message -----
+
+    private static TurnAction SaraOrder() => new()
+    {
+        Action = TurnAction.CreateOrder,
+        Orders = { new AiOrderDraft { CustomerName = "Sara", Items = { new AiOrderItemDraft { ProductName = "Shirt", Quantity = 2 } } } },
+    };
+
+    [Fact]
+    public async Task APhoneAndANewOrderInOneNote_TakesThePhone_ThenRunsTheNewOrderAfterTheDraftIsSaved()
+    {
+        var (db, type, speak) = await AtPhoneStepAsync();
+        using var _db = db;
+        var answer = new TurnAction { Action = TurnAction.ProvideField, Value = "03001234567" };
+        answer.Also.Add(SaraOrder());
+
+        await speak("03001234567 aur Sara ka order bhi", answer);
+
+        var ctx = await ContextAsync(db);
+        Assert.Equal("03001234567", ctx.PendingOrder!.Phone);
+        Assert.Equal("Hina", ctx.PendingOrder.CustomerName);
+        Assert.Single(ctx.ModelQueue);
+
+        await type("yes");
+
+        Assert.Equal(1, await db.Orders.CountAsync());
+        ctx = await ContextAsync(db);
+        Assert.Equal("Sara", ctx.PendingOrder!.CustomerName);
+        Assert.Empty(ctx.ModelQueue);
+    }
+
+    [Fact]
+    public async Task AYesAndANewOrderInOneNote_SavesTheDraft_ThenRunsTheNewOrder()
+    {
+        var (db, type, speak) = await AtPhoneStepAsync();
+        using var _db = db;
+        await type("03001234567");
+        Assert.Equal(ConversationState.AwaitingOrderConfirmation, (await SessionAsync(db)).State);
+        var answer = new TurnAction { Action = TurnAction.ConfirmAction };
+        answer.Also.Add(SaraOrder());
+
+        await speak("haan, aur Sara ka order bhi", answer);
+
+        Assert.Equal(1, await db.Orders.CountAsync());
+        var ctx = await ContextAsync(db);
+        Assert.Equal("Sara", ctx.PendingOrder!.CustomerName);
+        Assert.Empty(ctx.ModelQueue);
+    }
 }

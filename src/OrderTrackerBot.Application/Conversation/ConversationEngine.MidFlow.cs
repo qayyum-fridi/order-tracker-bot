@@ -90,7 +90,7 @@ public partial class ConversationEngine
     private static bool IsPlainAnswer(SessionContextData ctx, string message)
     {
         var text = message.Trim().Trim('.', '!', '?', '،', '۔', ' ');
-        return text.Length == 0 || text.Contains('\n') || CommandParser.TryParse(message) is not null
+        return text.Length == 0 || text.Contains('\n') || IsExactCommand(message)
             || CommandParser.IsAffirmative(text) || CommandParser.IsNegative(text) || CommandParser.IsAcknowledgement(text)
             || CancelWords.Contains(text) || DoneOrSkip.IsMatch(text) || JustANumber.IsMatch(text) || IsAmbiguousLeave(text)
             || IsPlausiblePhone(JoinSpacedPhones(text)) || Array.IndexOf(ConfirmButtonLabels, text) >= 0

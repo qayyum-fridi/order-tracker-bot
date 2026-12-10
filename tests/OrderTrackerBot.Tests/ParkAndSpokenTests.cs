@@ -679,4 +679,22 @@ public class ParkAndSpokenTests : IDisposable
         var ctx = SessionContextData.FromJson((await db.Sessions.AsNoTracking().SingleAsync()).ContextJson);
         Assert.NotNull(ctx.ModelConfirmAskedAt);
     }
+
+    [Fact]
+    public async Task ALooseRuleSentence_WhileAYesIsOpen_IsReadByTheModel_NotAsNo()
+    {
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        await WaitForShippedYesAsync(db);
+        const string message = "Sara Khan ka order dikhao";
+        var parsed = CommandParser.TryParse(message);
+        Assert.NotNull(parsed);
+        Assert.False(ConversationEngine.IsExactCommand(message));   // a loose rule, not exact syntax
+        _model[message] = new TurnAction { Action = TurnAction.ShowOrder, CustomerName = "Sara Khan" };
+
+        await type(message);
+
+        Assert.Single(_contexts);
+        Assert.Equal(ConversationState.AwaitingModelStatusConfirmation, (await db.Sessions.AsNoTracking().SingleAsync()).State);
+    }
 }
