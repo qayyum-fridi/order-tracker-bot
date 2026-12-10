@@ -588,8 +588,6 @@ public partial class ConversationEngine
         return YesNoVoiceStates.Contains(state) && TryLocalYesNo(transcript, out step);
     }
 
-    private static readonly string[] YesNoOnly = { "yes", "no" };
-
     /// <summary>"yes" / "no" for a spoken answer to the Save / Cancel screen of a waiting product: a bare typed or spoken yes / no, an everyday phrase, or a short one with filler. Null for anything else.</summary>
     internal static string? SpokenProductAnswer(string transcript)
     {
@@ -597,7 +595,7 @@ public partial class ConversationEngine
         if (CommandParser.IsAffirmative(text) || CommandParser.ProductSaveYes.IsMatch(text)) return "yes";
         if (CommandParser.IsNegative(text)) return "no";
         if (PendingPriceOrStock.IsMatch(text)) return text; // "price 3800": runs as typed, so the corrected product is shown again
-        return TryLocalYesNo(transcript, out var step) ? step : SpokenYesNo(transcript, YesNoOnly);
+        return TryLocalYesNo(transcript, out var step) ? step : null;
     }
 
     private static bool TryLocalYesNo(string transcript, out string step)
@@ -643,13 +641,6 @@ public partial class ConversationEngine
         @"^[\s,.!?،۔]*(?:(?:ok|okay|theek|thik|sahi|hai|اوکے|ٹھیک|صحیح|ہے)[\s,.!?،۔]*)+$",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
-    private static readonly System.Text.RegularExpressions.Regex SpokenYesWords = new(
-        @"(?<![\p{L}\p{N}])(?:yes|yeah|yep|haan|han|hanji|ha|ji|jee|ok|okay|bilkul|ہاں|جی|بالکل)(?![\p{L}\p{N}])",
-        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
-    private static readonly System.Text.RegularExpressions.Regex SpokenNoWords = new(
-        @"(?<![\p{L}\p{N}])(?:no|nope|nahi|nahin|nhi|nai|mat|cancel|stop|ruko|rukiye|نہیں|نہ|مت|رکو|رکیں|کینسل)(?![\p{L}\p{N}])",
-        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
-
     /// <summary>Most catalog names sent to the voice rewrite: a very large catalog made the prompt slow and let the model pick names that were not spoken.</summary>
     internal const int VoiceCatalogLimit = 120;
 
@@ -664,25 +655,6 @@ public partial class ConversationEngine
             .Where(w => w.Length >= 3).ToHashSet();
         bool Shares(string label) => System.Text.RegularExpressions.Regex.Split(label.ToLowerInvariant(), @"[^\p{L}\p{N}]+").Any(spoken.Contains);
         return labels.Where(Shares).Concat(labels.Where(l => !Shares(l))).Take(VoiceCatalogLimit).ToList();
-    }
-
-    /// <summary>
-    /// "yes" / "no" for a short spoken answer, while the question on screen is a yes / no one. Only when exactly one of the two is said, there is
-    /// no digit, no other command in it and it is at most 8 words; anything else is left to the rewrite.
-    /// </summary>
-    internal static string? SpokenYesNo(string transcript, IReadOnlyList<string> allowedActions)
-    {
-        if (!allowedActions.Contains("yes") || !allowedActions.Contains("no")) return null;
-        var text = transcript.Trim();
-        if (text.Length == 0 || text.Any(char.IsDigit)) return null;
-        var words = System.Text.RegularExpressions.Regex.Split(text, @"[\s,.!?،۔؟]+").Count(w => w.Length > 0);
-        if (words > 8) return null;
-        if (CommandParser.TryParse(text) is not null) return null;
-        var yes = SpokenYesWords.IsMatch(text);
-        var no = SpokenNoWords.IsMatch(text);
-        if (yes == no) return null;
-        // "nahi" sits in many sentences ("samajh nahi aa raha"): a NO is read only from a very short answer, since a wrong NO drops the draft.
-        return yes ? "yes" : words <= 3 ? "no" : null;
     }
 
     /// <summary>True while the bot shows a numbered list the seller answers with a number (a menu pick, or the "naya product / doosra naam" and similar order questions).</summary>
@@ -736,11 +708,8 @@ public partial class ConversationEngine
         // "setup mein abhi kya baqi hai?", "ab kya karna hai": a request for the next step is answered with the tip for the current step, as typed.
         if (CommandParser.IsGuidanceRequest(transcript))
             return TurnDecision.Execute(new[] { transcript });
-        // While the bot waits for yes / no, a short spoken answer with filler ("او بھائی میں نے ہاں بولا تھا") is the answer: no model call, so no model can turn it into something else.
         var allowedNow = AllowedVoiceActions(seller, seller.Session!.State);
-        if (SpokenYesNo(transcript, allowedNow) is { } yesNo)
-            return TurnDecision.Execute(new[] { yesNo });
-        // The word rules above are only a fast path. For any other answer to a yes / no question, ask what it MEANS (any dialect, any filler): the model may
+        // The word rules above match a whole phrase only: a yes or no word inside a longer sentence decides nothing. For any other answer to a yes / no question, ask what it MEANS (any dialect, any filler): the model may
         // answer only yes / no / other, so it cannot make up a step. "other" (a different request, or unclear) goes on to the normal rewrite.
         if (allowedNow.Contains("yes") && allowedNow.Contains("no") && !transcript.Any(char.IsDigit) && transcript.Length <= 300)
         {
@@ -780,10 +749,13 @@ public partial class ConversationEngine
         var ctx = SessionContextData.FromJson(seller.Session!.ContextJson);
         var (catalog, recent, knownCustomers, lastMessages, exchanges, _) = prefetch ?? await LoadVoiceContextAsync(seller, null, ct);
 
-        // A spoken "cancel" while an order draft waits is a cancel, whatever the model would make of it ("kis order ko cancel karna hai?").
-        if (ctx.PendingOrder is not null && OpensWithLeavePhrase(transcript.Trim().Trim('.', '!', '?', '،', '۔', ' '))
-            && !(FieldEntryKind(seller) is not null && IsAmbiguousLeave(transcript.Trim().Trim('.', '!', '?', '،', '۔', ' '))))
+        // A spoken cancel word while an order draft waits is a cancel, whatever the model would make of it ("kis order ko cancel karna hai?").
+        // A longer sentence that only opens with a leave phrase is a doubt: ask before dropping the draft.
+        var said = transcript.Trim().Trim('.', '!', '?', '،', '۔', ' ');
+        if (ctx.PendingOrder is not null && CancelWords.Contains(said) && !(FieldEntryKind(seller) is not null && IsAmbiguousLeave(said)))
             return TurnDecision.Execute(new[] { "cancel" });
+        if (ctx.PendingOrder is not null && OpensWithLeavePhrase(said) && !(FieldEntryKind(seller) is not null && IsAmbiguousLeave(said)))
+            return DiscardQuestion();
 
         var rewriteClock = System.Diagnostics.Stopwatch.StartNew();
         VoiceStats.Record("rewrite_called");

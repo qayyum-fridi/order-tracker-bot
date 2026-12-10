@@ -873,8 +873,20 @@ public partial class ConversationEngine
         if (session.State == ConversationState.AwaitingOrderConfirmation
             && (CommandParser.TryParseDeliveryAmount(trimmed, out _) || trimmed.Length <= 30 && CommandParser.TryFindAdvanceInOrderText(trimmed, out _))) return false;
         var command = CommandParser.TryParse(trimmed);
-        var isCancel = CancelWords.Contains(trimmed) || (command is null && (OpensWithLeavePhrase(trimmed) || NegatedCancelInstruction.IsMatch(trimmed)));
-        var isCommand = command is not null && command.Kind is not (CommandKind.AddProduct or CommandKind.AddProductsBulk or CommandKind.MoreCustomers);
+        var isCancel = CancelWords.Contains(trimmed);
+        // A loose rule's guess ("back pack 2 aur dal do" read as a report) never leaves the draft.
+        var isCommand = command is not null && IsExactCommand(trimmed)
+            && command.Kind is not (CommandKind.AddProduct or CommandKind.AddProductsBulk or CommandKind.MoreCustomers);
+        // A longer sentence that opens with a leave phrase may be about the order ("back side pe naam likhna"): ask before dropping it.
+        if (!isCancel && !isCommand && (OpensWithLeavePhrase(trimmed) || NegatedCancelInstruction.IsMatch(trimmed)))
+        {
+            if (HasUnsavedWork(session.State, ctx))
+            {
+                await AskBeforeDiscardAsync(seller, session.State, ctx, ct);
+                return true;
+            }
+            isCancel = true;
+        }
         if (!isCancel && !isCommand) return false;
 
         // "edit order 1" for an order that does not exist: say so and keep the draft, instead of throwing it away.
@@ -1416,10 +1428,10 @@ public partial class ConversationEngine
                 await ReplyAsync(seller, MessageTemplates.Get("voice-confirm.fieldentry"), ct);
                 return;
             }
-            if (OpensWithLeavePhrase(text) || CancelWords.Contains(text) || newOrderInstead)
+            if (CancelWords.Contains(text) || newOrderInstead)
             {
                 // Words with a number only look like a new order: if none starts ("change quantity to 2"), the draft comes back.
-                var paused = newOrderInstead && !OpensWithLeavePhrase(text) && !CancelWords.Contains(text) ? PauseDraft(session, ctx) : null;
+                var paused = newOrderInstead && !CancelWords.Contains(text) ? PauseDraft(session, ctx) : null;
                 ctx.PendingOrder = null;
                 ctx.PendingMissingField = null;
                 SetState(session, ConversationState.Idle);

@@ -10,8 +10,6 @@ namespace OrderTrackerBot.Application.Conversation;
 // seller MEANS (provide_field, skip_field, confirm_action, reject_action). The safety rules here act on that meaning and the state, never on words.
 public partial class ConversationEngine
 {
-    /// <summary>The lowest score a model-read YES needs where it saves orders; below it the draft is kept and asked again.</summary>
-    private const int SureConfirmScore = 8;
 
     // Taps of the "cancel this draft?" question. The engine matches these labels, so they stay in code.
     internal const string CancelDraftTap = "Haan, cancel karein";
@@ -99,13 +97,16 @@ public partial class ConversationEngine
             || ctx.ClarificationOptions?.Contains(text, StringComparer.OrdinalIgnoreCase) == true;
     }
 
+    private static bool OpensWithOwnYes(string message) =>
+        CommandParser.IsAffirmative(System.Text.RegularExpressions.Regex.Split(message.Trim(), @"[,.!?،۔]|\s+(?:aur|and|اور)\s+")[0]);
+
     /// <summary>
     /// Runs a mid-flow answer in the step the bot is waiting on, as if the seller had typed the same words there. False = leave the message to the
     /// step's own reading. A required detail is never skipped, a YES only answers a YES / NO question, and an unsaved draft is never dropped
     /// on a model's reading: the seller taps first.
     /// </summary>
     private async Task<bool> RunMidFlowAnswerAsync(Seller seller, ConversationSession session, SessionContextData ctx, TurnAction action,
-        string message, bool fromVoice, Func<Task>? beforeRun, CancellationToken ct)
+        string message, bool fromVoice, Func<Task>? beforeRun, CancellationToken ct, bool compound = false)
     {
         var state = session.State;
         string? answer = null;
@@ -146,8 +147,9 @@ public partial class ConversationEngine
                     await ReplyAsync(seller, MessageTemplates.Get("guidance.001", GuidanceFor(state, ctx, seller)), ct);
                     return true;
                 }
-                // "ok" keeps a draft and asks again.
-                answer = ExplicitYesStates.Contains(state) && action.Score is < SureConfirmScore ? "ok" : "yes";
+                // A model's reading never saves an order: "ok" keeps the draft and shows it again with its Save button. The one exception is the
+                // seller's own yes word, said first, with a further request after it ("haan, aur Sara ka order bhi").
+                answer = ExplicitYesStates.Contains(state) && !(compound && OpensWithOwnYes(message)) ? "ok" : "yes";
                 break;
             case TurnAction.RejectAction:
                 if (HasUnsavedWork(state, ctx))

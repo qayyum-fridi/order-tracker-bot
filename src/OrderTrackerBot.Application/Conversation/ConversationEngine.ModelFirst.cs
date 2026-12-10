@@ -386,7 +386,7 @@ public partial class ConversationEngine
     {
         var queued = action.Also.Where(a => RequestActions.Contains(a.Action)).Select(a => new QueuedModelTurn(Plain(a), message)).ToList();
         ctx.ModelQueue.AddRange(queued);
-        if (!await RunMidFlowAnswerAsync(seller, session, ctx, Plain(action), message, fromVoice, beforeRun, ct))
+        if (!await RunMidFlowAnswerAsync(seller, session, ctx, Plain(action), message, fromVoice, beforeRun, ct, compound: true))
         {
             ctx.ModelQueue.RemoveAll(queued.Contains);
             return false;

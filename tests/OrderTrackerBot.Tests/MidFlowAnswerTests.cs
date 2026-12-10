@@ -369,4 +369,20 @@ public class MidFlowAnswerTests : IDisposable
         Assert.Equal("Sara", ctx.PendingOrder!.CustomerName);
         Assert.Empty(ctx.ModelQueue);
     }
+
+    [Theory]
+    [InlineData("pakka kar dijiye")]
+    [InlineData("haan, lekin address badlo")]
+    public async Task AModelReadConfirm_NeverSavesTheDraft_ItShowsItAgainForATap(string transcript)
+    {
+        var (db, type, speak) = await AtPhoneStepAsync();
+        using var _db = db;
+        await type("03001234567");
+
+        await speak(transcript, new TurnAction { Action = TurnAction.ConfirmAction });
+
+        Assert.Equal(0, await db.Orders.CountAsync());
+        Assert.Equal(ConversationState.AwaitingOrderConfirmation, (await SessionAsync(db)).State);
+        Assert.Contains(_sent, m => m.Contains("Confirm order"));
+    }
 }
