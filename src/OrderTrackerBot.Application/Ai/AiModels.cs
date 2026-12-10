@@ -342,6 +342,12 @@ public interface IAiOrderAssistant
     /// </summary>
     Task<AiAmountReading?> ReadAmountWithQuoteAsync(string situation, string message, CancellationToken cancellationToken = default) => Task.FromResult<AiAmountReading?>(null);
 
+    /// <summary>
+    /// The seller typed a line where the bot expects the name of their shop. Is it plausibly a business name, or is it a greeting, small talk, a question or a
+    /// command? True = a name, false = not a name (the bot shows its choices instead of asking to save it), null = unknown / no AI (the usual yes / no confirmation applies).
+    /// </summary>
+    Task<bool?> LooksLikeBusinessNameAsync(string message, CancellationToken cancellationToken = default) => Task.FromResult<bool?>(null);
+
     /// <summary>A seller once taught that <paramref name="taughtPhrase"/> means a command; they now wrote <paramref name="newPhrase"/>. Do both ask for the same thing? <c>null</c> = unknown / no AI.</summary>
     Task<bool?> ConfirmSamePhraseAsync(string taughtPhrase, string newPhrase, CancellationToken cancellationToken = default) => Task.FromResult<bool?>(null);
 

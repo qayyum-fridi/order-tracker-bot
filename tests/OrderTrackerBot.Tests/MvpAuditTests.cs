@@ -21,6 +21,8 @@ public class MvpAuditTests : IDisposable
     public MvpAuditTests(ITestOutputHelper o) => _out = o;
     public void Dispose() => _dbFactory.Dispose();
 
+    private bool? _isName;
+
     private (AppDbContext Db, ConversationEngine Engine) Setup(bool onboarded, ConversationState state = ConversationState.Idle, Action<Seller>? tweak = null)
     {
         var db = _dbFactory.CreateContext();
@@ -38,6 +40,7 @@ public class MvpAuditTests : IDisposable
         var ai = new Mock<IAiOrderAssistant>();
         ai.Setup(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AiMessageAnalysis { Intent = "unclear", AiUnavailable = true });
+        ai.Setup(a => a.LooksLikeBusinessNameAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(() => _isName);
         return (db, new ConversationEngine(db, ai.Object, sender.Object, Mock.Of<IFounderAlertNotifier>()));
     }
 
@@ -49,9 +52,29 @@ public class MvpAuditTests : IDisposable
     [InlineData("hello ji")]
     public async Task F2_AGreetingIsNotOfferedAsTheShopName(string greeting)
     {
+        _isName = false;   // the AI reads any greeting or small talk as "not a name"
         var (db, e) = Setup(false, ConversationState.OnboardingStartChoice);
         await Say(e, greeting);
         Assert.DoesNotContain(_sent, m => m.Contains("dukaan ka naam"));
+    }
+
+    [Fact]
+    public async Task F2_ARealShopNameIsStillOfferedForConfirmation()
+    {
+        _isName = true;
+        var (db, e) = Setup(false, ConversationState.OnboardingStartChoice);
+        await Say(e, "Ali Clothing House");
+        Assert.Contains(_sent, m => m.Contains("dukaan ka naam"));
+    }
+
+    [Fact]
+    public async Task F2_WithNoAiAnswer_TheNameIsStillOnlyAskedNeverSaved()
+    {
+        _isName = null;
+        var (db, e) = Setup(false, ConversationState.OnboardingStartChoice);
+        await Say(e, "kya haal hai");
+        Assert.Contains(_sent, m => m.Contains("dukaan ka naam"));          // the yes / no confirmation protects the name
+        Assert.Equal("Shop", db.Sellers.AsNoTracking().Single().BusinessName);
     }
 
     [Fact]
@@ -187,5 +210,54 @@ public class MvpAuditTests : IDisposable
             Assert.True(MessageTranslations.TryTranslate(p.Title, language, out var shown), $"{p.Title} has no {language} text");
             Assert.True(shown.Length <= 24, $"{language}: '{shown}' is {shown.Length} chars");
         }
+    }
+
+    private static readonly ConversationState[] OwnDraftOrSetup =
+    {
+        ConversationState.Idle, ConversationState.AwaitingOrderConfirmation, ConversationState.AwaitingOrderMissingFields, ConversationState.AwaitingMultiOrderConfirmation,
+        ConversationState.AwaitingOrderGroupingChoice, ConversationState.OnboardingBusinessName, ConversationState.OnboardingCatalogSize, ConversationState.OnboardingAddProduct,
+        ConversationState.OnboardingLanguage, ConversationState.OnboardingOptionalDetails, ConversationState.OnboardingStartChoice, ConversationState.OnboardingIndustry,
+    };
+
+    public static IEnumerable<object[]> EscapeCases() =>
+        from st in Enum.GetValues<ConversationState>().Except(OwnDraftOrSetup)
+        from word in new[] { "cancel", "band karo", "menu", "help", "guide" }
+        select new object[] { st, word };
+
+    [Theory]
+    [MemberData(nameof(EscapeCases))]
+    public async Task EveryQuestionState_CanBeLeft_WithCancelMenuHelpGuide(ConversationState state, string word)
+    {
+        // The support-reply editor takes the text exactly as written (it is the message to a buyer), so menu / help / guide there are the reply itself.
+        if (state == ConversationState.AwaitingSupportReplyEdit && word is "menu" or "help" or "guide") return;
+        var (db, e) = Setup(true, state);
+        await Say(e, word);
+        var after = db.Sessions.AsNoTracking().Single().State;
+        Assert.NotEmpty(_sent);
+        // "guide" opens the guide (its own flow); "menu" / "help" on the duplicate question answer and keep that one question open.
+        var ok = after == ConversationState.Idle || word == "guide" && after == ConversationState.AwaitingGuideStep
+            || state == ConversationState.AwaitingDuplicateOrderConfirmation && word is "menu" or "help" or "guide";
+        Assert.True(ok, $"{state} + '{word}' left the state at {after}");
+    }
+
+    [Fact]
+    public async Task ASecondRefusedAnswerGetsTheThreePartGuidance_AndTheExitButtonWorks()
+    {
+        var (db, e) = Setup(true, ConversationState.AwaitingReceiptOrderChoice);
+        await Say(e, "asdf qwer");
+        Assert.DoesNotContain(_sent, m => m.Contains("Yeh sawal abhi khula hai"));      // the first refusal keeps the step's own message
+        await Say(e, "asdf qwer");
+        Assert.Contains(_sent, m => m.Contains("Yeh sawal abhi khula hai") && m.Contains("cancel") && m.Contains("[" + ConversationEngine.LoopExitTap + "|" + ConversationEngine.LoopMenuTap + "]"));
+        await Say(e, ConversationEngine.LoopExitTap);
+        Assert.Equal(ConversationState.Idle, db.Sessions.AsNoTracking().Single().State);
+    }
+
+    [Fact]
+    public async Task TheMenuButtonUnderTheGuidanceOpensTheMenu()
+    {
+        var (db, e) = Setup(true, ConversationState.AwaitingReceiptOrderChoice);
+        await Say(e, ConversationEngine.LoopMenuTap);
+        Assert.Equal(ConversationState.Idle, db.Sessions.AsNoTracking().Single().State);
+        Assert.Contains(_sent, m => m.Contains("Main Menu"));
     }
 }

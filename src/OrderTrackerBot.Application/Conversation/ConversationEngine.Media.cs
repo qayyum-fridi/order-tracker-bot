@@ -627,7 +627,7 @@ public partial class ConversationEngine
     private static readonly HashSet<string> SmallTalkWords = new(StringComparer.OrdinalIgnoreCase)
     {
         "hello", "hi", "hey", "salam", "assalam", "alaikum", "bhai", "bhaiya", "kya", "hogaya", "hua", "kaise", "kaisay", "kaisi", "ho",
-        "aap", "tum", "sir", "bolo", "sun", "suno", "haal", "hai", "ji", "jee", "o", "wa", "walaikum", "salaam", "assalamu", "kia", "سلام", "علیکم", "بھائی", "کیا", "ہوگیا", "ہوا", "ہو", "آپ", "کیسے", "کیسی"
+        "aap", "tum", "sir", "bolo", "sun", "suno", "سلام", "علیکم", "بھائی", "کیا", "ہوگیا", "ہوا", "ہو", "آپ", "کیسے", "کیسی"
     };
 
     /// <summary>True when the transcript is only greeting or small-talk words: no digits, and nothing but words like hello, bhai, kya hogaya.</summary>

@@ -261,6 +261,9 @@ public sealed class SessionContextData
     /// <summary>The seller chose to save a draft although tracked stock is short (F8); read once by the save.</summary>
     public bool AllowShortStock { get; set; }
 
+    /// <summary>How many answers in a row an open question refused without anything changing; the second one gets the guidance with an exit (ConversationEngine.IntentClash.cs).</summary>
+    public int NoProgressCount { get; set; }
+
     /// <summary>"orderId:status" of a delivered and paid order the seller asked to move back, waiting for a Yes / No tap (F11).</summary>
     public string? StatusRegression { get; set; }
 

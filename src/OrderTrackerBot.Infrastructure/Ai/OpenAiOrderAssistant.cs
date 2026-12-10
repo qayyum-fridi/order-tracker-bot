@@ -299,6 +299,27 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
         }
     }
 
+    public async Task<bool?> LooksLikeBusinessNameAsync(string message, CancellationToken cancellationToken = default)
+    {
+        var json = await CompleteTextAsync(
+            "A WhatsApp order-tracking bot for small shops in Pakistan asked a new user to choose a setup option or write the name of their shop. The user typed one line, in Roman Urdu, Urdu script or English. " +
+            "Decide whether the line is plausibly the NAME of a shop or business (for example \"Ali Clothing\", \"Bismillah General Store\", \"Sara Boutique\"), or something else: a greeting, " +
+            "small talk, a question, a thanks, a command or any ordinary sentence (for example \"kya haal hai\", \"assalam o alaikum\", \"hello ji\", \"kaise ho\", \"mujhe madad chahiye\"). " +
+            "Return ONLY JSON {\"is_name\": true|false}. When unsure, answer true.",
+            $"Line: {message}", 0, "business name check", cancellationToken, jsonMode: true);
+        if (json is null) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("is_name", out var v)) return null;
+            return v.ValueKind == JsonValueKind.True ? true : v.ValueKind == JsonValueKind.False ? false : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
     public async Task<AiAmountReading?> ReadAmountWithQuoteAsync(string situation, string message, CancellationToken cancellationToken = default)
     {
         var json = await CompleteTextAsync(

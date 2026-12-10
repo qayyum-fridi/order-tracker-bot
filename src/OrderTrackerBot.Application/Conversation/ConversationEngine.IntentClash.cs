@@ -18,6 +18,8 @@ public partial class ConversationEngine
     // Taps under the "this is still pending" guidance (<= 20 chars: WhatsApp's button limit).
     internal const string RegressYesTap = "Haan, wapas karein";
     internal const string RegressNoTap = "Nahi, rehne dein";
+    internal const string LoopExitTap = "🚪 Exit";
+    internal const string LoopMenuTap = "📋 Menu";
     internal const string StuckCancelTap = "❌ Cancel Order";
     internal const string StuckSkipTap = "⏭️ Skip / Edit";
 
@@ -263,9 +265,63 @@ public partial class ConversationEngine
     /// The answer did not fit the open question: say what is pending, how to finish it and how to leave, with the two taps. Used instead of a bare
     /// "Maaf kijiye" so the seller is never left repeating the same error.
     /// </summary>
-    private async Task SendStuckGuidanceAsync(Seller seller, string pending, string howTo, CancellationToken ct) =>
+    private async Task SendStuckGuidanceAsync(Seller seller, string pending, string howTo, CancellationToken ct)
+    {
+        _guidedThisTurn = true;
         await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("stuck.guide", pending, howTo),
             new[] { StuckCancelTap, StuckSkipTap }, ct);
+    }
+
+    /// <summary>States that hold a draft or are part of the first setup: they have their own way out (ask first / the setup guidance).</summary>
+    private static bool HasOwnEscape(ConversationState state) =>
+        state is ConversationState.Idle or ConversationState.AwaitingOrderConfirmation or ConversationState.AwaitingOrderMissingFields
+            or ConversationState.AwaitingMultiOrderConfirmation or ConversationState.AwaitingOrderGroupingChoice
+        || state.ToString().StartsWith("Onboarding", StringComparison.Ordinal);
+
+    private static readonly Regex ExitWords = new(@"^\s*(?:cancel|stop|exit|back)\s*[.!]?\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
+    /// "cancel" / "band karo" / "rok do" / "mat karo" leave any open question that holds no draft (a date range, a payment method, a receipt pick, a
+    /// discount form, ...): nobody is stuck repeating an answer the step cannot accept. A question that holds an unsaved draft asks first instead.
+    /// </summary>
+    /// <summary>
+    /// After the open question refused an answer and nothing changed, a second refusal in a row gets the same three things every time: what is open,
+    /// what to type, and the way out (two buttons). The first refusal keeps the step's own message.
+    /// </summary>
+    private async Task NoteQuestionProgressAsync(Seller seller, ConversationSession session, SessionContextData ctx, ConversationState before, string contextBefore, CancellationToken ct)
+    {
+        if (before == ConversationState.Idle || HasOwnEscape(before) || session.State != before || VerbatimStates.Contains(before) || _guidedThisTurn) return;
+        var unchanged = ctx.ToJson() == contextBefore;
+        if (!unchanged) { ctx.NoProgressCount = 0; return; }
+        ctx.NoProgressCount++;
+        if (ctx.NoProgressCount < 2) return;
+        await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("loop.guide", GuidanceFor(before, ctx, seller)),
+            new[] { LoopExitTap, LoopMenuTap }, ct);
+    }
+
+    private bool _guidedThisTurn;
+
+    private async Task<bool> TryEscapeQuestionAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
+    {
+        if (HasOwnEscape(session.State) || HasUnsavedWork(session.State, ctx)) return false;
+        var text = message.Trim();
+        if (text == LoopMenuTap)
+        {
+            ResetFlowContext(ctx);
+            SetState(session, ConversationState.Idle);
+            await ExecuteCommandAsync(seller, session, ctx, new ParsedCommand { Kind = CommandKind.Menu }, ct);
+            return true;
+        }
+        if (text == LoopExitTap) text = "cancel";
+        // The date question already answers a plain "cancel" with its own reply; "band karo" / "rok do" / "mat karo" leave every one of them.
+        var plainCancel = session.State != ConversationState.AwaitingCustomDateRange;
+        if (!(plainCancel && ExitWords.IsMatch(text)) && !StopPhrase.IsMatch(text) && message.Trim() != LoopExitTap) return false;
+        ResetFlowContext(ctx);
+        ctx.PendingEditField = null;
+        SetState(session, ConversationState.Idle);
+        await ReplyAsync(seller, MessageTemplates.Get("escape.left"), ct);
+        return true;
+    }
 
     private async Task AskClashAsync(Seller seller, string name, CancellationToken ct) =>
         await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("clash.ask", name),

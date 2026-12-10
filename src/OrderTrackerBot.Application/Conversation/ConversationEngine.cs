@@ -453,6 +453,13 @@ public partial class ConversationEngine
             return;
         }
 
+        // "cancel" / "band karo" leave any open question that holds no draft (ConversationEngine.IntentClash.cs).
+        if (await TryEscapeQuestionAsync(seller, session, ctx, message, ct))
+        {
+            await PersistAsync(session, ctx, ct);
+            return;
+        }
+
         // A picture sent without a type word leaves the bot idle or asking "what is this?" (the clarification state): a type word right after it labels the picture.
         // The reply is read the same way as any choice list: a typed type word, then its number, an exact label, or the AI by meaning.
         string? pictureKind = null;
@@ -499,7 +506,11 @@ public partial class ConversationEngine
             return;
         }
 
+        var stateBefore = session.State;
+        var contextBefore = ctx.ToJson();
+        _guidedThisTurn = false;
         await RouteToStateHandlerAsync(seller, session, ctx, message, rawMessage, ct);
+        await NoteQuestionProgressAsync(seller, session, ctx, stateBefore, contextBefore, ct);
 
         await PersistAsync(session, ctx, ct);
     }
