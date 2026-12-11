@@ -20,6 +20,7 @@ public partial class ConversationEngine
 {
     private readonly IAppDbContext _db;
     private readonly IAiOrderAssistant _ai;
+    private readonly Semantics.SemanticIndex _semantics;
     private readonly ITurnInterpreter? _turnInterpreter;
     private readonly ISpeechSynthesizer? _speech;
     /// <summary>The last text reply of this turn: a voice note's answer is spoken from it (see <see cref="SpeakReplyAsync"/>).</summary>
@@ -65,7 +66,8 @@ public partial class ConversationEngine
         IIssueReporter? issues = null, IAudioTranscriber? transcriber = null, IImportFileReader? importReader = null,
         INewSellerNotifier? newSellers = null, MediaRateLimiter? mediaLimiter = null, TimeProvider? clock = null,
         IMerchantEmailSender? emailSender = null, Microsoft.Extensions.Logging.ILogger<ConversationEngine>? logger = null, BuildInfo? build = null,
-        DashboardOptions? dashboard = null, SupportOptions? support = null, ITurnInterpreter? turn = null, ISpeechSynthesizer? speech = null)
+        DashboardOptions? dashboard = null, SupportOptions? support = null, ITurnInterpreter? turn = null, ISpeechSynthesizer? speech = null,
+        Semantics.SemanticIndex? semantics = null)
     {
         _turnInterpreter = turn;
         _speech = speech;
@@ -79,6 +81,7 @@ public partial class ConversationEngine
         _mediaLimiter = mediaLimiter;
         _db = db;
         _ai = ai;
+        _semantics = semantics ?? new Semantics.SemanticIndex(ai);
         _turn = new MessageLoggingSender(sender, db);
         _sender = _translator = new TranslatingSender(_turn, ai);
         _founderAlerts = founderAlerts;
@@ -1165,6 +1168,9 @@ public sealed class FeatureOptions
 
     /// <summary>Prototype: a sentence that means the same as a taught phrase (found with embeddings, confirmed by the AI) runs the taught command. Off = nothing changes (unit tests).</summary>
     public bool SemanticLearning { get; set; }
+
+    /// <summary>Meaning-based fallback for product and customer names when exact and fuzzy matching find nothing. Off = nothing changes.</summary>
+    public bool SemanticMatching { get; set; }
 
     /// <summary>Public link to the illustrated English/Urdu guide, sent with the Guide command. Empty = no link.</summary>
     public string GuideUrl { get; set; } = "";

@@ -125,7 +125,8 @@ public partial class ConversationEngine
                  ?? await live.Where(c => c.Name.ToLower().Contains(wanted))
                      .OrderByDescending(c => c.Orders.Count(o => o.Status != OrderStatus.Cancelled && o.Status != OrderStatus.Returned))
                      .ThenBy(c => c.Id).Select(c => (int?)c.Id).FirstOrDefaultAsync(ct);
-        return id is { } found ? await SellerCustomers(seller).FirstOrDefaultAsync(c => c.Id == found, ct) : null;
+        if (id is { } found) return await SellerCustomers(seller).FirstOrDefaultAsync(c => c.Id == found, ct);
+        return _features?.SemanticMatching == true ? await SemanticCustomerMatchAsync(seller, text, ct) : null;
     }
 
     // "remove customer list" / "delete all customers": a whole list is never deleted; say how to remove one customer instead.
