@@ -743,54 +743,55 @@ public partial class ConversationEngine
             return string.Join("\n", urdu);
         }
 
+        // Verified in two seconds: who, what, money. One emoji anchor per line; the amount line carries paid and balance together.
         var lines = new List<string>
         {
             pending.FromScreenshot ? MessageTemplates.Get("order-flow.054") : MessageTemplates.Get("order-flow.055"),
-            $"Customer: {pending.CustomerName}"
+            "👤 Customer: " + pending.CustomerName + (string.IsNullOrWhiteSpace(pending.Phone) ? "" : $" ({pending.Phone})")
         };
-
-        if (pending.Items.Count == 1 && pending.Items[0] is { PackCount: { } packCount, PackName: { } packName } packed)
-        {
-            // "2 carton (20 pc)" with the rate of one carton: what the seller said, and what leaves the stock.
-            lines.Add($"Product: {packed.ProductName} - {packCount} {packName} ({Formatters.Quantity(packed.Quantity)}{Formatters.UnitShort(packed.UnitType)})");
-            lines.Add($"Rate: {Formatters.Money(packed.UnitPrice * packed.Quantity / packCount)}/{packName}");
-        }
-        else if (pending.Items.Count == 1 && pending.Items[0] is { IsTierPrice: true } tier)
-        {
-            lines.Add($"Product: {tier.ProductName} - {Formatters.Quantity(tier.Quantity)}{Formatters.UnitShort(tier.UnitType)}");
-            lines.Add($"Rate: {Formatters.Money(tier.UnitPrice)}/{Formatters.UnitShort(tier.UnitType).Trim()} ({Formatters.Quantity(tier.TierMinQty ?? 1)}{Formatters.UnitShort(tier.UnitType)}+ tier)");
-        }
-        else if (pending.Items.Count == 1 && IsPack(pending.Items[0]))
-        {
-            var item = pending.Items[0];
-            lines.Add($"Product: {item.ProductName} ({Formatters.Quantity(item.UnitQty)}{Formatters.UnitShort(item.UnitType)} pack) x{item.Quantity} = " +
-                      $"{Formatters.Quantity(item.UnitQty * item.Quantity)}{Formatters.UnitShort(item.UnitType)} total");
-            lines.Add($"Price: {Formatters.Money(item.UnitPrice * item.Quantity)}");
-        }
-        else
-        {
-            lines.Add(pending.Items.Count == 1
-                ? $"Product: {ItemLabel(pending.Items[0])}"
-                : "Products:\n" + string.Join("\n", pending.Items.Select(i => "  " + ItemLabel(i))));
-        }
-
-        if (!string.IsNullOrWhiteSpace(pending.Phone)) lines.Add($"Phone: {pending.Phone}");
-        if (!string.IsNullOrWhiteSpace(pending.Address)) lines.Add($"Address: {pending.Address}");
-        lines.Add(pending.PaidInFull
-            ? $"Payment: {(ResolvePaymentMethod(pending.PaymentMethodText) == OrderPaymentMethod.Cod ? "Cash" : pending.PaymentMethodText)} — counter sale, paid"
-              + (pending.SoldAt is { } soldAt ? $" ({soldAt:dd MMM} ki sale)" : "")
-            : $"Payment: {PaymentLabel(ResolvePaymentMethod(pending.PaymentMethodText), pending.PaymentMethodText)}");
-        if (pending.CommentLeadNumber is { } leadNumber) lines.Add($"Source: Instagram comment lead #{leadNumber}");
-        else if (!string.IsNullOrWhiteSpace(pending.OrderSource)) lines.Add($"Source: {Formatters.SourceLabel(pending.OrderSource)}");
-        if (pending.DiscountAmount > 0) lines.Add($"Discount ({pending.DiscountCode?.ToUpperInvariant()}): -{Formatters.Money(pending.DiscountAmount)}");
-        if (pending.DeliveryCharge is > 0) lines.Add($"Delivery: {Formatters.Money(pending.DeliveryCharge.Value)} (badalne ke liye: \"delivery 300\" ya \"free delivery\")");
-        lines.Add($"Total: {Formatters.Money(pending.Total)}");
-        if (pending.AdvancePaid is > 0 and var advance)
-            lines.Add(advance >= pending.Total ? $"Advance: {Formatters.Money(advance)} — poora paid" : $"Advance: {Formatters.Money(advance)} · Baqi: {Formatters.Money(pending.Total - advance)}");
+        lines.AddRange(ItemCardLines(pending));
+        lines.Add(TotalCardLine(pending));
+        lines.Add("💳 Payment: " + PaymentCardText(pending));
+        if (!string.IsNullOrWhiteSpace(pending.Address)) lines.Add($"📍 Address: {pending.Address}");
+        if (pending.CommentLeadNumber is { } leadNumber) lines.Add($"🔗 Source: Instagram comment lead #{leadNumber}");
+        else if (!string.IsNullOrWhiteSpace(pending.OrderSource)) lines.Add($"🔗 Source: {Formatters.SourceLabel(pending.OrderSource)}");
+        if (pending.DiscountAmount > 0) lines.Add($"🏷️ Discount ({pending.DiscountCode?.ToUpperInvariant()}): -{Formatters.Money(pending.DiscountAmount)}");
+        if (pending.DeliveryCharge is > 0) lines.Add($"🚚 Delivery: {Formatters.Money(pending.DeliveryCharge.Value)} (badalne ke liye: \"delivery 300\" ya \"free delivery\")");
         if (extras is { Count: > 0 }) lines.AddRange(extras);
         lines.Add("");
         lines.Add(ConfirmTypedHint);
         return string.Join("\n", lines);
+    }
+
+    /// <summary>"📦 Item: 2 × Shirt" for one product, a short list for several, and the pack or tier rate when the seller bought by pack.</summary>
+    private static List<string> ItemCardLines(PendingOrderData pending)
+    {
+        if (pending.Items.Count != 1) return new List<string> { "📦 Items:" }.Concat(pending.Items.Select(i => $"   {i.Quantity} × {i.ProductName}")).ToList();
+
+        var item = pending.Items[0];
+        if (item is { PackCount: { } packCount, PackName: { } packName })
+            return new List<string> { $"📦 Item: {item.ProductName} · {packCount} {packName} ({Formatters.Quantity(item.Quantity)}{Formatters.UnitShort(item.UnitType)}) · {Formatters.Money(item.UnitPrice * item.Quantity / packCount)}/{packName}" };
+        if (item.IsTierPrice)
+            return new List<string> { $"📦 Item: {Formatters.Quantity(item.Quantity)}{Formatters.UnitShort(item.UnitType)} {item.ProductName} · {Formatters.Money(item.UnitPrice)}/{Formatters.UnitShort(item.UnitType).Trim()} ({Formatters.Quantity(item.TierMinQty ?? 1)}{Formatters.UnitShort(item.UnitType)}+ tier)" };
+        if (IsPack(item))
+            return new List<string> { $"📦 Item: {item.ProductName} ({Formatters.Quantity(item.UnitQty)}{Formatters.UnitShort(item.UnitType)} pack) × {item.Quantity} = {Formatters.Quantity(item.UnitQty * item.Quantity)}{Formatters.UnitShort(item.UnitType)}" };
+        return new List<string> { $"📦 Item: {item.Quantity} × {item.ProductName}" };
+    }
+
+    /// <summary>"💰 Total: Rs.1,500 | Paid: Rs.500 | Baqi: Rs.1,000". Paid is the whole total for a counter sale or a full advance.</summary>
+    private static string TotalCardLine(PendingOrderData pending)
+    {
+        var paid = pending.PaidInFull ? pending.Total : Math.Min(pending.Total, pending.AdvancePaid ?? 0);
+        var balance = Math.Max(0, pending.Total - paid);
+        return $"💰 Total: {Formatters.Money(pending.Total)} | Paid: {Formatters.Money(paid)} | Baqi: {Formatters.Money(balance)}";
+    }
+
+    private static string PaymentCardText(PendingOrderData pending)
+    {
+        var label = pending.PaidInFull
+            ? (ResolvePaymentMethod(pending.PaymentMethodText) == OrderPaymentMethod.Cod ? "Cash" : pending.PaymentMethodText) + " (counter sale)"
+            : PaymentLabel(ResolvePaymentMethod(pending.PaymentMethodText), pending.PaymentMethodText);
+        return pending.PaidInFull && pending.SoldAt is { } soldAt ? $"{label} ({soldAt:dd MMM} ki sale)" : label;
     }
 
     // Labels double as the typed commands they stand for (a tap arrives as its label; the translating sender maps translated labels back).
@@ -812,11 +813,6 @@ public partial class ConversationEngine
     }
 
     private static bool IsPack(PendingOrderItemData item) => item.UnitType != "piece" || item.UnitQty != 1;
-
-    private static string ItemLabel(PendingOrderItemData item) =>
-        item.Quantity > 1
-            ? $"{item.Quantity}x {item.ProductName} - {Formatters.Money(item.UnitPrice * item.Quantity)}"
-            : $"{item.ProductName} - {Formatters.Money(item.UnitPrice)}";
 
     // Escape phrases that clear an order draft only when they OPEN the message ("khatam karo", "chhoro yaar", "shuru se karenge").
     // A phrase followed by a negation ("cancel mat karna", "cancel nahi") is not an escape, and a phrase mid-sentence never is.

@@ -9,7 +9,7 @@ public partial class ConversationEngine
 {
     private static readonly string[] GuideOfferButtons = { "Guide dekhein", "Baad mein" };
     // Payments are not offered as a guide topic; "sirf payments" typed still works.
-    private static readonly string[] GuideTopicButtons = { "Poora guide", "Sirf orders" };
+    private static readonly string[] GuideTopicButtons = { "Poora guide", "Main Menu" };
     private static readonly string[] GuideStepButtons = { "Next ➜", "Guide band karein" };
 
     private static string GuideOrdersBodyFor(Seller? seller) =>
@@ -45,9 +45,11 @@ public partial class ConversationEngine
             return;
         }
 
+        // The short cheat sheet for the seller's kind of shop; "Poora guide" opens the step-by-step, "Main Menu" the tap menu.
         ctx.GuideTopic = null;
         ctx.GuideStep = 0;
-        await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("guide.001"), GuideTopicButtons, ct);
+        var profile = IndustryProfiles.Resolve(seller.BusinessType);
+        await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("guide.cheat", profile.SimpleProductName), GuideTopicButtons, ct);
     }
 
     private async Task HandleGuideStepAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
@@ -60,6 +62,10 @@ public partial class ConversationEngine
             {
                 case "poora guide" or "poora guide 4 steps" or "full" or "1":
                     await StartGuideAsync(seller, session, ctx, "full", ct);
+                    return;
+                case "main menu" or "menu":
+                    ExitGuide(session, ctx);
+                    await HandleIdleAsync(seller, session, ctx, "menu", ct);
                     return;
                 case "sirf orders" or "orders" or "2":
                     ExitGuide(session, ctx);

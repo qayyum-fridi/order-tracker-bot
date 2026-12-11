@@ -1,4 +1,5 @@
 {
+  "guide.cheat": "📖 Easy guide (copy and send):\n1️⃣ New order: \"Ali, 2 {0}, 1500, advance 500\"\n2️⃣ Collect udhaar: \"Ali paid 500\"\n3️⃣ Add stock: \"{0} 10 pieces more arrived\"\n4️⃣ Today's summary: \"aaj ka hisaab\" or \"baqi paise\"",
   "order-flow.001": "{0} I only help manage orders and sales.\nWhen you need it, type \"menu\".",
   "order-flow.002": "📝 I found {0} separate orders:\n\n{1}\n\nConfirm {2}? Reply YES, or send a number to confirm just one.",
   "order-flow.003": "Are these 2 separate orders, or 1 order?\n\n1️⃣ 2 separate orders (each item separate)\n2️⃣ 1 order, all items",

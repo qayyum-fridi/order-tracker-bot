@@ -188,7 +188,7 @@ public class MockupFeatureTests : IDisposable
 
         AiReturns(Order("Bilal", "Sugar - 5kg", 2, "03001112222"));
         await engine.HandleIncomingMessageAsync(Phone, "Bilal, 2 sugar, 03001112222", default);
-        Assert.Contains(_sent, m => m.Contains("Sugar (5kg pack) x2 = 10kg total") && m.Contains("Rs.1,000"));
+        Assert.Contains(_sent, m => m.Contains("Sugar (5kg pack) × 2 = 10kg") && m.Contains("Rs.1,000"));
     }
 
     [Fact]
@@ -202,7 +202,7 @@ public class MockupFeatureTests : IDisposable
 
         AiReturns(Order("Ahmed", "Dakao Kaju", 15));
         await engine.HandleIncomingMessageAsync(Phone, "Ahmed, 15kg dakao kaju, 03001234567", default);
-        Assert.Contains(_sent, m => m.Contains("Rate: Rs.300/kg (10kg+ tier)") && m.Contains("Total: Rs.4,500"));
+        Assert.Contains(_sent, m => m.Contains("Rs.300/kg (10kg+ tier)") && m.Contains("Total: Rs.4,500"));
 
         await engine.HandleIncomingMessageAsync(Phone, "yes", default);
         Assert.Equal(4500m, (await db.Orders.FirstAsync()).Total);
@@ -455,7 +455,7 @@ public class MockupFeatureTests : IDisposable
         var engine = await OnboardAsync(db);
         AiReturns(Order("Sara", "Shirt", 1));
         await engine.HandleIncomingMessageAsync(Phone, "Sara, 1 shirt, 03001234567, advance 500 jazzcash", default);
-        Assert.Contains(_sent, m => m.Contains("Advance: Rs.500 · Baqi: Rs.1,300"));
+        Assert.Contains(_sent, m => m.Contains("Paid: Rs.500 | Baqi: Rs.1,300"));
         await engine.HandleIncomingMessageAsync(Phone, "yes", default);
         var order = await db.Orders.FirstAsync();
         Assert.Equal(500m, order.AmountPaid);
@@ -496,7 +496,7 @@ public class MockupFeatureTests : IDisposable
 
         await engine.HandleIncomingMessageAsync(Phone, "advance 1800", default);
         Assert.Equal(ConversationState.AwaitingOrderConfirmation, (await db.Sessions.FirstAsync()).State);
-        Assert.Contains(_sent, m => m.Contains("Advance: Rs.1,800 — poora paid"));
+        Assert.Contains(_sent, m => m.Contains("Paid: Rs.1,800 | Baqi: Rs.0"));
         await engine.HandleIncomingMessageAsync(Phone, "yes", default);
 
         var order = await db.Orders.FirstAsync();

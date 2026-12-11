@@ -109,7 +109,7 @@ public class DraftEditMenuTests : IDisposable
 
         _buttonBodies.Clear();
         await engine.HandleIncomingMessageAsync(Phone, "3", default);
-        Assert.Contains(_buttonBodies, b => b.Contains("3x") && b.Contains("5,400"));
+        Assert.Contains(_buttonBodies, b => b.Contains("3 ×") && b.Contains("5,400"));
     }
 
     [Fact]
@@ -163,7 +163,7 @@ public class DraftEditMenuTests : IDisposable
 
         _buttonBodies.Clear();
         await engine.HandleIncomingMessageAsync(Phone, "1500", default);
-        Assert.Contains(_buttonBodies, b => b.Contains("2x") && b.Contains("3,000"));
+        Assert.Contains(_buttonBodies, b => b.Contains("2 ×") && b.Contains("3,000"));
         Assert.Equal(0, await db.Orders.CountAsync());
 
         await engine.HandleIncomingMessageAsync(Phone, "yes", default);
