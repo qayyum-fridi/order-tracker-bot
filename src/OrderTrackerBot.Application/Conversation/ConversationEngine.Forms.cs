@@ -15,8 +15,8 @@ public partial class ConversationEngine
     {
         var (body, cta, fallback) = kind switch
         {
-            "product" => ("📋 Form khol raha hoon — sab details ek jagah bharein:", "Naya Product", "Frock - 1800"),
-            "customer" => ("📋 Customer ki details bharein:", "Naya Customer", "new order: Sara, 1 frock, 03001234567"),
+            "product" => ("📋 Form khol raha hoon — sab details ek jagah bharein:", "Naya Product", SellerIndustry.Current.SimpleProduct),
+            "customer" => ("📋 Customer ki details bharein:", "Naya Customer", SellerIndustry.Fill("new order: Sara, 1 [[sample]], 03001234567")),
             _ => ("📋 Order ki details bharein:", "Naya Order", "new order: Sara, 1 frock, 03001234567, Lahore")
         };
 

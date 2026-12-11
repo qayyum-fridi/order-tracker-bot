@@ -26,5 +26,6 @@
     "plate",
     "liter",
     "ml"
-  ]
+  ],
+  "deliveryHeavy": true
 }

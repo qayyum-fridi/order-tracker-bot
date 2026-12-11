@@ -1328,22 +1328,7 @@ public static class CommandParser
     private static readonly Regex UnitProductLine = new(@"^([^\d,:\n]{2,50}?)\s+(\d+(?:\.\d+)?)\s*([a-z]+)\s*[-–=]\s*(\d{1,7}(?:\.\d+)?)$", Opts);
     private static readonly Regex NameWithUnit = new(@"^(.+?)\s+(\d+(?:\.\d+)?)\s*([a-z]+)$", Opts);
 
-    private static readonly Dictionary<string, string> UnitAliases = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["kg"] = "kg", ["kgs"] = "kg", ["kilo"] = "kg", ["g"] = "gram", ["gm"] = "gram", ["gms"] = "gram", ["gram"] = "gram", ["grams"] = "gram",
-        ["dozen"] = "dozen", ["darjan"] = "dozen", ["l"] = "liter", ["ltr"] = "liter", ["liter"] = "liter", ["litre"] = "liter", ["liters"] = "liter",
-        ["thaan"] = "thaan", ["thaans"] = "thaan", ["taan"] = "thaan", ["taans"] = "thaan",
-        ["m"] = "meter", ["meter"] = "meter", ["metre"] = "meter", ["meters"] = "meter", ["yard"] = "yard", ["yards"] = "yard", ["gaz"] = "gaz", ["gaz."] = "gaz",
-        ["pack"] = "pack", ["packs"] = "pack", ["packet"] = "pack", ["pc"] = "piece", ["pcs"] = "piece", ["piece"] = "piece", ["pieces"] = "piece",
-        ["set"] = "set", ["sets"] = "set", ["pair"] = "pair", ["pairs"] = "pair", ["ml"] = "ml", ["box"] = "box", ["boxes"] = "box",
-        ["bag"] = "bag", ["bags"] = "bag", ["bori"] = "bag", ["carton"] = "carton", ["tola"] = "tola", ["tolas"] = "tola", ["ft"] = "ft", ["feet"] = "ft",
-        ["roll"] = "roll", ["rolls"] = "roll", ["bundle"] = "bundle", ["tray"] = "tray", ["plate"] = "plate",
-        ["pkt"] = "pack", ["pkts"] = "pack", ["packets"] = "pack", ["dz"] = "dozen", ["dzn"] = "dozen",
-        ["bottle"] = "bottle", ["bottles"] = "bottle", ["pouch"] = "pouch", ["pouches"] = "pouch", ["sachet"] = "sachet", ["sachets"] = "sachet",
-        ["strip"] = "strip", ["strips"] = "strip", ["jar"] = "jar", ["jars"] = "jar", ["tube"] = "tube", ["tubes"] = "tube"
-    };
-
-    public static string? NormalizeUnit(string raw) => UnitAliases.TryGetValue(raw.Trim(), out var unit) ? unit : null;
+    public static string? NormalizeUnit(string raw) => UnitRegistry.Normalize(raw);
 
     public static bool TryParseProductLine(string line, out string name, out decimal price)
     {

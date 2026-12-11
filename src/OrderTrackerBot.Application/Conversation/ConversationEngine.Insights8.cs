@@ -112,7 +112,7 @@ public partial class ConversationEngine
         var profit = revenue - cost;
         var share = counted > 0 && profit > 0 ? Pct(spent / profit * 100m) : null;
         await ReplyAsync(seller,
-            MessageTemplates.Get("insights8.006", days, parcels.Count, Formatters.Money(spent), (written == parcels.Count ? " (likhi hui fee)" : written > 0 ? $" ({written} ki likhi fee, baqi {parcels.Count - written} ki delivery charge)" : " (fee likhi nahi, order par likhi delivery charge)"), (share is not null ? $"Is muddat ka munafa: {Formatters.Money(profit)} → courier ka hissa {share}\n" : "Munafa nikalne ke liye products ki cost chahiye (\"Frock - 1800, cost 1200\").\n")), ct);
+            MessageTemplates.Get("insights8.006", days, parcels.Count, Formatters.Money(spent), (written == parcels.Count ? " (likhi hui fee)" : written > 0 ? $" ({written} ki likhi fee, baqi {parcels.Count - written} ki delivery charge)" : " (fee likhi nahi, order par likhi delivery charge)"), (share is not null ? $"Is muddat ka munafa: {Formatters.Money(profit)} → courier ka hissa {share}\n" : $"Munafa nikalne ke liye products ki cost chahiye (\"{SellerIndustry.Current.SimpleProductName} - 1800, cost 1200\").\n")), ct);
         SuggestNext("courier fee report", "return rate");
     }
 

@@ -2,7 +2,7 @@
   "key": "beauty",
   "order": 3,
   "title": "Cosmetics / Jewellery",
-  "aliases": "cosmetic\\w*|beauty|makeup|jewel+e?ry|jewelry|fashion\\s+accessor\\w*|bags?|purse|watch\\w*|perfume\\w*|skin\\s*care|زیور\\w*",
+  "aliases": "cosmetic\\w*|beauty|makeup|jewel+e?ry|jewelry|fashion\\s+accessor\\w*|bags?|purse|watch\\s*(?:strap|band)\\w*|perfume\\w*|skin\\s*care|زیور\\w*",
   "productLines": [
     "Perfume 100ml - 3200, cost 2100, stock 20, category fragrance",
     "Face Serum - 1850, cost 1100, stock 30",
@@ -25,5 +25,6 @@
     "box",
     "set",
     "pair"
-  ]
+  ],
+  "deliveryHeavy": true
 }

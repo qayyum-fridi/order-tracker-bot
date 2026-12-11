@@ -550,30 +550,6 @@ public partial class ConversationEngine
 
     /// <summary>Known unit words map to their standard name; any other word is kept as typed (lower-cased), so a row is never failed over its unit.</summary>
     // The shared alias list is tried first: it knows the plurals that trimming a final "s" gets wrong ("Boxes" is not "boxe").
-    private static string NormalizeImportUnit(string text) => CommandParser.NormalizeUnit(text.Trim()) ?? NormalizeImportUnitWord(text);
-
-    private static string NormalizeImportUnitWord(string text) => text.Trim().ToLowerInvariant().TrimEnd('s') switch
-    {
-        "piece" or "pc" or "pcs" or "pic" => "piece",
-        "kg" or "kilo" or "kilogram" => "kg",
-        "gram" or "g" or "gm" => "gram",
-        "dozen" or "dz" => "dozen",
-        "liter" or "litre" or "ltr" or "l" => "liter",
-        "meter" or "metre" or "m" => "meter",
-        "yard" or "yd" => "yard",
-        "pack" or "packet" => "pack",
-        "set" => "set",
-        "pair" => "pair",
-        "ml" or "millilitre" or "milliliter" => "ml",
-        "box" => "box",
-        "bag" or "bori" => "bag",
-        "carton" => "carton",
-        "tola" => "tola",
-        "ft" or "feet" or "foot" => "ft",
-        "roll" => "roll",
-        "bundle" => "bundle",
-        "tray" => "tray",
-        "plate" => "plate",
-        var other => other
-    };
+    // One unit table for every entry path (UnitRegistry); an unknown word is kept as typed, in lower case, without a trailing s.
+    private static string NormalizeImportUnit(string text) => UnitRegistry.Normalize(text) ?? text.Trim().ToLowerInvariant().TrimEnd('s');
 }

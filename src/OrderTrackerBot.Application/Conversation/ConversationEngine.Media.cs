@@ -28,6 +28,7 @@ public partial class ConversationEngine
         if (sentAtUtc is { } sentUtc)
             _logger?.LogInformation("Voice note: {LagMs} ms from WhatsApp's send time to the start of handling", (long)(DateTime.UtcNow - sentUtc).TotalMilliseconds);
         var sender = await LoadOrCreateSellerAsync(fromPhoneNumber, ct);
+        using var industry = SellerIndustry.Use(sender.BusinessType);
         if (sender.Status != SellerStatus.Active)
         {
             _db.MessageLogs.Add(new MessageLog { Phone = fromPhoneNumber, Direction = "inbound", RawText = $"[voice {mediaId}]" });
@@ -1258,7 +1259,7 @@ public partial class ConversationEngine
         var core = state switch
         {
             ConversationState.Idle when seller.OnboardingComplete =>
-                "The bot is idle: the seller can type a command (orders today, mark 3 shipped, stock Frock 20, catalog, delivery 250, receipt), dictate a customer order, or tell the bot about new products they sell.",
+                $"The bot is idle: the seller can type a command (orders today, mark 3 shipped, stock {SellerIndustry.Current.SimpleProductName} 20, catalog, delivery 250, receipt), dictate a customer order, or tell the bot about new products they sell.",
             ConversationState.Idle => "The bot is at the start of setup; the seller can say start, pick a language or say \"Setup shuru karein\".",
             ConversationState.OnboardingLanguage or ConversationState.AwaitingLanguageChoice => "Waiting for the seller to choose a language: Roman Urdu, Urdu or English.",
             ConversationState.OnboardingStartChoice => "Waiting for a choice: \"Setup shuru karein\", \"Guide dekhein\" or \"Purana data\" (bring customers/products from an old system).",
@@ -1267,7 +1268,7 @@ public partial class ConversationEngine
             ConversationState.OnboardingOptionalDetails => "Waiting for the shop's city, business type and Instagram handle in ONE step, comma-separated (e.g. \"Lahore, Clothing, @ayesha\"), or \"skip\".",
             ConversationState.OnboardingCatalogSize => "Waiting for how many products the seller has: a number, \"Chhota (20 se kam)\" or \"Bara (20+)\".",
             ConversationState.OnboardingAddProduct =>
-                "Waiting for products to add to the catalog, each as \"Name - price\" (e.g. \"Lawn Suit - 3500\"), or \"done\" when finished. " +
+                $"Waiting for products to add to the catalog, each as \"Name - price\" (e.g. \"{SellerIndustry.Current.SimpleProduct}\"), or \"done\" when finished. " +
                 "A seller saying what they stock (\"4 lawn suits at 3500\") is adding a product, not placing an order.",
             ConversationState.AwaitingOrderConfirmation =>
                 "Waiting for yes or no on the order draft just shown; a change such as \"delivery 300\" or \"advance 500\" is also valid." + DraftEditSituation(ctx),
@@ -1318,6 +1319,7 @@ public partial class ConversationEngine
         _sentAtUtc = sentAtUtc;
         _db.MessageLogs.Add(new MessageLog { Phone = fromPhoneNumber, Direction = "inbound", RawText = $"[image {mediaId}] {caption}" });
         var seller = await LoadOrCreateSellerAsync(fromPhoneNumber, ct);
+        using var industry = SellerIndustry.Use(seller.BusinessType);
         if (await TryBlockInactiveSellerAsync(seller, ct)) return;
         var session = seller.Session!;
         var ctx = SessionContextData.FromJson(session.ContextJson);

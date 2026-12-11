@@ -315,7 +315,7 @@ public partial class ConversationEngine
         PictureLabels.Expense => "expense 500 packaging",
         PictureLabels.Wages => "wages Ali 5000",
         PictureLabels.Ledger => "expense 500 chai on 28/11",
-        PictureLabels.Products => "Lawn Suit - 3500, cost 2400",
+        PictureLabels.Products => $"{SellerIndustry.Current.SimpleProductName} - 3500, cost 2400",
         _ => "customer add Sara, Model Town Lahore, 03001234567",
     };
 

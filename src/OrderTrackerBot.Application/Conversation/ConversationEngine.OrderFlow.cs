@@ -585,7 +585,7 @@ public partial class ConversationEngine
         }
 
         // A delivery shop needs somewhere to send the parcel: the address is asked once, after the phone, and "skip" moves on without it.
-        if (seller.SalesMode == "delivery" && string.IsNullOrWhiteSpace(pending.Address) && !pending.AddressAsked && !pending.PaidInFull)
+        if ((seller.SalesMode == "delivery" || DeliversByDefault(seller)) && string.IsNullOrWhiteSpace(pending.Address) && !pending.AddressAsked && !pending.PaidInFull)
         {
             pending.AddressAsked = true;
             ctx.PendingMissingField = "Address";

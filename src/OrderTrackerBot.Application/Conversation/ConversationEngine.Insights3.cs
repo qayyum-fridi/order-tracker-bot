@@ -182,7 +182,7 @@ public partial class ConversationEngine
         var rows = scored.Select((s, i) =>
             $"{i + 1}. {names[s.Pair.A]} + {names[s.Pair.B]} — {s.Pair.Orders} orders mein saath bike\n" +
             $"   alag alag: {Formatters.Money(Math.Round(s.Regular))} → pack {Formatters.Money(s.Bundle)} ({Pct(off)} chhoot)\n" +
-            (s.Margin is { } m ? $"   is qeemat par margin {Pct(m)}" : "   margin maloom nahi (cost likhein, jaise: \"Frock - 1800, cost 1200\")"));
+            (s.Margin is { } m ? $"   is qeemat par margin {Pct(m)}" : $"   margin maloom nahi (cost likhein, jaise: \"{SellerIndustry.Current.SimpleProductName} - 1800, cost 1200\")"));
         await ReplyAsync(seller, MessageTemplates.Get("insights3.010", label, string.Join("\n", rows), Pct(off)), ct);
         SuggestNext("margin", "create discount");
     }
@@ -284,7 +284,7 @@ public partial class ConversationEngine
         var back = attempts == 0 ? "—" : $"{returnedAfterGap} / {attempts} ({Pct((decimal)returnedAfterGap / attempts * 100m)})";
         var net = profitPerOrder is { } p ? $"\nHar wapas aane wale order par munafa taqreeban {Formatters.Money(Math.Round(p))}; {Formatters.Money(discount)} chhoot ke baad {Formatters.Money(Math.Round(p - discount))}" +
                                           (p - discount <= 0 ? " ⚠️ yani is chhoot par har wapas aane wale se nuqsan hoga." : ".")
-                                        : "\nMunafa maloom nahi (products ki cost likhein, jaise: \"Frock - 1800, cost 1200\").";
+                                        : $"\nMunafa maloom nahi (products ki cost likhein, jaise: \"{SellerIndustry.Current.SimpleProductName} - 1800, cost 1200\").";
         await ReplyAsync(seller,
             MessageTemplates.Get("insights3.016", count, Formatters.Money(discount), count, Formatters.Money(discount * count), silentDays, silentNow.Count, Formatters.Money(Math.Round(avgOrder)), net, silentDays, back), ct);
         SuggestNext("inactive customers", "margin");

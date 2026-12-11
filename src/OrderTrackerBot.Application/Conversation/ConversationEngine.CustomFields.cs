@@ -44,14 +44,14 @@ public partial class ConversationEngine
 
     private static string FieldExample(CustomFieldEntity entity, string field) => entity switch
     {
-        CustomFieldEntity.Product => $"set product Frock {field} = ...",
+        CustomFieldEntity.Product => $"set product {SellerIndustry.Current.SimpleProductName} {field} = ...",
         CustomFieldEntity.Customer => $"set customer Sara {field} = ...",
         _ => $"set order 12 {field} = ..."
     };
 
     private static string FieldRecordExample(CustomFieldEntity entity) => entity switch
     {
-        CustomFieldEntity.Product => "Frock",
+        CustomFieldEntity.Product => SellerIndustry.Current.SimpleProductName,
         CustomFieldEntity.Customer => "Sara",
         _ => "12"
     };
@@ -103,7 +103,7 @@ public partial class ConversationEngine
                     var (parsed, error) = ParseFieldOptions(after);
                     if (error is not null)
                     {
-                        await ReplyAsync(seller, error + $"\nJaise: add field {FieldEntityLabel(entity)} {name}: Cotton, Lawn, Silk", ct);
+                        await ReplyAsync(seller, error + $"\nJaise: add field {FieldEntityLabel(entity)} {name}: {SellerIndustry.Current.Options}", ct);
                         return;
                     }
                     options = parsed;

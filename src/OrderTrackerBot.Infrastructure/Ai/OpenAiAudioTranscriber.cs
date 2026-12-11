@@ -1,3 +1,4 @@
+using OrderTrackerBot.Application.Conversation;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
@@ -56,7 +57,24 @@ public class OpenAiAudioTranscriber : IAudioTranscriber
     internal static string WithCommerceTerms(string? stylePrompt)
     {
         var style = (stylePrompt ?? "").Trim();
-        return style.Contains("udhaar", StringComparison.OrdinalIgnoreCase) ? style : $"{style} {CommerceTerms}".Trim();
+        var text = style.Contains("udhaar", StringComparison.OrdinalIgnoreCase) ? style : $"{style} {CommerceTerms}".Trim();
+        return AddShopTerms(text);
+    }
+
+    /// <summary>The seller's trade words (SellerIndustry.VoiceTerms), as many as fit under the prompt cap; cut at a comma, never mid-word.</summary>
+    internal static string AddShopTerms(string text)
+    {
+        var terms = SellerIndustry.VoiceTerms;
+        var room = MaxPromptChars - text.Length - 1;
+        if (terms.Length == 0 || room <= 0) return text;
+        if (terms.Length > room)
+        {
+            var cut = terms[..room];
+            var comma = cut.LastIndexOf(',');
+            if (comma <= 0) return text;
+            terms = cut[..comma];
+        }
+        return $"{text} {terms}";
     }
 
     // gpt-transcribe / gpt-live-transcribe take the seller's names as separate keyword hints and the expected languages;

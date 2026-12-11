@@ -126,8 +126,11 @@ public partial class ConversationEngine
         _turnRouteIntent = null;
         _turnGuess = null;
         _agentRun = null;
+        // The seller's kind of shop for every reply this message produces (templates, LLM prompts, the transcriber).
+        var scopedSeller = await LoadOrCreateSellerAsync(fromPhoneNumber, ct);
+        using var industry = SellerIndustry.Use(scopedSeller.BusinessType);
         // A disabled or cancelled seller gets the block reply only: no held question, queued action or follow-up runs.
-        if ((await LoadOrCreateSellerAsync(fromPhoneNumber, ct)).Status != SellerStatus.Active)
+        if (scopedSeller.Status != SellerStatus.Active)
         {
             await HandleIncomingCoreAsync(fromPhoneNumber, rawMessage, ct);
             return;

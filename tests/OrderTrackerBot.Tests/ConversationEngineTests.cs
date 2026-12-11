@@ -887,7 +887,8 @@ public class ConversationEngineTests : IDisposable
 
         await engine.HandleIncomingMessageAsync(Phone, "add product (detailed)", default);
 
-        Assert.Contains(_sentMessages, m => m.Contains("setup nahi hua") && m.Contains("Frock - 1800"));
+        var seller = await db.Sellers.FirstAsync();
+        Assert.Contains(_sentMessages, m => m.Contains("setup nahi hua") && m.Contains(IndustryProfiles.Resolve(seller.BusinessType).SimpleProduct));
     }
 
     [Fact]
