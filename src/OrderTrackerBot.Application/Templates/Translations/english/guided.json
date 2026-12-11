@@ -29,5 +29,11 @@
   "guided.gateway.expired": "❓ The confirmation has expired. Please send the command again.",
   "model-held.001": "❓ Your message also says \"no / don't\", so I am asking first: {0}, is this what you want? Type YES for yes, NO for no.",
   "model-confirm.dropped": "⌛ The earlier YES / NO question was more than 10 minutes old, so nothing was changed for it.",
-  "model-confirm.expired": "⌛ The earlier YES / NO question was more than 10 minutes old, so nothing was changed. Please send your request again."
+  "model-confirm.expired": "⌛ The earlier YES / NO question was more than 10 minutes old, so nothing was changed. Please send your request again.",
+  "model-settle.full": "❓ Record the full {2} still owed by {0} across {1} open orders? Type YES for yes, NO for no.",
+  "model-settle.amount": "❓ Record {2} received from {0} against {1} open orders? It is applied to the oldest order first and {3} will be left. Type YES for yes, NO for no.",
+  "model-settle.over": "{0} owes only {1} in total across the open orders, so that amount cannot be applied. Please send a smaller amount, or type \"{0} ka udhaar clear kar do\" to clear everything.",
+  "model-settle.none": "{0} has no open orders left. Please type \"udhaar list\" to see the pending balances.",
+  "model-settle.done": "✅ Recorded {2} from {0} across {1} orders. Total still owed: {3}.",
+  "unpaid.bycustomer": "👥 Balance by customer:\n{0}\n\nTo clear someone's balance, type: \"{1} ka udhaar clear kar do\"."
 }

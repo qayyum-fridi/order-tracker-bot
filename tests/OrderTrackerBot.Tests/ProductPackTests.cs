@@ -183,9 +183,11 @@ public class ProductPackTests : IDisposable
     {
         await AddOilAsync();
         await SayAsync("tel ke 2 carton aur aa gaye", new TurnAction { Action = TurnAction.AddStock, Products = { new AiNewProduct { Name = "Sarson Tel", StockPacks = 2 } } });
+        Assert.Equal(30, (await _db.Products.SingleAsync()).StockQty);   // waits for YES, old and new stock in the question
+        Assert.Contains("50", Assert.Single(_sent));
+        await SayAsync("yes");
 
         Assert.Equal(50, (await _db.Products.SingleAsync()).StockQty);
-        Assert.Contains("50 (5 carton)", Assert.Single(_sent));
     }
 
     [Fact]

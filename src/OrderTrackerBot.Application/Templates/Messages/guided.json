@@ -29,5 +29,11 @@
   "guided.gateway.expired": "❓ Is ki tasdeeq ka waqt guzar gaya hai. Barae meherbani command dobara likhein.",
   "model-held.001": "❓ Aap ki baat mein \"nahi / mat\" bhi hai, is liye pehle pooch raha hoon: {0}, kya yahi karna hai? Haan ke liye YES likhein, nahi ke liye NO.",
   "model-confirm.dropped": "⌛ Pichla YES / NO sawal 10 minute se purana ho gaya tha, is liye us par kuch nahi badla.",
-  "model-confirm.expired": "⌛ Pichla YES / NO sawal 10 minute se purana ho gaya tha, is liye kuch nahi badla. Barae meherbani apni baat dobara likhein."
+  "model-confirm.expired": "⌛ Pichla YES / NO sawal 10 minute se purana ho gaya tha, is liye kuch nahi badla. Barae meherbani apni baat dobara likhein.",
+  "model-settle.full": "❓ {0} ke {1} open orders ka poora baqi {2} wasool likh dein? Haan ke liye YES likhein, nahi ke liye NO.",
+  "model-settle.amount": "❓ {0} ke {1} open orders mein {2} wasool likh dein? Raqam purane order se lagegi, baqi {3} rahega. Haan ke liye YES likhein, nahi ke liye NO.",
+  "model-settle.over": "{0} ke open orders ka kul baqi sirf {1} hai, is liye itni raqam nahi lag sakti. Barae meherbani kam raqam likhein, ya poora hisaab clear karne ke liye \"{0} ka udhaar clear kar do\" likhein.",
+  "model-settle.none": "{0} ke koi open order baqi nahi hain. Barae meherbani \"udhaar list\" likh kar baqi paise dekhein.",
+  "model-settle.done": "✅ {0} ke {1} orders mein {2} wasool likh diye. Ab kul baqi: {3}.",
+  "unpaid.bycustomer": "👥 Customer-wise baqi:\n{0}\n\nKisi ka hisaab clear karne ke liye likhein: \"{1} ka udhaar clear kar do\"."
 }

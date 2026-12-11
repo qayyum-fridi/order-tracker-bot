@@ -543,7 +543,7 @@ public class ParkAndSpokenTests : IDisposable
     }
 
     [Fact]
-    public async Task AStockWrite_WithoutANegation_StillRunsStraightAway()
+    public async Task AStockWrite_WithoutANegation_AsksOnceForYes_ThenRuns()
     {
         var (db, type, _) = await ShopAsync();
         using var _db = db;
@@ -551,6 +551,8 @@ public class ParkAndSpokenTests : IDisposable
         _model[message] = ShirtStock();
 
         await type(message);
+        Assert.Null(await ShirtStockAsync(db));   // waits for YES, with the old and new stock shown
+        await type("yes");
 
         Assert.Equal(5, await ShirtStockAsync(db));
         Assert.DoesNotContain(_sent, m => m.Contains("Stock barhana"));
@@ -629,6 +631,7 @@ public class ParkAndSpokenTests : IDisposable
 
         Assert.Contains(_sent, m => m == MessageTemplates.Get("model-confirm.dropped"));
         Assert.DoesNotContain(_sent, m => m == MessageTemplates.Get("model-confirm.expired"));
+        await type("yes");   // a restock waits for YES, with the old and new stock shown
         Assert.Equal(5, await ShirtStockAsync(db));
     }
 
@@ -662,6 +665,7 @@ public class ParkAndSpokenTests : IDisposable
         _model["shirt 5 aur aa gayi"] = reply;
 
         await type("shirt 5 aur aa gayi");
+        await type("yes");
 
         Assert.Equal(5, await ShirtStockAsync(db));
         Assert.DoesNotContain(_sent, m => m.Contains(old));

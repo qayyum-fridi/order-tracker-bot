@@ -29,7 +29,7 @@
   "model-first.howto.undo": "↩️ To reverse my last action, type:\n\nundo",
   "model-first.howto.other": "ℹ️ This is what I do. Just say or type it:\n\n🛒 Order: {1}\n📦 New product: {0}\n👤 New customer: name, phone and address\n📋 \"show today's orders\" or \"today's summary\"\n\nType \"menu\" for the full list.",
   "model-status.002": "❓ Change order #{0} ({1}) to {2}? Reply YES to confirm or NO to cancel.",
-  "model-edit.001": "❓ Change the price of {0} to {1}? Reply YES to confirm or NO to cancel.",
+  "model-edit.001": "❓ Change the price of {0} from {2} to {1}? Reply YES to confirm or NO to cancel.",
   "model-edit.002": "❓ Change {0}'s {1} to \"{2}\"? Reply YES to confirm or NO to cancel.",
   "model-edit.003": "⚠️ The phone number \"{0}\" does not look complete. Please say or type the full number (11 digits) again.",
   "model-edit.004": "❓ Change order #{0}?\n{1}\n\nReply YES to confirm or NO to cancel.",
