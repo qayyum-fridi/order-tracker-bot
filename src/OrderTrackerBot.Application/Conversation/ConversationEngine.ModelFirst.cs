@@ -412,7 +412,7 @@ public partial class ConversationEngine
         }
         // Another question is open now: say the new request is not lost.
         if (session.State != ConversationState.Idle && ctx.ModelQueue.Count > 0)
-            await ReplyAsync(seller, MessageTemplates.Get("park.001", GuidanceFor(session.State, ctx, seller)), ct);
+            await SendParkedNoticeAsync(seller, session, ctx, ct);
         return true;
     }
 

@@ -13,7 +13,7 @@ namespace OrderTrackerBot.Api.Admin;
 /// </summary>
 public static class VoiceReviewCsv
 {
-    private static readonly Regex Heard = new("Maine suna: \"(?<t>.*?)\"(?:\\r?\\n|$)", RegexOptions.Compiled);
+    private static readonly Regex Heard = new("Maine suna: \u2068?\"(?<t>.*?)\"\u2069?(?:\\r?\\n|$)", RegexOptions.Compiled);
     private static readonly Regex Understood = new("Samjha: (?<s>[^\\r\\n]*)", RegexOptions.Compiled);
     private static readonly TimeSpan ReplyWindow = TimeSpan.FromMinutes(2);
     private static readonly TimeZoneInfo Zone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Karachi");

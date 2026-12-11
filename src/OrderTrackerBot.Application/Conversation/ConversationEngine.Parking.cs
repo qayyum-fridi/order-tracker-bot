@@ -63,11 +63,24 @@ public partial class ConversationEngine
         if (beforeRun is not null) await beforeRun();
         foreach (var a in actions.Where(a => RequestActions.Contains(a.Action)))
             ctx.ModelQueue.Add(new QueuedModelTurn(Plain(a), message));
-        await ReplyAsync(seller, MessageTemplates.Get("park.001", GuidanceFor(session.State, ctx, seller)), ct);
-        // The seller may have scrolled past the open question: ask it again with its own options as taps.
-        if (session.State == ConversationState.AwaitingClarificationChoice && ctx.ClarificationOptions is { Count: > 0 } open)
-            await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("park.002"), open.Select(o => new ChoiceOption(o, o)).ToList(), ct);
+        await SendParkedNoticeAsync(seller, session, ctx, ct);
         return true;
+    }
+
+    /// <summary>
+    /// One bubble for the parked request. While a pick question is open, the question comes back in the same message with its options
+    /// and a Cancel row (a tap or the typed word "cancel" drops the question; the parked request then runs).
+    /// </summary>
+    private async Task SendParkedNoticeAsync(Seller seller, ConversationSession session, SessionContextData ctx, CancellationToken ct)
+    {
+        if (session.State == ConversationState.AwaitingClarificationChoice && ctx.ClarificationOptions is { Count: > 0 } open)
+        {
+            var options = open.Select(o => new ChoiceOption(o, o)).ToList();
+            options.Add(new ChoiceOption(GuidedCancelTap, GuidedCancelTap));
+            await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("park.004", open.Count), options, ct);
+            return;
+        }
+        await ReplyAsync(seller, MessageTemplates.Get("park.001", GuidanceFor(session.State, ctx, seller)), ct);
     }
 
     /// <summary>A 1 / 2 pick question older than this is dropped: the seller has moved on, and every new request would otherwise be parked behind it.</summary>
