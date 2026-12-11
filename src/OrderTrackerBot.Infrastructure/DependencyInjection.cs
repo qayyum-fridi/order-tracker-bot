@@ -110,6 +110,7 @@ public static class DependencyInjection
         services.AddMemoryCache();
         services.AddSingleton<WhatsApp.WebhookInbox>();        services.AddSingleton<IExportFileWriter, Export.ExportXlsxWriter>();
         services.AddSingleton<IImportFileReader, Export.ImportFileReader>();
+        services.AddSingleton<OrderTrackerBot.Application.Abstractions.ISellerDataCache, OrderTrackerBot.Infrastructure.Caching.SellerDataCache>();
         services.AddScoped<ConversationEngine>();
 
         return services;

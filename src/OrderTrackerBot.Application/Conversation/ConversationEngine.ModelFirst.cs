@@ -21,13 +21,32 @@ public partial class ConversationEngine
     /// <param name="image">A screenshot sent with the text (its caption); the picture is read too.</param>
     /// <param name="beforeRun">Runs once the action is known and is going to run (e.g. the voice echo), so it is only sent when the new path answers.</param>
     /// <param name="parkOnly">A typed sentence at a YES / NO step: understood only to be parked (ConversationEngine.Parking.cs), never run here.</param>
+    /// <summary>Lines of recent chat sent to the understanding call: the last few turns, enough for "wohi" or a YES / NO, no more (latency and tokens).</summary>
+    private const int TurnHistoryLines = 4;
+
+    /// <summary>
+    /// Typed input that needs no understanding call: an exact command ("orders today", "menu", "cancel") or a bare amount ("1200").
+    /// These take the rule path, so they answer in well under a second.
+    /// </summary>
+    internal static bool SkipsModelFirst(string message, bool fromVoice = false) =>
+        IsExactCommand(message) || (!fromVoice && (PlainAmount.IsMatch(message.Trim()) || FixedMenuWords.Contains(message.Trim())));
+
+    /// <summary>Menu and report words typed as-is. Rule matches that the understanding call may correct, so they are listed here.</summary>
+    private static readonly HashSet<string> FixedMenuWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "menu", "udhaar list", "low stock", "orders today", "aaj ka hisaab"
+    };
+
+    private static readonly System.Text.RegularExpressions.Regex PlainAmount =
+        new(@"^(?:rs\.?\s*)?\d[\d,]*(?:\.\d{1,2})?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
     private async Task<bool> TryModelFirstAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct,
         bool fromVoice = false, AiImageInput? image = null, bool fromScreenshot = false, Func<Task>? beforeRun = null, bool parkOnly = false)
     {
         message = InputTextNormalizer.Normalize(message);
         if (_turnInterpreter is null || _features.ModelFirst is not ("shadow" or "on")) return false;
         // Exact typed commands ("orders today", "mark 3 shipped") keep their fast path; loose keyword rules are asked about. A picture is never an exact command.
-        if (image is null && IsExactCommand(message)) return false;
+        if (image is null && SkipsModelFirst(message, fromVoice)) return false;
 
         var catalog = await LoadCatalogAsync(seller, ct);
         var context = await BuildTurnContextAsync(seller, catalog, message, fromVoice, null, ct);
@@ -264,7 +283,7 @@ public partial class ConversationEngine
             CatalogSize = catalog.Count,
             RecentOrders = voice.Recent.Select(o => $"#{o.Id} {o.Customer?.Name} {o.Status}").ToList(),
             KnownCustomers = voice.KnownCustomers,
-            RecentExchanges = voice.Exchanges,
+            RecentExchanges = voice.Exchanges.Skip(Math.Max(0, voice.Exchanges.Count - TurnHistoryLines)).ToList(),
             FromVoice = fromVoice,
             Situation = TurnSituation(seller),
             ConfirmedAction = confirmedAction,

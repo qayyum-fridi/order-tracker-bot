@@ -22,6 +22,7 @@ public partial class ConversationEngine
     private readonly IAiOrderAssistant _ai;
     private readonly Semantics.SemanticIndex _semantics;
     private readonly ITurnInterpreter? _turnInterpreter;
+    private readonly ISellerDataCache? _sellerCache;
     private readonly ISpeechSynthesizer? _speech;
     /// <summary>The last text reply of this turn: a voice note's answer is spoken from it (see <see cref="SpeakReplyAsync"/>).</summary>
     private string? _lastReply;
@@ -67,9 +68,10 @@ public partial class ConversationEngine
         INewSellerNotifier? newSellers = null, MediaRateLimiter? mediaLimiter = null, TimeProvider? clock = null,
         IMerchantEmailSender? emailSender = null, Microsoft.Extensions.Logging.ILogger<ConversationEngine>? logger = null, BuildInfo? build = null,
         DashboardOptions? dashboard = null, SupportOptions? support = null, ITurnInterpreter? turn = null, ISpeechSynthesizer? speech = null,
-        Semantics.SemanticIndex? semantics = null)
+        Semantics.SemanticIndex? semantics = null, ISellerDataCache? sellerCache = null)
     {
         _turnInterpreter = turn;
+        _sellerCache = sellerCache;
         _speech = speech;
         _support = support ?? new SupportOptions();
         _build = build ?? new BuildInfo();
@@ -997,6 +999,9 @@ public partial class ConversationEngine
     {
         private readonly IWhatsAppSender _inner;
         private readonly IAppDbContext _db;
+
+        public Task SendTypingIndicatorAsync(string inboundMessageId, CancellationToken cancellationToken = default) =>
+            _inner.SendTypingIndicatorAsync(inboundMessageId, cancellationToken);
 
         public MessageLoggingSender(IWhatsAppSender inner, IAppDbContext db)
         {

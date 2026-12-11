@@ -35,6 +35,8 @@ public partial class ConversationEngine
             await TryBlockInactiveSellerAsync(sender, ct);
             return;
         }
+        // The seller sees "typing…" while the note is read (transcription and the rewrite take a few seconds). Not awaited: it must never delay the reply.
+        if (messageId is not null) _ = _sender.SendTypingIndicatorAsync(messageId, CancellationToken.None);
         var startLogId = await NewestActionLogIdAsync(sender.Id, ct);
         _lastAudioHash = null;
         _turnMissed = false;
@@ -488,15 +490,27 @@ public partial class ConversationEngine
         var recent = await _db.Orders.Include(o => o.Customer).Include(o => o.Items)
             .Where(o => o.SellerId == seller.Id).OrderByDescending(o => o.Id).Take(5).ToListAsync(ct);
         // Only the 40 customers with the latest orders are sent to the model: pick them in SQL instead of loading every customer and order.
-        var customerRows = await _db.Customers.Include(c => c.Orders)
-            .Where(c => c.SellerId == seller.Id && c.DeletedAt == null)
-            .OrderByDescending(c => c.Orders.Max(o => (int?)o.Id)).ThenByDescending(c => c.Id).Take(40).ToListAsync(ct);
-        var knownCustomers = customerRows.Select(DescribeCustomerForVoice).ToList();
+        // Read-only and invalidated on every customer or order save (AppDbContext), so a repeat voice or text turn skips these joins.
+        var customers = _sellerCache is null
+            ? await LoadCustomerSnapshotAsync(seller, ct)
+            : await _sellerCache.GetOrCreateAsync(seller.Id, "customers", () => LoadCustomerSnapshotAsync(seller, ct));
+        var knownCustomers = customers.Known.ToList();
         var lastMessages = await _db.MessageLogs.Where(m => m.Phone == seller.WhatsAppPhoneNumber && (chatSince == null || m.CreatedAt >= chatSince))
             .OrderByDescending(m => m.Id).Take(6).ToListAsync(ct);
         var exchanges = lastMessages.AsEnumerable().Reverse()
             .Select(m => $"{(m.Direction == "outbound" ? "Bot" : "Seller")}: {(m.RawText.Length > 300 ? m.RawText[..300] : m.RawText)}").ToList();
-        return new VoiceContextData(catalog, recent, knownCustomers, lastMessages, exchanges, customerRows.Select(c => c.Name).ToList());
+        return new VoiceContextData(catalog, recent, knownCustomers, lastMessages, exchanges, customers.Names.ToList());
+    }
+
+    /// <summary>The 40 customers with the latest orders, as the model and the speech hints see them. Plain strings: safe to cache.</summary>
+    private sealed record CustomerSnapshot(List<string> Known, List<string> Names);
+
+    private async Task<CustomerSnapshot> LoadCustomerSnapshotAsync(Seller seller, CancellationToken ct)
+    {
+        var customerRows = await _db.Customers.AsNoTracking().Include(c => c.Orders)
+            .Where(c => c.SellerId == seller.Id && c.DeletedAt == null)
+            .OrderByDescending(c => c.Orders.Max(o => (int?)o.Id)).ThenByDescending(c => c.Id).Take(40).ToListAsync(ct);
+        return new CustomerSnapshot(customerRows.Select(DescribeCustomerForVoice).ToList(), customerRows.Select(c => c.Name).ToList());
     }
 
     /// <summary>

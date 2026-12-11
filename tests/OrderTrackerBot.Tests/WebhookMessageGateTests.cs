@@ -113,4 +113,20 @@ public class WebhookMessageGateTests : IDisposable
         await Task.WhenAll(first, second).WaitAsync(TimeSpan.FromSeconds(5));
         Assert.True(secondStarted);
     }
+
+    [Fact]
+    public async Task Sender_lock_entry_is_removed_once_the_last_message_finishes()
+    {
+        var gate = NewGate();
+        const string sender = "923777000111";
+        var release = new TaskCompletionSource();
+        var running = gate.RunOnceAsync(sender, "wamid.L1", () => release.Task, default);
+        var queued = gate.RunOnceAsync(sender, "wamid.L2", () => Task.CompletedTask, default);
+
+        Assert.True(WebhookMessageGate.IsTracked(sender));
+        release.SetResult();
+        await Task.WhenAll(running, queued).WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.False(WebhookMessageGate.IsTracked(sender));
+    }
 }
