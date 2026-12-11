@@ -1493,8 +1493,7 @@ public partial class ConversationEngine
                 // Ask what the picture is, with taps, instead of a "samajh nahi aaya". A tap is the type word, and the picture
                 // is remembered here, so it is read as that type.
                 RememberPicture(ctx, mediaId);
-                await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("voice-confirm.029"),
-                    PictureTypeChoices.Select(c => new ChoiceOption(c.Label, c.Value)).ToList(), ct);
+                await SendPhotoIdleButtonsAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("voice-confirm.029"), ct);
             }
         }
         else
@@ -1510,6 +1509,18 @@ public partial class ConversationEngine
     {
         ("Kharcha (bill)", "expense"), ("Tankhwah", "wages"), ("Customer ki detail", "customer"), ("Products ki list", "products"), ("Hisaab / register", "ledger"), ("Order", "order"), ("Kuch nahi", "other"),
     };
+
+    /// <summary>
+    /// Three taps for an uncaptioned photo sent while idle. Labels stay in code (each one is read by PictureLabels: "naya" and "mein" are filler, "cancel" is Other),
+    /// and each is at most 20 characters for WhatsApp.
+    /// </summary>
+    internal static readonly string[] PhotoIdleButtons = { "📦 Naya product", "🧾 Order mein", "❌ Cancel" };
+
+    private async Task SendPhotoIdleButtonsAsync(string phone, string body, CancellationToken ct)
+    {
+        _lastReply = body;
+        await _sender.SendButtonsMessageAsync(phone, body, PhotoIdleButtons, ct);
+    }
 
     private async Task StartReceiptMatchAsync(Seller seller, ConversationSession session, SessionContextData ctx, AiPaymentReceipt receipt, CancellationToken ct)
     {

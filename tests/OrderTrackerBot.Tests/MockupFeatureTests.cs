@@ -1043,7 +1043,7 @@ public class MockupFeatureTests : IDisposable
         _sent.Clear();
 
         await withMedia.HandleImageMessageAsync(Phone, "pic-ask", null);
-        Assert.Contains(_sent, m => m.Contains("Yeh tasveer kis cheez ki hai"));
+        Assert.Contains(_sent, m => m.Contains("Yeh tasveer kis kaam ki hai"));
         _sent.Clear();
 
         await withMedia.HandleIncomingMessageAsync(Phone, "expense", default);   // the tap sends the type word
@@ -1106,7 +1106,7 @@ public class MockupFeatureTests : IDisposable
 
         Assert.Contains(_sent, m => m.Contains("Green Tea - 120, category Chai") && !m.Contains("❓ Green Tea")
             && m.Contains("❓ Black Tea - 100, category Chai") && m.Contains("Doodh Patti - 120, category Chai (update)") && m.Contains("YES"));
-        Assert.DoesNotContain(_sent, m => m.Contains("Yeh tasveer kis cheez ki hai"));   // no type question: it was recognised
+        Assert.DoesNotContain(_sent, m => m.Contains("Yeh tasveer kis kaam ki hai"));   // no type question: it was recognised
         Assert.Equal(before, await db.Products.CountAsync());                             // nothing saved before YES
 
         // YES runs the ordinary bulk handler: two new products, and the existing one is repriced.
@@ -1149,7 +1149,7 @@ public class MockupFeatureTests : IDisposable
 
         await withMedia.HandleImageMessageAsync(Phone, "pic-two", null);
 
-        Assert.Contains(_sent, m => m.Contains("Yeh tasveer kis cheez ki hai"));
+        Assert.Contains(_sent, m => m.Contains("Yeh tasveer kis kaam ki hai"));
     }
 
     [Fact]

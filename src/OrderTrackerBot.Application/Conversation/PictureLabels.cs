@@ -22,7 +22,7 @@ public static class PictureLabels
         ["wage"] = Wages, ["wages"] = Wages, ["salary"] = Wages, ["salaries"] = Wages, ["tankhwah"] = Wages, ["tankhah"] = Wages, ["tankwa"] = Wages, ["dihari"] = Wages, ["تنخواہ"] = Wages,
         ["customer"] = Customer, ["client"] = Customer, ["gahak"] = Customer, ["گاہک"] = Customer, ["کسٹمر"] = Customer, ["خریدار"] = Customer,
         ["order"] = Order, ["orders"] = Order, ["آرڈر"] = Order,
-        ["other"] = Other, ["misc"] = Other, ["baqi"] = Other, ["دیگر"] = Other,
+        ["other"] = Other, ["misc"] = Other, ["baqi"] = Other, ["دیگر"] = Other, ["cancel"] = Other,
         ["product"] = Products, ["products"] = Products, ["catalog"] = Products, ["catalogue"] = Products, ["pricelist"] = Products, ["ratelist"] = Products,
         ["saman"] = Products, ["maal"] = Products, ["پروڈکٹ"] = Products, ["پروڈکٹس"] = Products, ["سامان"] = Products,
         ["ledger"] = Ledger, ["register"] = Ledger, ["roznamcha"] = Ledger, ["rozname"] = Ledger, ["hisaab"] = Ledger, ["hisab"] = Ledger, ["khata"] = Ledger, ["cashbook"] = Ledger,
@@ -33,7 +33,7 @@ public static class PictureLabels
     private static readonly HashSet<string> Filler = new(StringComparer.OrdinalIgnoreCase)
     {
         "yeh", "ye", "this", "is", "it", "isay", "ise", "ek", "a", "an", "as", "mark", "marked", "hai", "hain", "ka", "ki", "ke", "karo", "kar", "do", "label", "type",
-        "picture", "pic", "photo", "tasveer", "ko", "add", "save", "read", "karein", "karen", "یہ", "ہے", "ہیں", "ایک", "کا", "کی", "کے",
+        "picture", "pic", "photo", "tasveer", "ko", "add", "save", "read", "karein", "karen", "naya", "mein", "یہ", "ہے", "ہیں", "ایک", "کا", "کی", "کے",
     };
 
     private static string[] Tokens(string text) =>

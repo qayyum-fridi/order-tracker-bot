@@ -173,7 +173,7 @@
   "voice-confirm.030": "ℹ️ I am not sure I heard you correctly. Please check \"Samjha\" above and confirm.",
   "voice-confirm.038": "👇 Pick the right type and I will read this same picture again (no need to resend it).",
   "voice-confirm.039": "ℹ️ This looks like an accounts register, not a product list, so I read the expenses from it.",
-  "voice-confirm.029": "📷 What is this picture of? Pick one below (or say it: expense, wages, customer).\nFor a clear reading: good light, held straight and close, one thing per picture.",
+  "voice-confirm.029": "📷 What is this picture for? Pick one below.\n📦 New product: saved to the catalog (I will ask the name and price).\n🧾 Order: this picture becomes an order.",
   "voice-confirm.028": "🙏 No problem, I am not getting this right. Pick one below, or say/write a short sentence, like:\n{0}\n\nType \"rozana\" for the daily jobs, \"limits\" for the limits.",
   "voice-confirm.027": "ℹ️ {0} picture(s) could not be read clearly and were left out.",
   "voice-confirm.026": "⚠️ The picture could not be downloaded. Please send it again.",
