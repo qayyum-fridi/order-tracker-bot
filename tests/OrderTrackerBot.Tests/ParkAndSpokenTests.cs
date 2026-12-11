@@ -297,7 +297,9 @@ public class ParkAndSpokenTests : IDisposable
         await speak(note);
 
         Assert.Contains(_sent, m => m.StartsWith(MessageTemplates.Get("park.001", "").Split('\n')[0]));
-        Assert.Contains(_sent, m => m == MessageTemplates.Get("park.002"));   // the open question comes back, with its two options as taps
+        // The open question comes back in the same bubble as the note, with its options and a Cancel row (no second message).
+        Assert.Single(_sent, m => m.StartsWith(MessageTemplates.Get("park.001", "").Split('\n')[0]));
+        Assert.Contains(_sent, m => m.Contains("1 se ") && m.Contains("❌ Cancel"));
         Assert.Equal(ConversationState.AwaitingClarificationChoice, (await db.Sessions.AsNoTracking().SingleAsync()).State);
     }
 

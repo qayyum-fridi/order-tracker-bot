@@ -1,6 +1,6 @@
 {
   "park.001": "📝 Aap ki nayi baat yaad rakh li hai. Pehle wale sawal ka jawab dete hi woh bhi kar dunga.\n\n{0}",
-  "park.002": "❓ Pehla sawal abhi khula hai. In mein se ek chunein, ya \"cancel\" likhein:",
+  "park.004": "📝 Aap ki nayi baat yaad rakh li hai. Pehle wale sawal ka jawab dete hi woh bhi kar dunga.\n\n❓ Pehla sawal abhi khula hai. Neeche diye options mein se number bhejein (1 se {0}) ya ❌ Cancel dabayein:",
   "park.003": "ℹ️ Pichla sawal 10 minute se zyada purana tha, is liye chhod diya gaya. Aap ki rukhi hui baat ab kar raha hoon.",
   "queue.001": "⚠️ Server restart ki wajah se aap ki yeh baat poori nahi ho saki: \"{0}\". Pehle check kar lein ke kuch save hua ya nahi, phir zaroorat ho to dobara bhej dein.",
   "queue.002": "ℹ️ Aap ki doosri baat \"{0}\" abhi nahi chal saki (pehla kaam ho chuka hai). Isay alag se, ek hi line mein bhej dein.",

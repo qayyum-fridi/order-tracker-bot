@@ -21,6 +21,9 @@ public partial class ConversationEngine
             MessageTemplates.Get("guidance.001", GuidanceFor(session.State, ctx, seller)), ct);
     }
 
+    /// <summary>How many numbered options the open question shows ("1 se {n}"): the stored pick list, else the default two.</summary>
+    internal static int OptionCount(SessionContextData ctx) => (ctx.ClarificationOptions ?? DefaultClarificationOptions.ToList()).Count;
+
     private static string GuidanceFor(ConversationState state, SessionContextData ctx, Seller? seller = null) => state switch
     {
         ConversationState.Idle => MessageTemplates.Get("guidance.002"),
@@ -39,7 +42,7 @@ public partial class ConversationEngine
         ConversationState.AwaitingMultiOrderConfirmation => MessageTemplates.Get("guidance.011"),
         ConversationState.AwaitingClarificationChoice or ConversationState.AwaitingOrderGroupingChoice or ConversationState.AwaitingRuntimeFilterChoice
             or ConversationState.AwaitingBroadcastAudienceChoice or ConversationState.AwaitingBroadcastChannelChoice or ConversationState.AwaitingReceiptOrderChoice
-            or ConversationState.AwaitingSupportQueryPick => MessageTemplates.Get("guidance.012"),
+            or ConversationState.AwaitingSupportQueryPick => MessageTemplates.Get("guidance.012", OptionCount(ctx)),
         ConversationState.AwaitingDuplicateOrderConfirmation => MessageTemplates.Get("guidance.dup"),
         ConversationState.AwaitingCancelConfirmation or ConversationState.AwaitingBulkStatusConfirmation
             or ConversationState.AwaitingCodCollectedConfirmation or ConversationState.AwaitingResetConfirmation or ConversationState.AwaitingDeleteCustomerConfirmation

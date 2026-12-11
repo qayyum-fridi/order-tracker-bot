@@ -15,6 +15,15 @@ public partial class ConversationEngine
     private static readonly Regex OrderRef = new(@"#?(\d+)", RegexOptions.Compiled);
 
     // A sheet/file mentioned together with variants (size, colour, verient) in one message, in Roman Urdu / Urdu script / English.
+    /// <summary>
+    /// The "🎤 Maine suna" echo. An Urdu-script transcript is wrapped in RTL isolates (U+2068 ... U+2069) so its quotes and
+    /// punctuation do not flip with the Roman "Maine suna:" prefix on WhatsApp. An ASCII transcript keeps the plain form.
+    /// </summary>
+    internal static string VoiceEcho(string text) =>
+        text.Any(c => c is >= '\u0600' and <= '\u06FF')
+            ? $"🎤 Maine suna: \u2068\"{text}\"\u2069"
+            : $"🎤 Maine suna: \"{text}\"";
+
     internal static readonly Regex VariantsInFile = new(
         @"(?:excel|ایکسل|sheet|شیٹ|file|فائل).*(?:variant|verient|ویر[اائیی]+ن[ٹت]|size|سائز|colou?r|rang|رنگ)|(?:variant|verient|ویر[اائیی]+ن[ٹت]|size|سائز|colou?r|rang|رنگ).*(?:excel|ایکسل|sheet|شیٹ|file|فائل)",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -221,7 +230,7 @@ public partial class ConversationEngine
             "voice", voicePipeline.Stage, voicePipeline.Entities.Count, voicePipeline.Candidates.Count);
 
         if (messageId is not null) await RememberVoiceNoteAsync(seller, messageId, ct);
-        var heard = $"🎤 Maine suna: \"{text}\"";
+        var heard = VoiceEcho(text);
         if (_voiceCorrectionOrderId is { } correcting) heard += $"\n{MessageTemplates.Get("voice-confirm.015", correcting)}";
         // Variants (sizes / colours) that the seller says are in a sheet: the voice rewrite keeps only the product, so the variants
         // would be lost. Nothing is saved; the seller sends the file and the import handles the rows.
