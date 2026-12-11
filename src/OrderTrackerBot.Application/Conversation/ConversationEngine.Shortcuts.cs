@@ -60,5 +60,21 @@ public partial class ConversationEngine
     /// </summary>
     private void SuggestNext(params string[] commands) =>
         // "menu" is left out: the bar appends its own Menu button, so it would show twice.
-        _nextActions = commands.Where(c => c.Length <= 20 && !string.Equals(c, "menu", StringComparison.OrdinalIgnoreCase) && CommandParser.TryParse(c) is { } parsed && !IsOutOfMvp(parsed)).Distinct().Take(2).ToList();
+        _nextActions = commands
+            .Where(c => c.Length <= 20 && !string.Equals(c, "menu", StringComparison.OrdinalIgnoreCase))
+            .Select(c => (Text: c, Parsed: CommandParser.TryParse(c)))
+            .Where(x => x.Parsed is { } parsed && !IsOutOfMvp(parsed))
+            .DistinctBy(x => SuggestionKey(x.Parsed!))
+            .Take(2)
+            .Select(x => x.Text)
+            .ToList();
+
+    /// <summary>"order for Ali" and "Ali ka order" open the same buyer's order: they are one suggestion, so one button.</summary>
+    internal static string SuggestionKey(ParsedCommand parsed)
+    {
+        var target = (parsed.Text ?? string.Empty).Trim().ToLowerInvariant();
+        return parsed.Kind is CommandKind.OrderForCustomer or CommandKind.CustomerOrderLookup
+            ? "customer-order:" + target
+            : parsed.Kind + ":" + target;
+    }
 }
