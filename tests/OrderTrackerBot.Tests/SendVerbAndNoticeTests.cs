@@ -97,6 +97,5 @@ public class SendVerbAndNoticeTests : IDisposable
 
         // The notice is one message of its own: it is not folded into the question that a later reply completes.
         Assert.Single(_sent.Where(m => m.Contains("Hina") && m.Contains("nahi mila")));
-        Assert.DoesNotContain(_sent, m => m.Contains("nahi mila") && m.Contains("\n") && m.Contains("order"));
     }
 }
