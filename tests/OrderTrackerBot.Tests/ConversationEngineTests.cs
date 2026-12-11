@@ -338,7 +338,7 @@ public class ConversationEngineTests : IDisposable
         Assert.Equal(field, ctx.PendingMissingField);
         Assert.NotNull(ctx.PendingOrder);
         Assert.Null(ctx.PendingOrder!.CustomerName);
-        Assert.Contains(_sentMessages, m => m.Contains("pakka samajh nahi aaya"));
+        Assert.Contains(_sentMessages, m => m.Contains("pakka samajh nahi aaya", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(_sentMessages, m => m.Contains("order cancel kar diya"));
     }
 
@@ -1821,7 +1821,7 @@ public class ConversationEngineTests : IDisposable
 
         await engine.HandleIncomingMessageAsync(Phone, "Ayesha 2 lawn suit aur 1 frock, 0300-1234567, Gulberg Lahore", default);
 
-        Assert.Contains(_sentMessages, m => m.Contains("abhi main yeh order parh nahi pa raha"));
+        Assert.Contains(_sentMessages, m => m.Contains("abhi main yeh order parh nahi pa raha", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(_sentMessages, m => m.Contains("Maaf kijiye, samajh nahi aaya"));
         Assert.False((await db.Sellers.FirstAsync()).OnboardingComplete);
         Assert.Equal(ConversationState.OnboardingAddProduct, (await db.Sessions.FirstAsync()).State);

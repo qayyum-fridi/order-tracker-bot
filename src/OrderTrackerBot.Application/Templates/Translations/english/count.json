@@ -4,6 +4,6 @@
   "count.wages": "👷 {0} wage entries, total {1}.",
   "count.orders": "🧾 You have {0} saved orders.",
   "count.expenses": "💸 {0} expenses, total {1}.",
-  "count.unknown": "ℹ️ Sorry, to count something type \"count customers\", \"count products\", \"count wages\", \"count orders\" or \"count expenses\".",
+  "count.unknown": "ℹ️ To count something type \"count customers\", \"count products\", \"count wages\", \"count orders\" or \"count expenses\".",
   "understood.001": "🔎 I understood: \"{0}\""
 }

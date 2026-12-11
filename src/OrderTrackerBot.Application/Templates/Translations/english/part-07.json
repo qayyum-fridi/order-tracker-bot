@@ -77,7 +77,7 @@
   "receipt-design.001": "Design your own receipt.\n\n{0}\n\nCurrent design:\n{1}",
   "receipt-design.002": "✅ Design saved — every receipt (and \"email receipt\") will now look like this.\n\n{0}\nTo change again: receipt design",
   "receipt-design.003": "✅ The design went back to the default.",
-  "receipt-design.004": "Sorry, I did not understand this.\n\n{0}",
+  "receipt-design.004": "I did not understand this.\n\n{0}",
   "receipt-design.005": "⚠️ The preview PDF could not be sent — the design is saved; type \"preview\" to try again.",
   "receipt-design.006": "🎨 Receipt design — every change is saved at once and a new preview comes:\n• color blue (green, navy, red, maroon, purple, pink, orange, teal, gold, brown, black, or #1D4ED8)\n• title Invoice  (default: title default)\n• layout center  (or layout classic)\n• logo off · phone off · buyer off · status off  (to turn back on: on)\n• text small / normal / large\n• size 80mm · footer Thank you!\n• preview · reset · done",
   "receipts.001": "⚠️ The receipt PDF could not be sent — please try again a little later.",

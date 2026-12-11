@@ -1,14 +1,14 @@
 {
   "engine.001": "ℹ️ Yeh button kisi purane sawal ka tha. Naya order likhein, ya \"menu\" likhein.",
   "engine.002": "ℹ️ Yeh button kisi purane sawal ka tha, is liye kuch nahi hua. Apni baat dobara likhein, ya \"menu\" likhein.",
-  "engine.003": "⚠️ Maaf kijiye, ek technical masla pesh aaya — aapka kaam save nahi ho saka.\nBarae meherbani thori der baad dobara koshish karein.\n\nAapka message mehfooz hai, kuch delete nahi hua.{0}",
+  "engine.003": "⚠️ Ek technical masla pesh aaya — aapka kaam save nahi ho saka.\nBarae meherbani thori der baad dobara koshish karein.\n\nAapka message mehfooz hai, kuch delete nahi hua.{0}",
   "engine.waiting": "⏳ Aapka pichla message abhi process ho raha hai. Jawab aa raha hai — ek minute ruk jaiye.",
   "engine.004": "Aapka account band ho chuka hai. Dobara chalane ke liye humse rabta karein.",
   "engine.005": "Aapka account abhi band hai. Madad ke liye humse rabta karein.",
   "engine.006": "Yeh file abhi main nahi samajh sakta — sirf TEXT ya screenshot bhejein, ya \"menu\" likhein.",
   "engine.nothingopen": "ℹ️ Abhi koi sawal khula nahi, is liye kuch tabdeel nahi hua. Naya order likhein, ya \"menu\" likhein.",
   "engine.media.audio": "🎤 Voice message mila, lekin abhi main sirf TEXT samajh sakta hoon.\n\nOrder ko likh kar bhejein, e.g.:\n\"{0}\"",
-  "engine.media.image": "📷 Maaf kijiye, yeh screenshot abhi parh nahi saka. Barae meherbani order ki tafseel TEXT mein likh kar bhejein, e.g.:\n\"{0}\"",
+  "engine.media.image": "📷 Yeh screenshot abhi parh nahi saka. Barae meherbani order ki tafseel TEXT mein likh kar bhejein, e.g.:\n\"{0}\"",
   "engine.interrupted": "⚠️ Server restart ki wajah se aapka pichla {0} poora process nahi ho saka. Kuch delete nahi hua. Barae meherbani use dobara bhej dein (voice mushkil ho to likh kar bhi bhej sakte hain).",
   "engine.interrupted.saved": "Pichle 10 minute mein yeh order save ho chuke hain: {0}. Inhe dobara mat bhejiye.",
   "engine.interrupted.none": "Pichle 10 minute mein koi naya order save nahi hua."

@@ -256,7 +256,7 @@ public class ReceiptDesignEngineTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "receipt design", default);
         await engine.HandleIncomingMessageAsync(Phone, "asdf qwer", default);
 
-        Assert.Contains(_sent, m => m.Contains("yeh samajh nahi aaya") && m.Contains("color blue"));
+        Assert.Contains(_sent, m => m.Contains("yeh samajh nahi aaya", StringComparison.OrdinalIgnoreCase) && m.Contains("color blue"));
         Assert.Equal(ConversationState.AwaitingReceiptDesign, (await db.Sellers.AsNoTracking().Include(x => x.Session).Select(x => x.Session!).FirstAsync()).State);
     }
 

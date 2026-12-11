@@ -436,7 +436,7 @@ public class MockupFeatureTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "add Shalwar 1", default);
         Assert.Contains(_sent, m => m.Contains("\"Shalwar\" catalog mein nahi mila"));
         await engine.HandleIncomingMessageAsync(Phone, "kuch bhi", default);
-        Assert.Contains(_sent, m => m.Contains("samajh nahi aaya") && m.Contains("done"));
+        Assert.Contains(_sent, m => m.Contains("samajh nahi aaya", StringComparison.OrdinalIgnoreCase) && m.Contains("done"));
 
         await engine.HandleIncomingMessageAsync(Phone, "orders today", default);           // a real command leaves edit mode
         Assert.Equal(ConversationState.Idle, (await db.Sessions.FirstAsync()).State);

@@ -97,7 +97,7 @@ a send call (`TemplateGuardTests`). Button labels the engine matches on stay in 
 - Placeholders are `{0}`, `{1}`, … numbered from zero with no gaps (`MessageTemplatesTests`). Pass each key only the args it uses.
 - A translation may use only slots the Roman Urdu source fills, and must keep the same slots (`MessageTranslationsTests`;
   `MessageTranslations.TryTranslate` returns false on an unfilled slot).
-- Tone: polite, formal "Aap" form, "Barae meherbani …" for requests; every "not found" says what to type next. "Maaf kijiye, …" only for real failures (something could not be done), never as the opener of a prompt that asks the seller to retype an answer.
+- Tone: polite, formal "Aap" form, "Barae meherbani …" for requests; every "not found" says what to type next. no "Maaf kijiye" / "Sorry" openers (`TemplateGuardTests`-style test in `IndustryExampleTests`): state what happened, then what to type next.
   Tests match short stable fragments ("nahi mila", "samajh nahi aaya"): keep those words when rewording.
 
 **Intents and commands.** A message the parser cannot place goes to `IAiOrderAssistant.RouteIntentAsync`, which picks one intent from

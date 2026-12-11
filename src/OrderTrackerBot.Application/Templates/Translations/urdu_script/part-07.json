@@ -77,7 +77,7 @@
   "receipt-design.001": "اپنی رسید خود ڈیزائن کریں۔\n\n{0}\n\nابھی کا ڈیزائن:\n{1}",
   "receipt-design.002": "✅ ڈیزائن محفوظ ہو گیا — اب ہر رسید (اور \"email receipt\") اسی انداز میں بنے گی۔\n\n{0}\nدوبارہ بدلنے کے لیے: receipt design",
   "receipt-design.003": "✅ ڈیزائن ڈیفالٹ پر واپس آ گیا۔",
-  "receipt-design.004": "معذرت، یہ سمجھ نہیں آیا۔\n\n{0}",
+  "receipt-design.004": "یہ سمجھ نہیں آیا۔\n\n{0}",
   "receipt-design.005": "⚠️ پریویو PDF نہیں بھیجا جا سکا — ڈیزائن محفوظ ہے؛ \"preview\" لکھ کر دوبارہ کوشش کریں۔",
   "receipt-design.006": "🎨 رسید کا ڈیزائن — ہر تبدیلی فوراً محفوظ ہوتی ہے اور نیا پریویو آتا ہے:\n• color blue (green، navy، red، maroon، purple، pink، orange، teal، gold، brown، black، یا #1D4ED8)\n• title Invoice  (ڈیفالٹ: title default)\n• layout center  (یا layout classic)\n• logo off · phone off · buyer off · status off  (واپس لانے کے لیے: on)\n• text small / normal / large\n• size 80mm · footer شکریہ!\n• preview · reset · done",
   "receipts.001": "⚠️ رسید کی PDF نہیں بھیجی جا سکی — تھوڑی دیر بعد دوبارہ کوشش کریں۔",

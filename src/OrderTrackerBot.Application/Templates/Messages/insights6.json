@@ -23,7 +23,7 @@
   "insights6.022": "💵 Cash flow — {0}\n\nKul mila paisa (paid orders): {1}\n  us mein cash (COD / dukaan par): {2}\nKharche: {3}\n\nNet cash flow (kul wasooli − kharche): {4} → {5}\nSirf cash wasooli − kharche: {6} → {7}\n\nWasooli tab ginti hai jab order \"paid\" mark ho; advance jis tareekh ko mila uski tafseel save nahi hoti.",
   "insights6.023": "Abhi koi drawer khula nahi, is liye cash ka hisaab nahi ho sakta. Kholne ke liye: drawer open 5000",
   "insights6.024": "💵 Drawer band karne se pehle\n\nAb drawer mein hona chahiye: {0}\n{1}\n\nYeh drawer ke hisaab ka andaza hai; band karte waqt gine hue paise likhein: drawer close 12000.",
-  "insights6.025": "Maaf kijiye, Eid ki tareekh nahi nikal saka.",
+  "insights6.025": "Eid ki tareekh nahi nikal saka.",
   "insights6.026": "📅 Eid ({0} – {1}) par {2} ka koi order darj nahi, is liye pichle saal se muqabla nahi ho sakta.\n(Aap ke orders itne purane honay chahiye.)",
   "insights6.027": "📅 Pichli Eid ({0} – {1}) — {2}\n\nRoz ke piece: {3} (is se pehle ke 30 din: {4}){5}\nSab se zyada bika: {6}\n{7}{8}\n(Eid ki tareekh taqreeban hai; yeh pichle saal ka dohrao hai, pakki peshgoi nahi.)",
   "insights6.028": "Pichle 3 mahine mein koi kharcha darj nahi, is liye hisaab nahi ho sakta. Likhein, jaise: \"expense 40000 kiraya\", \"expense 12000 bijli\".",

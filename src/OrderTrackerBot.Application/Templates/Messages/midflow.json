@@ -1,6 +1,6 @@
 {
   "midflow.cancelask": "🙏 Kya aap yeh cancel karna chahte hain? Abhi sab mehfooz hai.",
-  "midflow.required": "🙏 Maaf kijiye, yeh detail zaroori hai, isay chhora nahi ja sakta.\n{0}",
+  "midflow.required": "🙏 Yeh detail zaroori hai, isay chhora nahi ja sakta.\n{0}",
   "midflow.kept": "✅ Theek hai, kuch nahi hataya. Pichle sawal ka jawab dein, ya \"cancel\" likhein.",
   "midflow.numberinskip": "🙏 Aap ke message mein number bhi hai, is liye kuch skip nahi kiya. {0}",
   "clash.ask": "🙏 Aap ka order abhi mukammal nahi hua. Naya customer \"{0}\" kaise add karun?\n\n1) Pehle yeh order save karein, phir \"{0}\" add hoga.\n2) Yeh order discard karein, aur \"{0}\" abhi add ho.",

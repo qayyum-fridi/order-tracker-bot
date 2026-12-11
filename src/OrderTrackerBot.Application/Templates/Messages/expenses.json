@@ -15,7 +15,7 @@
   "expenses.014": "🗑️ Kharcha #{0} hata diya: {1} — {2}.\nGhalti ho to \"undo\".",
   "expenses.015": "↩️ Wapas ho gaya — hata hua kharcha wapas kar diya: {0} — {1}.",
   "expenses.016": "↩️ Wapas ho gaya — kharcha #{0} purani rakam par wapas: {1} — {2}.",
-  "expenses.017": "Maaf kijiye, tareekh samajh nahi aayi, is liye kharcha save nahi kiya. Tareekh aaj se pehle ki aur 400 din ke andar ki honi chahiye. Jaise: \"expense 500 chai on 28/11\"",
+  "expenses.017": "Tareekh samajh nahi aayi, is liye kharcha save nahi kiya. Tareekh aaj se pehle ki aur 400 din ke andar ki honi chahiye. Jaise: \"expense 500 chai on 28/11\"",
   "expenses.018": "✅ Kharcha note: {0} — {1}\n{3} ka total kharcha: {2}\nGhalti ho to \"undo\" · Hisaab: \"monthly net\"",
   "expenses.019": "✅ {0} kharche save ho gaye:\n{1}\nHisaab: \"monthly net\" · List aur ek ek kharcha hatane ke liye: \"expenses\""
 }

@@ -105,4 +105,11 @@ public class IndustryExampleTests
             Assert.DoesNotContain("{", order + product);
         }
     }
+
+    [Fact]
+    public void NoTemplate_OpensWithAnApology()
+    {
+        var hits = MessageTemplates.All.Where(t => t.Value.Contains("Maaf kijiye", StringComparison.OrdinalIgnoreCase)).Select(t => t.Key).ToList();
+        Assert.True(hits.Count == 0, "Say what happened and what to type next, without an apology opener: " + string.Join(", ", hits));
+    }
 }

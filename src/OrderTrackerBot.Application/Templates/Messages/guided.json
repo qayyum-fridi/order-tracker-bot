@@ -21,13 +21,13 @@
   "guided.pay.amount": "❓ {0} ne kitne paise diye? Baqi {2} hai. Barae meherbani bata dein, jaise: \"order {1} ke 2000 aa gaye\" ya \"order {1} ka poora paisa aa gaya\"",
   "model-restore.001": "❓ {0} ko wapas catalog mein daal dein? Haan ke liye YES likhein, nahi ke liye NO.",
   "model-restore.002": "✅ {0} wapas catalog mein aa gaya.",
-  "model-restore.003": "Maaf kijiye, \"{0}\" naam ka hataya hua product nahi mila. \"catalog\" likh kar list dekhein.",
+  "model-restore.003": "\"{0}\" naam ka hataya hua product nahi mila. \"catalog\" likh kar list dekhein.",
   "model-restore.004": "ℹ️ {0} pehle se catalog mein hai. \"catalog\" likh kar list dekhein.",
   "model-restore.005": "\"{0}\" ke naam se kai hataye hue products hain:\n{1}\nBarae meherbani poora naam likh kar dobara batayein.",
-  "guided.expired": "⌛ Maaf kijiye, yeh sawal purana ho gaya tha, is liye kuch nahi badla. Barae meherbani apni baat dobara likhein.",
+  "guided.expired": "⌛ Yeh sawal purana ho gaya tha, is liye kuch nahi badla. Barae meherbani apni baat dobara likhein.",
   "guided.gateway.stale": "❓ Is order ki halat badal gayi hai. Barae meherbani command dobara likhein.",
   "guided.gateway.expired": "❓ Is ki tasdeeq ka waqt guzar gaya hai. Barae meherbani command dobara likhein.",
   "model-held.001": "❓ Aap ki baat mein \"nahi / mat\" bhi hai, is liye pehle pooch raha hoon: {0}, kya yahi karna hai? Haan ke liye YES likhein, nahi ke liye NO.",
   "model-confirm.dropped": "⌛ Pichla YES / NO sawal 10 minute se purana ho gaya tha, is liye us par kuch nahi badla.",
-  "model-confirm.expired": "⌛ Maaf kijiye, pichla YES / NO sawal 10 minute se purana ho gaya tha, is liye kuch nahi badla. Barae meherbani apni baat dobara likhein."
+  "model-confirm.expired": "⌛ Pichla YES / NO sawal 10 minute se purana ho gaya tha, is liye kuch nahi badla. Barae meherbani apni baat dobara likhein."
 }

@@ -138,7 +138,7 @@ public class ModelFirstFreeFormTests : IDisposable
     {
         await SayAsync("kuch bhi keh diya", new TurnAction { Action = action });
 
-        Assert.Contains(expected, Assert.Single(_sent));
+        Assert.Contains(expected, Assert.Single(_sent), StringComparison.OrdinalIgnoreCase);
         OlderPipelineWasNotAsked();
     }
 
@@ -147,7 +147,7 @@ public class ModelFirstFreeFormTests : IDisposable
     {
         await SayAsync("kuch bhi keh diya", new TurnAction { Action = TurnAction.OutOfScope });
 
-        Assert.Contains("yeh kaam abhi main nahi karta", Assert.Single(_sent));
+        Assert.Contains("yeh kaam abhi main nahi karta", Assert.Single(_sent), StringComparison.OrdinalIgnoreCase);
         // The intent catalog has far more commands than the model's own action list, so it gets one turn before "not something I do";
         // the older order reader is still never asked.
         _ai.Verify(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);

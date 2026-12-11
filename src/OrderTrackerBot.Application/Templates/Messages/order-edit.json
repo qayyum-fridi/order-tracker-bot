@@ -1,7 +1,7 @@
 {
   "order-edit.001": "Order #{0} {1} hai — isay badla nahi ja sakta.",
   "order-edit.002": "Order #{0} ab {1} hai — edit band kar diya, kuch nahi badla.",
-  "order-edit.003": "Maaf kijiye, samajh nahi aaya.\n\n{0}",
+  "order-edit.003": "Samajh nahi aaya.\n\n{0}",
   "order-edit.004": "✅ Order #{0} save ho gaya.\n{1}",
   "order-edit.005": "✅ {0}{1}\n\n{2}\n\nAur kuch? Warna \"done\".",
   "order-edit.006": "Theek hai — cancel nahi kiya. {0}",

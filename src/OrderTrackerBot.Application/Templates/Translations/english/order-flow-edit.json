@@ -4,7 +4,7 @@
   "order-flow.edit.003": "❓ That payment was not understood. Use one of: cod, bank, jazzcash, easypaisa, card",
   "order-flow.edit.004": "❓ The order has no item {0}. It has {1} items.",
   "order-flow.edit.005": "ℹ️ The last item cannot be removed. Type \"cancel\" and send the whole order again.",
-  "order-flow.edit.006": "❓ Sorry, the quantity must be between 1 and {0}.",
+  "order-flow.edit.006": "❓ The quantity must be between 1 and {0}.",
   "order-flow.edit.010": "✏️ What would you like to change?\n\nChoose the order detail you want to update from the options below.\n\nYour current order draft will remain pending. After you make a change, we will show you the updated draft again.",
   "order-flow.edit.011": "👤 Type the new customer name.",
   "order-flow.edit.012": "📞 Type the new phone number (10 to 13 digits).",
@@ -13,7 +13,7 @@
   "order-flow.edit.015": "🔢 Enter the new quantity.\n\nThe quantity must be between 1 and {0}.\n\nExample: 3",
   "order-flow.edit.016": "🔢 Which item? Type the item number and the new quantity, e.g.: 2 3\n{0}",
   "order-flow.edit.017": "🗑️ Which item to remove? Type just the number.\n{0}",
-  "order-flow.edit.018": "❓ Sorry, I didn't understand that. Please enter numbers only, for example: {0}",
+  "order-flow.edit.018": "❓ I didn't understand that. Please enter numbers only, for example: {0}",
   "order-flow.edit.019": "🏷️ Type the new price for this item (per piece), for example: 1500\nThis is only this order's price, the catalog does not change.",
   "order-flow.edit.020": "🏷️ Which item's price? Type the item number and the new price (per piece), for example: 2 1500\n{0}\nThis is only this order's price, the catalog does not change.",
   "order-flow.edit.021": "The price must be between 0 and {0}. Please type it again, for example: 1500."
