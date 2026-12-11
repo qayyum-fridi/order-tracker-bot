@@ -83,7 +83,7 @@ public static class DependencyInjection
         services.AddTransient<AiUsageHandler>();
         services.AddHttpClient<IAiOrderAssistant, OpenAiOrderAssistant>(c => c.Timeout = TimeSpan.FromSeconds(30)).ConfigurePrimaryHttpMessageHandler(KeepAliveHandler)
             .AddHttpMessageHandler<AiUsageHandler>();
-        services.AddHttpClient<ITurnInterpreter, OpenAiTurnInterpreter>(c => c.Timeout = TimeSpan.FromSeconds(30)).ConfigurePrimaryHttpMessageHandler(KeepAliveHandler)
+        services.AddHttpClient<ITurnInterpreter, OpenAiTurnInterpreter>(c => c.Timeout = TimeSpan.FromSeconds(10)).ConfigurePrimaryHttpMessageHandler(KeepAliveHandler)
             .AddHttpMessageHandler<AiUsageHandler>();
         services.AddHttpClient<IAudioTranscriber, OpenAiAudioTranscriber>().AddHttpMessageHandler<AiUsageHandler>();
         services.AddHttpClient<ISpeechSynthesizer, OpenAiSpeechSynthesizer>(c => c.Timeout = TimeSpan.FromSeconds(30)).ConfigurePrimaryHttpMessageHandler(KeepAliveHandler)
@@ -107,6 +107,7 @@ public static class DependencyInjection
         if (merchantEmail.IsConfigured) services.AddSingleton<IMerchantEmailSender, Email.MerchantEmailSender>();
         services.AddSingleton<WhatsApp.WebhookMessageGate>();
         services.AddSingleton<WhatsApp.WebhookWorkQueue>();
+        services.AddMemoryCache();
         services.AddSingleton<WhatsApp.WebhookInbox>();        services.AddSingleton<IExportFileWriter, Export.ExportXlsxWriter>();
         services.AddSingleton<IImportFileReader, Export.ImportFileReader>();
         services.AddScoped<ConversationEngine>();

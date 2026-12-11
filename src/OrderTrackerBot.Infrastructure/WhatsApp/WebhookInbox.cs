@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using OrderTrackerBot.Application.Abstractions;
 using OrderTrackerBot.Domain.Entities;
@@ -57,17 +58,30 @@ public enum InboxResult { Accepted, Duplicate, QueueFull }
 /// </summary>
 public sealed class WebhookInbox
 {
+    /// <summary>How long a message id stays in memory after it was last seen: Meta's retries arrive within minutes.</summary>
+    public static readonly TimeSpan SeenWindow = TimeSpan.FromMinutes(10);
+
     private readonly IServiceScopeFactory _scopes;
     private readonly WebhookWorkQueue _queue;
+    private readonly IMemoryCache _seen;
 
-    public WebhookInbox(IServiceScopeFactory scopes, WebhookWorkQueue queue)
+    public WebhookInbox(IServiceScopeFactory scopes, WebhookWorkQueue queue, IMemoryCache? seen = null)
     {
         _scopes = scopes;
         _queue = queue;
+        _seen = seen ?? new MemoryCache(new MemoryCacheOptions());
     }
+
+    private static string SeenKey(string messageId) => "wa-seen:" + messageId;
+
+    private void Remember(string messageId) =>
+        _seen.Set(SeenKey(messageId), true, new MemoryCacheEntryOptions { SlidingExpiration = SeenWindow });
 
     public async Task<InboxResult> AcceptAsync(WebhookMessage message, CancellationToken ct = default)
     {
+        // Fast path: a retry of a message seen in the last few minutes is answered from memory, with no database round-trip.
+        if (_seen.TryGetValue(SeenKey(message.Id), out _)) return InboxResult.Duplicate;
+
         using (var scope = _scopes.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
@@ -79,13 +93,19 @@ public sealed class WebhookInbox
             catch (DbUpdateException)
             {
                 // Only a stored row proves a Meta retry. Any other failed write must surface, so Meta gets no 200 and sends it again.
-                if (await db.PendingWebhookMessages.AnyAsync(m => m.MessageId == message.Id, ct)) return InboxResult.Duplicate;
+                if (await db.PendingWebhookMessages.AnyAsync(m => m.MessageId == message.Id, ct))
+                {
+                    Remember(message.Id);
+                    return InboxResult.Duplicate;
+                }
                 throw;
             }
         }
 
+        Remember(message.Id);
         if (_queue.TryEnqueue(message.ToWork())) return InboxResult.Accepted;
 
+        _seen.Remove(SeenKey(message.Id));
         await CompleteAsync(message.Id, CancellationToken.None); // refused: forget it so Meta's retry is accepted later
         return InboxResult.QueueFull;
     }
