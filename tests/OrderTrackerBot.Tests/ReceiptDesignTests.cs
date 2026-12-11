@@ -256,7 +256,9 @@ public class ReceiptDesignEngineTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "receipt design", default);
         await engine.HandleIncomingMessageAsync(Phone, "asdf qwer", default);
 
-        Assert.Contains(_sent, m => m.Contains("yeh samajh nahi aaya", StringComparison.OrdinalIgnoreCase) && m.Contains("color blue"));
+        // The refusal goes out with the ❌ Cancel button attached (button channel), so it is checked there.
+        _sender.Verify(s => s.SendButtonsMessageAsync(It.IsAny<string>(), It.Is<string>(m => m.Contains("yeh samajh nahi aaya", StringComparison.OrdinalIgnoreCase) && m.Contains("color blue")),
+            It.Is<IReadOnlyList<string>>(b => b.Contains("❌ Cancel")), It.IsAny<CancellationToken>()), Times.Once);
         Assert.Equal(ConversationState.AwaitingReceiptDesign, (await db.Sellers.AsNoTracking().Include(x => x.Session).Select(x => x.Session!).FirstAsync()).State);
     }
 

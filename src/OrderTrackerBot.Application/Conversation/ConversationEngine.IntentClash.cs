@@ -316,7 +316,15 @@ public partial class ConversationEngine
 
     private async Task<bool> TryEscapeQuestionAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
-        if (HasOwnEscape(session.State) || HasUnsavedWork(session.State, ctx)) return false;
+        var guided = GuidedStates.Contains(session.State);
+        // A parked photo kind (chosen from "photo import", waiting for its photo) is dropped by a plain cancel while idle.
+        if (session.State == ConversationState.Idle && ctx.PendingPhotoKind is not null && ExitWords.IsMatch(message.Trim()))
+        {
+            ClearPendingPhoto(ctx);
+            await ReplyAsync(seller, MessageTemplates.Get("escape.left"), ct);
+            return true;
+        }
+        if (HasOwnEscape(session.State) || (!guided && HasUnsavedWork(session.State, ctx))) return false;
         var text = message.Trim();
         if (text == LoopMenuTap)
         {
@@ -325,14 +333,29 @@ public partial class ConversationEngine
             await ExecuteCommandAsync(seller, session, ctx, new ParsedCommand { Kind = CommandKind.Menu }, ct);
             return true;
         }
-        if (text == LoopExitTap) text = "cancel";
-        // The date question already answers a plain "cancel" with its own reply; "band karo" / "rok do" / "mat karo" leave every one of them.
-        var plainCancel = session.State != ConversationState.AwaitingCustomDateRange;
-        if (!(plainCancel && ExitWords.IsMatch(text)) && !StopPhrase.IsMatch(text) && message.Trim() != LoopExitTap) return false;
+        if (text == LoopExitTap || text == GuidedCancelTap) text = "cancel";
+        // Every guided question is left by "cancel" / "band karo" / "rok do" / "nahi" (the date question too); "band karo" / "rok do" / "mat karo" leave any open question.
+        // "nahi" is the keep / discard answer while editing an order (its own tested question), so only the other cancel words leave edit mode.
+        var leave = ExitWords.IsMatch(text) || StopPhrase.IsMatch(text) || guided && session.State != ConversationState.AwaitingOrderEdit && CancelWords.Contains(text);
+        var openCommand = guided && GuidedCommandWords.Contains(text);
+        if (!leave && !openCommand) return false;
+        // A draft that holds unsaved work is never dropped on a word: the seller taps first (same as the other open questions).
+        if (guided && HasUnsavedWork(session.State, ctx))
+        {
+            await AskBeforeDiscardAsync(seller, session.State, ctx, ct);
+            return true;
+        }
+        var leftState = session.State;
         ResetFlowContext(ctx);
         ctx.PendingEditField = null;
         SetState(session, ConversationState.Idle);
-        await ReplyAsync(seller, MessageTemplates.Get("escape.left"), ct);
+        if (openCommand)
+        {
+            await ExecuteCommandAsync(seller, session, ctx, CommandParser.TryParse(text) ?? new ParsedCommand { Kind = CommandKind.Menu }, ct);
+            return true;
+        }
+        // The date question keeps its own "band kar diya" reply, as before.
+        await ReplyAsync(seller, MessageTemplates.Get(leftState == ConversationState.AwaitingCustomDateRange ? "flows.003" : "escape.left"), ct);
         return true;
     }
 

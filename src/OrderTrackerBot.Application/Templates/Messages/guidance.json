@@ -17,5 +17,14 @@
   "guidance.014": "Aapki voice se jo actions samjhe, woh upar likhe hain — chalane ke liye YES, rokne ke liye NO.",
   "guidance.015": "Discount code likhein, jaise \"create discount: EID10, 10 percent, expires 15 days\".",
   "guidance.016": "Payment method likhein, jaise \"add payment: jazzcash, 0300-1234567\".",
-  "guidance.017": "Pehle upar wale sawal ka jawab dein, ya \"cancel\" likh kar rok dein."
+  "guidance.017": "Pehle upar wale sawal ka jawab dein, ya \"cancel\" likh kar rok dein.",
+  "guidance.018": "Tareekh samajh nahi aayi: hisaab ki muddat ka range likhein.",
+  "guidance.019": "Guide ka step khula hai: step ka number likhein (1 se 4).",
+  "guidance.020": "Customer ko bhejne wala jawab khula hai: jo jawab bhejna ho woh likhein.",
+  "guidance.021": "Plan ki payment khuli hai: payment karne ke baad PAID likhein.",
+  "guidance.022": "Dukaan ki maloomat khuli hai: naya naam ya detail likhein.",
+  "guidance.023": "Status ki tasdeeq khuli hai: YES ya NO likhein.",
+  "guidance.024": "Custom field ka intekhab khula hai: list ka number likhein.",
+  "guidance.025": "Order ki tabdeeli khuli hai: field ka naam aur nayi value likhein.",
+  "guidance.026": "Yeh samajh nahi aaya: receipt design ka option likhein."
 }

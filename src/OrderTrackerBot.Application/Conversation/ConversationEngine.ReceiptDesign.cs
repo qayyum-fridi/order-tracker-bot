@@ -85,7 +85,7 @@ public partial class ConversationEngine
             await ExecuteCommandAsync(seller, session, ctx, command, ct);
             return;
         }
-        await ReplyAsync(seller, MessageTemplates.Get("receipt-design.004", ReceiptDesignHelp), ct);
+        await SendGuidedRefusalAsync(seller, ConversationState.AwaitingReceiptDesign, ct);
     }
 
     /// <summary>Sends the receipt as it would look now: the seller's latest order, or a sample. Never takes a receipt serial number.</summary>

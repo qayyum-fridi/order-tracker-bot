@@ -247,6 +247,8 @@ public partial class ConversationEngine
 
         var session = seller.Session!;
         var ctx = SessionContextData.FromJson(session.ContextJson);
+        // The guided ❌ Cancel tap leaves an open question exactly as the typed word "cancel" does (it must not reach the "no" / tap readers first).
+        if (message == GuidedCancelTap && GuidedStates.Contains(session.State)) message = "cancel";
         _turnSeller = seller;
         _turnCtx = ctx;
 

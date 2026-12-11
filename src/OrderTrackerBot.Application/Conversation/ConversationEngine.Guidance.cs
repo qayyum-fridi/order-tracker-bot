@@ -50,6 +50,7 @@ public partial class ConversationEngine
         ConversationState.AwaitingReceiptDesign => ReceiptDesignHelp,
         ConversationState.AwaitingDiscountDetails => MessageTemplates.Get("guidance.015"),
         ConversationState.AwaitingPaymentMethodInput => MessageTemplates.Get("guidance.016"),
+        _ when GuidedOpenKey(state) is { } openKey => MessageTemplates.Get(openKey),
         _ => MessageTemplates.Get("guidance.017")
     };
 }

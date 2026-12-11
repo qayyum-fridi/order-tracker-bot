@@ -130,7 +130,7 @@ public partial class ConversationEngine
                 return;
             }
             SetState(session, ConversationState.AwaitingCustomDateRange); // still waiting: a wrong try must not lose the question
-            await ReplyAsync(seller, MessageTemplates.Get("flows.004"), ct);
+            await SendGuidedRefusalAsync(seller, ConversationState.AwaitingCustomDateRange, ct);
             return;
         }
 

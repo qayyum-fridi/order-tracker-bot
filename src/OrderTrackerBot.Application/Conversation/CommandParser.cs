@@ -905,7 +905,7 @@ public static class CommandParser
 
     // Photo import: "photo import" (the menu of what to photograph) and "photo customers|products|wages|orders" (Text = the kind).
     private static readonly Regex PhotoImportCmd = new(@"^(?:📷\s*)?(?:photo|picture|tasveer|تصویر)\s+(?:import|imports|upload)(?:\s+karein)?$", Opts);
-    private static readonly Regex PhotoKindCmd = new(@"^(?:📷\s*)?(?:photo|picture|tasveer|تصویر)\s+(?<k>customers?|products?|catalog|wages?|salary|orders?)$", Opts);
+    private static readonly Regex PhotoKindCmd = new(@"^(?:📷\s*)?(?:photo|picture|tasveer|تصویر)\s+(?<k>customers?|products?|catalog|wages?|salary|orders?|cancel)$", Opts);
 
     private static ParsedCommand? TryParsePhoto(string message)
     {

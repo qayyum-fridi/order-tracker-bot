@@ -314,7 +314,8 @@ public class EditModeTrapTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "kuch bhi", default);
 
         Assert.Equal(ConversationState.AwaitingOrderEdit, await StateAsync(db));
-        Assert.Contains(_sent, m => m.Contains("samajh nahi aaya", StringComparison.OrdinalIgnoreCase) && m.Contains("done"));
+        _sender.Verify(s => s.SendButtonsMessageAsync(It.IsAny<string>(), It.Is<string>(m => m.Contains("samajh nahi aaya", StringComparison.OrdinalIgnoreCase) && m.Contains("done")),
+            It.Is<IReadOnlyList<string>>(b => b.Contains("❌ Cancel")), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     public void Dispose() => _dbFactory.Dispose();
