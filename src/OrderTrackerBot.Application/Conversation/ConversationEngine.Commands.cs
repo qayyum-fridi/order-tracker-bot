@@ -1901,6 +1901,12 @@ public partial class ConversationEngine
             return;
         }
 
+        // Who owes what, buyer by buyer (largest first), before the order-by-order list.
+        var byBuyer = orders.GroupBy(o => o.Customer?.Name ?? "Customer")
+            .Select(g => (Name: g.Key, Owed: g.Sum(OrderMoney.Balance), Count: g.Count())).OrderByDescending(x => x.Owed).ToList();
+        await ReplyAsync(seller, MessageTemplates.Get("unpaid.bycustomer",
+            string.Join("\n", byBuyer.Take(8).Select(b => $"• {b.Name}: {Formatters.Money(b.Owed)} ({b.Count} order)")), byBuyer[0].Name), ct);
+
         ctx.LastListOrderIds = orders.Select(o => o.Id).ToList();
         var paging = OrderPageFor(ctx, CommandKind.UnpaidOrders, null, orders.Count);
         var lines = orders.Skip(paging.Skip).Take(paging.Take)

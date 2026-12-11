@@ -24,7 +24,7 @@
   "insights.023": "👥 Repeat customers ({0}): nobody has ordered twice yet ({1} customers).",
   "insights.024": "🔁 Customers who keep coming back — {0}\n\n{1}\n\n{2} / {3} customers ({4}) have ordered two or more times.",
   "insights.025": "💳 Balances due\n\n{0}\n\nWhen payment is received, write: \"order 12 paid\" or \"order 12 advance 500\".",
-  "insights.026": "💳 Balances due (all customers: {0})\n\n{1}",
+  "insights.026": "💳 Balances due (all customers: {0})\n\n{1}\n\nTo clear someone's balance, type: \"{2} ka udhaar clear kar do\".",
   "insights.027": "The customer was not found. Please write a name, like: \"Sara ka order\". To see customers, type \"customers\".",
   "insights.028": "Several customers match: {0}.\nPlease write the full name.",
   "insights.029": "{0} has no order yet.",

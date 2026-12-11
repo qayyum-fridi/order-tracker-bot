@@ -507,7 +507,7 @@ public partial class ConversationEngine
         else
         {
             var lines = groups.Take(10).Select((g, i) => $"{i + 1}. {g.Name} — {Formatters.Money(g.Balance)} ({g.Orders.Count} orders)");
-            await ReplyAsync(seller, MessageTemplates.Get("insights.026", Formatters.Money(groups.Sum(g => g.Balance)), string.Join("\n", lines)), ct);
+            await ReplyAsync(seller, MessageTemplates.Get("insights.026", Formatters.Money(groups.Sum(g => g.Balance)), string.Join("\n", lines), groups[0].Name), ct);
         }
         SuggestNext("unpaid", "cod pending");
     }

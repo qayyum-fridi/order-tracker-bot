@@ -24,7 +24,7 @@
   "insights.023": "👥 Repeat customers ({0}): abhi kisi ne do baar order nahi kiya ({1} customers).",
   "insights.024": "🔁 Bar bar aane wale customers — {0}\n\n{1}\n\n{2} / {3} customers ({4}) ne do ya zyada baar order kiya.",
   "insights.025": "💳 Baqi raqam\n\n{0}\n\nPayment mil jaye to: \"order 12 paid\" ya \"order 12 advance 500\".",
-  "insights.026": "💳 Baqi raqam (sab customers: {0})\n\n{1}",
+  "insights.026": "💳 Baqi raqam (sab customers: {0})\n\n{1}\n\nKisi ka hisaab clear karne ke liye likhein: \"{2} ka udhaar clear kar do\".",
   "insights.027": "Customer ka naam nahi mila. Barae meherbani naam likhein, jaise: \"Sara ka order\". Customers dekhne ke liye \"customers\" likhein.",
   "insights.028": "Kai customers milte hain: {0}.\nBarae meherbani poora naam likhein.",
   "insights.029": "{0} ka abhi koi order nahi.",

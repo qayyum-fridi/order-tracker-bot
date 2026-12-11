@@ -13,6 +13,8 @@ namespace OrderTrackerBot.Application.Conversation;
 public partial class ConversationEngine
 {
     private const int LowStockThreshold = 3;
+    /// <summary>An order that leaves a product with this many or fewer pieces adds a warning to the order reply.</summary>
+    private const int OrderStockWarningLevel = 2;
     private readonly List<string> _stockWarnings = new();
 
     private static Dictionary<int, int> StockFootprint(Order order) =>
@@ -30,7 +32,7 @@ public partial class ConversationEngine
             if (product?.StockQty is null) continue;
 
             product.StockQty -= delta;
-            if (delta > 0 && product.StockQty <= LowStockThreshold)
+            if (delta > 0 && product.StockQty <= OrderStockWarningLevel)
                 _stockWarnings.Add(product.StockQty <= 0
                     ? $"⛔ {Formatters.ProductLabel(product)}: stock khatam ({product.StockQty})"
                     : $"⚠️ {Formatters.ProductLabel(product)}: sirf {product.StockQty} bache");
@@ -71,6 +73,14 @@ public partial class ConversationEngine
     private async Task HandleStockAsync(Seller seller, ParsedCommand cmd, CancellationToken ct)
     {
         var products = await _db.Products.Where(p => p.SellerId == seller.Id && p.IsActive).OrderBy(p => p.Id).ToListAsync(ct);
+        if (cmd.Text is null && cmd.Text2 == "low")
+        {
+            var low = products.Where(p => p.StockQty is not null && p.StockQty <= LowStockThreshold).OrderBy(p => p.StockQty).ToList();
+            if (low.Count == 0) { await ReplyAsync(seller, MessageTemplates.Get("stock.007", LowStockThreshold), ct); return; }
+            await ReplyAsync(seller, MessageTemplates.Get("stock.008", low.Count, string.Join("\n", low.Select(p => $"{(p.StockQty <= 0 ? "⛔" : "⚠️")} {Formatters.ProductLabel(p)}: {p.StockQty}")), low[0].Name), ct);
+            await SendRestockPickerAsync(seller, low, ct);
+            return;
+        }
         if (cmd.Text is null)
         {
             var tracked = products.Where(p => p.StockQty is not null).ToList();

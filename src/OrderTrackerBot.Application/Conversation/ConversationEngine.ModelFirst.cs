@@ -546,6 +546,42 @@ public partial class ConversationEngine
             .OrderByDescending(o => o.CreatedAt).ThenByDescending(o => o.Id).FirstOrDefaultAsync(ct);
     }
 
+    private sealed record OpenDebt(Customer Customer, List<Order> Orders);
+
+    /// <summary>The named buyer's open (not paid, not cancelled / returned) orders, oldest first, when there are several and no order number was said.</summary>
+    private async Task<OpenDebt?> ModelOpenDebtAsync(Seller seller, TurnAction action, string message, CancellationToken ct)
+    {
+        if (SaidOrderId(action, message) is not null) return null;
+        if (!SaidName(action.CustomerName, message) || await ModelCustomerAsync(seller, action.CustomerName, ct) is not { } customer) return null;
+        var orders = await OpenOrdersOfAsync(seller, customer.Id, ct);
+        return orders.Count > 1 ? new OpenDebt(customer, orders) : null;
+    }
+
+    private Task<List<Order>> OpenOrdersOfAsync(Seller seller, int customerId, CancellationToken ct) =>
+        _db.Orders.Include(o => o.Customer)
+            .Where(o => o.SellerId == seller.Id && o.CustomerId == customerId && o.PaymentStatus != PaymentStatus.Paid
+                        && o.Status != OrderStatus.Cancelled && o.Status != OrderStatus.Returned)
+            .OrderBy(o => o.CreatedAt).ThenBy(o => o.Id).ToListAsync(ct);
+
+    /// <summary>After YES: pays the buyer's open orders oldest first (all of them when no amount), every full payment through <see cref="MarkFullyPaid"/>.</summary>
+    private async Task SettleCustomerDebtAsync(Seller seller, int customerId, ModelEditData edit, CancellationToken ct)
+    {
+        var orders = await OpenOrdersOfAsync(seller, customerId, ct);
+        if (orders.Count == 0) { await ReplyAsync(seller, MessageTemplates.Get("model-settle.none", edit.Name), ct); return; }
+        var left = edit.Amount ?? decimal.MaxValue;
+        decimal taken = 0;
+        var touched = 0;
+        foreach (var order in orders)
+        {
+            if (left <= 0) break;
+            var balance = OrderMoney.Balance(order);
+            if (left >= balance) { taken += MarkFullyPaid(seller, order); left -= balance; }
+            else { LogPaymentChange(seller, order); order.AmountPaid += left; taken += left; left = 0; }
+            touched++;
+        }
+        await ReplyAsync(seller, MessageTemplates.Get("model-settle.done", edit.Name, touched, Formatters.Money(taken), Formatters.Money(orders.Sum(OrderMoney.Balance))), ct);
+    }
+
     /// <summary>
     /// The order number the model returned, only when the seller said that number (digits or words: "order 3", "teen number", "تین نمبر").
     /// A number the seller never said is not used ("تین نمبر آرڈر پہنچ گیا" once came back as order 1): the customer's latest order, or a question, answers instead.
@@ -745,7 +781,7 @@ public partial class ConversationEngine
                 return true;
 
             case TurnAction.AddStock when action.Products.Count > 0:
-                await HandleModelStockAsync(seller, action.Products[0], saidNumbers, ct);
+                await HandleModelStockAsync(seller, session, ctx, action.Products[0], saidNumbers, confirmed, ct);
                 return true;
 
             case TurnAction.ShowCatalog:
@@ -808,7 +844,7 @@ public partial class ConversationEngine
                 if (repriced is null) { await ReplyAsync(seller, MessageTemplates.Get("commands.026", action.Products[0].Name), ct); return true; }
                 ctx.ModelEdit = new ModelEditData { Kind = TurnAction.EditProduct, Name = Formatters.ProductLabel(repriced), ProductId = repriced.Id, Amount = action.Products[0].Price };
                 SetState(session, ConversationState.AwaitingModelStatusConfirmation);
-                await AskYesNoAsync(seller, MessageTemplates.Get("model-edit.001", Formatters.ProductLabel(repriced), Formatters.Money(action.Products[0].Price!.Value)), ct);
+                await AskYesNoAsync(seller, MessageTemplates.Get("model-edit.001", Formatters.ProductLabel(repriced), Formatters.Money(action.Products[0].Price!.Value), Formatters.Money(repriced.Price)), ct);
                 return true;
 
             case TurnAction.AddCustomer when action.Customer is { } buyer:
@@ -910,6 +946,22 @@ public partial class ConversationEngine
                 {
                     Kind = CommandKind.DeleteCustomer, Text = (await ModelCustomerAsync(seller, action.CustomerName, ct))?.Name ?? action.CustomerName!.Trim(),
                 }, ct);
+                return true;
+
+            case TurnAction.RecordPayment when await ModelOpenDebtAsync(seller, action, message, ct) is { } debt:
+                // One buyer with several open orders ("Hassan ka udhaar clear kar do"): the money is spread oldest order first, after YES.
+                var debtTotal = debt.Orders.Sum(OrderMoney.Balance);
+                var settleAll = action.PaidInFull || action.Amount is not > 0;
+                if (!settleAll && action.Amount!.Value > debtTotal)
+                {
+                    await ReplyAsync(seller, MessageTemplates.Get("model-settle.over", debt.Customer.Name, Formatters.Money(debtTotal)), ct);
+                    return true;
+                }
+                ctx.ModelEdit = new ModelEditData { Kind = TurnAction.RecordPayment, CustomerId = debt.Customer.Id, Name = debt.Customer.Name, Amount = settleAll ? null : action.Amount };
+                SetState(session, ConversationState.AwaitingModelStatusConfirmation);
+                await AskYesNoAsync(seller, settleAll
+                    ? MessageTemplates.Get("model-settle.full", debt.Customer.Name, debt.Orders.Count, Formatters.Money(debtTotal))
+                    : MessageTemplates.Get("model-settle.amount", debt.Customer.Name, debt.Orders.Count, Formatters.Money(action.Amount!.Value), Formatters.Money(debtTotal - action.Amount.Value)), ct);
                 return true;
 
             case TurnAction.RecordPayment when await ModelPaymentOrderAsync(seller, action, message, ct) is { } payOrder:
@@ -1044,7 +1096,7 @@ public partial class ConversationEngine
     /// "tel ke 2 carton aur aaye" / "frock 5 aur aa gayi": stock added to one existing product, in pieces or in whole packs (packs x the product's pieces
     /// per pack). The count must be a number the seller said; packs of a product with no pack size are asked about, never guessed.
     /// </summary>
-    private async Task HandleModelStockAsync(Seller seller, AiNewProduct said, IReadOnlySet<long> saidNumbers, CancellationToken ct)
+    private async Task HandleModelStockAsync(Seller seller, ConversationSession session, SessionContextData ctx, AiNewProduct said, IReadOnlySet<long> saidNumbers, bool confirmed, CancellationToken ct)
     {
         var wanted = said.Name.Trim();
         var products = await _db.Products.Where(p => p.SellerId == seller.Id && p.IsActive).ToListAsync(ct);
@@ -1077,8 +1129,17 @@ public partial class ConversationEngine
             return;
         }
 
-        product.StockQty = (product.StockQty ?? 0) + pieces;
-        await ReplyAsync(seller, MessageTemplates.Get("pack.003", Formatters.ProductLabel(product), pieces, pack?.StockText(product.StockQty.Value) ?? product.StockQty.Value.ToString()), ct);
+        if (confirmed)
+        {
+            // The seller already said YES to this held action: no second question.
+            product.StockQty = (product.StockQty ?? 0) + pieces;
+            await ReplyAsync(seller, MessageTemplates.Get("pack.003", Formatters.ProductLabel(product), pieces, pack?.StockText(product.StockQty.Value) ?? product.StockQty.Value.ToString()), ct);
+            return;
+        }
+        // Stock moves only after YES, with the old and new figure in the question.
+        ctx.ModelEdit = new ModelEditData { Kind = TurnAction.SetStock, Name = Formatters.ProductLabel(product), ProductId = product.Id, Amount = pieces, Value = "add" };
+        SetState(session, ConversationState.AwaitingModelStatusConfirmation);
+        await AskYesNoAsync(seller, MessageTemplates.Get("model-stock.001", Formatters.ProductLabel(product), product.StockQty?.ToString() ?? "-", (product.StockQty ?? 0) + pieces), ct);
     }
 
     private static string ModelFieldLabel(string field) => field switch { "phone" => "phone", "address" => "address", "city" => "shehar", _ => "naam" };
@@ -1326,6 +1387,8 @@ public partial class ConversationEngine
                 trackedOrder.TrackingNumber = edit.Value;
                 await ReplyAsync(seller, MessageTemplates.Get("commands2.020", trackedOrder.TrackingCourier, trackedOrder.TrackingNumber), ct);
             }
+            else if (edit.Kind == TurnAction.RecordPayment && edit.OrderId is null && edit.CustomerId is { } settleCustomerId)
+                await SettleCustomerDebtAsync(seller, settleCustomerId, edit, ct);
             else if (edit.Kind == TurnAction.RecordPayment && edit.OrderId is { } paidOrderId)
             {
                 // The model's order number is a real order id, never a position in the last list the seller saw.
