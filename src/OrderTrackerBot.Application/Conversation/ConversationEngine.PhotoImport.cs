@@ -20,6 +20,7 @@ public partial class ConversationEngine
         new("👥 Customers list", "customers"),
         new("📦 Products list", "catalog"),
         new("🧾 Today's orders", "orders today"),
+        new("❌ Cancel", "photo cancel"),
     };
 
     private async Task HandlePhotoImportMenuAsync(Seller seller, CancellationToken ct) =>
@@ -27,6 +28,13 @@ public partial class ConversationEngine
 
     private async Task HandlePhotoKindAsync(Seller seller, SessionContextData ctx, string kind, CancellationToken ct)
     {
+        if (kind == "cancel")
+        {
+            ClearPendingPhoto(ctx);
+            ctx.OrderPhotoChosenAt = null;
+            await ReplyAsync(seller, MessageTemplates.Get("escape.left"), ct);
+            return;
+        }
         if (kind is "order" or "orders")
         {
             ClearPendingPhoto(ctx);

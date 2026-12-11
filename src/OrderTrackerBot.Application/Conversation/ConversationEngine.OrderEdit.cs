@@ -121,7 +121,7 @@ public partial class ConversationEngine
                 await ExecuteCommandAsync(seller, session, ctx, command, ct);
                 return;
             }
-            await ReplyAsync(seller, MessageTemplates.Get("order-edit.003", OrderEditHelp), ct);
+            await SendGuidedRefusalAsync(seller, ConversationState.AwaitingOrderEdit, ct, MessageTemplates.Get("order-edit.003", OrderEditHelp));
             return;
         }
 

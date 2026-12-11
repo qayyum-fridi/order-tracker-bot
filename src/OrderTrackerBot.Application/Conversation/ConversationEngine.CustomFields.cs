@@ -619,7 +619,7 @@ public partial class ConversationEngine
                     return;
                 }
                 if (await TryLeaveCustomFieldPickAsync(seller, session, ctx, text, ct)) return;
-                await ReplyAsync(seller, MessageTemplates.Get("customfields.027"), ct);
+                await SendGuidedRefusalAsync(seller, ConversationState.AwaitingCustomFieldChoice, ct);
                 await SendPickerAsync(seller, "🏷️ Kis ki details set karni hain?", labels, ct);
                 return;
             }
@@ -659,7 +659,7 @@ public partial class ConversationEngine
                     return;
                 }
                 if (await TryLeaveCustomFieldPickAsync(seller, session, ctx, text, ct)) return;
-                await ReplyAsync(seller, MessageTemplates.Get("customfields.029"), ct);
+                await SendGuidedRefusalAsync(seller, ConversationState.AwaitingCustomFieldChoice, ct);
                 await SendPickerAsync(seller, $"🏷️ {pick.RecordName} — kaunsi field set karni hai?", fields.Select(f => f.Name).ToList(), ct);
                 return;
             }

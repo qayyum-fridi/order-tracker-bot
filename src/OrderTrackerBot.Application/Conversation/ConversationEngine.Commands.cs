@@ -11,7 +11,10 @@ namespace OrderTrackerBot.Application.Conversation;
 
 public partial class ConversationEngine
 {
-    private static readonly MenuRow BackToMenu = new("menu", "⬅️ Main menu");
+    // One label for the way back to the main menu (rows and the help list). 11 chars, inside the 20 / 24 limits.
+    internal const string MainMenuLabel = "⬅️ Main Menu";
+
+    private static readonly MenuRow BackToMenu = new("menu", MainMenuLabel);
 
     private static readonly IReadOnlyList<MenuSection> HelpSections = new[]
     {
@@ -21,7 +24,7 @@ public partial class ConversationEngine
             new MenuRow("pending orders", "Pending orders"),
             new MenuRow("catalog", "Catalog"),
             new MenuRow("payment link", "Payment link"),
-            new MenuRow("menu", "Main Menu")
+            new MenuRow("menu", MainMenuLabel)
         })
     };
 
