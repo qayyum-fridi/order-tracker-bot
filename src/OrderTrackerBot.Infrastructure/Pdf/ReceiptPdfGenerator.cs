@@ -41,6 +41,9 @@ public sealed class ReceiptPdfGenerator : IReceiptPdfGenerator
 
     private static string T(string key, params object?[] args) => MessageTemplates.Get(key, args);
 
+    // A line mixes English with Urdu script; LRM marks keep the English punctuation ("No. 2", "shukriya!") from jumping to the other end.
+    internal static string Ltr(string text) => "‎" + text + "‎";
+
     private static string? Id(string label, string? value) => string.IsNullOrWhiteSpace(value) ? null : $"{label} {value}";
 
     public bool CanEmbedImage(byte[] image)
@@ -181,7 +184,7 @@ public sealed class ReceiptPdfGenerator : IReceiptPdfGenerator
                 var taxIds = string.Join(" · ", new[] { Id("NTN", r.Ntn), Id("STRN", r.Strn) }.Where(s => s is not null));
                 if (taxIds.Length > 0) col.Item().AlignCenter().Text(taxIds).FontSize(size - 1);
                 col.Item().AlignCenter().Text(Title(r, design)).Bold();
-                col.Item().AlignCenter().Text((r.ReceiptNumber is { } no ? T("pdf.no", no) + " · " : "") + T("pdf.orderno", r.OrderId));
+                col.Item().AlignCenter().Text((r.ReceiptNumber is { } no ? Ltr(T("pdf.no", no)) + " · " : "") + Ltr(T("pdf.orderno", r.OrderId)));
                 col.Item().AlignCenter().Text(r.OrderedAtLocal.ToString("dd MMM yyyy, hh:mm tt", CultureInfo.InvariantCulture)).FontSize(size - 1);
                 col.Item().LineHorizontal(0.5f);
 
@@ -250,7 +253,7 @@ public sealed class ReceiptPdfGenerator : IReceiptPdfGenerator
         paid ? T("pdf.paid") : partly ? T("pdf.partlypaid") : T("pdf.unpaid");
 
     private static string Footer(ReceiptData r) =>
-        string.IsNullOrWhiteSpace(r.Footer) ? T("pdf.thanks", r.BusinessName) : r.Footer;
+        string.IsNullOrWhiteSpace(r.Footer) ? Ltr(T("pdf.thanks", r.BusinessName)) : r.Footer;
 
     private static byte[] Render(ReceiptData r)
     {
@@ -285,8 +288,8 @@ public sealed class ReceiptPdfGenerator : IReceiptPdfGenerator
                 {
                     IContainer Line(IContainer x) => right ? x.AlignRight() : x.AlignCenter();
                     c.Item().Element(Line).Text(title).FontSize(14).Bold().FontColor(design.Accent is null ? Ink : accent);
-                    c.Item().Element(Line).Text(r.ReceiptNumber is { } no ? T("pdf.no", no) : $"#{r.OrderId}").FontSize(11);
-                    if (r.ReceiptNumber is not null) c.Item().Element(Line).Text(T("pdf.orderno", r.OrderId)).FontSize(9).FontColor(Muted);
+                    c.Item().Element(Line).Text(r.ReceiptNumber is { } no ? Ltr(T("pdf.no", no)) : $"#{r.OrderId}").FontSize(11);
+                    if (r.ReceiptNumber is not null) c.Item().Element(Line).Text(Ltr(T("pdf.orderno", r.OrderId))).FontSize(9).FontColor(Muted);
                     c.Item().Element(Line).Text(r.OrderedAtLocal.ToString("dd MMM yyyy, hh:mm tt", CultureInfo.InvariantCulture)).FontSize(9).FontColor(Muted);
                 });
 

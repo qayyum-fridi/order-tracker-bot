@@ -467,6 +467,49 @@ public class FirstRunTests : IDisposable
     }
 
     [Fact]
+    public async Task MarkTwoOrders_JoinedByAur_BothShipped_WithoutFallbackBubble()
+    {
+        var (db, engine) = await SetUpSellerAsync();
+        using var _ = db;
+        await SellTwoChiniAsync(engine, "Chini 5 kg - 950");                                        // Bilal
+        await engine.HandleIncomingMessageAsync(Phone, "customer add Sara, Gulberg, 03001234567", default);
+        await engine.HandleIncomingMessageAsync(Phone, "order for Sara", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Chini 5 kg 1", default);
+        await engine.HandleIncomingMessageAsync(Phone, "yes", default);
+        var ids = await db.Orders.OrderBy(o => o.Id).Select(o => o.Id).ToListAsync();
+        _sent.Clear();
+
+        await engine.HandleIncomingMessageAsync(Phone, $"mark #{ids[0]} shipped aur mark #{ids[1]} shipped", default);
+
+        var statuses = await db.Orders.AsNoTracking().OrderBy(o => o.Id).Select(o => o.Status).ToListAsync();
+        Assert.Equal(new[] { OrderStatus.Shipped, OrderStatus.Shipped }, statuses);
+        Assert.DoesNotContain(_sent, m => m.Contains("samajh nahi"));
+    }
+
+    [Fact]
+    public async Task CustomerWideDelivered_ListsOpenOrders_ThenYesDeliversThem()
+    {
+        var (db, engine) = await SetUpSellerAsync();
+        using var _ = db;
+        await SellTwoChiniAsync(engine, "Chini 5 kg - 950");                                        // Bilal
+        await engine.HandleIncomingMessageAsync(Phone, "customer add Sara, Gulberg, 03001234567", default);
+        await engine.HandleIncomingMessageAsync(Phone, "order for Sara", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Chini 5 kg 1", default);
+        await engine.HandleIncomingMessageAsync(Phone, "yes", default);
+        var bilalId = await db.Orders.Include(o => o.Customer).Where(o => o.Customer!.Name == "Bilal").Select(o => o.Id).SingleAsync();
+        var saraId = await db.Orders.Include(o => o.Customer).Where(o => o.Customer!.Name == "Sara").Select(o => o.Id).SingleAsync();
+        _sent.Clear();
+
+        await engine.HandleIncomingMessageAsync(Phone, "Bilal ke sab orders delivered", default);
+
+        Assert.Contains(_sent, m => m.Contains($"#{bilalId}") && !m.Contains($"#{saraId}"));
+        Assert.Equal(ConversationState.AwaitingBulkStatusConfirmation, (await db.Sessions.FirstAsync()).State);
+        await engine.HandleIncomingMessageAsync(Phone, "yes", default);
+        Assert.Equal(OrderStatus.Delivered, (await db.Orders.AsNoTracking().SingleAsync(o => o.Id == bilalId)).Status);
+        Assert.Equal(OrderStatus.Pending, (await db.Orders.AsNoTracking().SingleAsync(o => o.Id == saraId)).Status);
+    }
+
+    [Fact]
     public async Task DayClose_ExpensesAndWagesAboveProfit_SaysItWasALoss()
     {
         var (db, engine) = await SetUpSellerAsync();
