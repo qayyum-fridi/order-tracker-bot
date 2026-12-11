@@ -14,6 +14,22 @@ public partial class ConversationEngine
 {
     private const int GuidedChoiceLimit = 8;
 
+    private static readonly System.Text.RegularExpressions.Regex OrderNumberRef = new(@"#\s*\d+|\border\s*#?\s*\d+|آرڈر\s*#?\s*\d+",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    private static readonly System.Text.RegularExpressions.Regex ShipmentWordRef = new(@"\border\b|آرڈر|\bmaal\b|\bparcel\b|\bpacket\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    private static readonly System.Text.RegularExpressions.Regex SummaryPhraseRef = new(@"today['’]?s\s+summary|daily\s+summary|aaj\s+ka\s+(?:hisaab|hisab)",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    internal static bool HasOrderNumber(string message) => OrderNumberRef.IsMatch(message);
+
+    internal static bool HasShipmentWord(string message) => ShipmentWordRef.IsMatch(message);
+
+    /// <summary>The summary command a message asks for ("today's summary", "daily summary", "aaj ka hisaab"); null when it asks for none.</summary>
+    internal static ParsedCommand? SummaryRequest(string message) =>
+        SummaryPhraseRef.Match(message) is { Success: true } m
+        && CommandParser.TryParse(m.Value.Replace('’', '\'')) is { Kind: CommandKind.TodaysSummary } cmd ? cmd : null;
+
     /// <summary>How deep a filled-in guided action has asked again (RunGuidedAsync): one follow-up question at most, so it can never loop.</summary>
     private int _guidedDepth;
 
@@ -24,6 +40,18 @@ public partial class ConversationEngine
     private async Task<bool> TryGuideAsync(Seller seller, ConversationSession session, SessionContextData ctx, TurnAction action, string message,
         Func<Task>? beforeAsk, CancellationToken ct)
     {
+        // "bhejein" is a send verb: a shipped reading needs an order number or a shipment word. A summary asked in the same message is answered.
+        if (action.Action == TurnAction.UpdateStatus && Enum.TryParse<OrderStatus>(action.Status, true, out var shipped) && shipped == OrderStatus.Shipped
+            && !HasOrderNumber(message))
+        {
+            if (SummaryRequest(message) is { } summary)
+            {
+                await ExecuteCommandAsync(seller, session, ctx, summary, ct);
+                return true;
+            }
+            if (!HasShipmentWord(message)) return false;
+        }
+
         switch (action.Action)
         {
             case TurnAction.CancelOrder:
@@ -133,8 +161,10 @@ public partial class ConversationEngine
             TurnAction.SetTracking => MessageTemplates.Get("guided.order.tracking"),
             _ => MessageTemplates.Get("guided.order.show"),
         };
+        // The "no such customer" notice is this turn's reply only: it goes out as its own message and is not folded into the question,
+        // which is stored as clarification state and completed by a later reply.
         if (!string.IsNullOrWhiteSpace(action.CustomerName) && ids.Count == 0)
-            question = MessageTemplates.Get("guided.nocustomer", action.CustomerName!.Trim()) + "\n" + question;
+            await ReplyAsync(seller, MessageTemplates.Get("guided.nocustomer", action.CustomerName!.Trim()), ct);
 
         var options = orders.Select(o => new ChoiceOption(OrderChoiceLabel(o), "#" + o.Id)).ToList();
         await AwaitGuidedChoiceAsync(seller, session, ctx, action, message, question, options, ct);
