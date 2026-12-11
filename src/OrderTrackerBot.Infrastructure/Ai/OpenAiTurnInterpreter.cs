@@ -35,6 +35,8 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "A customer name with a product and a quantity is an order even with no verb ('frock 2 Sara'). " +
         "When the count is whole packs ('2 carton tel', 'ek peti'), set in_packs true, quantity = the number of packs, and unit_price = the price of ONE pack if said. " +
         "An advance said with the new order ('advance 500') goes in that order's advance_paid, with no separate record_payment.\n" +
+        "Self-corrections: when the seller corrects themselves mid-sentence ('do shirt... nahi nahi teen shirt kar do' = 3 shirts; 'barah sau... balkay pandrah sau likhein' = 1500), " +
+        "use ONLY the final corrected value and drop the one they retracted. Never add the two numbers together.\n" +
         "- update_status: an order that ALREADY exists was shipped, delivered, returned or put back to pending ('order 2 bhej diya', 'Ali ka order nikal gaya', " +
         "'teen number pohnch gaya'); give order_id or customer_name and status. Only when NO product or quantity is named. A message that names a PRODUCT is NEVER this: " +
         "'<customer> ko <number> <product> bhej do / bhej dein / bhejni hain / likh do / chahiye' and 'Ali ka order, do shawl ...' are NEW orders (create_order), even with the word bhej. " +
