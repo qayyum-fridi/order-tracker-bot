@@ -59,7 +59,7 @@ public partial class ConversationEngine
         var products = await _db.Products.Where(p => p.SellerId == seller.Id && p.IsActive).OrderBy(p => p.Id).ToListAsync(ct);
         if (products.Count == 0)
         {
-            await ReplyAsync(seller, MessageTemplates.Get("supplier.001"), ct);
+            await ReplyAsync(seller, MessageTemplates.Get("supplier.001", Industry(seller).CostLine), ct);
             return;
         }
 
@@ -70,7 +70,7 @@ public partial class ConversationEngine
                    ?? (TextDistance.Closest(wanted, products.Select(p => p.Name)) is { } near ? products.First(p => p.Name.Equals(near, StringComparison.OrdinalIgnoreCase)) : null);
         }
 
-        var usage = MessageTemplates.Get("supplier.014");
+        var usage = MessageTemplates.Get("supplier.014", Industry(seller).MainName, Industry(seller).SecondName);
         var targets = new List<Product>();
         string? supplier = null;
 
@@ -172,7 +172,7 @@ public partial class ConversationEngine
         }
         LogSupplierChange(seller, changed);
         await ReplyAsync(seller,
-            MessageTemplates.Get("supplier.006", supplier, string.Join("\n", lines)), ct);
+            MessageTemplates.Get("supplier.006", supplier, string.Join("\n", lines), Industry(seller).MainName), ct);
         SuggestNext("suppliers", "catalog");
     }
 

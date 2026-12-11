@@ -507,7 +507,7 @@ public partial class ConversationEngine
                     break;
                 }
             case CommandKind.DailyJobs:
-                await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("voice-confirm.032"),
+                await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("voice-confirm.032", Industry(seller).CostLine, Industry(seller).MainName),
                     GuideChoices.Select(c => new ChoiceOption(c.Label, c.Value)).ToList(), ct);
                 break;
             case CommandKind.DataEntryHelp:

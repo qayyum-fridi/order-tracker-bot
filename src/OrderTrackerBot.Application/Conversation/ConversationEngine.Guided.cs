@@ -66,12 +66,12 @@ public partial class ConversationEngine
 
             case TurnAction.RecordLoss:
                 if (beforeAsk is not null) await beforeAsk();
-                await ReplyAsync(seller, MessageTemplates.Get("guided.loss"), ct);
+                await ReplyAsync(seller, MessageTemplates.Get("guided.loss", Industry(seller).SimpleProductName), ct);
                 return true;
 
             case TurnAction.SetStock:
                 if (beforeAsk is not null) await beforeAsk();
-                await ReplyAsync(seller, MessageTemplates.Get("guided.stock"), ct);
+                await ReplyAsync(seller, MessageTemplates.Get("guided.stock", Industry(seller).SimpleProductName), ct);
                 return true;
 
             case TurnAction.SetDelivery:

@@ -284,7 +284,7 @@ public partial class ConversationEngine
         var map = await SupplierByProductAsync(seller, ct);
         if (map.Count == 0)
         {
-            await ReplyAsync(seller, MessageTemplates.Get("insights7.020"), ct);
+            await ReplyAsync(seller, MessageTemplates.Get("insights7.020", Industry(seller).MainName), ct);
             return;
         }
 
@@ -324,7 +324,7 @@ public partial class ConversationEngine
         var map = await SupplierByProductAsync(seller, ct);
         if (map.Count == 0)
         {
-            await ReplyAsync(seller, MessageTemplates.Get("insights7.020"), ct);
+            await ReplyAsync(seller, MessageTemplates.Get("insights7.020", Industry(seller).MainName), ct);
             return;
         }
 
@@ -363,7 +363,7 @@ public partial class ConversationEngine
             .Where(p => named.Count == 0 || (map.TryGetValue(p.Id, out var s) && named.Contains(s, StringComparer.OrdinalIgnoreCase))).ToList();
         if (products.Count == 0)
         {
-            await ReplyAsync(seller, MessageTemplates.Get("insights7.025"), ct);
+            await ReplyAsync(seller, MessageTemplates.Get("insights7.025", Industry(seller).CostLine), ct);
             return;
         }
 

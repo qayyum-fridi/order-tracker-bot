@@ -154,7 +154,7 @@ public partial class ConversationEngine
             return;
         }
         await ResumeVoiceContinueAsync(fromPhoneNumber, answeredDraft, ct);
-        await FlushStockWarningsAsync(fromPhoneNumber, ct);
+        await FlushStockWarningsAsync(fromPhoneNumber, ct, _turnSeller is null ? null : Industry(_turnSeller));
         await RunAutoStepAsync(fromPhoneNumber, ct);
         if (await TrackMissesAsync(fromPhoneNumber, ct)) return;
         await TrySendShortcutBarAsync(fromPhoneNumber, ct);

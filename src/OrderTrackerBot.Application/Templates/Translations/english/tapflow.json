@@ -1,7 +1,7 @@
 {
   "tapflow.order.pick": "{0}\n\n👇 Or choose an option below to create the order: first pick the customer, then the product. If the customer is not in the list, type their name.",
   "tapflow.order.multi": "🔢 Several products at once: type the list numbers, for example: 1, 3x10, 5x2 (pieces after x).\n{0}",
-  "tapflow.order.search": "🔍 Product not in the list? Type its name to search, for example: lawn",
+  "tapflow.order.search": "🔍 Product not in the list? Type its name to search, for example: {0}",
   "tapflow.order.nomatch": "Sorry, no product named \"{0}\" was found. Type another name, or type \"catalog\" to see the list.",
   "tapflow.order.extras": "🚚 To change delivery or 🏷️ add a discount, tap below, or type: delivery 250 · discount 300 · discount 10%",
   "tapflow.customer.ask": "👤 Type the new customer's name. You can add the phone and address too, for example: Hina 03331234567 Johar Town",

@@ -962,7 +962,7 @@ public partial class ConversationEngine
                 if (stocked is null) { await ReplyAsync(seller, MessageTemplates.Get("commands.022", action.Products[0].Name), ct); return true; }
                 var said = action.Products[0].Stock!.Value;
                 var reduce = action.Value == "reduce";
-                if (reduce && stocked.StockQty is null) { await ReplyAsync(seller, MessageTemplates.Get("guided.stock"), ct); return true; }
+                if (reduce && stocked.StockQty is null) { await ReplyAsync(seller, MessageTemplates.Get("guided.stock", Industry(seller).SimpleProductName), ct); return true; }
                 var after = reduce ? Math.Max(0, stocked.StockQty!.Value - said) : said;
                 ctx.ModelEdit = new ModelEditData { Kind = TurnAction.SetStock, Name = Formatters.ProductLabel(stocked), ProductId = stocked.Id, Amount = reduce ? -said : said, Value = reduce ? "add" : "set" };
                 SetState(session, ConversationState.AwaitingModelStatusConfirmation);
@@ -1008,6 +1008,7 @@ public partial class ConversationEngine
                 {
                     TurnAction.AddProduct => new object[] { profile.MainLine, profile.MainName },
                     TurnAction.EditProduct => new object[] { profile.MainName },
+                    TurnAction.AddStock => new object[] { profile.MainName, profile.SecondName },
                     TurnAction.CreateOrder => new object[] { profile.OrderExample },
                     "other" => new object[] { profile.MainLine, profile.OrderExample },
                     _ => Array.Empty<object>(),

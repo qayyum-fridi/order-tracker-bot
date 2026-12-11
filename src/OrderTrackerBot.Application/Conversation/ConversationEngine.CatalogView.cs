@@ -90,7 +90,7 @@ public sealed partial class ConversationEngine
                 var near = TextDistance.Nearest(query, allProducts.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase), 2, 1);
                 ctx.CatalogQuery = null;
                 await ReplyAsync(seller,
-                    MessageTemplates.Get("catalog-view.001", query, allProducts.Count, (near.Count > 0 ? $"\n💡 Kya aap \"{near[0]}\" keh rahe hain? Likhein: catalog search {near[0]}" : "")), ct);
+                    MessageTemplates.Get("catalog-view.001", query, allProducts.Count, (near.Count > 0 ? $"\n💡 Kya aap \"{near[0]}\" keh rahe hain? Likhein: catalog search {near[0]}" : ""), Industry(seller).SearchWord), ct);
                 return;
             }
         }
@@ -151,8 +151,8 @@ public sealed partial class ConversationEngine
                 ? MessageTemplates.Get("catalog-view.009", uncategorised, NoCategoryHeading, ind.MainLine, ind.Category)
                 : "";
         var nav = pages > 1
-            ? MessageTemplates.Get("catalog-view.010", Math.Min(pages, page + 1), pageSize, MaxCatalogPageSize, (searching ? " · Talash band: catalog reset" : ""))
-            : (allProducts.Count > DefaultCatalogPageSize || searching ? MessageTemplates.Get("catalog-view.011") : "");
+            ? MessageTemplates.Get("catalog-view.010", Math.Min(pages, page + 1), pageSize, MaxCatalogPageSize, (searching ? " · Talash band: catalog reset" : ""), Industry(seller).SearchWord)
+            : (allProducts.Count > DefaultCatalogPageSize || searching ? MessageTemplates.Get("catalog-view.011", Industry(seller).SearchWord) : "");
         var text = (notice is null ? "" : notice + "\n\n") + $"{title}:{range}\n\n{string.Join("\n", lines)}{guide}{nav}" + (searching ? "" : MessageTemplates.Get("catalog-view.013", ind.MainLine));
 
         if (pages == 1)

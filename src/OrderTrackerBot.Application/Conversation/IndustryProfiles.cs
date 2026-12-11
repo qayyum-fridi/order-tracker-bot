@@ -52,6 +52,12 @@ public sealed record IndustryProfile(
     /// <summary>"Basmati Rice 5kg 1650, Tea Pack 950g 1450": the two examples as they are said aloud, for the voice-note hint.</summary>
     public string VoiceExample => string.Join(", ", new[] { SecondProduct, SimpleProduct }.Select(l => l.Replace(" - ", " ")));
 
+    /// <summary>The first word of the main example, lower case ("wireless", "basmati"), for "catalog search ..." hints.</summary>
+    public string SearchWord => MainName.Split(' ', 2)[0].ToLowerInvariant();
+
+    /// <summary>The name of <see cref="SecondProduct"/> ("Cooking Oil 5L"), for hints that list two products.</summary>
+    public string SecondName => ProductLines.Select(l => l.Split(" - ")[0]).FirstOrDefault(n => n != MainName) ?? MainName;
+
     private Regex? _aliases;
     internal bool Matches(string text) => (_aliases ??= new Regex(@"(?<![\p{L}\p{N}])(?:" + Aliases + @")(?![\p{L}\p{N}])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)).IsMatch(text);
 }

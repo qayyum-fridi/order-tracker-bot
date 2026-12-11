@@ -336,13 +336,13 @@ public partial class ConversationEngine
         var named = await ProductsInTextAsync(seller, text, ct);
         if (named.Count == 0)
         {
-            await ReplyAsync(seller, MessageTemplates.Get("insights3.020"), ct);
+            await ReplyAsync(seller, MessageTemplates.Get("insights3.020", Industry(seller).MainName), ct);
             return;
         }
         var p = named[0];
         if (rise <= 0)
         {
-            await ReplyAsync(seller, MessageTemplates.Get("insights3.021"), ct);
+            await ReplyAsync(seller, MessageTemplates.Get("insights3.021", Industry(seller).MainName), ct);
             return;
         }
         if (p.CostPrice is not { } cost || p.Price <= 0)
@@ -447,7 +447,7 @@ public partial class ConversationEngine
         if (supplier.Values.All(v => v is null))
         {
             await ReplyAsync(seller,
-                MessageTemplates.Get("insights3.030"), ct);
+                MessageTemplates.Get("insights3.030", Industry(seller).CostLine), ct);
             return;
         }
 

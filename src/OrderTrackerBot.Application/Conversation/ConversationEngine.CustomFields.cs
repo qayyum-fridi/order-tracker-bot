@@ -326,7 +326,7 @@ public partial class ConversationEngine
         if (fields.Count == 0)
         {
             await ReplyAsync(seller,
-                MessageTemplates.Get("customfields.052"), ct);
+                MessageTemplates.Get("customfields.052", Industry(seller).MainName), ct);
             return;
         }
 
@@ -337,7 +337,7 @@ public partial class ConversationEngine
             rows.Add($"{Capitalise(FieldEntityLabel(entity))}: {(names.Count == 0 ? "—" : string.Join(", ", names))}");
         }
         await ReplyAsync(seller,
-            MessageTemplates.Get("customfields.053", string.Join("\n", rows)), ct);
+            MessageTemplates.Get("customfields.053", string.Join("\n", rows), Industry(seller).MainName), ct);
 
         // Tap-through: which kind of record, then which record, field and value.
         var entities = fields.Select(f => f.Entity).Distinct().OrderBy(e => (int)e).ToList();

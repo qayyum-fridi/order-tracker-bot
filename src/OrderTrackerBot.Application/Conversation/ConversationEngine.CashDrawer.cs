@@ -83,7 +83,7 @@ public partial class ConversationEngine
                 }
                 _db.CashDrawerSessions.Add(new CashDrawerSession { SellerId = seller.Id, OpenedAt = now, OpeningAmount = opening, Note = cmd.Text2 });
                 await ReplyAsync(seller,
-                    MessageTemplates.Get("cash-drawer.004", Formatters.Money(opening)), ct);
+                    MessageTemplates.Get("cash-drawer.004", Formatters.Money(opening), Industry(seller).SimpleProductName), ct);
                 return;
 
             case "close":
@@ -145,7 +145,7 @@ public partial class ConversationEngine
                 }
                 var summary = await SummariseCashAsync(seller, open, now, ct);
                 await ReplyAsync(seller,
-                    MessageTemplates.Get("cash-drawer.012", LocalTime(seller, open.OpenedAt), CashLines(summary)), ct);
+                    MessageTemplates.Get("cash-drawer.012", LocalTime(seller, open.OpenedAt), CashLines(summary), Industry(seller).SimpleProductName), ct);
                 return;
             }
         }

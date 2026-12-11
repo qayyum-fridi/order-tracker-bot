@@ -90,7 +90,7 @@ public partial class ConversationEngine
         // "Lawn Suit bech diya Sara ko" is a sale already made, not a new order: say how to record it, instead of a guess.
         if (analysis.Intent == "unclear" && SaleVerbWords.IsMatch(message) && !SaleQuestionWords.IsMatch(message))
         {
-            await ReplyAsync(seller, MessageTemplates.Get("sale-record.001"), ct);
+            await ReplyAsync(seller, MessageTemplates.Get("sale-record.001", Industry(seller).MainName), ct);
             return;
         }
         // "Hat 100 ka add karo, Polo ka price 600, phir Bilal ko 2 Hat": the order reader sees new products and would save them without the other tasks (seen live).
@@ -1086,7 +1086,7 @@ public partial class ConversationEngine
             // An order with no product is never saved, even on an explicit yes (it would be a Rs.0 order).
             if (pending.Items.Count == 0)
             {
-                await ReplyAsync(seller, MessageTemplates.Get("order-flow.empty.001"), ct);
+                await ReplyAsync(seller, MessageTemplates.Get("order-flow.empty.001", Industry(seller).MainName), ct);
                 return;
             }
             // Items that are all free make a Rs.0 order: the seller fixes the price first.
@@ -2055,14 +2055,14 @@ public partial class ConversationEngine
     }
 
     /// <summary>The AI writes the options freely, so the reply is picked from the option's wording; unrecognised wording gets a neutral prompt, never an order prompt.</summary>
-    private static string ClarificationChoiceReply(string option)
+    private static string ClarificationChoiceReply(string option, IndustryProfile shop)
     {
         static bool Has(string text, params string[] words) => words.Any(w => text.Contains(w, StringComparison.OrdinalIgnoreCase));
 
         if (Has(option, "status", "order update"))
             return MessageTemplates.Get("order-flow.044");
         if (Has(option, "order dena", "naya order", "order add", "new order"))
-            return MessageTemplates.Get("order-flow.045");
+            return MessageTemplates.Get("order-flow.045", shop.MainName, shop.SecondName);
         if (Has(option, "product", "poochna", "puchna", "sawal"))
             return MessageTemplates.Get("order-flow.046");
         return MessageTemplates.Get("order-flow.047");
@@ -2129,7 +2129,7 @@ public partial class ConversationEngine
                 await ExecuteCommandAsync(seller, session, ctx, chosenCommand, ct);
                 return;
             }
-            await ReplyAsync(seller, ClarificationChoiceReply(chosen), ct);
+            await ReplyAsync(seller, ClarificationChoiceReply(chosen, Industry(seller)), ct);
             return;
         }
 

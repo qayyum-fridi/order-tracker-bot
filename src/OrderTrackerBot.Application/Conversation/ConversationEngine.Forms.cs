@@ -179,7 +179,7 @@ public partial class ConversationEngine
 
         await ReplyAsync(seller,
             MessageTemplates.Get("forms.007", order.Id, customerName, Formatters.ProductLabel(product), quantity, Formatters.Money(order.Total), (order.DeliveryCharge > 0 ? $" (delivery {Formatters.Money(order.DeliveryCharge)} shamil)" : ""), payment, (order.DeliveryDate is { } d ? $", delivery {d:dd MMM}." : ".")), ct);
-        await FlushStockWarningsAsync(seller.WhatsAppPhoneNumber, ct);
+        await FlushStockWarningsAsync(seller.WhatsAppPhoneNumber, ct, Industry(seller));
     }
 
     // Flow date pickers send "yyyy-MM-dd"; calendar pickers send epoch milliseconds.

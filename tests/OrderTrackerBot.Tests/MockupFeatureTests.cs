@@ -3232,7 +3232,7 @@ public class MockupFeatureTests : IDisposable
 
         await engine.HandleIncomingMessageAsync(Phone, "Lawn Suit bech diya Sara ko", default);
 
-        Assert.Contains(_sent, m => m.Contains("walkin Lawn Suit 1"));
+        Assert.Contains(_sent, m => m.Contains("walkin Gift Box 1"));
         Assert.DoesNotContain(_sent, m => m.Contains("ki payment mil gayi"));
     }
 

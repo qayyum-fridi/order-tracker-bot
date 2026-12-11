@@ -91,7 +91,7 @@ public partial class ConversationEngine
         await _db.SaveChangesAsync(ct);
 
         await ReplyAsync(seller, MessageTemplates.Get("order-exchange.007", order.Id, itemNo, oldName, item.ProductNameSnapshot, Formatters.Money(item.UnitPrice)), ct);
-        await FlushStockWarningsAsync(seller.WhatsAppPhoneNumber, ct);
+        await FlushStockWarningsAsync(seller.WhatsAppPhoneNumber, ct, Industry(seller));
     }
 
     /// <summary>

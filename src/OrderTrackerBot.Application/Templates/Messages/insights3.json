@@ -18,8 +18,8 @@
   "insights3.017": "Barae meherbani customer ka naam likhein, jaise: \"Sara ki kharidari ka pattern\". Customers dekhne ke liye \"customers\" likhein.",
   "insights3.018": "{0} ke {1} order hain — pattern ke liye kam az kam 2 chahiye.",
   "insights3.019": "🛍️ {0} ki kharidari ka pattern\n\nOrders: {1} · kul {2} · har order ki average {3}\nAam taur par har ~{4} din baad order\nMahine ka sab se zyada hafta: {5} ({6} orders){7}\nAksar leti hain: {8}\nAakhri order: {9} → agla order ~{10} tak{11}\n\nYeh sirf pichle orders ka dohrao hai, pakki peshgoi nahi.",
-  "insights3.020": "Barae meherbani product ka naam bhi likhein, jaise: \"lawn suit ki cost 300 barh gayi, nayi price kya ho\". Products dekhne ke liye \"catalog\" likhein.",
-  "insights3.021": "Barae meherbani likhein cost kitni barhi, jaise: \"lawn suit ki cost 300 barh gayi\".",
+  "insights3.020": "Barae meherbani product ka naam bhi likhein, jaise: \"{0} ki cost 300 barh gayi, nayi price kya ho\". Products dekhne ke liye \"catalog\" likhein.",
+  "insights3.021": "Barae meherbani likhein cost kitni barhi, jaise: \"{0} ki cost 300 barh gayi\".",
   "insights3.022": "{0} ki purani cost save nahi, is liye hisaab nahi ho sakta. Cost likhein, jaise: \"{1} - {2}, cost 1200\".",
   "insights3.023": "🏷️ {0} — nayi cost {1} (pehle {2})\n\nAbhi ki price {3}, margin {4}, fi piece munafa {5}\n• Margin {6} wohi rakhna ho: price {7}\n• Fi piece munafa {8} wohi rakhna ho: price {9}\n• Price na badlein to munafa {10} reh jata hai{11}\n\nBadalne ke liye: edit product: {12} - {13}, cost {14}",
   "insights3.024": "Barae meherbani product ka naam bhi likhein, jaise: \"polo shirt 500 se 550 kar dun to kya asar parega\".",
@@ -28,7 +28,7 @@
   "insights3.027": "🏷️ {0}: {1} → {2} ({3}{4})\n\nCost {5}\nFi piece munafa: {6} → {7}\nMargin: {8} → {9}\n\n{10}\n\nGahak kitna kam karenge — yeh bot nahi jaanta; sirf itna bata sakta hai ke kitni kami tak aap nuqsan mein nahi jate.",
   "insights3.028": "Muqabla ke liye kam az kam 2 products ki cost chahiye. Cost likhein, jaise: \"Shirt - 1800, cost 1200\".",
   "insights3.029": "💸 Mehngi cost magar kam margin wale products\n\n{0}\n\nYeh un products mein se hain jin ki cost beech wali cost ({1}) ya us se zyada hai; sab se patla margin pehle.",
-  "insights3.030": "Abhi kisi product par supplier ka naam save nahi, is liye supplier ke hisab se hisaab nahi ho sakta.\nProduct ke saath likhein, jaise: \"Lawn Suit - 3500, cost 2500, supplier: Shah Alam\" — phir yeh sawal dobara poochein.",
+  "insights3.030": "Abhi kisi product par supplier ka naam save nahi, is liye supplier ke hisab se hisaab nahi ho sakta.\nProduct ke saath likhein, jaise: \"{0}, supplier: Shah Alam\" — phir yeh sawal dobara poochein.",
   "insights3.031": "🏭 Supplier ke hisab se ({0}): is dauran koi order nahi.",
   "insights3.032": "🏭 Supplier ke hisab se — {0}\n\n{1}\n\nSale = price × quantity (discount aur delivery se pehle)."
 }

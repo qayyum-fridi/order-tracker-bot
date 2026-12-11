@@ -293,7 +293,7 @@ public partial class ConversationEngine
             return;
         }
         ctx.SupplierLeadDays = days;
-        await ReplyAsync(seller, MessageTemplates.Get("insights2.018", days), ct);
+        await ReplyAsync(seller, MessageTemplates.Get("insights2.018", days, Industry(seller).MainName), ct);
         SuggestNext("stock", "catalog");
     }
 

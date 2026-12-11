@@ -16,7 +16,7 @@
   "insights2.015": "{0}\n\nYeh pichli bikri ki raftaar ka andaza hai, pakka nahi.",
   "insights2.016": "{0}\n\nYeh pichli bikri ki raftaar ka andaza hai.{1}",
   "insights2.017": "Maaf kijiye, supplier ka waqt 1 se 120 din ke darmiyan likhein, jaise: \"maal aane mein 5 din lagte hain\".",
-  "insights2.018": "✅ Yaad rakh liya: supplier se maal aane mein {0} din lagte hain.\nAb \"lawn suit ka naya batch mangwana chahiye\" ka jawab isi ke hisab se hoga.",
+  "insights2.018": "✅ Yaad rakh liya: supplier se maal aane mein {0} din lagte hain.\nAb \"{1} ka naya batch mangwana chahiye\" ka jawab isi ke hisab se hoga.",
   "insights2.019": "Aapke catalog mein abhi koi product nahi.",
   "insights2.020": "ℹ️ Aapke {0} products mein se kisi ki category set nahi. Set karne ke liye likhein, jaise: \"{1}\".",
   "insights2.021": "📂 Aapki {0} categories hain ({1} products):\n\n{2}{3}{4}",

@@ -254,14 +254,14 @@ public partial class ConversationEngine
     {
         if (percent is <= 0 or >= 100)
         {
-            await ReplyAsync(seller, MessageTemplates.Get("insights.009"), ct);
+            await ReplyAsync(seller, MessageTemplates.Get("insights.009", Industry(seller).MainName), ct);
             return;
         }
 
         var named = await ProductsInTextAsync(seller, text, ct);
         if (named.Count == 0)
         {
-            await ReplyAsync(seller, MessageTemplates.Get("insights.010"), ct);
+            await ReplyAsync(seller, MessageTemplates.Get("insights.010", Industry(seller).MainName), ct);
             return;
         }
 

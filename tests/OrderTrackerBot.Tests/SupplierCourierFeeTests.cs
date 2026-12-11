@@ -249,7 +249,7 @@ public class SupplierCourierFeeEngineTests : IDisposable
         var reply = await AskAsync("supplier Mystery Item Shah Alam");
 
         Assert.Contains("alag nahi kar saka", reply);
-        Assert.Contains("supplier Lawn Suit Shah Alam", reply);
+        Assert.Contains("supplier Gift Box Shah Alam", reply);
     }
 
     [Fact]

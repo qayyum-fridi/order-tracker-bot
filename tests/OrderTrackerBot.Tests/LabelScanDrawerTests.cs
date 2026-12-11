@@ -350,7 +350,7 @@ public class LabelScanDrawerEngineTests : IDisposable
 
         await Engine(db).HandleIncomingMessageAsync(Phone, "scan 5555555555", default);
 
-        Assert.Contains(_sent, m => m.Contains("nahi mila") && m.Contains("barcode Lawn Suit 5555555555"));
+        Assert.Contains(_sent, m => m.Contains("nahi mila") && m.Contains("barcode Gift Box 5555555555"));
     }
 
     [Fact]

@@ -44,7 +44,7 @@ public partial class ConversationEngine
             .ToListAsync(ct);
         if (enquiries.Count == 0)
         {
-            await ReplyAsync(seller, MessageTemplates.Get("enquiries.006", label), ct);
+            await ReplyAsync(seller, MessageTemplates.Get("enquiries.006", label, Industry(seller).MainName), ct);
             return;
         }
 

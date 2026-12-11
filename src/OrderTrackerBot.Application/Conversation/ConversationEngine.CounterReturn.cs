@@ -24,7 +24,7 @@ public partial class ConversationEngine
         var catalog = await LoadCatalogAsync(seller, ct);
         if (FindCatalogEntry(catalog, cmd.Text!) is not { } entry)
         {
-            await ReplyAsync(seller, MessageTemplates.Get("counter-return.001", cmd.Text), ct);
+            await ReplyAsync(seller, MessageTemplates.Get("counter-return.001", cmd.Text, Industry(seller).MainName), ct);
             return;
         }
 

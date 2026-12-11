@@ -18,11 +18,11 @@
   "insights7.017": "✅ {0} din se na bikne wala koi track hone wala stock nahi — nikalne ko kuch nahi.",
   "insights7.018": "{0} products {1} din se nahi bike magar kisi ki cost save nahi, is liye cash nahi nikal sakta. Cost likhein, jaise: \"Shirt - 1800, cost 1200\".",
   "insights7.019": "💧 Dead stock ({0} din se nahi bika) cost se {1} sasta bech dein to\n\nProducts: {2} · cost par maal {3}\nFauri cash milega: {4}\nNuqsan (cost ke muqable): {5}\n\n{6}{7}\n\nYeh tab hai jab sab maal is qeemat par bik jaye; kitna bikega, yeh bot nahi jaanta.",
-  "insights7.020": "Abhi kisi product par supplier ka naam save nahi. Likhein, jaise: \"supplier Lawn Suit Shah Alam\" — phir yeh sawal dobara poochein.",
+  "insights7.020": "Abhi kisi product par supplier ka naam save nahi. Likhein, jaise: \"supplier {0} Shah Alam\" — phir yeh sawal dobara poochein.",
   "insights7.021": "Pichle 6 mahine mein in suppliers ke maal ki koi bikri nahi.",
   "insights7.022": "🏭 Supplier ka margin (pichle 6 mahine)\n\n{0}\n\n{1}",
   "insights7.023": "Pichle {0} din mein in suppliers ke maal ki koi bikri nahi.",
   "insights7.024": "⚠️ Kis supplier ka maal zyada wapas/kharab — pichle {0} din\n\n{1}\n\nWapas = status \"returned\" (gaahak ki wajah bhi ho sakti hai); kharab/gum = \"loss\" mein likha maal. Bot wajah nahi jaanta.",
-  "insights7.025": "Cost wale products nahi mile. Cost (aur supplier) likhein, jaise: \"Lawn Suit - 3500, cost 2500, supplier: Shah Alam\".",
+  "insights7.025": "Cost wale products nahi mile. Cost (aur supplier) likhein, jaise: \"{0}, supplier: Shah Alam\".",
   "insights7.026": "📈 Hol sale rate {0} barha to — {1}\n\n{2}\n\nMargin% wohi rakhna ho to har qeemat {3} barhani paregi; fi piece munafa (rupay) wohi rakhna ho to ausatan {4} ({5} products ka hisaab).\nGaahak barhi hui qeemat par kitna kam khareedenge — yeh bot nahi jaanta."
 }

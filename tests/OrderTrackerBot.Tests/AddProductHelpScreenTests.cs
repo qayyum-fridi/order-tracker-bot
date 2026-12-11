@@ -83,4 +83,12 @@ public class IndustryExampleTests
         }
         Assert.DoesNotContain(IndustryProfiles.General.ProductLines, l => l.Contains("Lawn") || l.Contains("Dupatta") || l.Contains("Kurti"));
     }
+
+    [Fact]
+    public void NoGenericTemplate_HardcodesAClothingExample()
+    {
+        var words = new[] { "Dupatta", "Kurti", "Kurta", "Frock", "Stole", "Lawn" };
+        var hits = MessageTemplates.All.Where(t => words.Any(w => t.Value.Contains(w, StringComparison.OrdinalIgnoreCase))).Select(t => t.Key).ToList();
+        Assert.True(hits.Count == 0, "Examples come from the shop profile (IndustryProfiles), not the template: " + string.Join(", ", hits));
+    }
 }

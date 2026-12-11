@@ -59,10 +59,10 @@ public partial class ConversationEngine
         return MessageTemplates.Get("order-flow.stockshort", string.Join("\n", lines), short_[0].Product.Name);
     }
 
-    private async Task FlushStockWarningsAsync(string phone, CancellationToken ct)
+    private async Task FlushStockWarningsAsync(string phone, CancellationToken ct, IndustryProfile? shop = null)
     {
         if (_stockWarnings.Count == 0) return;
-        var text = MessageTemplates.Get("stock.006", string.Join("\n", _stockWarnings.Distinct()));
+        var text = MessageTemplates.Get("stock.006", string.Join("\n", _stockWarnings.Distinct()), (shop ?? IndustryProfiles.General).MainName);
         _stockWarnings.Clear();
         await _sender.SendTextMessageAsync(phone, text, ct);
         await _db.SaveChangesAsync(ct);

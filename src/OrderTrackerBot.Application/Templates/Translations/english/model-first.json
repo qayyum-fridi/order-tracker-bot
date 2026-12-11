@@ -7,11 +7,11 @@
   "model-first.pick": "🤔 I am not sure what you want to do. Pick one:",
   "model-first.decline": "🙏 I cannot do that yet. Did you mean one of these?",
   "model-stock.001": "❓ Change the stock of {0} from {1} to {2}? Type YES to confirm, NO to cancel.",
-  "guided.stock": "📦 Which product, and what should its stock be? Please type it like: \"stock Frock 20\"",
+  "guided.stock": "📦 Which product, and what should its stock be? Please type it like: \"stock {0} 20\"",
   "model-loss.001": "❓ Write off {0} x {1} as damaged or lost stock? Stock will go down. Type YES to confirm, NO to cancel.",
   "model-delivery.001": "❓ Set the delivery charge for new orders to {0}? Type YES to confirm, NO to cancel.",
   "model-delivery.002": "❓ Change delivery on order #{0} ({1}) to {2}? Type YES to confirm, NO to cancel.",
-  "guided.loss": "📉 Which product, and how many were damaged or lost? Please type it like: \"loss 2 Frock damaged\"",
+  "guided.loss": "📉 Which product, and how many were damaged or lost? Please type it like: \"loss 2 {0} damaged\"",
   "guided.delivery": "🚚 What delivery charge, and for what? Please type it like: \"order 12 delivery 300\" or \"delivery charge 200\"",
   "model-expense.001": "❓ Record an expense of {1} for {0}? Type YES to confirm, NO to cancel.",
   "model-expense.002": "❓ Add {0}: {1} by itself on the 1st of every month? Type YES to confirm, NO to cancel.",
@@ -42,5 +42,5 @@
   "pack.001": "❓ How many pieces come in one carton of {0}? Please tell me, for example: \"10 pieces in a carton\".",
   "pack.002": "❓ How many pieces or cartons of {0} came in? Please tell me the count.",
   "pack.003": "✅ Stock of {0} went up by {1} pieces. Stock now: {2}.",
-  "model-first.howto.addstock": "📦 To add stock, say the product's name and the count, for example:\n\n\"2 more cartons of oil came\" or \"5 more frock arrived\""
+  "model-first.howto.addstock": "📦 To add stock, say the product's name and the count, for example:\n\n\"{0} 5 aur aa gaye\" or \"{1} ke 2 aur aaye\""
 }

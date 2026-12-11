@@ -268,7 +268,7 @@ public partial class ConversationEngine
         if (more) rows.Add(new MenuRow(MoreProductsRowId, "🔍 Aur products"));
         var body = prompt + "\n\n" + MessageTemplates.Get("tapflow.order.product", catalog.First(c => c.Label == picks[0].Label).Product.Name);
         if (picks.Count > 1) body += "\n\n" + MessageTemplates.Get("tapflow.order.multi", string.Join("\n", picks.Select((p, i) => $"{i + 1}. {p.Title}")));
-        if (catalog.Count > PickerProducts) body += "\n" + MessageTemplates.Get("tapflow.order.search");
+        if (catalog.Count > PickerProducts) body += "\n" + MessageTemplates.Get("tapflow.order.search", Industry(seller).SearchWord);
         await _sender.SendListMessageAsync(seller.WhatsAppPhoneNumber, body, "Product chunein", new[] { new MenuSection("Product", rows.ToArray()) }, ct);
         return true;
     }

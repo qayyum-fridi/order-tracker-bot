@@ -15,8 +15,7 @@ public partial class ConversationEngine
 {
     private static readonly Regex ScannedCode = new(@"^[A-Za-z0-9\-]{4,40}$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
-    private static readonly string ScanHelpText =
-        MessageTemplates.Get("scan.014");
+    private static string ScanHelpText(Seller seller) => MessageTemplates.Get("scan.014", Industry(seller).MainName);
 
     /// <summary>True for a message that looks like a scanned code: one token of letters/digits/dashes with at least three digits ("8961234567890", "KRT-001").</summary>
     public static bool LooksLikeScannedCode(string? text) =>
@@ -68,7 +67,7 @@ public partial class ConversationEngine
         switch (word.ToLowerInvariant())
         {
             case "" or "help":
-                await ReplyAsync(seller, ScanHelpText, ct);
+                await ReplyAsync(seller, ScanHelpText(seller), ct);
                 return;
 
             case "clear" or "cancel" or "khali":
@@ -97,7 +96,7 @@ public partial class ConversationEngine
         if (product is null)
         {
             await ReplyAsync(seller,
-                MessageTemplates.Get("scan.005", word, word), ct);
+                MessageTemplates.Get("scan.005", word, word, Industry(seller).MainName), ct);
             return;
         }
         await AddScannedProductAsync(seller, ctx, product, ct);
@@ -146,7 +145,7 @@ public partial class ConversationEngine
         {
             // Several products fit the words: let the seller tap the right one (each option is the exact command to run).
             if (code is null)
-                await ReplyAsync(seller, MessageTemplates.Get("scan.009", string.Join(", ", matches.Take(6).Select(p => p.Name))), ct);
+                await ReplyAsync(seller, MessageTemplates.Get("scan.009", string.Join(", ", matches.Take(6).Select(p => p.Name)), Industry(seller).MainName), ct);
             else
                 await AskClarificationAsync(seller, session, ctx, $"\"{name}\" se kai products milte hain — kis ka barcode {code} hai?",
                     matches.Take(9).Select(p => $"barcode {p.Name} {code}").ToList(), ct);
@@ -163,7 +162,7 @@ public partial class ConversationEngine
         }
         if (code.Count(char.IsDigit) < 3)
         {
-            await ReplyAsync(seller, MessageTemplates.Get("scan.011"), ct);
+            await ReplyAsync(seller, MessageTemplates.Get("scan.011", Industry(seller).MainName), ct);
             return;
         }
         var lower = code.ToLower();
