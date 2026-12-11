@@ -124,6 +124,7 @@ public partial class ConversationEngine
         _stockWarnings.Clear();
         _turnMissed = false;
         _turnTracked = false;
+        _turnSentChoices = false;
         _turnVotes = new List<LearnedKeywordVote>();
         _turnRouteIntent = null;
         _turnGuess = null;
@@ -171,6 +172,8 @@ public partial class ConversationEngine
     /// <summary>Set when this turn ended in a "not understood" reply (see <see cref="LogNotUnderstood"/>).</summary>
     private bool _turnMissed;
     private bool _turnTracked;
+    // A guided question with choices went out this turn: it is the turn's reply, so no generic "didn't understand" guide follows it.
+    private bool _turnSentChoices;
 
     /// <summary>
     /// Counts messages in a row the bot did not understand. On the second, a short guide with three taps follows the normal reply, so a tired seller is never
@@ -186,7 +189,7 @@ public partial class ConversationEngine
         var ctx = SessionContextData.FromJson(session.ContextJson);
         var before = ctx.ConsecutiveMisses;
         ctx.ConsecutiveMisses = _turnMissed ? before + 1 : 0;
-        var guide = _turnMissed && seller.OnboardingComplete && ctx.ConsecutiveMisses >= 2;
+        var guide = _turnMissed && seller.OnboardingComplete && ctx.ConsecutiveMisses >= 2 && !_turnSentChoices;
         if (guide) ctx.ConsecutiveMisses = 0;
         if (ctx.ConsecutiveMisses != before) await PersistAsync(session, ctx, ct);
         if (!guide) return false;
@@ -769,6 +772,19 @@ public partial class ConversationEngine
         if (decision.Kind == DecisionKind.Reject)
         {
             await ReplyAsync(seller, decision.Message!, ct);
+            return;
+        }
+
+        // "mark 99 shipped aur mark 12 shipped": each status runs in order, as if typed one by one.
+        if (CommandParser.TryParseStatusBatch(message) is { } statusBatch)
+        {
+            foreach (var status in statusBatch) await HandleMarkStatusAsync(seller, session, ctx, status, ct);
+            return;
+        }
+        // "Sara ke sab orders delivered": her open orders are listed for YES (ConversationEngine.Commands2.cs).
+        if (CommandParser.TryParseCustomerBulkStatus(message) is { } customerBulk)
+        {
+            await AskCustomerBulkStatusAsync(seller, session, ctx, customerBulk.Customer, customerBulk.Status, ct);
             return;
         }
 

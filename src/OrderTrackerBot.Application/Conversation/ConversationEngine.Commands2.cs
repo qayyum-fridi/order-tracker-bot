@@ -176,6 +176,47 @@ public partial class ConversationEngine
             MessageTemplates.Get("commands2.004", ids.Count, string.Join(", #", ids)), ct);
     }
 
+    /// <summary>"Sara ke sab orders delivered": her open orders (not yet at that status) are listed for YES; the YES step moves them.</summary>
+    private async Task AskCustomerBulkStatusAsync(Seller seller, ConversationSession session, SessionContextData ctx, string customerName, string status, CancellationToken ct)
+    {
+        var customer = await _db.Customers.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.SellerId == seller.Id && c.DeletedAt == null && c.Name.ToLower() == customerName.ToLower(), ct);
+        if (customer is null)
+        {
+            await ReplyAsync(seller, MessageTemplates.Get("bulk.customer.nobuyer", customerName), ct);
+            return;
+        }
+        var target = status == "delivered" ? OrderStatus.Delivered : OrderStatus.Shipped;
+        var ids = await _db.Orders.AsNoTracking()
+            .Where(o => o.SellerId == seller.Id && o.CustomerId == customer.Id && o.Status != target
+                && (o.Status == OrderStatus.Pending || o.Status == OrderStatus.Shipped))
+            .OrderBy(o => o.Id).Select(o => o.Id).ToListAsync(ct);
+        if (ids.Count == 0)
+        {
+            await ReplyAsync(seller, MessageTemplates.Get("bulk.customer.none", customer.Name), ct);
+            return;
+        }
+        ctx.BulkStatusOrderIds = ids;
+        ctx.BulkStatusAskedAt = _clock.GetUtcNow().UtcDateTime;
+        ctx.BulkStatusTarget = "customer:" + status;
+        SetState(session, ConversationState.AwaitingBulkStatusConfirmation);
+        await AskYesNoAsync(seller, MessageTemplates.Get("bulk.customer.ask", customer.Name, status, string.Join(", #", ids)), ct);
+    }
+
+    /// <summary>The YES step of a customer-wide status: each listed order moves to the status; cancelled and returned orders are left alone.</summary>
+    private async Task ApplyCustomerBulkStatusAsync(Seller seller, ConversationSession session, SessionContextData ctx, List<int> ids, string status, CancellationToken ct)
+    {
+        var orders = await _db.Orders.Include(o => o.Customer).Include(o => o.Items)
+            .Where(o => o.SellerId == seller.Id && ids.Contains(o.Id)).OrderBy(o => o.Id).ToListAsync(ct);
+        var changed = 0;
+        foreach (var order in orders.Where(o => o.Status is not (OrderStatus.Cancelled or OrderStatus.Returned)))
+        {
+            await ApplyStatusChangeAsync(seller, session, ctx, order, status, ct);
+            changed++;
+        }
+        await ReplyAsync(seller, MessageTemplates.Get("bulk.customer.done", changed, status), ct);
+    }
+
     private async Task HandleBulkStatusConfirmationAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
         SetState(session, ConversationState.Idle);
@@ -197,6 +238,11 @@ public partial class ConversationEngine
             return;
         }
 
+        if (target is "customer:delivered" or "customer:shipped")
+        {
+            await ApplyCustomerBulkStatusAsync(seller, session, ctx, ids, target["customer:".Length..], ct);
+            return;
+        }
         if (target == "delivered")
         {
             await MarkTodayShippedDeliveredAsync(seller, ids, ct);

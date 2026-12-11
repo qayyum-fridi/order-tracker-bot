@@ -17,6 +17,7 @@ public partial class ConversationEngine
     /// </summary>
     private async Task SendChoicesAsync(string phone, string body, IReadOnlyList<ChoiceOption> options, CancellationToken ct)
     {
+        _turnSentChoices = true;
         var unique = options.GroupBy(o => o.Value, StringComparer.OrdinalIgnoreCase).Select(g => g.First()).Take(9).ToList();
         // The question and its choices are this turn's reply, so a voice note's spoken reply covers them too.
         if (unique.Count == 0)

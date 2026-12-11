@@ -588,6 +588,35 @@ public static class CommandParser
     private static readonly Regex AdvanceInTextBefore = new(@"(?<![\p{L}\p{N}])(?<rs>rs\.?\s*)?(?<n>\d{1,6})(?<rs2>\s*(?:rs|rupees?|rupay|روپے))?\s+(?:advance|ایڈوانس)(?![\p{L}])", Opts);
 
     /// <summary>Finds an advance amount the seller wrote inside an order (or typed alone while confirming: "advance 500").</summary>
+    // "mark 99 shipped aur mark 12 shipped", "mark 1 delivered, mark 2 shipped": status commands joined by aur / and / & / a comma.
+    private const int MaxStatusBatch = 10;
+    private static readonly Regex StatusBatchSeparator = new(@"\s*,\s*|\s+(?:aur|and|&)\s+", Opts);
+
+    /// <summary>The status commands of a batch, in order. Null unless every part is a status command on its own.</summary>
+    public static List<ParsedCommand>? TryParseStatusBatch(string message)
+    {
+        var parts = StatusBatchSeparator.Split(message.Trim()).Where(p => p.Length > 0).ToList();
+        if (parts.Count < 2 || parts.Count > MaxStatusBatch) return null;
+        var commands = new List<ParsedCommand>();
+        foreach (var part in parts)
+        {
+            if (TryParse(part) is not { Kind: CommandKind.MarkStatus } status) return null;
+            commands.Add(status);
+        }
+        return commands;
+    }
+
+    // "Sara ke sab orders delivered", "Ali ke tamam orders shipped kar do": every open order of one buyer (ConversationEngine.Commands2.cs).
+    private static readonly Regex CustomerBulkStatusCmd = new(
+        @"^(?<who>.+?)\s+(?:ke|ka|ki)\s+(?:sab|sare|saare|tamam|all)\s+orders?\s+(?<st>delivered|shipped)(?:\s+(?:kar\s+(?:do|dein|den)|karo|kar\s+dein))?$", Opts);
+
+    /// <summary>The buyer's name and the status ("delivered" or "shipped") a customer-wide status message asks for; null otherwise.</summary>
+    public static (string Customer, string Status)? TryParseCustomerBulkStatus(string message)
+    {
+        var m = CustomerBulkStatusCmd.Match(message.Trim());
+        return m.Success ? (m.Groups["who"].Value.Trim(), m.Groups["st"].Value.ToLowerInvariant()) : null;
+    }
+
     public static bool TryFindAdvanceInOrderText(string message, out decimal amount)
     {
         amount = 0;
