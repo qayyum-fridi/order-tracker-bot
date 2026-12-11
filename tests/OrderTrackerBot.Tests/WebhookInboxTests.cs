@@ -55,6 +55,18 @@ public class WebhookInboxTests : IDisposable
     }
 
     [Fact]
+    public async Task A_retry_is_answered_from_memory_without_a_database_insert()
+    {
+        Assert.Equal(InboxResult.Accepted, await _inbox.AcceptAsync(Text("wamid.fast")));
+        using (var db = _dbFactory.CreateContext())
+            await db.PendingWebhookMessages.Where(m => m.MessageId == "wamid.fast").ExecuteDeleteAsync();
+
+        // The row is gone, so only the in-memory record of the id can answer Duplicate; without it this retry would be stored and queued again.
+        Assert.Equal(InboxResult.Duplicate, await _inbox.AcceptAsync(Text("wamid.fast")));
+        Assert.Empty(await PendingIdsAsync());
+    }
+
+    [Fact]
     public async Task An_accepted_message_is_stored_and_queued()
     {
         Assert.Equal(InboxResult.Accepted, await _inbox.AcceptAsync(Text("wamid.1")));
