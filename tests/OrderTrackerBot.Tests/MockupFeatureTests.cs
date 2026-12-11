@@ -487,6 +487,23 @@ public class MockupFeatureTests : IDisposable
     }
 
     [Fact]
+    public async Task Advance_OverTotal_ShowsChangeDue_AndStoresTotalAsPaid()
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = await OnboardAsync(db);
+        AiReturns(Order("Ali", "Shirt", 1));
+        await engine.HandleIncomingMessageAsync(Phone, "Ali, 1 shirt, advance 5000", default);
+
+        Assert.Contains(_sent, m => m.Contains("Paid: Rs.1,800 | Baqi: Rs.0") && m.Contains("Wapsi / Extra Advance: Rs.3,200"));
+        await engine.HandleIncomingMessageAsync(Phone, "yes", default);
+
+        var order = await db.Orders.FirstAsync();
+        Assert.Equal(1800m, order.Total);
+        Assert.Equal(1800m, order.AmountPaid);
+        Assert.Equal(PaymentStatus.Paid, order.PaymentStatus);
+    }
+
+    [Fact]
     public async Task Advance_TypedWhileConfirming_IsApplied_AndFullAdvanceMeansPaid()
     {
         using var db = _dbFactory.CreateContext();

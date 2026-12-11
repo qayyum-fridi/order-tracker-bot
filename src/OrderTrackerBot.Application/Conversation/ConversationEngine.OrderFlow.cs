@@ -27,19 +27,35 @@ public partial class ConversationEngine
     private static List<ProductSuggestion> BuildSuggestions(IReadOnlyList<CatalogEntry> catalog, IReadOnlyList<string> nearestLabels, int titleMax = ButtonTitleMax)
     {
         var result = new List<ProductSuggestion>();
-        foreach (var label in nearestLabels)
+        var names = DistinctiveNames(nearestLabels);
+        for (var i = 0; i < nearestLabels.Count; i++)
         {
+            var label = nearestLabels[i];
             var entry = catalog.FirstOrDefault(c => c.Label == label);
             if (entry is null) continue;
             var price = " Rs." + entry.Product.Price.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
             var room = titleMax - price.Length;
             if (room < 4) continue;
-            var name = label.Length <= room ? label : label[..(room - 1)] + "…";
+            var name = names[i].Length <= room ? names[i] : names[i][..(room - 1)] + "…";
             var title = name + price;
             if (result.Any(r => r.Title == title)) continue;
             result.Add(new ProductSuggestion { Title = title, Label = label });
         }
         return result;
+    }
+
+    /// <summary>
+    /// The name each button shows. Leading words that every label shares ("3 Piece - Embroidered") are dropped, so the words that tell the
+    /// products apart survive the button's character cut. A label that is only the shared part keeps its full name.
+    /// </summary>
+    internal static IReadOnlyList<string> DistinctiveNames(IReadOnlyList<string> labels)
+    {
+        var tokens = labels.Select(l => l.Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToList();
+        if (tokens.Count < 2) return labels.ToList();
+        var minLength = tokens.Min(t => t.Length);
+        var shared = 0;
+        while (shared < minLength && tokens.All(t => string.Equals(t[shared], tokens[0][shared], StringComparison.OrdinalIgnoreCase))) shared++;
+        return tokens.Select((t, i) => t.Length > shared ? string.Join(' ', t.Skip(shared)) : labels[i]).ToList();
     }
 
     private async Task<List<CatalogEntry>> LoadCatalogAsync(Seller seller, CancellationToken ct)
@@ -751,6 +767,7 @@ public partial class ConversationEngine
         };
         lines.AddRange(ItemCardLines(pending));
         lines.Add(TotalCardLine(pending));
+        if (ChangeDue(pending) is > 0 and var change) lines.Add($"💵 Wapsi / Extra Advance: {Formatters.Money(change)}");
         lines.Add("💳 Payment: " + PaymentCardText(pending));
         if (!string.IsNullOrWhiteSpace(pending.Address)) lines.Add($"📍 Address: {pending.Address}");
         if (pending.CommentLeadNumber is { } leadNumber) lines.Add($"🔗 Source: Instagram comment lead #{leadNumber}");
@@ -785,6 +802,10 @@ public partial class ConversationEngine
         var balance = Math.Max(0, pending.Total - paid);
         return $"💰 Total: {Formatters.Money(pending.Total)} | Paid: {Formatters.Money(paid)} | Baqi: {Formatters.Money(balance)}";
     }
+
+    /// <summary>Advance above the order total: cash the seller hands back or credits. The stored order keeps Paid = Total.</summary>
+    private static decimal ChangeDue(PendingOrderData pending) =>
+        pending.PaidInFull ? 0 : Math.Max(0, (pending.AdvancePaid ?? 0) - pending.Total);
 
     private static string PaymentCardText(PendingOrderData pending)
     {
