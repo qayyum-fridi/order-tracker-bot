@@ -1,4 +1,5 @@
 using System.Globalization;
+using OrderTrackerBot.Application.Conversation;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -32,6 +33,8 @@ public static class MessageTemplates
         var entries = Entries;
         if (!entries.TryGetValue(key, out var template))
             throw new KeyNotFoundException($"Message template \"{key}\" is not in any Templates/Messages file.");
+        // [[sample]] and the other tokens are the seller's own shop examples (SellerIndustry), filled before the numbered placeholders.
+        template = SellerIndustry.Fill(template);
         if (args.Length == 0) return template;
         return PlaceholderPattern.Replace(template, m =>
         {

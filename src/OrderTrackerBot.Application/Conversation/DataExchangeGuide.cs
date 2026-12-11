@@ -40,7 +40,7 @@ public static class DataExchangeGuide
     private static readonly GuideSheetSpec Catalog = new(CatalogSheet, true,
         "Aap ke products. Import mein har row ek product banati hai. / Your products — each row becomes one product.", new[]
     {
-        C("Product", typeof(string), GuideLevel.Required, "Product ka naam. Same naam + same unit dobara nahi banega. / Product name; the same name + unit is not created twice.", "Lawn Suit"),
+        C("Product", typeof(string), GuideLevel.Required, "Product ka naam. Same naam + same unit dobara nahi banega. / Product name; the same name + unit is not created twice.", "[[sample]]"),
         C("Price", typeof(decimal), GuideLevel.Required, "Bechne ki qeemat (sirf number, Rs. na likhein). / Selling price, number only.", "3500"),
         C("Cost price", typeof(decimal), GuideLevel.Optional, "Aap ko kitne ka para — sirf aap ko dikhta hai, profit report mein kaam aata hai. / What it costs you; private, used for profit reports.", "2400"),
         C("Unit", typeof(string), GuideLevel.Optional, "piece, set, pair, kg, gram, tola, ml, liter, meter, yard, ft, dozen, pack, box, bag, carton, roll, bundle, tray ya plate. Khali = piece. / One of piece, set, pair, kg, gram, tola, ml, liter, meter, yard, ft, dozen, pack, box, bag, carton, roll, bundle, tray, plate. Blank = piece.", "piece"),
@@ -67,7 +67,7 @@ public static class DataExchangeGuide
         C("Customer", typeof(string), GuideLevel.Info, "Customer ka naam.", "Ayesha Khan"),
         C("Phone", typeof(string), GuideLevel.Info, "Customer ka phone.", "03001234567"),
         C("Address", typeof(string), GuideLevel.Info, "Address aur shehar.", "House 12, Gulberg, Lahore"),
-        C("Items", typeof(string), GuideLevel.Info, "Items: \"quantity x product\".", "2 x Lawn Suit; 1 x Stole"),
+        C("Items", typeof(string), GuideLevel.Info, "Items: \"quantity x product\".", "2 x [[sample]]; 1 x [[sample2]]"),
         C("Subtotal", typeof(decimal), GuideLevel.Info, "Discount aur delivery se pehle ka total.", "7500"),
         C("Discount", typeof(decimal), GuideLevel.Info, "Discount ki raqam.", "500"),
         C("Discount code", typeof(string), GuideLevel.Info, "Istemal hua discount code.", "EID10"),
@@ -97,7 +97,7 @@ public static class DataExchangeGuide
         "Dukan par wapas aaye saamaan (order ke baghair). Refund order ki sale se nikalta hai. / Goods brought back at the counter with no order; the refund is taken off sales. Not importable.", new[]
     {
         C("Date", typeof(DateTime), GuideLevel.Info, "Wapsi kab hui.", "2026-10-02 11:30"),
-        C("Product", typeof(string), GuideLevel.Info, "Product ka naam.", "Lawn Suit"),
+        C("Product", typeof(string), GuideLevel.Info, "Product ka naam.", "[[sample]]"),
         C("Quantity", typeof(int), GuideLevel.Info, "Kitne wapas aaye.", "1"),
         C("Refund", typeof(decimal), GuideLevel.Info, "Refund ki rakam (catalog price x quantity).", "3500"),
         C("Refund method", typeof(string), GuideLevel.Info, "Cash, Transfer ya None.", "Cash")
@@ -119,7 +119,7 @@ public static class DataExchangeGuide
     {
         C("Order #", typeof(int), GuideLevel.Info, "Kis order ka item hai.", "12"),
         C("Customer", typeof(string), GuideLevel.Info, "Customer ka naam.", "Ayesha Khan"),
-        C("Product", typeof(string), GuideLevel.Info, "Product ka naam.", "Lawn Suit"),
+        C("Product", typeof(string), GuideLevel.Info, "Product ka naam.", "[[sample]]"),
         C("Quantity", typeof(int), GuideLevel.Info, "Kitne.", "2"),
         C("Unit price", typeof(decimal), GuideLevel.Info, "Ek ki qeemat.", "3500"),
         C("Line total", typeof(decimal), GuideLevel.Info, "Quantity x qeemat.", "7000")
@@ -247,7 +247,7 @@ public static class DataExchangeGuide
             {
                 var col = spec?.Columns.FirstOrDefault(c => string.Equals(c.Header, column.Header, StringComparison.OrdinalIgnoreCase));
                 if (col is null) Entry(sheet.Name, column.Header, "", "", "");
-                else Entry(sheet.Name, col.Header, LevelText(col.Level), col.Help, col.Example);
+                else Entry(sheet.Name, col.Header, LevelText(col.Level), col.Help, SellerIndustry.Fill(col.Example));
             }
         }
 

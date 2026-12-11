@@ -216,7 +216,14 @@ public static class SpokenNumbers
     private static string Normalize(string text) =>
         CountAfterComma.Replace(ExpandThousands(GroupedDigits.Replace(AsciiDigits(StripMarks(text)), "")), " qtybreak ");
 
-    private static List<string> Tokens(string text) => FuzzyNumberWords(Token.Matches(Normalize(text)).Select(m => m.Value).ToList());
+    private static List<string> Tokens(string text)
+    {
+        var words = Token.Matches(Normalize(text)).Select(m => m.Value).ToList();
+        // "2 tin ghee": after a number "tin" is the container unit, not the spoken 3 ("tinn" is always 3). A placeholder keeps it out of every number reading.
+        for (var i = 1; i < words.Count; i++)
+            if (words[i] == "tin" && words[i - 1].All(char.IsDigit)) words[i] = "tin-unit";
+        return FuzzyNumberWords(words);
+    }
 
     // Words never corrected by the one-edit match: one letter apart from a number word of another value ("saat" 7 / "saath" 60), or everyday words that sit next to an amount.
     private static readonly HashSet<string> NeverFuzzy = new(StringComparer.OrdinalIgnoreCase)

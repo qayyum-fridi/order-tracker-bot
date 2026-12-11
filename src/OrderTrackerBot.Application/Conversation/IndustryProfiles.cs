@@ -18,7 +18,8 @@ public sealed record IndustryProfile(
     string[] Tips,
     string DataFocus,
     string MenuTip,
-    string[] Units)
+    string[] Units,
+    bool DeliveryHeavy = false)
 {
     /// <summary>One simple example line ("Frock - 1800"), for short prompts.</summary>
     public string SimpleProduct => ProductLines.Last(l => !l.Contains(',')) ;
@@ -71,6 +72,31 @@ public sealed record IndustryProfile(
 
     /// <summary>The simple example as it is said aloud: "Smart Watch ki qeemat 5500 rupay".</summary>
     public string SpokenProduct => SimpleProduct.Split(" - ") is { Length: 2 } p ? $"{p[0]} ki qeemat {p[1]} rupay" : SimpleProduct;
+
+    /// <summary>The value of a message or prompt token ("[[sample]]", "[[options]]", ...); null for a name no shop has.</summary>
+    public string? Token(string name) => name switch
+    {
+        "sample" => SimpleProductName,
+        "sample2" => SecondName,
+        "sample_line" => SimpleProduct,
+        "main" => MainName,
+        "options" => Options,
+        "industry" => Title,
+        "units" => string.Join(", ", Units),
+        _ => null,
+    };
+
+    /// <summary>Up to three category words of the example lines ("lawn", "Menswear"): the choices of a choice-type custom field.</summary>
+    public string Options
+    {
+        get
+        {
+            var found = ProductLines
+                .Select(l => Regex.Match(l, @"category:?\s*([^,]+)", RegexOptions.IgnoreCase).Groups[1].Value.Trim())
+                .Where(c => c.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Take(3).ToList();
+            return string.Join(", ", found.Count > 0 ? found : new[] { Category });
+        }
+    }
 
     private Regex? _aliases;
     internal bool Matches(string text) => (_aliases ??= new Regex(@"(?<![\p{L}\p{N}])(?:" + Aliases + @")(?![\p{L}\p{N}])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)).IsMatch(text);
@@ -140,7 +166,7 @@ public static class IndustryProfiles
                 throw new InvalidOperationException($"Industry template \"{key}\" is not valid (the key must equal its name and menuTip is required).");
             if (loaded.Any(x => string.Equals(x.Profile.Key, t.Key, StringComparison.OrdinalIgnoreCase)))
                 throw new InvalidOperationException($"Industry template key \"{t.Key}\" is used by more than one template.");
-            loaded.Add((t.Order, new IndustryProfile(t.Key, t.Title, t.Aliases, t.ProductLines, t.OrderExample, t.Tips, t.DataFocus, t.MenuTip, t.Units ?? Array.Empty<string>())));
+            loaded.Add((t.Order, new IndustryProfile(t.Key, t.Title, t.Aliases, t.ProductLines, t.OrderExample, t.Tips, t.DataFocus, t.MenuTip, t.Units ?? Array.Empty<string>(), t.DeliveryHeavy)));
         }
         var general = loaded.SingleOrDefault(x => x.Profile.Key == GeneralKey).Profile
             ?? throw new InvalidOperationException("No general industry template (key \"general\").");
@@ -178,5 +204,6 @@ public static class IndustryProfiles
         string[] Tips,
         string DataFocus,
         string MenuTip,
-        string[]? Units);
+        string[]? Units,
+        bool DeliveryHeavy = false);
 }

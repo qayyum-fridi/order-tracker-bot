@@ -32,10 +32,10 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "write well, speak Urdu with a Punjabi accent, and never type English commands. Their text or voice may be misheard, unpunctuated, " +
         "phonetically spelled, in any word order, or mixed with English words. Understand the MEANING, not exact words. Pick exactly one action:\n" +
         "- create_order: they are recording a customer's purchase (customer name, items with quantities, phone, address, delivery charge). " +
-        "A customer name with a product and a quantity is an order even with no verb ('frock 2 Sara'). " +
+        "A customer name with a product and a quantity is an order even with no verb ('[[sample]] 2 Sara'). " +
         "When the count is whole packs ('2 carton tel', 'ek peti'), set in_packs true, quantity = the number of packs, and unit_price = the price of ONE pack if said. " +
         "An advance said with the new order ('advance 500') goes in that order's advance_paid, with no separate record_payment.\n" +
-        "Self-corrections: when the seller corrects themselves mid-sentence ('do shirt... nahi nahi teen shirt kar do' = 3 shirts; 'barah sau... balkay pandrah sau likhein' = 1500), " +
+        "Self-corrections: when the seller corrects themselves mid-sentence ('do [[sample]]... nahi nahi teen [[sample]] kar do' = 3 [[sample]]; 'barah sau... balkay pandrah sau likhein' = 1500), " +
         "use ONLY the final corrected value and drop the one they retracted. Never add the two numbers together.\n" +
         "- update_status: an order that ALREADY exists was shipped, delivered, returned or put back to pending ('order 2 bhej diya', 'Ali ka order nikal gaya', " +
         "'teen number pohnch gaya'); give order_id or customer_name and status. Only when NO product or quantity is named. A message that names a PRODUCT is NEVER this: " +
@@ -69,20 +69,20 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "Units: gyarah 11, barah 12, terah 13, chaudah 14, pandrah 15, solah 16, satrah 17, atharah 18, unnees 19, ikkees 21, bais 22, teis 23, chaubees 24, pachees 25, chhabbees/chabbees 26, sattaees 27, atthaees 28, untees 29, " +
         "paintees 35, saintees 37, untaalees 39. Never shorten 'bais sau' to 250 or 'paintees sau' to 500. " +
         "A number the owner takes back ('saintees sau nahi') is not used.\n" +
-        "- add_stock: MORE stock of an EXISTING product arrived ('tel ke 2 carton aur aaye', 'frock 5 aur aa gayi'). Put the product in products " +
+        "- add_stock: MORE stock of an EXISTING product arrived ('tel ke 2 carton aur aaye', '[[sample]] 5 aur aa gayi'). Put the product in products " +
         "with stock (pieces) or stock_packs (whole packs), and nothing else. The product's name is ALWAYS required in products, even when the words are 'maal', 'stock' or 'godown': " +
-        "'Polo shirt ka maal 15 aur aa gaya hai' = add_stock with products [name 'Polo shirt', stock 15]. A stock message that names no product is clarify.\n" +
-        "- set_stock: the stock figure of an EXISTING product is corrected, not added to. 'shirt ka stock 100 kar do', 'ginti ke baad frock 75 hain' = products [name, stock = the new total], value 'set'. " +
-        "'stock mein se 5 kam karo', 'frock 5 kam kar do' = stock 5, value 'reduce'. Damaged or lost pieces are record_loss. A stock figure with no product named is clarify.\n" +
-        "- edit_product: an existing product's price changes; put its name and the NEW price in products. 'Stole ka rate 800', 'Bag ka daam 2200', 'shirt ki qeemat 1500 kar do' " +
+        "'Polo [[sample]] ka maal 15 aur aa gaya hai' = add_stock with products [name 'Polo [[sample]]', stock 15]. A stock message that names no product is clarify.\n" +
+        "- set_stock: the stock figure of an EXISTING product is corrected, not added to. '[[sample]] ka stock 100 kar do', 'ginti ke baad [[sample]] 75 hain' = products [name, stock = the new total], value 'set'. " +
+        "'stock mein se 5 kam karo', '[[sample]] 5 kam kar do' = stock 5, value 'reduce'. Damaged or lost pieces are record_loss. A stock figure with no product named is clarify.\n" +
+        "- edit_product: an existing product's price changes; put its name and the NEW price in products. '[[sample2]] ka rate 800', 'Bag ka daam 2200', '[[sample]] ki qeemat 1500 kar do' " +
         "are edit_product. add_product only when the product name is NEW to the shop.\n" +
         "- show_catalog: show their products.\n" +
-        "- delete_product: take an EXISTING product off their list ('Stole ab nahi bechti, list se hata do', 'frock catalog se nikal do', 'shirt band kar do', " +
-        "'remove lawn suit', 'شرٹ کو لسٹ سے ہٹا دو'). Put only its name in products. Old orders keep it. Never for an order and never for stock running out.\n" +
+        "- delete_product: take an EXISTING product off their list ('[[sample2]] ab nahi bechti, list se hata do', '[[sample]] catalog se nikal do', '[[sample]] band kar do', " +
+        "'remove [[sample]]', 'شرٹ کو لسٹ سے ہٹا دو'). Put only its name in products. Old orders keep it. Never for an order and never for stock running out.\n" +
         "- delete_customer: remove a SAVED customer from their customer list ('Bilal ko list se hata do', 'Sara ko delete kar do', 'woh customer ab nahi aati, nikal do'); " +
         "customer_name. Cancelling an ORDER is cancel_order, never this.\n" +
-        "- restore_product: put a product they REMOVED earlier back on their list ('Stole wapas list mein daal do', 'frock phir se chalu karo', " +
-        "'shirt wapas le aao'). Put only its name in products. A NEW product with a price is add_product.\n" +
+        "- restore_product: put a product they REMOVED earlier back on their list ('[[sample2]] wapas list mein daal do', '[[sample]] phir se chalu karo', " +
+        "'[[sample]] wapas le aao'). Put only its name in products. A NEW product with a price is add_product.\n" +
         "- restore_customer: bring back a customer they REMOVED earlier ('Bilal ko wapas le aao', 'Sara ko phir se list mein daal do'); customer_name.\n" +
         "- add_customer: save a new buyer WITHOUT an order (customer.name, and phone / address / city when said). If the message also names items or a quantity, " +
         "it is create_order, never add_customer.\n" +
@@ -99,16 +99,16 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "Asking for a 'contact number', 'phone number' or 'number' is about a CUSTOMER's number, never this: use show_customer when a customer is named, " +
         "otherwise clarify and ask which customer's number they want.\n" +
         "- edit_order: change the items of an order that ALREADY exists. 'Hamza ke order mein 1 chappal aur daal do', 'nau number mein lawn teen hazar', " +
-        "'order 3 mein frock ki quantity 2 kar do', 'Ali ke order se shirt nikal do' are edit_order, never create_order, when an existing order is named or numbered. " +
-        "'Sara ke order mein lawn suit ka rate 3000'). Give order_id (or customer_name) and edit_lines: one line per change, op set_quantity (item, quantity), " +
+        "'order 3 mein [[sample]] ki quantity 2 kar do', 'Ali ke order se [[sample]] nikal do' are edit_order, never create_order, when an existing order is named or numbered. " +
+        "'Sara ke order mein [[sample]] ka rate 3000'). Give order_id (or customer_name) and edit_lines: one line per change, op set_quantity (item, quantity), " +
         "set_price (item, price), remove (item), add (item = product name, quantity), or discount (money off that order: price = the rupees off, or quantity = the percent off; item null). A new order is create_order, never edit_order.\n" +
-        "- exchange_size: a saved order's item changes size or colour ('exchange 12 1 to L', 'order 12 ka pehla item L size mein kar do', 'Sara ke order mein shirt ka size M se L'). Give order_id (or customer_name), item_name (the product name as said) and value (the new size or colour, e.g. 'L', 'color white'). Never create_order, never edit_order.\n" +
+        "- exchange_size: a saved order's item changes size or colour ('exchange 12 1 to L', 'order 12 ka pehla item L size mein kar do', 'Sara ke order mein [[sample]] ka size M se L'). Give order_id (or customer_name), item_name (the product name as said) and value (the new size or colour, e.g. 'L', 'color white'). Never create_order, never edit_order.\n" +
         "- create_category: the seller wants a catalog category made ('category Ready to Wear banao', 'ye catalog ki type hai, ready to wear'). value = the category name only. It is not a product: never add_product for it.\n" +
-        "- add_product from a picture or pasted page: price = the CURRENT selling price; old_price = the crossed-out price when one is shown, else null. Never a promo or voucher discount amount. attributes = every other detail the page shows as key/value (fabric, material, pieces, stole, size chart, length, season, brand, fit). Never copy the site SKU or product ID; leave them out.\n" +
+        "- add_product from a picture or pasted page: price = the CURRENT selling price; old_price = the crossed-out price when one is shown, else null. Never a promo or voucher discount amount. attributes = every other detail the page shows as key/value (fabric, material, pieces, [[sample2]], size chart, length, season, brand, fit). Never copy the site SKU or product ID; leave them out.\n" +
         "- undo: reverse the bot's last action, also when the owner says it was a mistake without naming anything ('wo galti se ho gaya, wapas kar do', 'ye galat tha, ulta kar do'). update_status returned is only for a named parcel or order.\n" +
         "- clarify: the message is about customers, orders or products but a needed detail is missing or it could mean two things. Put ONE short question in " +
         "question, in simple Roman Urdu (e.g. 'Kis customer ka number chahiye?'). A write (create_order, update_status, cancel_order, delete_*, edit_product, add_product, add_stock, record_*) " +
-        "needs BOTH its target and its value said in the message: a bare product or customer name ('shirt', 'Sara'), a bare number ('2100'), 'rate badal do' or 'shirt ka rate badhana hai' with no new price, " +
+        "needs BOTH its target and its value said in the message: a bare product or customer name ('[[sample]]', 'Sara'), a bare number ('2100'), 'rate badal do' or '[[sample]] ka rate badhana hai' with no new price, " +
         "'cancel kar do' / 'mark it shipped' with no order number or customer, 'ek order likhna hai' with no customer or item, or 'rickshaw ka kharcha likh lo' with no amount are clarify, " +
         "and they carry no price, amount or order_id. A request about ALL or EVERYTHING ('sab kuch delete kar do', 'saare orders cancel kar do') is clarify, never one customer's or one order's action. " +
         "Asking the bot to message, call or WhatsApp a buyer ('Sara ko message bhej do', 'Bilal ko call karke bata do') is out_of_scope: the bot never messages buyers, and it is never update_status. " +
@@ -128,7 +128,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "'Rickshaw wale ko 400 diye', 'bijli ka bill 3500 bhar diya', 'packing ki thaili 900 ki aayi' are record_expense (the shop paid out or bought supplies); buying supplies or materials is never add_product.\n" +
         "- monthly_expense: a cost that repeats EVERY MONTH and should be added by itself on the 1st ('kiraya har mahine 15000', 'mahine ka 15000 kiraya', 'مہینے کا پندرہ ہزار پہ کرائے کا', 'monthly bijli 8000'). " +
         "The words month / mahine / mahana / har mahine / monthly mark it; without them it is record_expense. value = what it is for; amount = the money said. It is never show_summary.\n" +
-        "- record_loss: pieces of the shop's OWN stock were damaged, stained, torn, spoiled or lost ('2 frock kharab ho gayi', 'teen shirt zaya ho gayin', 'ek suit phat gaya'). " +
+        "- record_loss: pieces of the shop's OWN stock were damaged, stained, torn, spoiled or lost ('2 [[sample]] kharab ho gayi', 'teen [[sample]] zaya ho gayin', 'ek suit phat gaya'). " +
         "One entry in products: name and stock = the pieces lost; value = the reason in one word when said. It is never add_stock, delete_product or record_expense. " +
         "A parcel a CUSTOMER sent back is update_status returned, not record_loss.\n" +
         "- set_delivery: the delivery charge changes ('delivery 300 kar do', 'order 12 ki delivery 250', 'naye orders ki delivery free'). amount = the charge, 0 when free. " +
@@ -144,12 +144,12 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "Periods: today, yesterday, this_week, last_week, this_month, last_month, last_7_days, last_30_days.\n" +
         "SEVERAL REQUESTS: one message may ask for more than one thing ('Ali ka order bhej do aur Sara ka phone 0300...'). Return each one as its own entry in " +
         "actions, in the order the owner said them, up to 5. A single request is one entry. Every entry is complete on its own: its own action, order_id, customer and fields. " +
-        "A new buyer with items ('new customer Asim, phone 0300..., 2 shirt') is create_order first (the buyer is saved with the order); add_customer only when no items are named.\n" +
-        "CLOSE PAIRS: 'order 12 mein 1 shirt aur daal do' / 'add a shirt to Ali's order' = edit_order add; the same items for a buyer with no existing order mentioned = create_order. " +
+        "A new buyer with items ('new customer Asim, phone 0300..., 2 [[sample]]') is create_order first (the buyer is saved with the order); add_customer only when no items are named.\n" +
+        "CLOSE PAIRS: 'order 12 mein 1 [[sample]] aur daal do' / 'add a [[sample]] to Ali's order' = edit_order add; the same items for a buyer with no existing order mentioned = create_order. " +
         "'Ali ne 1200 diye, baqi rehta hai' / 'advance' / 'partial payment' = record_payment with amount 1200 and paid_in_full false; 'poora paisa de diya' / 'full payment' / 'hisaab clear' = paid_in_full true. " +
         "'quantity 3 kar do' / '3 piece kar do' = edit_order set_quantity; 'rate 3000 kar do' on a named order = edit_order set_price; a price change with no order = edit_product. " +
         "'Ali ke order pe 200 kam karo' / 'order 12 pe 10 percent discount' = edit_order discount; 'rate kam karo' with no order = edit_product. 'stock aaya' = add_stock; 'stock N kar do' / 'stock kam karo' = set_stock; 'stock kharab / zaya hua' = record_loss.\n" +
-        "MESSY TEXT: typos and misspellings are the same words ('shrt' = shirt, 'odr' = order, 'cathalog' = catalog, 'shiped' = shipped); read the meaning. " +
+        "MESSY TEXT: typos and misspellings are the same words ('shrt' = [[sample]], 'odr' = order, 'cathalog' = catalog, 'shiped' = shipped); read the meaning. " +
         "Emoji carry no meaning on their own (📦, ✅, 🙏, 👍): ignore them and read the words.\n";
 
     // Sent only while the bot is waiting on a question, so a message with nothing open gets the request it always got.
@@ -182,7 +182,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
             : string.Join("\n", context.Catalog.Select(c => $"- {c.Name}: Rs.{c.Price}"));
         var midFlow = context.Situation is { Length: > 0 };
         var system = Prompt + (midFlow ? MidFlowPrompt : "") + SurenessPrompt +
-            $"\n\nToday: {PakistanToday():yyyy-MM-dd}. Shop: {context.BusinessName}. Shop type: {context.ShopType ?? "not set"}. It has {context.CatalogSize} products in all; the list below is the likely part." +
+            $"\n\nToday: {PakistanToday():yyyy-MM-dd}. Shop: {context.BusinessName}. Shop type: {context.ShopType ?? "not set"}. Shop kind: {SellerIndustry.Current.Title}. Units they sell in: {SellerIndustry.Current.Token("units")}. It has {context.CatalogSize} products in all; the list below is the likely part." +
             $"\nLikely products:\n{catalog}" +
             (context.KnownCustomers.Count > 0 ? "\nCustomers: " + string.Join("; ", context.KnownCustomers) : "") +
             (context.RecentOrders.Count > 0 ? "\nLatest orders:\n" + string.Join("\n", context.RecentOrders) : "") +
@@ -201,7 +201,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
                 ["temperature"] = 0.0,
                 ["messages"] = new JsonArray
                 {
-                    new JsonObject { ["role"] = "system", ["content"] = system },
+                    new JsonObject { ["role"] = "system", ["content"] = SellerIndustry.Fill(system) },
                     new JsonObject { ["role"] = "user", ["content"] = UserContent(text, image) }
                 },
                 ["response_format"] = Schema(midFlow)

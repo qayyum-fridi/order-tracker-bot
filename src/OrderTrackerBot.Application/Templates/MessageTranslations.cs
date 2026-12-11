@@ -25,6 +25,8 @@ public static class MessageTranslations
     private const int MinFixedLength = 4;
     private const string ParagraphBreak = "\n\n";
     private static readonly Regex PlaceholderPattern = new(@"\{(\d+)\}", RegexOptions.Compiled);
+    // A numbered slot, or a shop token ([[sample]]) that the translation keeps as the product name the seller wrote.
+    private static readonly Regex SlotOrToken = new(@"\{(\d+)\}|\[\[(\w+)\]\]", RegexOptions.Compiled);
     // A line of a multi-line argument: its bullet or number ("• ", "1. ") and the text after it.
     private static readonly Regex LinePrefix = new(@"^(\s*(?:[•\-\*]|\d+[.)])?\s*)(.*)$", RegexOptions.Singleline);
     // A line of the numbered list under a choice question: "1️⃣ " and the option.
@@ -121,7 +123,12 @@ public static class MessageTranslations
                 complete = false;
                 return p.Value;
             });
-            if (complete) return true;
+            if (complete)
+            {
+                foreach (var token in matcher.Tokens)
+                    translated = translated.Replace($"[[{token}]]", match.Groups[TokenGroup(token)].Value, StringComparison.Ordinal);
+                return true;
+            }
             translated = text;
             return false;
         }
@@ -335,14 +342,24 @@ public static class MessageTranslations
         var slots = new List<int>();
         var fixedLength = 0;
         var last = 0;
-        foreach (Match m in PlaceholderPattern.Matches(template))
+        var tokens = new List<string>();
+        foreach (Match m in SlotOrToken.Matches(template))
         {
             var literal = template[last..m.Index];
             pattern.Append(Regex.Escape(literal));
             fixedLength += literal.Count(c => !char.IsWhiteSpace(c));
-            var slot = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
-            pattern.Append(slots.Contains(slot) ? $"\\k<{GroupName(slot)}>" : $"(?<{GroupName(slot)}>.*?)");
-            slots.Add(slot);
+            if (m.Groups[1].Success)
+            {
+                var slot = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+                pattern.Append(slots.Contains(slot) ? $"\\k<{GroupName(slot)}>" : $"(?<{GroupName(slot)}>.*?)");
+                slots.Add(slot);
+            }
+            else
+            {
+                var token = m.Groups[2].Value;
+                pattern.Append(tokens.Contains(token) ? $"\\k<{TokenGroup(token)}>" : $"(?<{TokenGroup(token)}>.*?)");
+                tokens.Add(token);
+            }
             last = m.Index + m.Length;
         }
         var tail = template[last..];
@@ -352,10 +369,12 @@ public static class MessageTranslations
         if (fixedLength < MinFixedLength) return null;
         var regex = new Regex(pattern.ToString(), RegexOptions.Singleline | RegexOptions.CultureInvariant);
         var distinct = slots.Distinct().ToArray();
-        return new Matcher(key, regex, fixedLength, distinct, distinct.Length == 0 ? 0 : distinct.Max() + 1);
+        return new Matcher(key, regex, fixedLength, distinct, distinct.Length == 0 ? 0 : distinct.Max() + 1, tokens.Distinct().ToArray());
     }
 
-    private sealed record Matcher(string Key, Regex Pattern, int FixedLength, int[] ArgumentSlots, int ArgumentCount);
+    private sealed record Matcher(string Key, Regex Pattern, int FixedLength, int[] ArgumentSlots, int ArgumentCount, string[] Tokens);
+
+    private static string TokenGroup(string token) => "t_" + token;
 
     internal sealed record ShopTranslation(string Title, string MenuTip, string DataFocus, string[] Tips);
 }

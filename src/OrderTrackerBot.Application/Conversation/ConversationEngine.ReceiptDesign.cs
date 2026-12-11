@@ -114,8 +114,8 @@ public partial class ConversationEngine
         Customer = new Customer { Name = "Sara Khan", Phone = "03001234567", Address = "Model Town", City = "Lahore" },
         Items =
         {
-            new OrderItem { ProductNameSnapshot = "Lawn Suit", Quantity = 2, UnitPrice = 3500 },
-            new OrderItem { ProductNameSnapshot = "Stole", Quantity = 1, UnitPrice = 600 }
+            new OrderItem { ProductNameSnapshot = SellerIndustry.Current.SimpleProductName, Quantity = 2, UnitPrice = 3500 },
+            new OrderItem { ProductNameSnapshot = SellerIndustry.Current.SecondName, Quantity = 1, UnitPrice = 600 }
         },
         Subtotal = 7600,
         Total = 7600

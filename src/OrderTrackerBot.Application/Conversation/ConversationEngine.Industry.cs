@@ -16,6 +16,12 @@ public sealed partial class ConversationEngine
     private static IndustryProfile Industry(Seller seller) => IndustryProfiles.Resolve(seller.BusinessType);
 
     /// <summary>
+    /// A seller who has not chosen a sales mode gets the address asked by default when the kind of shop delivers most (clothing,
+    /// food, beauty). Counter-heavy kinds (grocery, hardware) keep the address off until the seller says delivery.
+    /// </summary>
+    internal static bool DeliversByDefault(Seller seller) => seller.SalesMode is null && Industry(seller).DeliveryHeavy;
+
+    /// <summary>
     /// "commands": the typed-command cheat sheet in four short messages. The wording is the Roman Urdu templates <c>cmdlist.001-004</c> (English / Urdu-script
     /// sellers get the hand-written translations through the usual sender); the examples come from the seller's kind of shop. Placeholders are numbered
     /// from zero without gaps per key (a test enforces it): see <see cref="CommandListArgs"/>. Read-only: nothing is saved.

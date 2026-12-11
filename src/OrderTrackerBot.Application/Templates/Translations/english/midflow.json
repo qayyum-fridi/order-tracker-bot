@@ -22,7 +22,7 @@
   "order-flow.address.ask": "📍 Type {0}'s delivery address.\nExample: House 12, Model Town, Lahore\n\nIf you do not have it yet, type \"skip\".",
   "status.regress.ask": "⚠️ Order #{0} is {1} and paid. Do you really want to move it back to \"{2}\"?",
   "status.regress.kept": "✅ Okay, order #{0} is unchanged.",
-  "order-flow.zero.001": "This order totals Rs.0, so it was not saved. Fix the product price (for example: Shirt - 1800), then send the order again.",
+  "order-flow.zero.001": "This order totals Rs.0, so it was not saved. Fix the product price (for example: [[sample]] - 1800), then send the order again.",
   "escape.left": "↩️ Okay, that question is dropped. Type \"menu\" for options, or \"help\" for help.",
   "loop.guide": "⚠️ This question is still open.\n\n{0}\n\n✍️ Example: {1}\n\n↩️ To leave it, tap the button below, or type \"cancel\" / \"band karo\"."
 }
