@@ -86,13 +86,7 @@ public partial class ConversationEngine
     private const double SemanticMinScore = 0.78;
     private const int SemanticMaxPhrases = 40;
 
-    internal static double Cosine(float[] a, float[] b)
-    {
-        double dot = 0, na = 0, nb = 0;
-        var n = Math.Min(a.Length, b.Length);
-        for (var i = 0; i < n; i++) { dot += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; }
-        return na == 0 || nb == 0 ? 0 : dot / (Math.Sqrt(na) * Math.Sqrt(nb));
-    }
+    internal static double Cosine(float[] a, float[] b) => Semantics.EmbeddingMath.Cosine(a, b);
 
     /// <summary>
     /// Level 3 (prototype, Features:SemanticLearning): the taught phrase (confirmed twice, command not risky) whose MEANING is closest to the new sentence, found with embeddings

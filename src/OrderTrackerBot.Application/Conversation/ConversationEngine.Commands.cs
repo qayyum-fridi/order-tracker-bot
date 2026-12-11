@@ -1682,6 +1682,7 @@ public partial class ConversationEngine
                ?? products.FirstOrDefault(p => p.Name.ToLower() == wanted)
                ?? ProductVariants.Find(products, name)
                ?? (coded.Count == 1 ? coded[0] : null);
+        if (product is null && _features?.SemanticMatching == true) return await SemanticProductMatchAsync(seller, name, products, ct);
         return (product, new List<Product>());
     }
 
