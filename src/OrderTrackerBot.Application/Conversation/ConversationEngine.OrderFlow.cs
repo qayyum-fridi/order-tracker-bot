@@ -751,6 +751,7 @@ public partial class ConversationEngine
         };
         lines.AddRange(ItemCardLines(pending));
         lines.Add(TotalCardLine(pending));
+        if (ChangeDue(pending) is > 0 and var change) lines.Add($"💵 Wapsi / Extra Advance: {Formatters.Money(change)}");
         lines.Add("💳 Payment: " + PaymentCardText(pending));
         if (!string.IsNullOrWhiteSpace(pending.Address)) lines.Add($"📍 Address: {pending.Address}");
         if (pending.CommentLeadNumber is { } leadNumber) lines.Add($"🔗 Source: Instagram comment lead #{leadNumber}");
@@ -785,6 +786,10 @@ public partial class ConversationEngine
         var balance = Math.Max(0, pending.Total - paid);
         return $"💰 Total: {Formatters.Money(pending.Total)} | Paid: {Formatters.Money(paid)} | Baqi: {Formatters.Money(balance)}";
     }
+
+    /// <summary>Advance above the order total: cash the seller hands back or credits. The stored order keeps Paid = Total.</summary>
+    private static decimal ChangeDue(PendingOrderData pending) =>
+        pending.PaidInFull ? 0 : Math.Max(0, (pending.AdvancePaid ?? 0) - pending.Total);
 
     private static string PaymentCardText(PendingOrderData pending)
     {
