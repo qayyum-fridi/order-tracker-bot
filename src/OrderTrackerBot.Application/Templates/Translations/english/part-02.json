@@ -66,7 +66,7 @@
   "order-flow.046": "To see products, type \"catalog\", or write your question.",
   "order-flow.047": "Okay — tell me what to do, or type \"menu\".",
   "order-flow.048": "➕ New product",
-  "order-flow.049": "🔎 \"{0}\" was not found in your catalog.\n\nWhat would you like to do?\n\n1️⃣ This is a new product — would you like me to add it to your catalog?\n2️⃣ This is another name for an existing product — please tell me which product it is.",
+  "order-flow.049": "🔎 \"{0}\" was not found in your catalog.\n\n1️⃣ A new product? Tap the button below.\n2️⃣ Another name for an existing product? Pick it below, or type its name.\n\nType \"cancel\" to stop.",
   "order-flow.050": "Reply YES to save, or EDIT to fix.",
   "order-flow.051": "{0}Please pick below:",
   "order-flow.052": "🌟 {0} has {1} orders — would you like to apply a {2}% loyalty discount?",

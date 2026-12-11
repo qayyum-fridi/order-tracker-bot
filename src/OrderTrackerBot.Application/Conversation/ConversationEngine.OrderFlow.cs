@@ -27,19 +27,35 @@ public partial class ConversationEngine
     private static List<ProductSuggestion> BuildSuggestions(IReadOnlyList<CatalogEntry> catalog, IReadOnlyList<string> nearestLabels, int titleMax = ButtonTitleMax)
     {
         var result = new List<ProductSuggestion>();
-        foreach (var label in nearestLabels)
+        var names = DistinctiveNames(nearestLabels);
+        for (var i = 0; i < nearestLabels.Count; i++)
         {
+            var label = nearestLabels[i];
             var entry = catalog.FirstOrDefault(c => c.Label == label);
             if (entry is null) continue;
             var price = " Rs." + entry.Product.Price.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
             var room = titleMax - price.Length;
             if (room < 4) continue;
-            var name = label.Length <= room ? label : label[..(room - 1)] + "…";
+            var name = names[i].Length <= room ? names[i] : names[i][..(room - 1)] + "…";
             var title = name + price;
             if (result.Any(r => r.Title == title)) continue;
             result.Add(new ProductSuggestion { Title = title, Label = label });
         }
         return result;
+    }
+
+    /// <summary>
+    /// The name each button shows. Leading words that every label shares ("3 Piece - Embroidered") are dropped, so the words that tell the
+    /// products apart survive the button's character cut. A label that is only the shared part keeps its full name.
+    /// </summary>
+    internal static IReadOnlyList<string> DistinctiveNames(IReadOnlyList<string> labels)
+    {
+        var tokens = labels.Select(l => l.Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToList();
+        if (tokens.Count < 2) return labels.ToList();
+        var minLength = tokens.Min(t => t.Length);
+        var shared = 0;
+        while (shared < minLength && tokens.All(t => string.Equals(t[shared], tokens[0][shared], StringComparison.OrdinalIgnoreCase))) shared++;
+        return tokens.Select((t, i) => t.Length > shared ? string.Join(' ', t.Skip(shared)) : labels[i]).ToList();
     }
 
     private async Task<List<CatalogEntry>> LoadCatalogAsync(Seller seller, CancellationToken ct)
