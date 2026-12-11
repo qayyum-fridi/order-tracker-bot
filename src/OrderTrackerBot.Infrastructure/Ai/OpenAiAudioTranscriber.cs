@@ -28,9 +28,17 @@ public class OpenAiAudioTranscriber : IAudioTranscriber
     // The speech model reads at most ~224 tokens of prompt; the style hint comes first, names fill what is left.
     private const int MaxPromptChars = 600;
 
+    /// <summary>
+    /// Commerce words a seller says on almost every note, spelled in Roman Urdu and Urdu script so the model writes them the same way the
+    /// bot reads them. They are a spelling hint only: nothing is decided from them.
+    /// </summary>
+    internal const string CommerceTerms =
+        "Common terms: udhaar (ادھار), advance (ایڈوانس), baqi (باقی), cancel (کینسل), delivery (ڈیلیوری), rupay (روپے), paid (پیڈ), shipped (شپڈ).";
+
+    /// <summary>The style hint, then the commerce terms, then as many seller names as fit (the names are the part that varies per seller).</summary>
     internal static string BuildPrompt(string stylePrompt, IReadOnlyList<string>? vocabulary)
     {
-        var prompt = stylePrompt ?? "";
+        var prompt = WithCommerceTerms(stylePrompt);
         if (vocabulary is null || vocabulary.Count == 0) return prompt;
 
         var names = new List<string>();
@@ -42,6 +50,13 @@ public class OpenAiAudioTranscriber : IAudioTranscriber
             length += name.Length + 2;
         }
         return names.Count == 0 ? prompt : $"{prompt} Names: {string.Join(", ", names)}.";
+    }
+
+    /// <summary>The style hint with the commerce terms appended once (not twice if the configured hint already has them).</summary>
+    internal static string WithCommerceTerms(string? stylePrompt)
+    {
+        var style = (stylePrompt ?? "").Trim();
+        return style.Contains("udhaar", StringComparison.OrdinalIgnoreCase) ? style : $"{style} {CommerceTerms}".Trim();
     }
 
     // gpt-transcribe / gpt-live-transcribe take the seller's names as separate keyword hints and the expected languages;
@@ -73,7 +88,7 @@ public class OpenAiAudioTranscriber : IAudioTranscriber
         };
 
         var hinted = UsesHintsFor(model) && withHints;
-        var prompt = hinted ? _options.TranscriptionPrompt : BuildPrompt(_options.TranscriptionPrompt, vocabulary);
+        var prompt = hinted ? WithCommerceTerms(_options.TranscriptionPrompt) : BuildPrompt(_options.TranscriptionPrompt, vocabulary);
         if (!string.IsNullOrWhiteSpace(prompt)) form.Add(new StringContent(prompt), "prompt");
 
         if (hinted)

@@ -456,6 +456,8 @@ public partial class ConversationEngine
         // Bot vocabulary first (the keyword list is capped): "catalog mein add kar dein" was heard as "address mein".
         var names = new List<string> { "catalog", "product", "products", "order", "delivery" };
         if (!string.IsNullOrWhiteSpace(seller.BusinessName)) names.Add(seller.BusinessName);
+        // The shop's category ("Garments", "Hardware"...) tells the model which words to expect in this seller's notes.
+        names.Add(IndustryProfiles.Resolve(seller.BusinessType).Title);
         // The speech model takes about 50 keywords and drops the tail, so the order matters: products the seller really sells (most often, then most
         // recently, from their last 200 orders), then the customers with the latest orders, then the rest of the catalog and the older customers.
         var sold = await _db.Orders.Where(o => o.SellerId == seller.Id && o.Status != OrderStatus.Cancelled).OrderByDescending(o => o.Id).Take(200)
