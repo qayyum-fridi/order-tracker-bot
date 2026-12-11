@@ -91,14 +91,15 @@ public class NextActionEngineTests : IDisposable
     }
 
     [Fact]
-    public async Task AfterACustomerCorrection_TheBarOffersAnOrderForThemAndTheirHistory()
+    public async Task AfterACustomerCorrection_TheBarOffersOneOrderForThem()
     {
         using var db = _dbFactory.CreateContext();
         await SeedAsync(db);
 
         await Engine(db).HandleIncomingMessageAsync(Phone, "Sara ka phone 03005556666", default);
 
-        Assert.Equal(new[] { "order for Sara", "Sara ka order", "📋 Menu" }, Assert.Single(_bars));
+        // "order for Sara" and "Sara ka order" are the same suggestion: one button only.
+        Assert.Equal(new[] { "order for Sara", "📋 Menu" }, Assert.Single(_bars));
     }
 
     [Fact]
