@@ -4,7 +4,7 @@
   "supplier.003": "\"{0}\" catalog mein nahi mila — kuch save nahi kiya. Products dekhne ke liye \"catalog\" likhein.",
   "supplier.004": "Product aur supplier ka naam alag nahi kar saka. {0}",
   "supplier.005": "Supplier ka naam 60 harf se chhota aur ek baar mein {0} se kam products likhein.",
-  "supplier.006": "✅ Supplier \"{0}\" save ho gaya:\n{1}\n\nAb \"kis supplier ka maal zyada bika\" ya \"suppliers\" likh kar hisaab dekhein. Badalne ke liye wohi command dobara likhein; hatane ke liye \"supplier remove {2}\".",
+  "supplier.006": "✅ Supplier \"{0}\" save ho gaya:\n{1}\n\nAb \"kis supplier ka maal zyada bika\" ya \"suppliers\" likh kar hisaab dekhein. Badalne ke liye wohi cheez dobara likhein; hatane ke liye \"supplier remove {2}\".",
   "supplier.007": "Courier fee ki raqam theek nahi lagti. Jaise likhein: courier fee 12 250",
   "supplier.008": "✅ Order #{0} ({1}) — courier fee {2} note kar li{3}.\n{4}Yeh sirf aap ke record ke liye hai (customer ki receipt par nahi aata). Poora hisaab: \"courier fee report\".{5}",
   "supplier.009": "🚚 Courier fee ({0}): kisi parcel ki courier fee likhi nahi. Likhne ke liye: \"courier fee 12 250\" (order 12 ka courier bill Rs.250).",

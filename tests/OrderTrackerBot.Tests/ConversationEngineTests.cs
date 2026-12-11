@@ -1387,7 +1387,7 @@ public class ConversationEngineTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "Next ➜", default);
         await engine.HandleIncomingMessageAsync(Phone, "Next ➜", default);
 
-        Assert.Contains("guide kahan se shuru", buttons[0]);
+        Assert.Contains("Aasaan guide", buttons[0]);
         Assert.Contains("Step 1/4", buttons[1]);
         Assert.Contains("Step 2/4", buttons[2]);
         Assert.Contains("Step 3/4", buttons[3]);
@@ -1407,7 +1407,7 @@ public class ConversationEngineTests : IDisposable
 
         await engine.HandleIncomingMessageAsync(Phone, "guide", default);
 
-        Assert.Equal(new[] { "Poora guide", "Sirf orders" }, labels);
+        Assert.Equal(new[] { "Poora guide", "Main Menu" }, labels);
     }
 
     [Fact]

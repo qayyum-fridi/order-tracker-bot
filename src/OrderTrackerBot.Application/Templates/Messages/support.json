@@ -7,7 +7,7 @@
   "support.006": "⚠️ Instagram par reply nahi ja saka (connection expire ho gaya ho sakta hai — \"connect instagram\" dobara karein).\nTab tak yeh reply copy kar ke khud comment par bhej dein 👇",
   "support.007": "✅ Reply save ho gaya — {0} ko forward kar dein 👇",
   "support.008": "💬 Koi open query nahi. 🎉\n\nJab customer kuch poochay, us ka sawal forward kar dein, jaise:\n\"mera order kab aayega? — Bilal ne poocha\"",
-  "support.009": "💬 Open Queries ({0}):\n\n{1}\n\n\"mark 2 resolved\" ya reply draft karne ke liye number bhejein.",
+  "support.009": "💬 Open Queries ({0}):\n\n{1}\n\n\"mark 2 resolved\" ya reply likhne karne ke liye number bhejein.",
   "support.010": "Query #{0} nahi mili — \"support queries\" dobara dekhein.",
   "support.011": "Query #{0} nahi mili — \"support queries\" se list dekhein.",
   "support.012": "✅ Query #{0} ({1}) RESOLVED.",
