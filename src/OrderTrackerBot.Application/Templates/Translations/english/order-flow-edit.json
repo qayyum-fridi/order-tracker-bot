@@ -16,5 +16,5 @@
   "order-flow.edit.018": "❓ Sorry, I didn't understand that. Please enter numbers only, for example: {0}",
   "order-flow.edit.019": "🏷️ Type the new price for this item (per piece), for example: 1500\nThis is only this order's price, the catalog does not change.",
   "order-flow.edit.020": "🏷️ Which item's price? Type the item number and the new price (per piece), for example: 2 1500\n{0}\nThis is only this order's price, the catalog does not change.",
-  "order-flow.edit.021": "Sorry, the price must be between 0 and {0}. Please type it again, for example: 1500."
+  "order-flow.edit.021": "The price must be between 0 and {0}. Please type it again, for example: 1500."
 }

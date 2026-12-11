@@ -130,7 +130,7 @@ public class DateRangeEngineTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "kuch samajh nahi", default);
 
         var reply = Assert.Single(_text);
-        Assert.Contains("tareekh samajh nahi aayi", reply);
+        Assert.Contains("tareekh samajh nahi aayi", reply, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("1 January se aaj tak", reply);
         Assert.Equal(ConversationState.AwaitingCustomDateRange, (await db.Sellers.AsNoTracking().Include(s => s.Session).FirstAsync()).Session!.State);
     }

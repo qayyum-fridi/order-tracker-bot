@@ -41,7 +41,7 @@
   "support.040": "💬 گاہک کا سوال سمجھ آ گیا — {0}\n❓ \"{1}\"",
   "support.041": "{0} کو آرڈر کیا",
   "receipt-settings.001": "🧾 رسید کی ترتیبات\nسائز: {0}\nلوگو: {1}\nبینر: {2}\nہیڈر: {3}\nرابطہ: {4}\nفوٹر: {5}\nای میل: {6}{7}\n\nبدلنے کے لیے:\n• logo یا banner: تصویر بھیجیں، کیپشن میں \"logo\" یا \"banner\" (ہٹانے کے لیے: remove logo)\n• receipt header Gulberg Branch · Est. 2015  (ہٹانے کے لیے: receipt header off)\n• receipt contact 0300-1234567 · ali@shop.com  (ہٹانے کے لیے: receipt contact off)\n• receipt size 80mm  (یا 58mm / A5 / A4)\n• receipt footer شکریہ، دوبارہ تشریف لائیں  (کوئی بھی متن، 4 لائنوں تک؛ ہٹانے کے لیے: receipt footer off)\n• note 12 gift wrap  (آرڈر کا نوٹ، رسید پر بھی چھپتا ہے؛ ہٹانے کے لیے: note 12 off)\n• email ali@shop.com، پھر: email receipt 12  (ای میل بھیجنے کے لیے؛ رسید پر چھپانے کے لیے receipt contact)\n• printer  (پرنٹ کرنے کا طریقہ)",
-  "receipt-settings.002": "معذرت، سائز سمجھ نہیں آیا۔ لکھیں: receipt size 80mm، receipt size 58mm، receipt size A5 یا receipt size A4۔",
+  "receipt-settings.002": "سائز سمجھ نہیں آیا۔ لکھیں: receipt size 80mm، receipt size 58mm، receipt size A5 یا receipt size A4۔",
   "receipt-settings.003": "✅ رسید اب {0} میں بنے گی۔ دیکھنے کے لیے \"receipt\" لکھیں۔{1}",
   "receipt-settings.004": "✅ رسید کی آخری لائن اب ڈیفالٹ (Thank you) ہوگی۔",
   "receipt-settings.005": "فوٹر لکھیں، جیسے: receipt footer شکریہ! 7 دن میں واپسی۔",

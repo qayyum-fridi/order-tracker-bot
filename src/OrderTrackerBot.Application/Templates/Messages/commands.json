@@ -5,7 +5,7 @@
   "commands.004": "💵 Kitne purane pending dekhne hain?",
   "commands.005": "📈 Konsi time period dekhna chahte hain? (\"last 30 days\" bhi likh sakte hain)",
   "commands.006": "📉 Kitne din se koi order nahi aaya?",
-  "commands.007": "Maaf kijiye, yeh command samajh nahi aaya. Tamam commands dekhne ke liye \"help\" likhein.",
+  "commands.007": "Yeh command samajh nahi aaya. Tamam commands dekhne ke liye \"help\" likhein.",
   "commands.008": "Koi pending order nahi hai.",
   "commands.009": "📦 Pending Orders ({0}):\n\n{1}\n\nOrder ka status badalne ke liye likhein: \"mark 1 shipped\"",
   "commands.010": "🧾 {0} hisaab — {1}\n\n• Orders: {2}\n• Delivered: {3}\n• Shipped: {4}\n• Pending: {5}\n{6}• COD se wasool raqam: {7}\n• Prepaid se mili raqam: {8}\n• Kul sale ({9}): {10}\n{11}{12}{13}\n{14}",

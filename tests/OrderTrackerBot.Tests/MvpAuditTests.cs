@@ -180,7 +180,7 @@ public class MvpAuditTests : IDisposable
         Assert.Empty(db.Orders);
         Assert.Equal(ConversationState.AwaitingOrderConfirmation, db.Sessions.AsNoTracking().Single().State);
         Assert.NotNull(SessionContextData.FromJson(db.Sessions.AsNoTracking().Single().ContextJson).PendingOrder);
-        Assert.Contains(_sent, m => m.Contains("stock kam") && m.Contains(ConversationEngine.ShortStockSaveTap));
+        Assert.Contains(_sent, m => m.Contains("stock kam", StringComparison.OrdinalIgnoreCase) && m.Contains(ConversationEngine.ShortStockSaveTap));
         await Say(e, ConversationEngine.ShortStockSaveTap);
         Assert.Single(db.Orders);
     }

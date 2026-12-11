@@ -2,7 +2,7 @@
   "flows.001": "✅ {0} COD collected — payment marked PAID{1}",
   "flows.002": "📅 Konsi dates ke beech? (jaise \"1 May se 15 May\")",
   "flows.003": "Theek hai, tareekh ka sawal band kar diya.",
-  "flows.004": "Maaf kijiye, tareekh samajh nahi aayi. Barae meherbani likhein: \"1 May se 15 May\", \"1 January se aaj tak\", \"pichle 3 mahine\" ya \"last quarter\". Rokne ke liye \"cancel\".",
+  "flows.004": "Tareekh samajh nahi aayi. Barae meherbani likhein: \"1 May se 15 May\", \"1 January se aaj tak\", \"pichle 3 mahine\" ya \"last quarter\". Rokne ke liye \"cancel\".",
   "flows.005": "Is period mein koi order nahi mila. Aaj ke orders dekhne ke liye \"orders today\" likhein.",
   "flows.006": "{0}+ din se sab products mein order aaya hai — koi slow mover nahi.",
   "flows.007": "Koi COD pending nahi hai.",

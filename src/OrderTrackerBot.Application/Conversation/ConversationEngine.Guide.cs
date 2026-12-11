@@ -13,7 +13,7 @@ public partial class ConversationEngine
     private static readonly string[] GuideStepButtons = { "Next ➜", "Guide band karein" };
 
     private static string GuideOrdersBodyFor(Seller? seller) =>
-        MessageTemplates.Get("guide.004", IndustryProfiles.Resolve(seller?.BusinessType).OrderExample);
+        MessageTemplates.Get("guide.004", IndustryProfiles.Resolve(seller?.BusinessType).OrderExample, IndustryProfiles.Resolve(seller?.BusinessType).SpokenOrder);
 
     /// <summary>The 4-step guide; step 1's order example is the one of the seller's kind of shop.</summary>
     private static string[] GuideStepsFor(Seller? seller)
@@ -21,7 +21,7 @@ public partial class ConversationEngine
         return new[]
         {
             MessageTemplates.Get("guide.006", GuideOrdersBodyFor(seller)),
-            MessageTemplates.Get("guide.007"),
+            MessageTemplates.Get("guide.007", IndustryProfiles.Resolve(seller?.BusinessType).SimpleProduct, IndustryProfiles.Resolve(seller?.BusinessType).SpokenProduct),
             MessageTemplates.Get("guide.008"),
             MessageTemplates.Get("guide.009")
         };

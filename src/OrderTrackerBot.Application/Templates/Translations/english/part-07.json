@@ -41,7 +41,7 @@
   "support.040": "💬 Customer query understood — {0}\n❓ \"{1}\"",
   "support.041": "ordered on {0}",
   "receipt-settings.001": "🧾 Receipt settings\nSize: {0}\nLogo: {1}\nBanner: {2}\nHeader: {3}\nContact: {4}\nFooter: {5}\nEmail: {6}{7}\n\nTo change:\n• logo or banner: send a picture with the caption \"logo\" or \"banner\" (to remove: remove logo)\n• receipt header Gulberg Branch · Est. 2015  (to remove: receipt header off)\n• receipt contact 0300-1234567 · ali@shop.com  (to remove: receipt contact off)\n• receipt size 80mm  (or 58mm / A5 / A4)\n• receipt footer Thank you, come again  (any text, up to 4 lines; to remove: receipt footer off)\n• note 12 gift wrap  (the order's note, also printed on the receipt; to remove: note 12 off)\n• email ali@shop.com, then: email receipt 12  (to send by email; to print on the receipt, use receipt contact)\n• printer  (how to print)",
-  "receipt-settings.002": "Sorry, I did not understand the size. Write: receipt size 80mm, receipt size 58mm, receipt size A5 or receipt size A4.",
+  "receipt-settings.002": "I did not understand the size. Write: receipt size 80mm, receipt size 58mm, receipt size A5 or receipt size A4.",
   "receipt-settings.003": "✅ The receipt will now be made in {0}. Type \"receipt\" to see it.{1}",
   "receipt-settings.004": "✅ The last line of the receipt will now be the default (Thank you).",
   "receipt-settings.005": "Write the footer, for example: receipt footer Thank you! Come back within 7 days.",

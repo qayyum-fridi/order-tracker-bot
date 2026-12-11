@@ -72,25 +72,22 @@ public class MessageTranslationsTests
     {
         var steps = new[]
         {
-            MessageTemplates.Get("guide.006", MessageTemplates.Get("guide.004", "Hamza, 1 fast charger 20w, 03001234567, Saddar Rawalpindi")),
-            MessageTemplates.Get("guide.007"),
+            MessageTemplates.Get("guide.006", MessageTemplates.Get("guide.004", "Hamza, 1 fast charger 20w, 03001234567, Saddar Rawalpindi", "Hamza ke liye 1 fast charger 20w")),
+            MessageTemplates.Get("guide.007", "Smart Watch - 5500", "Smart Watch ki qeemat 5500 rupay"),
             MessageTemplates.Get("guide.008"),
             MessageTemplates.Get("guide.009")
         };
-        var roman = string.Join("\n\n", steps);
-
-        Assert.True(MessageTranslations.TryTranslate(roman, Lang.UrduScript, out var urdu));
-        Assert.Contains("مرحلہ 1/4", urdu);
-        Assert.Contains("مرحلہ 2/4", urdu);
-        Assert.Contains("مرحلہ 4/4", urdu);
-        Assert.Contains("گاہک کا پیغام", urdu);
-        Assert.Contains("03001234567", urdu);
-        Assert.DoesNotContain("Customer ka message", urdu);
-        Assert.DoesNotContain("Orders Dekhna", urdu);
-
-        Assert.True(MessageTranslations.TryTranslate(roman, Lang.English, out var english));
-        Assert.Contains("Step 2/4 — Seeing Orders", english);
-        Assert.DoesNotContain("Orders Dekhna", english);
+        // Each step is sent as its own message (a step has blank lines inside, so it is not joined with the others).
+        foreach (var (step, number) in steps.Select((x, i) => (x, i + 1)))
+        {
+            Assert.True(MessageTranslations.TryTranslate(step, Lang.UrduScript, out var urdu), step);
+            Assert.Contains($"مرحلہ {number}/4", urdu);
+            Assert.True(MessageTranslations.TryTranslate(step, Lang.English, out var english), step);
+            Assert.Contains($"Step {number}/4", english);
+        }
+        Assert.True(MessageTranslations.TryTranslate(steps[0], Lang.UrduScript, out var first));
+        Assert.Contains("03001234567", first);
+        Assert.DoesNotContain("Likh kar", first);
     }
 
     [Fact]

@@ -1,5 +1,5 @@
 {
-  "business.name.invalid": "Maaf kijiye, \"{0}\" dukaan ka naam maloom nahi hota.\n\nBarae meherbani apni dukaan ka naam likhein, jaise: Ali Clothing",
+  "business.name.invalid": "\"{0}\" dukaan ka naam maloom nahi hota.\n\nBarae meherbani apni dukaan ka naam likhein, jaise: Ali Clothing",
   "product.cost.ask": "💡 Profit ka sahi hisaab rakhne ke liye product ki cost price (kharid ki qeemat) bhi bata sakte hain. Save karne se pehle is tarah likhein:\ncost 1400",
   "product.pending.dropped": "ℹ️ \"{0}\" save nahi hua, kyunke aapki taraf se \"yes\" ki tasdeeq nahi mili. Agar aap product save karna chahte hain, to uski tafseel dobara bhejein.",
   "product.pending.expired": "ℹ️ \"{0}\" save nahi hua, kyunke tasdeeq der se aayi. Barae meherbani product ki tafseel dobara bhejein.",

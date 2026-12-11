@@ -640,7 +640,7 @@ public class MockupFeatureTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "yes", default);
         Assert.Equal(2, await StockOf(db, "Shirt"));
         Assert.Equal(ordersBefore, await db.Orders.CountAsync());
-        Assert.Contains(_sent, m => m.Contains("stock kam hai") && m.Contains("stock 2, order 3"));
+        Assert.Contains(_sent, m => m.Contains("stock kam hai", StringComparison.OrdinalIgnoreCase) && m.Contains("stock 2, order 3"));
         // The draft is kept (F8): the seller edits it or saves anyway. Here it is dropped on purpose.
         Assert.Equal(ConversationState.AwaitingOrderConfirmation, db.Sessions.AsNoTracking().Single().State);
         await engine.HandleIncomingMessageAsync(Phone, "cancel", default);
@@ -2148,7 +2148,7 @@ public class MockupFeatureTests : IDisposable
 
         Assert.Equal(1, await db.Orders.CountAsync(o => o.Status == OrderStatus.Pending));
         Assert.NotEqual(ConversationState.AwaitingVoiceConfirmation, (await db.Sessions.FirstAsync()).State);
-        Assert.Contains(_sent, m => m.Contains("samajh nahi aaya"));
+        Assert.Contains(_sent, m => m.Contains("samajh nahi aaya", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -2782,7 +2782,7 @@ public class MockupFeatureTests : IDisposable
         await engine.HandleAudioMessageAsync(Phone, "voice-ctx");
 
         Assert.False(await db.Products.AnyAsync());
-        Assert.Contains(_sent, m => m.Contains("samajh nahi aaya"));
+        Assert.Contains(_sent, m => m.Contains("samajh nahi aaya", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -2808,7 +2808,7 @@ public class MockupFeatureTests : IDisposable
 
         await voice.HandleAudioMessageAsync(Phone, "voice-ctx");
 
-        Assert.Contains(_sent, m => m.Contains("samajh nahi aaya"));
+        Assert.Contains(_sent, m => m.Contains("samajh nahi aaya", StringComparison.OrdinalIgnoreCase));
         _ai.Verify(a => a.InterpretVoiceAsync(It.IsAny<AiVoiceContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         Assert.Equal(0, await db.Orders.CountAsync());
     }

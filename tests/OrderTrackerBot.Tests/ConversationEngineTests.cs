@@ -1692,7 +1692,7 @@ public class ConversationEngineTests : IDisposable
 
         await engine.HandleIncomingMessageAsync(Phone, "hmm kya likhoon", default);
 
-        Assert.Contains(_sentMessages, m => m.Contains("samajh nahi aaya") && m.Contains("Order darj"));
+        Assert.Contains(_sentMessages, m => m.Contains("samajh nahi aaya", StringComparison.OrdinalIgnoreCase) && m.Contains("Order darj"));
         Assert.False((await db.Sellers.FirstAsync()).OnboardingComplete);
         Assert.Equal(ConversationState.OnboardingAddProduct, (await db.Sessions.FirstAsync()).State);
     }

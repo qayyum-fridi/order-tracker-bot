@@ -1,6 +1,6 @@
 {
   "receipt-settings.001": "🧾 Receipt settings\nSize: {0}\nLogo: {1}\nBanner: {2}\nHeader: {3}\nContact: {4}\nFooter: {5}\nEmail: {6}{7}\n\nBadalne ke liye:\n• logo ya banner: tasveer bhejein, caption mein \"logo\" ya \"banner\"  (hatane ke liye: remove logo)\n• receipt header Gulberg Branch · Est. 2015  (hatane ke liye: receipt header off)\n• receipt contact 0300-1234567 · ali@shop.com  (hatane ke liye: receipt contact off)\n• receipt size 80mm  (ya 58mm / A5 / A4)\n• receipt footer Shukriya, dobara tashreef layein  (apna koi bhi text, 4 lines tak; hatane ke liye: receipt footer off)\n• note 12 gift wrap  (order ka note, receipt par bhi chhapta hai; hatane ke liye: note 12 off)\n• email ali@shop.com, phir: email receipt 12  (email bhejne ke liye; receipt par chhapne ke liye receipt contact)\n• printer  (print karne ka tareeqa)",
-  "receipt-settings.002": "Maaf kijiye, size samajh nahi aaya. Likhein: receipt size 80mm, receipt size 58mm, receipt size A5 ya receipt size A4.",
+  "receipt-settings.002": "Size samajh nahi aaya. Likhein: receipt size 80mm, receipt size 58mm, receipt size A5 ya receipt size A4.",
   "receipt-settings.003": "✅ Receipt ab {0} mein banegi. \"receipt\" likh kar dekhein.{1}",
   "receipt-settings.004": "✅ Receipt ki aakhri line ab default (Thank you) hogi.",
   "receipt-settings.005": "Footer likhein, jaise: receipt footer Shukriya! Wapsi 7 din mein.",

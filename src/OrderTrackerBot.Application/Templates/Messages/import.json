@@ -6,7 +6,7 @@
   "import.005": "File download nahi ho saki — dobara bhej dein.",
   "import.006": "File 5 MB se badi hai — usay do hisson mein baant kar bhejein.",
   "import.007": "File khul nahi saki — woh Excel (.xlsx / .xls), CSV ya ODS honi chahiye aur kharab nahi honi chahiye. Template ke liye \"import\" likhein.",
-  "import.008": "Maaf kijiye, is file mein customers ya products ki list samajh nahi aayi. Products ke liye naam (Product / Item) aur Price (Rate / Qeemat) wale columns chahiye; customers ke liye Name aur Phone (ya City / Address). Headings sheet ki pehli rows mein honi chahiye. Template ke liye \"import\" likhein.",
+  "import.008": "Is file mein customers ya products ki list samajh nahi aayi. Products ke liye naam (Product / Item) aur Price (Rate / Qeemat) wale columns chahiye; customers ke liye Name aur Phone (ya City / Address). Headings sheet ki pehli rows mein honi chahiye. Template ke liye \"import\" likhein.",
   "import.009": "File mein {0} se zyada rows hain — usay chhoti files mein baant kar bhejein.",
   "import.010": "Theek hai, kuch save nahi kiya.{0}",
   "import.011": "✅ Import ho gaya: {0}.\nDekhne ke liye \"customers\" / \"catalog\" · Ghalti ho to \"undo\".",

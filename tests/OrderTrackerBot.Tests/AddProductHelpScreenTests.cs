@@ -91,4 +91,18 @@ public class IndustryExampleTests
         var hits = MessageTemplates.All.Where(t => words.Any(w => t.Value.Contains(w, StringComparison.OrdinalIgnoreCase))).Select(t => t.Key).ToList();
         Assert.True(hits.Count == 0, "Examples come from the shop profile (IndustryProfiles), not the template: " + string.Join(", ", hits));
     }
+
+    [Fact]
+    public void TheGuide_ShowsATextAndAVoiceExample_ForEachShopKind()
+    {
+        foreach (var shop in IndustryProfiles.All.Append(IndustryProfiles.General))
+        {
+            var order = MessageTemplates.Get("guide.004", shop.OrderExample, shop.SpokenOrder);
+            var product = MessageTemplates.Get("guide.007", shop.SimpleProduct, shop.SpokenProduct);
+            Assert.Contains(shop.OrderExample, order);
+            Assert.Contains("voice", order, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains(shop.SpokenProduct, product);
+            Assert.DoesNotContain("{", order + product);
+        }
+    }
 }

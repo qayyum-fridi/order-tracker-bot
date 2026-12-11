@@ -58,6 +58,20 @@ public sealed record IndustryProfile(
     /// <summary>The name of <see cref="SecondProduct"/> ("Cooking Oil 5L"), for hints that list two products.</summary>
     public string SecondName => ProductLines.Select(l => l.Split(" - ")[0]).FirstOrDefault(n => n != MainName) ?? MainName;
 
+    /// <summary>The example order as it is said aloud: "Ayesha ke liye 2 lawn suit aur 1 formal shirt".</summary>
+    public string SpokenOrder
+    {
+        get
+        {
+            var parts = OrderExample.Split(',', StringSplitOptions.TrimEntries);
+            var items = parts.Skip(1).TakeWhile(p => !char.IsDigit(p[0]) || p.Contains(' ')).Where(p => p.Contains(' ')).ToList();
+            return items.Count == 0 ? OrderExample : parts[0] + " ke liye " + string.Join(" aur ", items);
+        }
+    }
+
+    /// <summary>The simple example as it is said aloud: "Smart Watch ki qeemat 5500 rupay".</summary>
+    public string SpokenProduct => SimpleProduct.Split(" - ") is { Length: 2 } p ? $"{p[0]} ki qeemat {p[1]} rupay" : SimpleProduct;
+
     private Regex? _aliases;
     internal bool Matches(string text) => (_aliases ??= new Regex(@"(?<![\p{L}\p{N}])(?:" + Aliases + @")(?![\p{L}\p{N}])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)).IsMatch(text);
 }
