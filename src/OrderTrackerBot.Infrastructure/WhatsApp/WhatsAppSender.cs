@@ -276,6 +276,33 @@ public class WhatsAppSender : IWhatsAppSender
         }, cancellationToken);
     }
 
+    public async Task SendTypingIndicatorAsync(string inboundMessageId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(_options.AccessToken) || string.IsNullOrEmpty(inboundMessageId)) return;
+        try
+        {
+            var url = $"{_options.GraphApiBaseUrl.TrimEnd('/')}/{_options.PhoneNumberId}/messages";
+            var request = new HttpRequestMessage(HttpMethod.Post, url)
+            {
+                Content = JsonContent.Create(new
+                {
+                    messaging_product = "whatsapp",
+                    status = "read",
+                    message_id = inboundMessageId,
+                    typing_indicator = new { type = "text" }
+                })
+            };
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _options.AccessToken);
+            using var response = await _httpClient.SendAsync(request, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+                _logger.LogInformation("WhatsApp typing indicator not shown ({Status}).", (int)response.StatusCode);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogInformation(ex, "WhatsApp typing indicator failed; the voice note continues.");
+        }
+    }
+
     private async Task<bool> PostAsync(string toPhoneNumber, string logText, object payload, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(_options.AccessToken))

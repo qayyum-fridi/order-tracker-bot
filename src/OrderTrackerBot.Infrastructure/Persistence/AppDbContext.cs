@@ -6,7 +6,9 @@ namespace OrderTrackerBot.Infrastructure.Persistence;
 
 public class AppDbContext : DbContext, IAppDbContext
 {
-    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+    private readonly ISellerDataCache? _sellerCache;
+
+    public AppDbContext(DbContextOptions<AppDbContext> options, ISellerDataCache? sellerCache = null) : base(options) => _sellerCache = sellerCache;
 
     public DbSet<Seller> Sellers => Set<Seller>();
     public DbSet<ConversationSession> Sessions => Set<ConversationSession>();
@@ -62,6 +64,11 @@ public class AppDbContext : DbContext, IAppDbContext
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
+        // Sellers whose customers or orders change: their cached customer snapshot is dropped once the save has gone through.
+        var touchedSellers = ChangeTracker.Entries()
+            .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+            .Select(e => e.Entity switch { Customer c => c.SellerId, Order o => o.SellerId, _ => 0 })
+            .Where(id => id != 0).Distinct().ToList();
         var now = DateTime.UtcNow;
         var changed = new HashSet<Order>();
         foreach (var entry in ChangeTracker.Entries<Order>())
@@ -88,7 +95,10 @@ public class AppDbContext : DbContext, IAppDbContext
         foreach (var entry in ChangeTracker.Entries<ConfirmationRecord>())
             if (entry.State == EntityState.Modified)
                 entry.Entity.Version++;
-        return await base.SaveChangesAsync(cancellationToken);
+        var saved = await base.SaveChangesAsync(cancellationToken);
+        if (_sellerCache is not null)
+            foreach (var sellerId in touchedSellers) _sellerCache.Invalidate(sellerId);
+        return saved;
     }
 
     /// <summary>Every money column gets an explicit SQL Server precision (18,2), so none is left to the provider default (EF warning: silent truncation).</summary>

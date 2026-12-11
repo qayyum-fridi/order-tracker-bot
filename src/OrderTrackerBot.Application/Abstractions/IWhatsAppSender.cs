@@ -20,6 +20,12 @@ public interface IWhatsAppSender
     Task SendTextMessageAsync(string toPhoneNumber, string text, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Shows the "typing…" bubble to the seller while their voice note is being read. Best effort: never throws, and senders that
+    /// cannot show it (or wrappers that do not forward it) simply do nothing.
+    /// </summary>
+    Task SendTypingIndicatorAsync(string inboundMessageId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    /// <summary>
     /// Opens a WhatsApp Flow (in-chat form). <paramref name="flowKind"/> is "product", "customer" or "order" and comes back
     /// as the flow_token on submit. Returns false when that form's Flow id isn't configured or Meta rejected it.
     /// </summary>

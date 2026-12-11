@@ -43,6 +43,9 @@ internal sealed class TranslatingSender : IWhatsAppSender
         return language == Lang.RomanUrdu ? null : language;
     }
 
+    public Task SendTypingIndicatorAsync(string inboundMessageId, CancellationToken cancellationToken = default) =>
+        _inner.SendTypingIndicatorAsync(inboundMessageId, cancellationToken);
+
     public async Task SendTextMessageAsync(string toPhoneNumber, string text, CancellationToken cancellationToken = default)
     {
         var target = TargetFor(toPhoneNumber);

@@ -169,6 +169,8 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- A new topic: when the owner ignores the question and gives a new command or question ('aaj ke orders dikhao'), return that action (show_orders), not a mid-flow one.\n" +
         "Without a waiting question, never return these four.\n";
 
+    internal const int MaxCompletionTokens = 600;
+
     private const string SurenessPrompt =
         "SURENESS: for every entry give score = how sure you are, from 0 to 10, that its action is what the owner means (10 = certain, 5 = it could easily be something else, 0 = a guess), " +
         "and alternatives = up to 2 OTHER actions from the list that could also fit the message, each with its own score (an empty list when nothing else fits). " +
@@ -204,7 +206,9 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
                     new JsonObject { ["role"] = "system", ["content"] = SellerIndustry.Fill(system) },
                     new JsonObject { ["role"] = "user", ["content"] = UserContent(text, image) }
                 },
-                ["response_format"] = Schema(midFlow)
+                ["response_format"] = Schema(midFlow),
+                // One action and its fields fit well inside this; a runaway answer ends here instead of holding the reply back.
+                ["max_completion_tokens"] = MaxCompletionTokens
             };
             using var response = await OpenAiRetry.PostAsync(_http, _options, "chat/completions", body, _options.Model, RetryDelay, _logger, cancellationToken);
             var payload = await response.Content.ReadFromJsonAsync<JsonObject>(cancellationToken: cancellationToken);

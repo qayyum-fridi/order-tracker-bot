@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using OrderTrackerBot.Application.Abstractions;
@@ -22,19 +21,47 @@ public sealed class WebhookMessageGate
     private const int ClaimAttempts = 3;
     private static readonly TimeSpan ClaimRetryDelay = TimeSpan.FromMilliseconds(200);
 
-    private static readonly ConcurrentDictionary<string, SemaphoreSlim> SenderLocks = new();
+    /// <summary>
+    /// One entry per sender that is waiting or running. Users counts those holding or queued on the gate; the entry is removed
+    /// when the last one leaves, so the map stays small on a long-running host (no idle semaphores pile up).
+    /// </summary>
+    private sealed class SenderLock
+    {
+        public readonly SemaphoreSlim Gate = new(1, 1);
+        public int Users;
+    }
+
+    private static readonly Dictionary<string, SenderLock> SenderLocks = new();
+    private static readonly object LocksSync = new();
     private readonly IServiceScopeFactory _scopes;
 
     public WebhookMessageGate(IServiceScopeFactory scopes) => _scopes = scopes;
 
+    /// <summary>True while this sender has a lock entry (a message of theirs is running or queued).</summary>
+    public static bool IsTracked(string sender)
+    {
+        lock (LocksSync) return SenderLocks.ContainsKey(sender);
+    }
+
     /// <summary>True while an earlier message from this sender is still being handled.</summary>
-    public bool IsBusy(string sender) => SenderLocks.TryGetValue(sender, out var gate) && gate.CurrentCount == 0;
+    public bool IsBusy(string sender)
+    {
+        lock (LocksSync) return SenderLocks.TryGetValue(sender, out var entry) && entry.Gate.CurrentCount == 0;
+    }
 
     /// <summary>Returns false (and skips <paramref name="handle"/>) when this message id was already processed.</summary>
     public async Task<bool> RunOnceAsync(string sender, string? messageId, Func<Task> handle, CancellationToken ct)
     {
-        var gate = SenderLocks.GetOrAdd(sender, _ => new SemaphoreSlim(1, 1));
-        await gate.WaitAsync(ct);
+        var entry = Join(sender);
+        try
+        {
+            await entry.Gate.WaitAsync(ct);
+        }
+        catch
+        {
+            Leave(sender, entry);
+            throw;
+        }
         try
         {
             if (!await TryClaimAsync(messageId, ct)) return false;
@@ -43,7 +70,26 @@ public sealed class WebhookMessageGate
         }
         finally
         {
-            gate.Release();
+            entry.Gate.Release();
+            Leave(sender, entry);
+        }
+    }
+
+    private static SenderLock Join(string sender)
+    {
+        lock (LocksSync)
+        {
+            if (!SenderLocks.TryGetValue(sender, out var entry)) SenderLocks[sender] = entry = new SenderLock();
+            entry.Users++;
+            return entry;
+        }
+    }
+
+    private static void Leave(string sender, SenderLock entry)
+    {
+        lock (LocksSync)
+        {
+            if (--entry.Users == 0) SenderLocks.Remove(sender);
         }
     }
 
