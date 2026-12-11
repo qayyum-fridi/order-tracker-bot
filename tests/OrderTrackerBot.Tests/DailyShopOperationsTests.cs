@@ -200,4 +200,25 @@ public class DailyShopOperationsTests : IDisposable
         Has(m => m.Contains("Hassan") && m.Contains("4,000") && m.Contains("Aly") && m.Contains("udhaar clear kar do"));
         Assert.Contains(_sent, m => m.Contains("8,000"));   // 1000 + 3000 + 4000 receivable
     }
+
+    [Fact]
+    public async Task LowStock_ListsOnlyItemsWithThreeOrFewerLeft()
+    {
+        var (db, say) = await ShopAsync();
+        using var _ = db;
+        db.Products.Add(new Product { SellerId = (await db.Sellers.SingleAsync()).Id, Name = "Smart Watch", Price = 9000, StockQty = 2 });
+        await db.SaveChangesAsync();
+
+        await say("kam stock");
+        Has(m => m.Contains("Smart Watch") && !m.Contains("Lawn Suit"));
+    }
+
+    [Fact]
+    public async Task LowStock_WithNothingLow_SaysSoAndWhatToType()
+    {
+        var (db, say) = await ShopAsync();
+        using var _ = db;
+        await say("low stock");
+        Has(m => m.Contains("kam stock mein nahi") && m.Contains("\"stock\""));
+    }
 }

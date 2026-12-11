@@ -80,7 +80,7 @@ Capital words in `[ ]` are values you fill in. Case does not matter. Roman Urdu,
 | Find a product by its SKU or design code (exact match, else search) | `sku 1203` · `code 1203` · `design 1203` |
 | Price for a customer group (blank = regular price) | `Polo Shirt - 500, price B 450` (also `price A` and `price C`) |
 | Change / remove | `edit product: Shirt - 1900` · `delete product: Shirt` |
-| Stock | `stock` (or `low stock` · `short stock` · `kam stock` · `out of stock` · `khatam maal` · `stock check` · `show stock` · `current stock` · `stock report` · `restock list` · `maal kitna hai`) · `stock Shirt 20` (`+10` · `off`) |
+| Stock | `stock` (or `stock check` · `show stock` · `current stock` · `stock report` · `maal kitna hai`) · only items with 3 or fewer left: `low stock` · `kam stock` · `short stock` · `out of stock` · `khatam maal` · `restock list` · `stock Shirt 20` (`+10` · `off`) |
 | Filter | `products category Shirts` · `products vendor Ali` |
 | Barcode | `barcode Shirt 8961234567890` · `scan cart` · `scan done` · `scan clear` |
 

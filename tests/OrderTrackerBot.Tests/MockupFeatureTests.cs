@@ -533,12 +533,12 @@ public class MockupFeatureTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "stock Shirt 5", default);
         Assert.Contains(_sent, m => m.Contains("Shirt — stock: 5"));
 
-        // Save: 2 shirts held -> 3 left, which is "low".
+        // Save: 2 shirts held -> 3 left: low for the stock list, but an order warns only at 2 or fewer.
         AiReturns(Order("Sara", "Shirt", 2));
         await engine.HandleIncomingMessageAsync(Phone, "Sara, 2 shirt, 03001234567", default);
         await engine.HandleIncomingMessageAsync(Phone, "yes", default);
         Assert.Equal(3, await StockOf(db, "Shirt"));
-        Assert.Contains(_sent, m => m.Contains("Stock alert") && m.Contains("Shirt: sirf 3 bache"));
+        Assert.DoesNotContain(_sent, m => m.Contains("Stock alert"));
         Assert.Null(await StockOf(db, "Lawn Suit")); // untracked stays untracked
         var order = await db.Orders.FirstAsync();
 
@@ -547,6 +547,7 @@ public class MockupFeatureTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "1 = 4", default);
         await engine.HandleIncomingMessageAsync(Phone, "done", default);
         Assert.Equal(1, await StockOf(db, "Shirt"));
+        Assert.Contains(_sent, m => m.Contains("Stock alert") && m.Contains("Shirt: sirf 1 bache"));
         await engine.HandleIncomingMessageAsync(Phone, "undo", default);
         Assert.Equal(3, await StockOf(db, "Shirt"));
 

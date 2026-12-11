@@ -563,7 +563,9 @@ public static class CommandParser
     }
 
     // "stock" lists tracked stock; "stock Frock 20" sets, "stock Frock +10" adds, "stock Frock off" stops tracking. Text = product, Text2 = set|add|off.
-    private static readonly Regex StockList = new(@"^(?:stock|stocks|inventory|stock\s+list|low\s+stock(?:\s+items)?|low\s+inventory|show\s+stock|current\s+stock|available\s+stock|stock\s+report|restock\s+list|stock\s+(?:kitna\s+hai|kam\s+hai)|maal\s+kitna\s+hai|short\s+stock|kam\s+stock|out\s+of\s+stock|khatam\s+maal|stock\s+check|اسٹاک)$", Opts);
+    private static readonly Regex StockList = new(@"^(?:stock|stocks|inventory|stock\s+list|show\s+stock|current\s+stock|available\s+stock|stock\s+report|stock\s+kitna\s+hai|maal\s+kitna\s+hai|stock\s+check|اسٹاک)$", Opts);
+    // Only the items running low (3 or fewer left).
+    private static readonly Regex LowStockList = new(@"^(?:low\s+stock(?:\s+items)?|low\s+inventory|restock\s+list|stock\s+kam\s+hai|short\s+stock|kam\s+stock|out\s+of\s+stock|khatam\s+maal)$", Opts);
     private static readonly Regex StockOff = new(@"^(?:stock|اسٹاک)\s*:?\s*(?<name>[^\d].*?)\s+(?:off|band|remove|hatao)$", Opts);
     // sign: "+10" adds, "-5" (minus right before the number) takes away; a dash with spaces ("stock Shirt - 5") is only a separator.
     private const string StockAmount = @"\s*(?:[=:]|\s-\s)?\s*(?:(?<sign>\+)\s*|(?<sign>-)(?=\d))?(?<![\d])(?<n>\d{1,6})$";
@@ -2090,6 +2092,7 @@ public static class CommandParser
             return new ParsedCommand { Kind = CommandKind.DailyCloseTime, Number = int.Parse(m.Groups["h"].Value, System.Globalization.CultureInfo.InvariantCulture) };
         if (TryParseLossOrWage(message) is { } lossOrWage) return lossOrWage;
         if (TryParseExpenseNatural(message) is { } spent) return spent;
+        if (LowStockList.IsMatch(message)) return new ParsedCommand { Kind = CommandKind.Stock, Text2 = "low" };
         if (StockList.IsMatch(message)) return new ParsedCommand { Kind = CommandKind.Stock };
         if ((m = StockOff.Match(message)).Success) return new ParsedCommand { Kind = CommandKind.Stock, Text = m.Groups["name"].Value.Trim(), Text2 = "off" };
         // "Frock - 1800, stock 10" ends in a stock amount but is a product line (price + details), not "Frock stock 10".
