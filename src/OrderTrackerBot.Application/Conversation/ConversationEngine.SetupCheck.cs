@@ -129,7 +129,10 @@ public sealed partial class ConversationEngine
         return issues;
     }
 
-    /// <summary>One gentle reminder per day, after a saved order, while products lack a cost price (flag <c>Features:SetupNudges</c>).</summary>
+    /// <summary>
+    /// One gentle reminder per day while products lack a cost price (flag <c>Features:SetupNudges</c>). It is not sent after a saved order:
+    /// the same check is in the Reports / Data Check menu.
+    /// </summary>
     private async Task MaybeSendSetupNudgeAsync(Seller seller, SessionContextData ctx, CancellationToken ct)
     {
         if (!_features.SetupNudges) return;
