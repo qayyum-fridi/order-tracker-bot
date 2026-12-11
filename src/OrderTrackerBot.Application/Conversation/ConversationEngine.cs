@@ -124,7 +124,6 @@ public partial class ConversationEngine
         _stockWarnings.Clear();
         _turnMissed = false;
         _turnTracked = false;
-        _turnSentChoices = false;
         _turnVotes = new List<LearnedKeywordVote>();
         _turnRouteIntent = null;
         _turnGuess = null;
@@ -172,8 +171,6 @@ public partial class ConversationEngine
     /// <summary>Set when this turn ended in a "not understood" reply (see <see cref="LogNotUnderstood"/>).</summary>
     private bool _turnMissed;
     private bool _turnTracked;
-    // A guided question with choices went out this turn: it is the turn's reply, so no generic "didn't understand" guide follows it.
-    private bool _turnSentChoices;
 
     /// <summary>
     /// Counts messages in a row the bot did not understand. On the second, a short guide with three taps follows the normal reply, so a tired seller is never
@@ -189,7 +186,7 @@ public partial class ConversationEngine
         var ctx = SessionContextData.FromJson(session.ContextJson);
         var before = ctx.ConsecutiveMisses;
         ctx.ConsecutiveMisses = _turnMissed ? before + 1 : 0;
-        var guide = _turnMissed && seller.OnboardingComplete && ctx.ConsecutiveMisses >= 2 && !_turnSentChoices;
+        var guide = _turnMissed && seller.OnboardingComplete && ctx.ConsecutiveMisses >= 2;
         if (guide) ctx.ConsecutiveMisses = 0;
         if (ctx.ConsecutiveMisses != before) await PersistAsync(session, ctx, ct);
         if (!guide) return false;
