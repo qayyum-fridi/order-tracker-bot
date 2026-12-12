@@ -110,6 +110,16 @@ public sealed class TurnAction
         "today", "yesterday", "this_week", "last_week", "this_month", "last_month", "last_7_days", "last_30_days"
     };
 
+    /// <summary>How the message relates to the open question (phase 1: read and logged, not yet acted on).</summary>
+    public const string AnswerOpenPrompt = "answer_open_prompt";
+    public const string SwitchOrEscape = "switch_or_escape";
+    public const string AnswerAndQueueSecond = "answer_and_queue_second";
+    public const string NegatedNoOp = "negated_no_op";
+    public static readonly IReadOnlyList<string> Dispositions = new[] { AnswerOpenPrompt, SwitchOrEscape, AnswerAndQueueSecond, NegatedNoOp };
+
+    /// <summary>One of <see cref="Dispositions"/> while a question is open; null when idle or when the model gave none.</summary>
+    public string? Disposition { get; init; }
+
     public string Action { get; init; } = HelpOrChat;
 
     /// <summary>How sure the model is that <see cref="Action"/> is what the seller means, 0 to 10. Null = not given (older answers, scripted tests): the action is trusted as before.</summary>
@@ -204,6 +214,8 @@ public sealed class TurnContext
     public IReadOnlyList<string> RecentExchanges { get; init; } = Array.Empty<string>();
     /// <summary>What the bot is waiting for right now (state, expected field, open draft), in English; null when idle with nothing open.</summary>
     public string? Situation { get; init; }
+    /// <summary>True when an order draft or product waits for Save: a cancel now would throw it away.</summary>
+    public bool HasUnsavedWork { get; init; }
     /// <summary>True when the text is speech-to-text of a voice note (misheard words, no punctuation, numbers in words).</summary>
     public bool FromVoice { get; init; }
 }
