@@ -235,4 +235,17 @@ public class AiFirstRoutingTests : IDisposable
 
         Assert.NotEmpty(_sent);
     }
+
+    [Fact]
+    public async Task TheSaleVerbOverride_DoesNotAnswerInPlaceOfTheModel_UnderAiFirst()
+    {
+        var (db, type) = await ShopAsync("on");
+        using var _ = db;
+        _action = null;
+
+        await type("Lawn Suit bech diya Sara ko");
+
+        var marker = MessageTemplates.Get("sale-record.001", "X").Split("X")[0];
+        Assert.DoesNotContain(_sent, m => m.StartsWith(marker));
+    }
 }

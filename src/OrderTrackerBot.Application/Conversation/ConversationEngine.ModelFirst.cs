@@ -113,7 +113,8 @@ public partial class ConversationEngine
             return await RunAnswerThenQueueAsync(seller, session, ctx, action, message, fromVoice, beforeRun, ct);
         action = DropCopiedQuestions(action, context.RecentExchanges);
         RepairNamesCopiedFromChat(action, message, context.RecentExchanges);
-        TidySpokenProductNames(action);
+        // AI-first trusts the model's product names as returned (a name with a comma or "aur" is not rearranged).
+        if (_features.AiFirst != "on") TidySpokenProductNames(action);
 
         // A picture the model cannot place as a core job (a menu / price list, a catalog page) is read by the picture flow below, which can
         // extract product rows. Answering "not my job" here would drop the photo. Typed text keeps its replies.
