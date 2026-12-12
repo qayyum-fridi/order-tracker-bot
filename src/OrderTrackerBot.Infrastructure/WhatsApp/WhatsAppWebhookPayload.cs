@@ -143,6 +143,17 @@ public class WhatsAppWebhookPayload
         }
     }
 
+    /// <summary>For a tap on a button or a list row: the id of the message that button belongs to (<c>context.id</c>); null for anything else.</summary>
+    public string? TapContextIdOf(string messageId)
+    {
+        foreach (var entry in Entries)
+        foreach (var change in entry.Changes)
+        foreach (var message in change.Value?.Messages ?? Enumerable.Empty<InboundMessage>())
+            if (message.Id == messageId && message.Type == "interactive" && (message.Interactive?.ButtonReply is not null || message.Interactive?.ListReply is not null))
+                return message.Context?.Id;
+        return null;
+    }
+
     /// <summary>The id of the earlier message this message replies to (WhatsApp "Reply"), or null.</summary>
     public string? ReplyToIdOf(string messageId)
     {

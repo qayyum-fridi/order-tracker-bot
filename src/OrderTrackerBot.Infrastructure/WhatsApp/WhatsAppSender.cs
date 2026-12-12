@@ -14,9 +14,12 @@ public class WhatsAppSender : IWhatsAppSender
     private readonly IOptionsMonitor<WhatsAppTemplatesOptions> _templates;
     private readonly ILogger<WhatsAppSender> _logger;
     private readonly IIssueReporter _issues;
+    private readonly PromptTracker? _prompts;
 
-    public WhatsAppSender(HttpClient httpClient, IOptions<WhatsAppOptions> options, IOptionsMonitor<WhatsAppTemplatesOptions> templates, ILogger<WhatsAppSender> logger, IIssueReporter issues)
+    public WhatsAppSender(HttpClient httpClient, IOptions<WhatsAppOptions> options, IOptionsMonitor<WhatsAppTemplatesOptions> templates, ILogger<WhatsAppSender> logger, IIssueReporter issues,
+        PromptTracker? prompts = null)
     {
+        _prompts = prompts;
         _issues = issues;
         _httpClient = httpClient;
         _options = options.Value;
@@ -303,6 +306,20 @@ public class WhatsAppSender : IWhatsAppSender
         }
     }
 
+    private async Task RememberPromptAsync(string toPhoneNumber, HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+            var id = doc.RootElement.GetProperty("messages")[0].GetProperty("id").GetString();
+            if (id is not null) _prompts!.Record(toPhoneNumber, id);
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException)
+        {
+            _logger.LogDebug(ex, "WhatsApp send response had no message id");
+        }
+    }
+
     private async Task<bool> PostAsync(string toPhoneNumber, string logText, object payload, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(_options.AccessToken))
@@ -330,6 +347,9 @@ public class WhatsAppSender : IWhatsAppSender
                     toPhoneNumber, $"HTTP {(int)response.StatusCode}: {body}", null, cancellationToken);
                 return false;
             }
+            // The id of the buttons / list just sent: a tap on an older one is told apart from a tap on this one (PromptTracker).
+            if (_prompts is not null && payload is (SendInteractiveRequest or SendListRequest))
+                await RememberPromptAsync(toPhoneNumber, response, cancellationToken);
             return true;
         }
         catch (Exception ex)

@@ -220,7 +220,7 @@ public partial class ConversationEngine
         }
 
         // Typed text and voice transcripts must enter the same parser with the same Unicode, digit and whitespace rules.
-        text = InputNormalizationService.Normalize(text, InputModality.Voice).Text;
+        text = SpokenNumbers.StitchDictatedPhone(InputNormalizationService.Normalize(text, InputModality.Voice).Text);
         _voiceHeard = text;
         // Same candidate step as typed text (ConversationEngine.cs HandleIncomingCoreAsync): only the transcription differs.
         var voicePipeline = ConversationPipeline.Analyze(text, command: CommandParser.TryParse(text), modality: InputModality.Voice);

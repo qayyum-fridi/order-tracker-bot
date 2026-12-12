@@ -1,0 +1,11 @@
+{
+  "order-notes.assumed": "💡 Farz kiya (Assumed):",
+  "order-notes.ignored": "🚫 Nazar-andaz kiya (Ignored):",
+  "order-notes.skipped": "⏭️ Chhor diya (Skipped):",
+  "order-notes.payment": "Payment: COD farz ki",
+  "order-notes.match": "\"{0}\" -> {1}",
+  "order-notes.fixed": "\"{0}\" -> badal kar \"{1}\" kiya",
+  "order-notes.address": "Address nahi diya gaya — skip kiya",
+  "order-notes.phone": "Phone baad mein diya jayega — skip kiya",
+  "order-notes.stale": "Yeh purana button hai — barah-e-meherbani neeche diye gaye aakhri message se chunein."
+}

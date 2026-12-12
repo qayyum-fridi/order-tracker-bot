@@ -143,6 +143,47 @@ public static class SpokenNumbers
         return runs.Count == 1 ? runs[0] : null;
     }
 
+    private static readonly Regex PhoneContext = new(@"(?<![\p{L}\p{N}])(?:phone|mobile|number|nambar|numbar|فون|موبائل|نمبر)(?![\p{L}\p{N}])",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex WordRun = new(@"[\p{L}\p{Nd}]+", RegexOptions.Compiled);
+
+    /// <summary>
+    /// A phone dictated digit by digit next to "phone / number / mobile" is written out as digits in the sentence
+    /// ("phone zero teen zero zero ek ek ek do do do do" becomes "phone 03001112222"), so the order reader sees one clean number.
+    /// Same rules as <see cref="DictatedPhone"/> (one run of 10 to 12 digits, "double" / "triple", "teen sau"); any other text is returned unchanged.
+    /// </summary>
+    public static string StitchDictatedPhone(string text)
+    {
+        if (!PhoneContext.IsMatch(text)) return text;
+        var runs = new List<(int Start, int End, string Digits)>();
+        var run = new System.Text.StringBuilder();
+        int start = -1, end = -1, repeat = 1;
+        var afterDigit = false;
+        void Add(string digits, System.Text.RegularExpressions.Match m)
+        {
+            if (start < 0) start = m.Index;
+            end = m.Index + m.Length;
+            run.Append(digits);
+        }
+        void Flush()
+        {
+            if (run.Length is >= 10 and <= 12) runs.Add((start, end, run.ToString()));
+            run.Clear(); start = -1; end = -1; afterDigit = false; repeat = 1;
+        }
+        foreach (System.Text.RegularExpressions.Match m in WordRun.Matches(text))
+        {
+            var raw = m.Value.ToLowerInvariant();
+            if (raw is "double" or "triple") { if (start < 0) start = m.Index; repeat = raw == "double" ? 2 : 3; continue; }
+            if (raw.All(char.IsDigit)) { Add(raw, m); if (raw.Length < 10) afterDigit = raw.Length == 1; else Flush(); repeat = 1; continue; }
+            if (Words.TryGetValue(raw, out var value) && value is >= 0 and <= 9 && value == decimal.Truncate(value))
+            { Add(new string(((int)value).ToString()[0], repeat), m); afterDigit = true; repeat = 1; continue; }
+            if (afterDigit && Multipliers.TryGetValue(raw, out var mult) && mult == 100) { Add("00", m); afterDigit = false; continue; }
+            Flush();
+        }
+        Flush();
+        return runs.Count == 1 ? text[..runs[0].Start] + runs[0].Digits + text[runs[0].End..] : text;
+    }
+
     // "sadhe teen hazar" = 3,500; "sawa teen hazar" = 3,250; "paune chaar hazar" = 3,750. Spellings vary (saadhe, saṛhay, sāṛhe...).
     // Only the spelling with its diacritics removed is listed: Normalize strips combining marks before tokenising.
     private static readonly Dictionary<string, decimal> FractionWords = new(StringComparer.OrdinalIgnoreCase)

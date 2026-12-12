@@ -57,7 +57,36 @@ public static class ActionRisk
     /// True when the message says no / don't / wrong anywhere. An action the model read from such a message may be the opposite of what was meant
     /// ("frock 5 aur nahi aayi"), so a write that would run without a YES asks first. "Yaad / pata / maloom nahi" alone does not count.
     /// </summary>
-    public static bool SaysNo(string message) => Negation.IsMatch(NotKnown.Replace(message, " "));
+    public static bool SaysNo(string message) =>
+        Negation.IsMatch(NameCorrection.Replace(NumberCorrection.Replace(NotKnown.Replace(message, " "), " "), " "));
+
+    private const string Gap = @"[\s,.…،]";
+
+    private static string NumberToken() =>
+        @"(?:\d+(?:[.,]\d+)*|" + string.Join("|", SpokenNumbers.NumberWords.OrderByDescending(w => w.Length).Select(Regex.Escape)) + ")";
+
+    // "ek nahi do shirt", "1200 nahi 1500", "ek shirt... nahi ek": a "nahi" between two numbers corrects a figure, it does not refuse the action.
+    // Only the "nahi" is removed, so a chain ("ek shirt nahi ek nahi do") is read as corrections throughout.
+    private static readonly Regex NumberCorrection = new(
+        @"(?<=(?<![\p{L}\p{N}])" + NumberToken() + @"(?![\p{L}\p{N}])(?:" + Gap + @"+\p{L}+){0,2}" + Gap + @"*)(?:nahi|nahin|nhi|نہیں)(?=" + Gap + @"+" + NumberToken() + @"(?![\p{L}\p{N}]))",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    // The same pairs, read out for the confirmation card ("ek" -> "do shirt"). Lookahead only, so a chain ("ek nahi do nahi teen") gives every pair.
+    private static readonly Regex CorrectionPair = new(
+        @"(?<![\p{L}\p{N}])(?=(?<from>" + NumberToken() + @")(?![\p{L}\p{N}])(?<noun>(?:" + Gap + @"+\p{L}+){0,2})" + Gap + @"*(?:nahi|nahin|nhi|نہیں)" + Gap
+        + @"+(?<to>" + NumberToken() + @")(?![\p{L}\p{N}])(?:" + Gap + @"+(?!(?:nahi|nahin|nhi)(?![\p{L}\p{N}]))(?<item>\p{L}+))?)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    /// <summary>The values the seller took back and what replaced them ("ek shirt nahi, do shirt" gives "ek shirt" and "do shirt").</summary>
+    public static IReadOnlyList<(string From, string To)> SelfCorrections(string message) =>
+        CorrectionPair.Matches(NotKnown.Replace(message, " ")).Select(m => (
+            (m.Groups["from"].Value + m.Groups["noun"].Value).Trim(' ', ',', '.', '…', '،'),
+            (m.Groups["to"].Value + (m.Groups["item"].Success ? " " + m.Groups["item"].Value : "")).Trim())).ToList();
+
+    // "Ali nahi Usman": two capitalised names around "nahi" (case-sensitive, so a lower-case "frock nahi aayi" is still a refusal).
+    private static readonly Regex NameCorrection = new(
+        @"(?<=(?<![\p{L}\p{N}])\p{Lu}\p{L}+" + Gap + @"+)(?i:nahi|nahin|nhi)(?=" + Gap + @"+\p{Lu}\p{L}+)",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     /// <summary>True when the step names a money or order-state word, or parses to a risky command.</summary>
     public static bool IsRiskyStep(string step) =>
