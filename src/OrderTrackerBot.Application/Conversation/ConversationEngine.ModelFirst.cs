@@ -40,6 +40,17 @@ public partial class ConversationEngine
     private static readonly System.Text.RegularExpressions.Regex PlainAmount =
         new(@"^(?:rs\.?\s*)?\d[\d,]*(?:\.\d{1,2})?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
+    /// <summary>Pick questions (a customer, an order, a filter) that take a number or a name: a sentence that is clearly another request leaves them.</summary>
+    private static readonly HashSet<ConversationState> LeavablePickStates = new()
+    {
+        ConversationState.AwaitingClarificationChoice, ConversationState.AwaitingReceiptOrderChoice, ConversationState.AwaitingRuntimeFilterChoice,
+    };
+
+    internal static bool LeavesPickForRequest(Seller seller, ConversationState state, SessionContextData ctx, TurnAction action, string message) =>
+        seller.OnboardingComplete && LeavablePickStates.Contains(state) && !HasUnsavedWork(state, ctx) && ctx.ActionChoice is null
+        && RequestActions.Contains(action.Action) && action.Also.Count == 0 && !NeedsActionChoice(action)
+        && message.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length >= 2;
+
     private async Task<bool> TryModelFirstAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct,
         bool fromVoice = false, AiImageInput? image = null, bool fromScreenshot = false, Func<Task>? beforeRun = null, bool parkOnly = false)
     {
@@ -82,6 +93,14 @@ public partial class ConversationEngine
 
         // An idle, set-up seller whose words are no typed command gets the whole answer from this one call: a question, a how-to or "not yet",
         // never the older keyword router or voice rewrite (they guessed a command from loose words, e.g. "contact number" became a support request).
+        // A typed new request at a pick question that holds no unsaved work ("purnah orders" while "Customer chunein" is open): the pick is left and the
+        // request runs as from idle. A draft is never dropped here (HasUnsavedWork keeps its own Finish / Discard question).
+        if (parkOnly && image is null && LeavesPickForRequest(seller, session.State, ctx, action, message))
+        {
+            ResetFlowContext(ctx);
+            SetState(session, ConversationState.Idle);
+            parkOnly = false;
+        }
         var final = image is null && seller.OnboardingComplete && session.State == ConversationState.Idle
             && (CommandParser.TryParse(message) is not { } typed || CarriesSentence(message, typed));
         var actions = MergeOrderActions(action);
