@@ -65,17 +65,4 @@ public class ParkNoticeAndEchoTests
         Assert.DoesNotContain("1 ya 2", notice);
         Assert.Contains("❌ Cancel", notice);
     }
-
-    [Fact]
-    public void VoiceEcho_UrduScriptTranscript_IsWrappedInRtlIsolates()
-    {
-        const string urdu = "آرڈر 5 شپ کر دو";
-
-        var echo = ConversationEngine.VoiceEcho(urdu);
-
-        Assert.StartsWith("🎤 Maine suna: ⁨\"", echo);
-        Assert.EndsWith("\"⁩", echo);
-        Assert.Contains(urdu, echo);
-        Assert.Equal(1, echo.Count(c => c == '\u2068'));
-    }
 }

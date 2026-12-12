@@ -1364,7 +1364,7 @@ public class MockupFeatureTests : IDisposable
         await engine.HandleAudioMessageAsync(Phone, "voice-ctx");
 
         Assert.Contains("Waiting for products to add", seen!.Situation);
-        Assert.Contains(_sent, m => m.Contains($"Maine suna: \"{spoken}\"") && m.Contains("Samjha: \"Lawn Suit - 3500\""));
+        Assert.Contains(_sent, m => m.Contains($"Maine suna:\n\u2068{spoken}\u2069") && m.Contains("Samjha: \"Lawn Suit - 3500\""));
         Assert.True(await db.Products.AnyAsync(p => p.Name == "Lawn Suit"));
         Assert.False((await db.Sellers.FirstAsync()).OnboardingComplete);
     }
@@ -1500,7 +1500,7 @@ public class MockupFeatureTests : IDisposable
 
         // The invented "yes" is not run: the plain transcript went through the normal engine instead (it was not understood there either).
         Assert.DoesNotContain(_sent, m => m.Contains("Samjha"));
-        Assert.Contains(_sent, m => m.Contains("Maine suna: \"haan kar do\""));
+        Assert.Contains(_sent, m => m.Contains("Maine suna:\n\u2068haan kar do\u2069"));
     }
 
     [Fact]
@@ -2751,7 +2751,7 @@ public class MockupFeatureTests : IDisposable
 
         Assert.DoesNotContain(_sent, m => m.Contains("Samjha"));
         Assert.False(await db.Products.AnyAsync(p => p.Name == "Shirt"));
-        Assert.Contains(_sent, m => m.Contains($"Maine suna: \"{spoken}\"") && m.Contains("alag alag"));
+        Assert.Contains(_sent, m => m.Contains($"Maine suna:\n\u2068{spoken}\u2069") && m.Contains("alag alag"));
     }
 
     // The guard's three outcomes: a faithful rewrite runs; a rewrite that changes what was said, and a transcript nothing could read, both ask again.
@@ -2785,7 +2785,7 @@ public class MockupFeatureTests : IDisposable
 
         Assert.False(await db.Products.AnyAsync(p => p.Name == "Lawn Suit"));
         Assert.DoesNotContain(_sent, m => m.Contains("Samjha"));
-        Assert.Contains(_sent, m => m.Contains($"Maine suna: \"{spoken}\"") && m.Contains("alag alag"));
+        Assert.Contains(_sent, m => m.Contains($"Maine suna:\n\u2068{spoken}\u2069") && m.Contains("alag alag"));
     }
 
     [Fact]
