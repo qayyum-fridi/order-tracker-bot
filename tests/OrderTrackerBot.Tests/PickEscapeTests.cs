@@ -75,7 +75,7 @@ public class PickEscapeTests : IDisposable
     [InlineData("Ali Khan wala", TurnAction.ProvideField, false)]       // an answer, run by the pick itself
     public void OnlyAMultiWordRequest_LeavesTheCustomerPick(string message, string action, bool leaves)
     {
-        var seller = new Seller { OnboardingComplete = true };
+        var seller = new Seller { WhatsAppPhoneNumber = Phone, OnboardingComplete = true };
         var ctx = new SessionContextData();
         Assert.Equal(leaves, ConversationEngine.LeavesPickForRequest(seller, ConversationState.AwaitingClarificationChoice, ctx,
             new TurnAction { Action = action, Score = 10 }, message));
@@ -84,7 +84,7 @@ public class PickEscapeTests : IDisposable
     [Fact]
     public void ADraftOrAnotherState_KeepsTheQuestion()
     {
-        var seller = new Seller { OnboardingComplete = true };
+        var seller = new Seller { WhatsAppPhoneNumber = Phone, OnboardingComplete = true };
         var request = new TurnAction { Action = TurnAction.ShowOrders, Score = 10 };
         Assert.False(ConversationEngine.LeavesPickForRequest(seller, ConversationState.AwaitingClarificationChoice,
             new SessionContextData { PendingOrder = new PendingOrderData() }, request, "purnah orders"));
