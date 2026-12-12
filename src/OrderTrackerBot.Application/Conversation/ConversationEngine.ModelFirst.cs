@@ -68,9 +68,15 @@ public partial class ConversationEngine
     private bool UsesAiFirst(Seller seller, string message)
     {
         if (_features.AiFirst != "on" || _features.ModelFirst != "on" || _turnInterpreter is null || !seller.OnboardingComplete) return false;
+        return !IsDeterministicAnswer(message);
+    }
+
+    /// <summary>A tap, or a bare yes / no / thanks / cancel / number: read by the step or command handler, never sent to the interpreter first.</summary>
+    internal static bool IsDeterministicAnswer(string message)
+    {
         var text = message.Trim().Trim('.', '!', '?', '،', '۔', ' ');
-        return text.Length > 0 && !text.Contains('\n') && !IsTapLabel(text) && !CommandParser.IsAffirmative(text) && !CommandParser.IsNegative(text)
-               && !CommandParser.IsAcknowledgement(text) && !CancelWords.Contains(text) && !JustANumber.IsMatch(text);
+        return text.Length == 0 || text.Contains('\n') || IsTapLabel(text) || CommandParser.IsAffirmative(text) || CommandParser.IsNegative(text)
+               || CommandParser.IsAcknowledgement(text) || CancelWords.Contains(text) || JustANumber.IsMatch(text);
     }
 
     private static bool IsTapLabel(string text) =>

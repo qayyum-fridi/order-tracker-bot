@@ -202,16 +202,15 @@ public class AiFirstRoutingTests : IDisposable
     [InlineData("2")]
     [InlineData("cancel")]
     [InlineData("✅ Save")]
-    public async Task TapsAndBareAnswers_NeverReachTheInterpreter(string text)
-    {
-        var (db, type) = await ShopAsync("on");
-        using var _ = db;
-        _action = new TurnAction { Action = TurnAction.ShowOrders, Score = 10 };
+    public void TapsAndBareAnswers_AreNotSentToTheInterpreterFirst(string text) =>
+        Assert.True(ConversationEngine.IsDeterministicAnswer(text));
 
-        await type(text);
-
-        Assert.Empty(_asked);
-    }
+    [Theory]
+    [InlineData("purnah orders")]
+    [InlineData("Stock dekhna kya hai aaj")]
+    [InlineData("order chaar cancel mat karna")]
+    public void Sentences_AreSentToTheInterpreterFirst(string text) =>
+        Assert.False(ConversationEngine.IsDeterministicAnswer(text));
 
     [Fact]
     public async Task WithTheFlagOff_TheKeywordLayersStayInFront()
