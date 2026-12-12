@@ -65,10 +65,19 @@ public static class ActionRisk
     private static string NumberToken() =>
         @"(?:\d+(?:[.,]\d+)*|" + string.Join("|", SpokenNumbers.NumberWords.OrderByDescending(w => w.Length).Select(Regex.Escape)) + ")";
 
-    // "ek nahi do shirt", "1200 nahi 1500", "ek shirt... nahi ek": a "nahi" between two numbers corrects a figure, it does not refuse the action.
-    // Only the "nahi" is removed, so a chain ("ek shirt nahi ek nahi do") is read as corrections throughout.
+    // A word that makes a number an amount of money ("saintees sau", "do hazar"): a corrected price still asks first.
+    private const string MoneyWord = @"(?:sau|saw|hazar|hazaar|hajar|lakh|lac|crore|karod|hundred|thousand)(?![\p{L}\p{N}])";
+
+    // Quantities only: one or two digits, or a small number word, never followed by "sau" / "hazar".
+    private static string QuantityToken() =>
+        @"(?:\d{1,2}(?!\d)|" + string.Join("|", SpokenNumbers.NumberWords.OrderByDescending(w => w.Length).Select(Regex.Escape)) + ")";
+
+    // "ek nahi do shirt", "ek shirt... nahi ek": a "nahi" between two quantities corrects a count, it does not refuse the action.
+    // Only the "nahi" is removed, so a chain ("ek shirt nahi ek nahi do") is read as corrections throughout. A corrected price ("1200 nahi 1500",
+    // "saintees sau nahi paintees sau") is not exempt: those still ask for YES with the repaired figures.
     private static readonly Regex NumberCorrection = new(
-        @"(?<=(?<![\p{L}\p{N}])" + NumberToken() + @"(?![\p{L}\p{N}])(?:" + Gap + @"+\p{L}+){0,2}" + Gap + @"*)(?:nahi|nahin|nhi|نہیں)(?=" + Gap + @"+" + NumberToken() + @"(?![\p{L}\p{N}]))",
+        @"(?<=(?<![\p{L}\p{N}])" + QuantityToken() + @"(?![\p{L}\p{N}])(?:" + Gap + @"+(?!" + MoneyWord + @")\p{L}+){0,2}" + Gap + @"*)(?:nahi|nahin|nhi|نہیں)"
+        + @"(?=" + Gap + @"+" + QuantityToken() + @"(?![\p{L}\p{N}])(?!" + Gap + @"+" + MoneyWord + @"))",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     // The same pairs, read out for the confirmation card ("ek" -> "do shirt"). Lookahead only, so a chain ("ek nahi do nahi teen") gives every pair.

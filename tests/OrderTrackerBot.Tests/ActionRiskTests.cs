@@ -7,7 +7,6 @@ public class ActionRiskTests
 {
     [Theory]
     [InlineData("ek nahi do shirt")]
-    [InlineData("1200 nahi 1500")]
     [InlineData("Ali nahi Usman")]
     [InlineData("do lawn suit aur ek shirt... nahi ek nahi do shirt")]
     public void ASelfCorrection_IsNotANegatedAction(string said) => Assert.False(ActionRisk.SaysNo(said));
@@ -17,6 +16,8 @@ public class ActionRiskTests
     [InlineData("add mat karna")]
     [InlineData("order cancel karo nahi chahiye")]
     [InlineData("2 shirt nahi chahiye")]
+    [InlineData("1200 nahi 1500")]   // a corrected price still asks for YES with the repaired figure
+    [InlineData("saintees sau nahi, paintees sau")]
     public void ANegatedAction_StillAsksFirst(string said) => Assert.True(ActionRisk.SaysNo(said));
 
     [Fact]
