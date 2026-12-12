@@ -91,6 +91,49 @@ public class PickEscapeTests : IDisposable
         Assert.False(ConversationEngine.LeavesPickForRequest(seller, ConversationState.AwaitingOrderMissingFields, new SessionContextData(), request, "purnah orders"));
     }
 
+    [Theory]
+    [InlineData(ConversationState.AwaitingOrderMissingFields, true)]
+    [InlineData(ConversationState.AwaitingCustomFieldChoice, true)]
+    [InlineData(ConversationState.AwaitingOrderEdit, false)]            // verbatim text
+    [InlineData(ConversationState.AwaitingCancelConfirmation, false)]   // yes / no steps park instead
+    [InlineData(ConversationState.OnboardingBusinessName, false)]       // the shop name is not a command
+    [InlineData(ConversationState.Idle, false)]
+    public void ASwitchReading_LeavesAnyOpenQuestion_ExceptTheProtectedOnes(ConversationState state, bool expected)
+    {
+        var seller = new Seller { WhatsAppPhoneNumber = Phone, OnboardingComplete = state != ConversationState.OnboardingBusinessName };
+        var action = new TurnAction { Action = TurnAction.ShowOrders, Disposition = TurnAction.SwitchOrEscape, Score = 10 };
+        Assert.Equal(expected, ConversationEngine.IsSwitchRequest(seller, state, new SessionContextData(), action));
+    }
+
+    [Fact]
+    public void WithoutASwitchReading_OrForADraftOwnAction_NothingIsLeft()
+    {
+        var seller = new Seller { WhatsAppPhoneNumber = Phone, OnboardingComplete = true };
+        var state = ConversationState.AwaitingOrderMissingFields;
+        Assert.False(ConversationEngine.IsSwitchRequest(seller, state, new SessionContextData(),
+            new TurnAction { Action = TurnAction.ShowOrders, Disposition = TurnAction.AnswerOpenPrompt, Score = 10 }));
+        Assert.False(ConversationEngine.IsSwitchRequest(seller, state, new SessionContextData(),
+            new TurnAction { Action = TurnAction.CreateOrder, Disposition = TurnAction.SwitchOrEscape, Score = 10 }));
+    }
+
+    [Fact]
+    public async Task ASwitchReading_WithAnUnsavedDraft_AsksFinishOrDiscard_AndKeepsTheDraft()
+    {
+        var (db, type) = await ShopAsync(unsavedDraft: true);
+        using var _ = db;
+        var session = await db.Sessions.SingleAsync();
+        session.State = ConversationState.AwaitingOrderMissingFields;
+        await db.SaveChangesAsync();
+        _action = new TurnAction { Action = TurnAction.ShowOrders, Disposition = TurnAction.SwitchOrEscape, Score = 10 };
+
+        await type("purnah orders dikhao");
+
+        var ctx = SessionContextData.FromJson((await db.Sessions.AsNoTracking().SingleAsync()).ContextJson);
+        Assert.NotNull(ctx.PendingOrder);
+        Assert.NotNull(ctx.ClashRequest);
+        Assert.Contains(_sent, m => m.Contains("Nayi request"));
+    }
+
     [Fact]
     public async Task AnUnsavedDraft_IsNeverLeftOnAModelsReading()
     {
