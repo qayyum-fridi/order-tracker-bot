@@ -36,9 +36,34 @@ public class ParkNoticeAndEchoTests
     }
 
     [Fact]
-    public void VoiceEcho_AsciiTranscript_KeepsThePlainForm()
+    public void VoiceEcho_AsciiTranscript_LabelOnItsOwnLine_TranscriptIsolatedWithoutQuotes()
     {
-        Assert.Equal("🎤 Maine suna: \"delivery 200\"", ConversationEngine.VoiceEcho("delivery 200"));
+        Assert.Equal("🎤 Maine suna:\n\u2068delivery 200\u2069", ConversationEngine.VoiceEcho("delivery 200"));
+    }
+
+    [Fact]
+    public void VoiceEcho_UrduScriptTranscript_LabelAndTextOnSeparateLines_WithIsolates()
+    {
+        const string urdu = "آرڈر 5 شپ کر دو";
+
+        var lines = ConversationEngine.VoiceEcho(urdu).Split('\n');
+
+        Assert.Equal(2, lines.Length);
+        Assert.Equal("🎤 Maine suna:", lines[0]);
+        Assert.Equal("\u2068" + urdu + "\u2069", lines[1]);
+        Assert.DoesNotContain("\"", ConversationEngine.VoiceEcho(urdu));
+    }
+
+    [Fact]
+    public void ParkedNotice_WithSixOptions_SaysOneToSix_NeverHardcodedOneOrTwo()
+    {
+        var ctx = new SessionContextData { ClarificationOptions = new List<string> { "#1031 A", "#1030 B", "#1029 C", "#1028 D", "#1027 E", "#1026 F" } };
+
+        var notice = MessageTemplates.Get("park.004", ConversationEngine.OptionCount(ctx));
+
+        Assert.Contains("(1 se 6)", notice);
+        Assert.DoesNotContain("1 ya 2", notice);
+        Assert.Contains("❌ Cancel", notice);
     }
 
     [Fact]

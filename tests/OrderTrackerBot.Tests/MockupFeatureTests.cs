@@ -690,7 +690,7 @@ public class MockupFeatureTests : IDisposable
 
         await engine.HandleAudioMessageAsync(Phone, "voice-1");
 
-        Assert.Contains(_sent, m => m == "🎤 Maine suna: \"delivery 200\"");
+        Assert.Contains(_sent, m => m == "🎤 Maine suna:\n\u2068delivery 200\u2069");
         Assert.Contains(_sent, m => m.Contains("Delivery charge Rs.200 set"));
         Assert.Equal(200m, (await db.Sellers.FirstAsync()).DefaultDeliveryCharge);
     }
@@ -1346,7 +1346,7 @@ public class MockupFeatureTests : IDisposable
 
         await voice.HandleAudioMessageAsync(Phone, "voice-two", "wamid.two");
 
-        Assert.Contains(_sent, m => m.Contains($"Maine suna: \"{expectedEcho}\""));
+        Assert.Contains(_sent, m => m.Contains($"Maine suna:\n\u2068{expectedEcho}\u2069"));
         transcriber.Verify(t => t.TranscribeSecondOpinionAsync(It.IsAny<byte[]>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>?>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
