@@ -128,7 +128,8 @@ public partial class ConversationEngine
         RecordModelDecision(picked.Action, picked.Score, "mf_picked");
         if (picked.Action == "none")
         {
-            await ReplyAsync(seller, MessageTemplates.Get("model-first.unclear", profile.MainLine, profile.OrderExample), ct);
+            // "Kuch aur" is a valid tap, not a misunderstanding: back to idle with a warm line and examples (the quick-action bar follows).
+            await ReplyAsync(seller, MessageTemplates.Get("model-first.other", profile.MainLine, profile.OrderExample), ct);
             return true;
         }
 
