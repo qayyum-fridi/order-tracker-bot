@@ -92,6 +92,17 @@ public static class ActionRisk
             (m.Groups["from"].Value + m.Groups["noun"].Value).Trim(' ', ',', '.', '…', '،'),
             (m.Groups["to"].Value + (m.Groups["item"].Success ? " " + m.Groups["item"].Value : "")).Trim())).ToList();
 
+    // "order 4 cancel mat karna": an explicit "do not" paired with a cancel word. The order is left alone and the seller is told so (no question, no Cancel tap).
+    private static readonly Regex DoNot = new(
+        @"(?<![\p{L}\p{N}])(?:mat|nahi|nahin|nhi)\s+(?:karna|karo|karein|kijiye|kijiyega|kariye|kro|krna|karni)(?![\p{L}\p{N}])|مت\s+کر|نہیں\s+کر",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+    private static readonly Regex CancelWord = new(
+        @"(?<![\p{L}\p{N}])(?:cancel|radd|rad)(?![\p{L}\p{N}])|کینسل|منسوخ|رد\s+کر",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    /// <summary>True for "order chaar cancel mat karna": a cancel word with an explicit "mat / nahi karna" after it.</summary>
+    public static bool IsNegatedCancel(string message) => DoNot.IsMatch(message) && CancelWord.IsMatch(message);
+
     // "Ali nahi Usman": two capitalised names around "nahi" (case-sensitive, so a lower-case "frock nahi aayi" is still a refusal).
     private static readonly Regex NameCorrection = new(
         @"(?<=(?<![\p{L}\p{N}])\p{Lu}\p{L}+" + Gap + @"+)(?i:nahi|nahin|nhi)(?=" + Gap + @"+\p{Lu}\p{L}+)",

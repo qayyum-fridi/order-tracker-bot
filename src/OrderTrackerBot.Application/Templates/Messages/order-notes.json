@@ -7,5 +7,7 @@
   "order-notes.fixed": "\"{0}\" -> badal kar \"{1}\" kiya",
   "order-notes.address": "Address nahi diya gaya — skip kiya",
   "order-notes.phone": "Phone baad mein diya jayega — skip kiya",
-  "order-notes.stale": "Yeh purana button hai — barah-e-meherbani neeche diye gaye aakhri message se chunein."
+  "order-notes.stale": "Yeh purana button hai — barah-e-meherbani neeche diye gaye aakhri message se chunein.",
+  "order-notes.advance.which": "❓ Kis order ka advance {0} chahiye? Neeche se order chunein, ya order number (jaise #1032) ya customer ka naam likhein.",
+  "order-notes.cancel.kept": "Theek hai, Order #{0} cancel nahi kiya gaya — sab mehfooz hai."
 }

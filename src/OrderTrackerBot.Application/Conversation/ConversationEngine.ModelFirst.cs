@@ -96,6 +96,14 @@ public partial class ConversationEngine
         // Not sure enough, or two actions close in score: ask which one is meant, with taps, instead of running a guess (ConversationEngine.ActionChoice.cs).
         if (final && actions.Count == 1)
         {
+            // "order 4 cancel mat karna": the seller said not to. Nothing runs and no cancel tap is offered; the open state is left as it is.
+            if (action.Action == TurnAction.CancelOrder && ActionRisk.IsNegatedCancel(message) && SaidOrderId(action, message) is { } keptOrderId)
+            {
+                if (beforeRun is not null) await beforeRun();
+                await ReplyAsync(seller, MessageTemplates.Get("order-notes.cancel.kept", keptOrderId), ct);
+                RecordPipelineOutcome(pipeline, ConversationPipelineStage.RecordOutcome);
+                return true;
+            }
             if (await TryAskWhichActionAsync(seller, session, ctx, action, message, fromVoice, beforeRun, ct))
             {
                 RecordPipelineOutcome(pipeline, ConversationPipelineStage.Ambiguous);
@@ -136,6 +144,8 @@ public partial class ConversationEngine
                 if (await TryAskWhichActionAsync(seller, session, ctx, action, message, fromVoice, null, ct, decline: true)) return true;
             }
             RecordPipelineOutcome(pipeline, ConversationPipelineStage.RecordOutcome);
+            // "chaar hazaar ka advance" with no order: the amount is kept and the unpaid orders are offered, so the answer needs no second amount.
+            if (action.Action == TurnAction.Clarify && await TryParkAdvanceAsync(seller, session, ctx, message, ct)) return true;
             await ReplyNotRunAsync(seller, action, ct);
             return true;
         }

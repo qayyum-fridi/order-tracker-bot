@@ -254,6 +254,8 @@ public sealed class SessionContextData
 
     /// <summary>Actions from one message that run once the open yes/no question is answered, in order.</summary>
     public List<QueuedModelTurn> ModelQueue { get; set; } = new();
+    /// <summary>The advance amount waiting for the order it belongs to (see ConversationEngine.PendingAdvance.cs).</summary>
+    public PendingAdvanceData? PendingAdvance { get; set; }
 
     /// <summary>A separate request ("Naya customer Zia add karo") held while an unsaved draft is open, until the seller picks finish-first or discard (ConversationEngine.IntentClash.cs).</summary>
     public QueuedModelTurn? ClashRequest { get; set; }
@@ -468,6 +470,13 @@ public sealed class ActionChoiceOption
     public string Label { get; set; } = "";
     /// <summary>The model's own 0 to 10 score for this action when it was offered (0 for "Kuch aur"); kept only to tune the cut-offs.</summary>
     public int Score { get; set; }
+}
+
+/// <summary>An advance the seller said with no order named ("chaar hazaar ka advance"): kept for the next reply, which names the order.</summary>
+public sealed class PendingAdvanceData
+{
+    public decimal Amount { get; set; }
+    public DateTime At { get; set; } = DateTime.UtcNow;
 }
 
 /// <summary>A further action from the same message, waiting until the open question is answered (see <c>DrainModelQueueAsync</c>).</summary>
