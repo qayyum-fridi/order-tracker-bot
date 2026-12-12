@@ -563,7 +563,7 @@ public static class CommandParser
     }
 
     // "stock" lists tracked stock; "stock Frock 20" sets, "stock Frock +10" adds, "stock Frock off" stops tracking. Text = product, Text2 = set|add|off.
-    private static readonly Regex StockList = new(@"^(?:stock|stocks|inventory|stock\s+list|show\s+stock|current\s+stock|available\s+stock|stock\s+report|stock\s+kitna\s+hai|maal\s+kitna\s+hai|stock\s+check|اسٹاک)$", Opts);
+    private static readonly Regex StockList = new(@"^(?:stock|stocks|inventory|stock\s+list|show\s+stock|current\s+stock|available\s+stock|stock\s+report|(?:stock|stocks|inventory)\s+(?:dekhna|dekhni|dekho|dekhein|dekhen|dekh\s+lo|dikhao|dikhana|dikhayein|dikhaen|check\s+karo|check\s+karna)|stock\s+kitna\s+hai|maal\s+kitna\s+hai|stock\s+check|اسٹاک)$", Opts);
     // Only the items running low (3 or fewer left).
     private static readonly Regex LowStockList = new(@"^(?:low\s+stock(?:\s+items)?|low\s+inventory|restock\s+list|stock\s+kam\s+hai|short\s+stock|kam\s+stock|out\s+of\s+stock|khatam\s+maal)$", Opts);
     private static readonly Regex StockOff = new(@"^(?:stock|اسٹاک)\s*:?\s*(?<name>[^\d].*?)\s+(?:off|band|remove|hatao)$", Opts);
