@@ -481,6 +481,37 @@ public class ParkAndSpokenTests : IDisposable
         Assert.Contains(_sent, m => m.Contains("\u2068بیگ\u2069: 5"));
     }
 
+    [Theory]
+    [InlineData("Stock dekhna")]
+    [InlineData("stock dikhao")]
+    [InlineData("stock check")]
+    public void StockViewPhrases_ParseAsTheStockCommand_NotTheCatalog(string text)
+    {
+        var parsed = CommandParser.TryParse(text);
+        Assert.Equal(CommandKind.Stock, parsed?.Kind);
+        Assert.Null(parsed!.Text);
+    }
+
+    [Fact]
+    public async Task TypedStockDekhna_OpensTheStockSummary_NotTheCatalog()
+    {
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        var seller = await db.Sellers.SingleAsync();
+        db.Products.Add(new Product { SellerId = seller.Id, Name = "Bag", Price = 900, StockQty = 5 });
+        await db.SaveChangesAsync();
+
+        await type("stock");
+        var viaStock = string.Join("\n", _sent);
+        _sent.Clear();
+        await type("Stock dekhna");
+        var viaDekhna = string.Join("\n", _sent);
+
+        Assert.Contains("Bag: 5", viaDekhna);
+        Assert.DoesNotContain("Catalog", viaDekhna);
+        Assert.Equal(viaStock, viaDekhna);
+    }
+
     // ----- Spoken summaries -----
 
     [Fact]
