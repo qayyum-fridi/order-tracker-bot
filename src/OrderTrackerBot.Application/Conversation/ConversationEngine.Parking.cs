@@ -88,7 +88,7 @@ public partial class ConversationEngine
 
     /// <summary>
     /// Drops an open pick question (<see cref="ConversationState.AwaitingClarificationChoice"/>) that was asked more than <see cref="PickQuestionExpiry"/> ago.
-    /// Requests parked behind it stay in <see cref="SessionContextData.ModelQueue"/> and run at the end of this message. True when it was dropped.
+    /// Requests parked behind it are dropped with it (they get the same 10-minute limit): the seller's new message runs on its own. True when it was dropped.
     /// </summary>
     private async Task<bool> DropExpiredPickQuestionAsync(Seller seller, ConversationSession session, SessionContextData ctx, CancellationToken ct)
     {
@@ -99,7 +99,9 @@ public partial class ConversationEngine
         ctx.ClarifiedText = null;
         ctx.PickAskedAt = null;
         SetState(session, ConversationState.Idle);
-        if (ctx.ModelQueue.Count > 0) await ReplyAsync(seller, MessageTemplates.Get("park.003"), ct);
+        var hadParked = ctx.ModelQueue.Count > 0;
+        ctx.ModelQueue.Clear();
+        if (hadParked) await ReplyAsync(seller, MessageTemplates.Get("park.003"), ct);
         return true;
     }
 

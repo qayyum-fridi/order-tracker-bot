@@ -244,6 +244,8 @@ public partial class ConversationEngine
 
         await ApplyProductAliasesAsync(seller, allOrders, catalog, ct);
         var drafts = allOrders.Select(d => BuildPendingOrder(d, catalog, fromScreenshot)).ToList();
+        if (sourceText is not null && drafts.Count > 0)
+            drafts[0].Ignored.AddRange(ActionRisk.SelfCorrections(sourceText).Select(c => MessageTemplates.Get("order-notes.fixed", c.From, c.To)));
 
         // A screenshot sent while the phone was offline is the order of its send time, not of the later "yes" that saves it.
         var shotAt = RecordTimeUtc();
@@ -356,6 +358,8 @@ public partial class ConversationEngine
             if (entry is not null)
             {
                 ApplyCatalogEntry(line, entry);
+                if (!string.Equals(line.ProductName, item.ProductName, StringComparison.OrdinalIgnoreCase))
+                    pending.Assumed.Add(MessageTemplates.Get("order-notes.match", item.ProductName, line.ProductName));
                 // Only a plain per-piece listing is compared: a stated price for a kg / pack listing may mean the pack, the kg or the total.
                 if (stated is { } price && line.UnitType == "piece" && line.UnitQty == 1)
                 {
@@ -754,6 +758,7 @@ public partial class ConversationEngine
             if (!string.IsNullOrWhiteSpace(pending.Phone)) urdu.Add($"فون: {pending.Phone}");
             if (!string.IsNullOrWhiteSpace(pending.Address)) urdu.Add($"پتہ: {pending.Address}");
             if (extras is { Count: > 0 }) urdu.AddRange(extras);
+            urdu.AddRange(ReviewNoteLines(pending));
             urdu.Add("");
             urdu.Add("تصدیق کے لیے \"ہاں\" لکھیں");
             return string.Join("\n", urdu);
@@ -775,9 +780,35 @@ public partial class ConversationEngine
         if (pending.DiscountAmount > 0) lines.Add($"🏷️ Discount ({pending.DiscountCode?.ToUpperInvariant()}): -{Formatters.Money(pending.DiscountAmount)}");
         if (pending.DeliveryCharge is > 0) lines.Add($"🚚 Delivery: {Formatters.Money(pending.DeliveryCharge.Value)} (badalne ke liye: \"delivery 300\" ya \"free delivery\")");
         if (extras is { Count: > 0 }) lines.AddRange(extras);
+        lines.AddRange(ReviewNoteLines(pending));
         lines.Add("");
         lines.Add(ConfirmTypedHint);
         return string.Join("\n", lines);
+    }
+
+    /// <summary>
+    /// What the reader assumed, ignored and skipped, in plain words on the confirmation card. A section appears only when it has something to say,
+    /// so a fully specified order keeps the clean card.
+    /// </summary>
+    internal static List<string> ReviewNoteLines(PendingOrderData pending)
+    {
+        var assumed = pending.Assumed.ToList();
+        if (!pending.PaidInFull && string.IsNullOrWhiteSpace(pending.PaymentMethodText)) assumed.Add(MessageTemplates.Get("order-notes.payment"));
+        var skipped = new List<string>();
+        if (!pending.PaidInFull && string.IsNullOrWhiteSpace(pending.Address)) skipped.Add(MessageTemplates.Get("order-notes.address"));
+        if (pending.PhoneLater && string.IsNullOrWhiteSpace(pending.Phone)) skipped.Add(MessageTemplates.Get("order-notes.phone"));
+
+        var lines = new List<string>();
+        void Section(string headerKey, IReadOnlyList<string> notes)
+        {
+            if (notes.Count == 0) return;
+            lines.Add(MessageTemplates.Get(headerKey));
+            lines.AddRange(notes.Select(n => "• " + n));
+        }
+        Section("order-notes.assumed", assumed);
+        Section("order-notes.ignored", pending.Ignored);
+        Section("order-notes.skipped", skipped);
+        return lines;
     }
 
     /// <summary>"📦 Item: 2 × Shirt" for one product, a short list for several, and the pack or tier rate when the seller bought by pack.</summary>

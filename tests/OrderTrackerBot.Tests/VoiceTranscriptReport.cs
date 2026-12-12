@@ -22,7 +22,7 @@ internal sealed record VoiceSample(string Transcript, string? Rewrite);
 /// <summary>What real speech-to-text output looks like to the number guard. Pure functions over (transcript, rewrite) samples.</summary>
 internal static class VoiceTranscriptAnalyzer
 {
-    private static readonly Regex Echo = new("^🎤 Maine suna: \u2068?\"(?<t>.*?)\"\u2069?[ \\t]*(?:\\r?\\n|$)", RegexOptions.Singleline | RegexOptions.Compiled);
+    private static readonly Regex Echo = new("^🎤 Maine suna:(?: \u2068?\"(?<t>.*?)\"\u2069?|\\r?\\n\u2068?(?<t>.*?)\u2069?)[ \\t]*(?:\\r?\\n|$)", RegexOptions.Singleline | RegexOptions.Compiled);
     private static readonly Regex Understood = new("➡️ Samjha: (?<s>[^\\r\\n]*)", RegexOptions.Compiled);
     private static readonly Regex Word = new(@"[\p{L}\p{N}]+", RegexOptions.Compiled);
     private static readonly Regex LongDigits = new(@"\d{7,}", RegexOptions.Compiled);

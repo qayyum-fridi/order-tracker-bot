@@ -331,6 +331,28 @@ public class ParkAndSpokenTests : IDisposable
     public void AShortReplyIsAnAnswer_ASentenceIsANewRequest(string message, bool answer) =>
         Assert.Equal(answer, ConversationEngine.LooksLikeAnswer(message));
 
+    [Fact]
+    public async Task APickQuestionOlderThanTenMinutes_TakesTheStaleParkedRequestsWithIt_AndTheNewMessageRunsAlone()
+    {
+        var (db, _, speak) = await ShopAsync();
+        using var _db = db;
+        await WaitForPickAsync(db, askedMinutesAgo: 11);
+        var session = await db.Sessions.SingleAsync();
+        var stale = SessionContextData.FromJson(session.ContextJson);
+        stale.ModelQueue.Add(new QueuedModelTurn(
+            new TurnAction { Action = TurnAction.EditCustomer, CustomerName = "Sara", Field = "phone", Value = "03009998888" }, "Sara ka number badlo"));
+        session.ContextJson = stale.ToJson();
+        await db.SaveChangesAsync();
+        const string note = "acha suno Bilal ka number ab 03001112222 kar do";
+        _model[note] = new TurnAction { Action = TurnAction.EditCustomer, CustomerName = "Bilal", Field = "phone", Value = "03001112222" };
+
+        await speak(note);
+
+        Assert.Contains(_sent, m => m.Contains("Bilal Ahmed") && m.Contains("03001112222"));
+        Assert.DoesNotContain(_sent, m => m.Contains("03009998888"));
+        Assert.Empty(SessionContextData.FromJson((await db.Sessions.AsNoTracking().SingleAsync()).ContextJson).ModelQueue);
+    }
+
     // ----- Spoken summaries -----
 
     [Fact]

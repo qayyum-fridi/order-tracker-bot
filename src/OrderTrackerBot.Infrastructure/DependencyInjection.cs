@@ -77,6 +77,7 @@ public static class DependencyInjection
         services.Configure<FounderAlertOptions>(configuration.GetSection(FounderAlertOptions.SectionName));
         services.Configure<InstagramOptions>(configuration.GetSection(InstagramOptions.SectionName));
 
+        services.AddSingleton<PromptTracker>();
         services.AddHttpClient<IWhatsAppSender, WhatsAppSender>().ConfigurePrimaryHttpMessageHandler(KeepAliveHandler);
         // Every AI client is metered: each attempt's time, tokens and estimated cost go to the current message's trace.
         services.AddSingleton<AiSpendGuard>();

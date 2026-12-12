@@ -16,13 +16,11 @@ public partial class ConversationEngine
 
     // A sheet/file mentioned together with variants (size, colour, verient) in one message, in Roman Urdu / Urdu script / English.
     /// <summary>
-    /// The "🎤 Maine suna" echo. An Urdu-script transcript is wrapped in RTL isolates (U+2068 ... U+2069) so its quotes and
-    /// punctuation do not flip with the Roman "Maine suna:" prefix on WhatsApp. An ASCII transcript keeps the plain form.
+    /// The "🎤 Maine suna" echo. The label sits on its own line and the transcript on the next, wrapped in First-Strong
+    /// isolates (U+2068 ... U+2069) with no quote marks, so WhatsApp Web/Desktop does not reorder the words or flip punctuation
+    /// when Urdu script and Roman text share a bubble.
     /// </summary>
-    internal static string VoiceEcho(string text) =>
-        text.Any(c => c is >= '\u0600' and <= '\u06FF')
-            ? $"🎤 Maine suna: \u2068\"{text}\"\u2069"
-            : $"🎤 Maine suna: \"{text}\"";
+    internal static string VoiceEcho(string text) => "🎤 Maine suna:\n\u2068" + text + "\u2069";
 
     internal static readonly Regex VariantsInFile = new(
         @"(?:excel|ایکسل|sheet|شیٹ|file|فائل).*(?:variant|verient|ویر[اائیی]+ن[ٹت]|size|سائز|colou?r|rang|رنگ)|(?:variant|verient|ویر[اائیی]+ن[ٹت]|size|سائز|colou?r|rang|رنگ).*(?:excel|ایکسل|sheet|شیٹ|file|فائل)",
@@ -222,7 +220,7 @@ public partial class ConversationEngine
         }
 
         // Typed text and voice transcripts must enter the same parser with the same Unicode, digit and whitespace rules.
-        text = InputNormalizationService.Normalize(text, InputModality.Voice).Text;
+        text = SpokenNumbers.StitchDictatedPhone(InputNormalizationService.Normalize(text, InputModality.Voice).Text);
         _voiceHeard = text;
         // Same candidate step as typed text (ConversationEngine.cs HandleIncomingCoreAsync): only the transcription differs.
         var voicePipeline = ConversationPipeline.Analyze(text, command: CommandParser.TryParse(text), modality: InputModality.Voice);

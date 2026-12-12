@@ -16,6 +16,7 @@ using OrderTrackerBot.Api.Admin;
 using OrderTrackerBot.Api.Controllers;
 using OrderTrackerBot.Application.Abstractions;
 using OrderTrackerBot.Application.Conversation;
+using OrderTrackerBot.Application.Templates;
 using OrderTrackerBot.Domain.Entities;
 using OrderTrackerBot.Infrastructure.Instagram;
 using OrderTrackerBot.Infrastructure.WhatsApp;
@@ -51,11 +52,11 @@ public class WebhookAdversarialTests : IDisposable
         _dbFactory.Dispose();
     }
 
-    private WhatsAppWebhookController WhatsApp(string secret = Secret, bool development = false)
+    private WhatsAppWebhookController WhatsApp(string secret = Secret, bool development = false, PromptTracker? prompts = null, IWhatsAppSender? sender = null)
     {
         var controller = new WhatsAppWebhookController(
             Options.Create(new WhatsAppOptions { AppSecret = secret, VerifyToken = VerifyToken }),
-            NullLogger<WhatsAppWebhookController>.Instance, _inbox, Environment(development));
+            NullLogger<WhatsAppWebhookController>.Instance, _inbox, Environment(development), prompts, sender);
         controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
         return controller;
     }
@@ -86,6 +87,68 @@ public class WebhookAdversarialTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         return await db.PendingWebhookMessages.OrderBy(m => m.CreatedAt).Select(m => m.MessageId).ToListAsync();
+    }
+
+    private static byte[] TapPayload(string id, string title, string contextId) => Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new
+    {
+        entry = new[] { new { changes = new[] { new { value = new { messages = new[] { new
+        {
+            id, from = Phone, type = "interactive", context = new { id = contextId },
+            interactive = new { type = "button_reply", button_reply = new { id = "btn_1", title } }
+        } } } } } } }
+    }));
+
+    [Fact]
+    public async Task A_tap_on_an_older_prompts_Yes_is_ignored_and_the_seller_is_told_so()
+    {
+        var prompts = new PromptTracker();
+        prompts.Record(Phone, "wamid.NEW_CONFIRM");
+        var sent = new List<string>();
+        var sender = new Mock<IWhatsAppSender>();
+        sender.Setup(s => s.SendTextMessageAsync(Phone, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, CancellationToken>((_, text, _) => sent.Add(text)).Returns(Task.CompletedTask);
+        var body = TapPayload("wamid.tap1", "✅ Yes", "wamid.OLD_CUSTOMER_PROMPT");
+
+        var result = await PostAsync(WhatsApp(prompts: prompts, sender: sender.Object), body, Sign(Secret, body));
+
+        Assert.IsType<OkResult>(result);
+        Assert.Empty(await PendingIdsAsync());
+        Assert.Equal(new[] { MessageTemplates.Get("order-notes.stale") }, sent);
+    }
+
+    [Fact]
+    public async Task A_tap_on_the_newest_prompt_is_queued_as_usual()
+    {
+        var prompts = new PromptTracker();
+        prompts.Record(Phone, "wamid.NEW_CONFIRM");
+        var body = TapPayload("wamid.tap2", "✅ Yes", "wamid.NEW_CONFIRM");
+
+        await PostAsync(WhatsApp(prompts: prompts), body, Sign(Secret, body));
+
+        Assert.Equal(new[] { "wamid.tap2" }, await PendingIdsAsync());
+    }
+
+    [Fact]
+    public async Task A_tap_is_queued_when_no_prompt_is_known_for_the_seller()
+    {
+        var body = TapPayload("wamid.tap3", "✅ Yes", "wamid.ANY");
+
+        await PostAsync(WhatsApp(prompts: new PromptTracker()), body, Sign(Secret, body));
+
+        Assert.Equal(new[] { "wamid.tap3" }, await PendingIdsAsync());
+    }
+
+    [Fact]
+    public void PromptTracker_OnlyTheNewestPromptIsCurrent()
+    {
+        var prompts = new PromptTracker();
+        prompts.Record("923001234567", "wamid.A");
+        prompts.Record("+923001234567", "wamid.B");
+
+        Assert.True(prompts.IsStale("923001234567", "wamid.A"));
+        Assert.False(prompts.IsStale("923001234567", "wamid.B"));
+        Assert.False(prompts.IsStale("923001234567", null));
+        Assert.False(prompts.IsStale("923009999999", "wamid.A"));
     }
 
     [Fact]

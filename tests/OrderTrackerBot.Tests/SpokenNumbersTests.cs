@@ -5,6 +5,14 @@ namespace OrderTrackerBot.Tests;
 
 public class SpokenNumbersTests
 {
+    [Theory]
+    [InlineData("phone zero teen zero zero ek ek ek do do do do", "phone 03001112222")]
+    [InlineData("zero teen zero zero ek ek ek do do do do", "zero teen zero zero ek ek ek do do do do")]   // no phone / number word: left alone
+    [InlineData("Ali ka number zero teen sau double ek, teen teen teen char char", "Ali ka number 03001133344")]
+    [InlineData("2 shirt, phone ek do teen", "2 shirt, phone ek do teen")]   // too short to be a phone
+    public void StitchDictatedPhone_JoinsASpokenNumberNextToAPhoneWord(string said, string expected)
+        => Assert.Equal(expected, SpokenNumbers.StitchDictatedPhone(said));
+
     private static long[] Words(string text) => SpokenNumbers.WordAmounts(text).OrderBy(x => x).ToArray();
 
     [Theory]

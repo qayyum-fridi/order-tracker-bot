@@ -1,0 +1,11 @@
+{
+  "order-notes.assumed": "💡 Assumed:",
+  "order-notes.ignored": "🚫 Ignored:",
+  "order-notes.skipped": "⏭️ Skipped:",
+  "order-notes.payment": "Payment: COD assumed",
+  "order-notes.match": "\"{0}\" -> {1}",
+  "order-notes.fixed": "\"{0}\" -> changed to \"{1}\"",
+  "order-notes.address": "No address given — skipped",
+  "order-notes.phone": "Phone will be added later — skipped",
+  "order-notes.stale": "That is an old button. Please choose from the latest message below."
+}

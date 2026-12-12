@@ -67,6 +67,9 @@ public sealed class PendingOrderData
     public int? CommentLeadNumber { get; set; }
     /// <summary>The seller already answered "same customer or a new one?" for this draft, so it is not asked again.</summary>
     public bool CustomerMatchResolved { get; set; }
+    /// <summary>Plain-language lines for the confirmation card: what the reader assumed (catalog match), and what it ignored (a corrected phrase). Skipped fields are worked out when the card is drawn.</summary>
+    public List<string> Assumed { get; set; } = new();
+    public List<string> Ignored { get; set; } = new();
 }
 
 /// <summary>"order for Sara": the next idle message is read as that saved customer's items instead of asking for name and phone again.</summary>
