@@ -151,7 +151,7 @@ public class ScoredChoiceTests : IDisposable
     }
 
     [Fact]
-    public async Task KuchAur_SaysItWasNotUnderstood_AndRunsNothing()
+    public async Task KuchAur_GivesAWarmReply_AndRunsNothing()
     {
         var (db, type) = await ShopAsync();
         using var _ = db;
@@ -160,7 +160,8 @@ public class ScoredChoiceTests : IDisposable
 
         await type("Kuch aur");
 
-        Assert.Contains(_sent, m => m.Contains("samajh nahi aayi"));
+        Assert.Contains(_sent, m => m.StartsWith("Theek hai — aap jo karna chahte hain"));
+        Assert.DoesNotContain(_sent, m => m.Contains("samajh nahi aayi"));
         Assert.Equal(ConversationState.Idle, (await db.Sessions.AsNoTracking().SingleAsync()).State);
         Assert.Empty(_confirmedAsked);
     }
