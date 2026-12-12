@@ -235,4 +235,19 @@ public class AiFirstRoutingTests : IDisposable
 
         Assert.NotEmpty(_sent);
     }
+
+    [Theory]
+    [InlineData("off", true)]
+    [InlineData("on", false)]
+    public async Task TheSaleVerbOverride_OnlyRunsOutsideAiFirst(string aiFirst, bool overridden)
+    {
+        var (db, type) = await ShopAsync(aiFirst);
+        using var _ = db;
+        _action = null;
+
+        await type("Lawn Suit bech diya Sara ko");
+
+        var marker = MessageTemplates.Get("sale-record.001", "X").Split("X")[0];
+        Assert.Equal(overridden, _sent.Any(m => m.StartsWith(marker)));
+    }
 }

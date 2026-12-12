@@ -104,7 +104,7 @@ public partial class ConversationEngine
             analysis = new AiMessageAnalysis { Intent = "unclear", IsOrderAttempt = false, ClarificationQuestion = analysis.ClarificationQuestion };
         }
         // "Lawn Suit bech diya Sara ko" is a sale already made, not a new order: say how to record it, instead of a guess.
-        if (analysis.Intent == "unclear" && SaleVerbWords.IsMatch(message) && !SaleQuestionWords.IsMatch(message))
+        if (_features.AiFirst != "on" && analysis.Intent == "unclear" && SaleVerbWords.IsMatch(message) && !SaleQuestionWords.IsMatch(message))
         {
             await ReplyAsync(seller, MessageTemplates.Get("sale-record.001", Industry(seller).MainName), ct);
             return;
@@ -178,7 +178,7 @@ public partial class ConversationEngine
         {
             // The model picks this for anything that starts "create ..." ("create category: Women Cloths"). Only a message that really talks
             // about a discount may open the discount flow, which would otherwise swallow the seller's next messages as a discount code.
-            if (!string.IsNullOrWhiteSpace(sourceText) && !DiscountWords.IsMatch(sourceText))
+            if (_features.AiFirst != "on" && !string.IsNullOrWhiteSpace(sourceText) && !DiscountWords.IsMatch(sourceText))
             {
                 await ReplyAsync(seller, CategoryWords.IsMatch(sourceText)
                     ? MessageTemplates.Get("order-flow.032")
