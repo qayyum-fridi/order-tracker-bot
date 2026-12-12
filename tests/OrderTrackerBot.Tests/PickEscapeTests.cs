@@ -147,3 +147,92 @@ public class PickEscapeTests : IDisposable
         Assert.NotNull(ctx.PendingOrder);
     }
 }
+
+// Phase 3: Features:AiFirst sends free text to the interpreter before the keyword layers; taps and bare answers stay deterministic.
+public class AiFirstRoutingTests : IDisposable
+{
+    private const string Phone = "923001234567";
+    private readonly TestDbContextFactory _dbFactory = new();
+    private readonly List<string> _sent = new();
+    private TurnAction? _action;
+    private readonly List<string> _asked = new();
+
+    public void Dispose() => _dbFactory.Dispose();
+
+    private async Task<(AppDbContext Db, Func<string, Task> Type)> ShopAsync(string aiFirst, ConversationState state = ConversationState.Idle)
+    {
+        var db = _dbFactory.CreateContext();
+        db.Sellers.Add(new Seller { WhatsAppPhoneNumber = Phone, BusinessName = "Ayesha Collection", BusinessType = "Clothing", OnboardingComplete = true,
+            Session = new ConversationSession { State = state } });
+        await db.SaveChangesAsync();
+        var sender = new Mock<IWhatsAppSender>();
+        sender.Setup(s => s.SendTextMessageAsync(Phone, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, CancellationToken>((_, t, _) => _sent.Add(t)).Returns(Task.CompletedTask);
+        sender.Setup(s => s.SendButtonsMessageAsync(Phone, It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, IReadOnlyList<string>, CancellationToken>((_, b, _, _) => _sent.Add(b)).Returns(Task.CompletedTask);
+        sender.Setup(s => s.SendListMessageAsync(Phone, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<MenuSection>>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, string, IReadOnlyList<MenuSection>, CancellationToken>((_, body, _, _, _) => _sent.Add(body)).Returns(Task.CompletedTask);
+        var older = new Mock<IAiOrderAssistant>();
+        older.Setup(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiMessageAnalysis { Intent = "unclear", AiUnavailable = true });
+        var turn = new Mock<ITurnInterpreter>();
+        turn.Setup(t => t.UnderstandAsync(It.IsAny<TurnContext>(), It.IsAny<string>(), It.IsAny<AiImageInput?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((TurnContext _, string text, AiImageInput? _, CancellationToken _) => { _asked.Add(text); return _action; });
+        var features = new FeatureOptions { ModelFirst = "on", AiFirst = aiFirst, MvpOnly = true, ShortcutButtons = false, SuggestionButtons = false };
+        return (db, async text => await new ConversationEngine(db, older.Object, sender.Object, Mock.Of<IFounderAlertNotifier>(), features: features, turn: turn.Object)
+            .HandleIncomingMessageAsync(Phone, text, default));
+    }
+
+    [Fact]
+    public async Task ATypoedRequest_GoesToTheInterpreterFirst_AndRunsItsReading()
+    {
+        var (db, type) = await ShopAsync("on");
+        using var _ = db;
+        _action = new TurnAction { Action = TurnAction.ShowOrders, Period = "today", Score = 10 };
+
+        await type("purnah orders");
+
+        Assert.Equal(new[] { "purnah orders" }, _asked);
+        Assert.NotEmpty(_sent);
+    }
+
+    [Theory]
+    [InlineData("haan")]
+    [InlineData("nahi")]
+    [InlineData("2")]
+    [InlineData("cancel")]
+    [InlineData("✅ Save")]
+    public void TapsAndBareAnswers_AreNotSentToTheInterpreterFirst(string text) =>
+        Assert.True(ConversationEngine.IsDeterministicAnswer(text));
+
+    [Theory]
+    [InlineData("purnah orders")]
+    [InlineData("Stock dekhna kya hai aaj")]
+    [InlineData("order chaar cancel mat karna")]
+    public void Sentences_AreSentToTheInterpreterFirst(string text) =>
+        Assert.False(ConversationEngine.IsDeterministicAnswer(text));
+
+    [Fact]
+    public async Task WithTheFlagOff_TheKeywordLayersStayInFront()
+    {
+        var (db, type) = await ShopAsync("off");
+        using var _ = db;
+        _action = new TurnAction { Action = TurnAction.ShowOrders, Score = 10 };
+
+        await type("orders today");
+
+        Assert.Empty(_asked);
+    }
+
+    [Fact]
+    public async Task WhenTheInterpreterIsDown_TheKeywordCommandStillRuns()
+    {
+        var (db, type) = await ShopAsync("on");
+        using var _ = db;
+        _action = null;
+
+        await type("orders today");
+
+        Assert.NotEmpty(_sent);
+    }
+}
