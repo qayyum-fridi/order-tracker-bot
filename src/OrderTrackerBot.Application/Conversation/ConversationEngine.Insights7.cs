@@ -203,7 +203,7 @@ public partial class ConversationEngine
             var perUnit = holding / p.StockQty!.Value;
             var drop = p.Price > 0 ? perUnit / p.Price * 100m : 0m;
             var marginText = p.CostPrice is { } c && p.Price > 0 ? $"; margin {Pct((p.Price - c) / p.Price * 100m)} → {Pct((p.Price - c - perUnit) / p.Price * 100m)}" : "";
-            return $"{i + 1}. {Formatters.ProductLabel(p)} — {p.StockQty} piece, holding cost {Formatters.Money(Math.Round(holding))} ({Formatters.Money(Math.Round(perUnit))} fi piece = qeemat ka {Pct(drop)}){marginText}";
+            return $"{i + 1}. {Formatters.Isolate(Formatters.ProductLabel(p))} — {p.StockQty} piece, holding cost {Formatters.Money(Math.Round(holding))} ({Formatters.Money(Math.Round(perUnit))} fi piece = qeemat ka {Pct(drop)}){marginText}";
         });
         await ReplyAsync(seller,
             MessageTemplates.Get("insights7.013", days, string.Join("\n", lines), (specific ? "kiraya/bijli/bill" : "kul kharche"), Formatters.Money(Math.Round(monthly)), days), ct);
@@ -270,7 +270,7 @@ public partial class ConversationEngine
         }
         var atCost = costed.Sum(p => p.StockQty!.Value * p.CostPrice!.Value);
         var release = atCost * (1m - below / 100m);
-        var lines = costed.Take(5).Select((p, i) => $"{i + 1}. {Formatters.ProductLabel(p)} — {p.StockQty} piece × {Formatters.Money(Math.Round(p.CostPrice!.Value * (1m - below / 100m)))} = {Formatters.Money(Math.Round(p.StockQty!.Value * p.CostPrice.Value * (1m - below / 100m)))}");
+        var lines = costed.Take(5).Select((p, i) => $"{i + 1}. {Formatters.Isolate(Formatters.ProductLabel(p))} — {p.StockQty} piece × {Formatters.Money(Math.Round(p.CostPrice!.Value * (1m - below / 100m)))} = {Formatters.Money(Math.Round(p.StockQty!.Value * p.CostPrice.Value * (1m - below / 100m)))}");
         await ReplyAsync(seller,
             MessageTemplates.Get("insights7.019", days, Pct(below), costed.Count, Formatters.Money(Math.Round(atCost)), Formatters.Money(Math.Round(release)), Formatters.Money(Math.Round(atCost - release)), string.Join("\n", lines), (uncosted > 0 ? $"\n\nℹ️ {uncosted} aur product(s) bhi nahi bike magar cost save nahi, wo is raqam mein nahi." : "")), ct);
         SuggestNext("overstocked products", "margin");

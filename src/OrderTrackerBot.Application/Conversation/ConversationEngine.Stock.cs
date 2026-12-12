@@ -34,8 +34,8 @@ public partial class ConversationEngine
             product.StockQty -= delta;
             if (delta > 0 && product.StockQty <= OrderStockWarningLevel)
                 _stockWarnings.Add(product.StockQty <= 0
-                    ? $"⛔ {Formatters.ProductLabel(product)}: stock khatam ({product.StockQty})"
-                    : $"⚠️ {Formatters.ProductLabel(product)}: sirf {product.StockQty} bache");
+                    ? $"⛔ {Formatters.Isolate(Formatters.ProductLabel(product))}: stock khatam ({product.StockQty})"
+                    : $"⚠️ {Formatters.Isolate(Formatters.ProductLabel(product))}: sirf {product.StockQty} bache");
         }
     }
 
@@ -77,7 +77,7 @@ public partial class ConversationEngine
         {
             var low = products.Where(p => p.StockQty is not null && p.StockQty <= LowStockThreshold).OrderBy(p => p.StockQty).ToList();
             if (low.Count == 0) { await ReplyAsync(seller, MessageTemplates.Get("stock.007", LowStockThreshold), ct); return; }
-            await ReplyAsync(seller, MessageTemplates.Get("stock.008", low.Count, string.Join("\n", low.Select(p => $"{(p.StockQty <= 0 ? "⛔" : "⚠️")} {Formatters.ProductLabel(p)}: {p.StockQty}")), low[0].Name), ct);
+            await ReplyAsync(seller, MessageTemplates.Get("stock.008", low.Count, string.Join("\n", low.Select(p => $"{(p.StockQty <= 0 ? "⛔" : "⚠️")} {Formatters.Isolate(Formatters.ProductLabel(p))}: {p.StockQty}")), low[0].Name), ct);
             await SendRestockPickerAsync(seller, low, ct);
             return;
         }
@@ -90,7 +90,7 @@ public partial class ConversationEngine
                     MessageTemplates.Get("stock.001", Industry(seller).MainName), ct);
                 return;
             }
-            var lines = tracked.Select(p => $"{(p.StockQty <= 0 ? "⛔" : p.StockQty <= LowStockThreshold ? "⚠️" : "✅")} {Formatters.ProductLabel(p)}: {p.StockQty}");
+            var lines = tracked.Select(p => $"{(p.StockQty <= 0 ? "⛔" : p.StockQty <= LowStockThreshold ? "⚠️" : "✅")} {Formatters.Isolate(Formatters.ProductLabel(p))}: {p.StockQty}");
             await ReplyAsync(seller,
                 // The how-to names one of the seller's own products, not the shop type's example (which may not be in the catalog).
                 MessageTemplates.Get("stock.002", tracked.Count, string.Join("\n", lines), tracked[0].Name, tracked[0].Name, tracked[0].Name), ct);

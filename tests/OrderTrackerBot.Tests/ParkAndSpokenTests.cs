@@ -459,6 +459,28 @@ public class ParkAndSpokenTests : IDisposable
         Assert.Null(SessionContextData.FromJson(after.ContextJson).ActionChoice);
     }
 
+    [Theory]
+    [InlineData("بیگ", "\u2068بیگ\u2069")]
+    [InlineData("Shirt", "Shirt")]   // Latin names are left alone
+    [InlineData("\u2068بیگ\u2069", "\u2068بیگ\u2069")]   // already isolated: not wrapped twice
+    [InlineData("", "")]
+    public void Isolate_WrapsOnlyUrduScriptNames(string name, string expected) =>
+        Assert.Equal(expected, OrderTrackerBot.Application.Formatting.Formatters.Isolate(name));
+
+    [Fact]
+    public async Task TheStockList_IsolatesAnUrduProductName_SoTheCountStaysBesideIt()
+    {
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        var seller = await db.Sellers.SingleAsync();
+        db.Products.Add(new Product { SellerId = seller.Id, Name = "بیگ", Price = 900, StockQty = 5 });
+        await db.SaveChangesAsync();
+
+        await type("stock");
+
+        Assert.Contains(_sent, m => m.Contains("\u2068بیگ\u2069: 5"));
+    }
+
     // ----- Spoken summaries -----
 
     [Fact]

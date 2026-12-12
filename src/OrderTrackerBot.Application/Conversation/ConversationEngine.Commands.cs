@@ -1094,7 +1094,7 @@ public partial class ConversationEngine
             return;
         }
 
-        var lines = matches.Select((x, i) => $"{i + 1} {Formatters.ProductLabel(x.Product)} - {Formatters.Money(x.Product.Price)}" + (x.Product.StockQty is { } q ? $" (stock {q})" : ""));
+        var lines = matches.Select((x, i) => $"{i + 1} {Formatters.Isolate(Formatters.ProductLabel(x.Product))} - {Formatters.Money(x.Product.Price)}" + (x.Product.StockQty is { } q ? $" (stock {q})" : ""));
         await ReplyAsync(seller, MessageTemplates.Get("commands.015", label, matches[0].Detail, matches.Count, string.Join("\n", lines)), ct);
     }
 

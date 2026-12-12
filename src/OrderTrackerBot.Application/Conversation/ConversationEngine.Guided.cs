@@ -231,7 +231,7 @@ public partial class ConversationEngine
 
     private static string OrderChoiceLabel(Order o)
     {
-        var items = string.Join(", ", o.Items.Select(i => $"{i.Quantity} {i.ProductNameSnapshot}"));
+        var items = string.Join(", ", o.Items.Select(i => $"{i.Quantity} {Formatters.Isolate(i.ProductNameSnapshot)}"));
         return $"#{o.Id} {o.Customer?.Name} — {items}";
     }
 

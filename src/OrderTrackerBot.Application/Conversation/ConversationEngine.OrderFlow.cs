@@ -314,7 +314,7 @@ public partial class ConversationEngine
     private static bool IsDraftComplete(PendingOrderData d) =>
         !string.IsNullOrWhiteSpace(d.CustomerName) && (!string.IsNullOrWhiteSpace(d.Phone) || d.PhoneLater) && d.Items.Count > 0 && d.Items.All(i => i.UnitPrice >= 0);
 
-    private static string ShortItem(PendingOrderItemData i) => $"{i.Quantity}x {i.ProductName}";
+    private static string ShortItem(PendingOrderItemData i) => $"{i.Quantity}x {Formatters.Isolate(i.ProductName)}";
 
     private static PendingOrderData BuildPendingOrder(AiOrderDraft draft, List<CatalogEntry> catalog, bool fromScreenshot)
     {
@@ -814,7 +814,7 @@ public partial class ConversationEngine
     /// <summary>"📦 Item: 2 × Shirt" for one product, a short list for several, and the pack or tier rate when the seller bought by pack.</summary>
     private static List<string> ItemCardLines(PendingOrderData pending)
     {
-        if (pending.Items.Count != 1) return new List<string> { "📦 Items:" }.Concat(pending.Items.Select(i => $"   {i.Quantity} × {i.ProductName}")).ToList();
+        if (pending.Items.Count != 1) return new List<string> { "📦 Items:" }.Concat(pending.Items.Select(i => $"   {i.Quantity} × {Formatters.Isolate(i.ProductName)}")).ToList();
 
         var item = pending.Items[0];
         if (item is { PackCount: { } packCount, PackName: { } packName })
@@ -823,7 +823,7 @@ public partial class ConversationEngine
             return new List<string> { $"📦 Item: {Formatters.Quantity(item.Quantity)}{Formatters.UnitShort(item.UnitType)} {item.ProductName} · {Formatters.Money(item.UnitPrice)}/{Formatters.UnitShort(item.UnitType).Trim()} ({Formatters.Quantity(item.TierMinQty ?? 1)}{Formatters.UnitShort(item.UnitType)}+ tier)" };
         if (IsPack(item))
             return new List<string> { $"📦 Item: {item.ProductName} ({Formatters.Quantity(item.UnitQty)}{Formatters.UnitShort(item.UnitType)} pack) × {item.Quantity} = {Formatters.Quantity(item.UnitQty * item.Quantity)}{Formatters.UnitShort(item.UnitType)}" };
-        return new List<string> { $"📦 Item: {item.Quantity} × {item.ProductName}" };
+        return new List<string> { $"📦 Item: {item.Quantity} × {Formatters.Isolate(item.ProductName)}" };
     }
 
     /// <summary>"💰 Total: Rs.1,500 | Paid: Rs.500 | Baqi: Rs.1,000". Paid is the whole total for a counter sale or a full advance.</summary>

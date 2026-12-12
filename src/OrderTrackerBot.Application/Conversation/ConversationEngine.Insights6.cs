@@ -82,7 +82,7 @@ public partial class ConversationEngine
         {
             var pr = products[c.Id];
             var margin = pr.CostPrice is { } cost && pr.Price > 0 ? $" · margin {Pct((pr.Price - cost) / pr.Price * 100m)}" : "";
-            return $"{i + 1}. {Formatters.ProductLabel(pr)} — {c.Before} → {c.Now} piece ({Pct((decimal)(c.Before - c.Now) / c.Before * 100m)} kam) · price {Formatters.Money(pr.Price)}{margin}" + (pr.StockQty is { } st ? $" · stock {st}" : "");
+            return $"{i + 1}. {Formatters.Isolate(Formatters.ProductLabel(pr))} — {c.Before} → {c.Now} piece ({Pct((decimal)(c.Before - c.Now) / c.Before * 100m)} kam) · price {Formatters.Money(pr.Price)}{margin}" + (pr.StockQty is { } st ? $" · stock {st}" : "");
         });
         await ReplyAsync(seller,
             MessageTemplates.Get("insights6.002", days, days, string.Join("\n", lines)), ct);
@@ -111,7 +111,7 @@ public partial class ConversationEngine
             var need = (int)Math.Ceiling(r.PerDay * (lead + 7));
             var stock = r.Product.StockQty is { } q ? $"stock {q}" + (r.DaysLeft is { } d ? $" (~{Num(d)} din)" : "") : "stock track nahi";
             var order = r.Product.StockQty is { } have ? Math.Max(0, need - have) : need;
-            return $"{i + 1}. {Formatters.ProductLabel(r.Product)} — roz ~{Num(r.PerDay)} bikta hai · {stock}\n   {lead + 7} din ke liye ~{need} piece chahiye" + (r.Product.StockQty is null ? "" : $" → mangwayein ~{order}");
+            return $"{i + 1}. {Formatters.Isolate(Formatters.ProductLabel(r.Product))} — roz ~{Num(r.PerDay)} bikta hai · {stock}\n   {lead + 7} din ke liye ~{need} piece chahiye" + (r.Product.StockQty is null ? "" : $" → mangwayein ~{order}");
         });
         await ReplyAsync(seller,
             MessageTemplates.Get("insights6.004", string.Join("\n", lines), lead, (leadDays is null ? "Supplier ka asal waqt batane ke liye: \"maal aane mein 5 din lagte hain\". " : "")), ct);
@@ -514,7 +514,7 @@ public partial class ConversationEngine
         }
         var ids = falling.Select(f => f.Id).ToList();
         var products = (await _db.Products.AsNoTracking().Where(p => p.SellerId == seller.Id && ids.Contains(p.Id)).ToListAsync(ct)).ToDictionary(p => p.Id);
-        var lines = falling.Select((f, i) => $"{i + 1}. {Formatters.ProductLabel(products[f.Id])} — {f.A} → {f.B} → {f.C} piece (teen 30-din ke daur)" + (products[f.Id].StockQty is { } st ? $" · stock {st}" : ""));
+        var lines = falling.Select((f, i) => $"{i + 1}. {Formatters.Isolate(Formatters.ProductLabel(products[f.Id]))} — {f.A} → {f.B} → {f.C} piece (teen 30-din ke daur)" + (products[f.Id].StockQty is { } st ? $" · stock {st}" : ""));
         await ReplyAsync(seller,
             MessageTemplates.Get("insights6.032", string.Join("\n", lines)), ct);
         SuggestNext("stock", "slow movers");

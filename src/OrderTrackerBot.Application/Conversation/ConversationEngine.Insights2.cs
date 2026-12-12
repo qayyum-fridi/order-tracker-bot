@@ -199,7 +199,7 @@ public partial class ConversationEngine
         var left = p.StockQty <= 0 ? "stock khatam hai"
             : r.DaysLeft is null ? "bikri nahi, is liye kitne din chalega yeh andaza nahi"
             : $"taqreeban {Num(r.DaysLeft.Value)} din chalega";
-        return $"📦 {Formatters.ProductLabel(p)}\n• Stock: {p.StockQty}\n• {rate}\n• {left}";
+        return $"📦 {Formatters.Isolate(Formatters.ProductLabel(p))}\n• Stock: {p.StockQty}\n• {rate}\n• {left}";
     }
 
     private async Task InsightStockEndingAsync(Seller seller, int days, CancellationToken ct)
@@ -224,7 +224,7 @@ public partial class ConversationEngine
         }
         var lines = due.Take(10).Select((r, i) => r.Product.StockQty <= 0
             ? $"{i + 1}. {Formatters.ProductLabel(r.Product)} — ⛔ stock khatam"
-            : $"{i + 1}. {Formatters.ProductLabel(r.Product)} — {r.Product.StockQty} bacha, ~{Num(r.DaysLeft!.Value)} din (roz ~{Num(r.PerDay)} bik raha)");
+            : $"{i + 1}. {Formatters.Isolate(Formatters.ProductLabel(r.Product))} — {r.Product.StockQty} bacha, ~{Num(r.DaysLeft!.Value)} din (roz ~{Num(r.PerDay)} bik raha)");
         await ReplyAsync(seller, MessageTemplates.Get("insights2.014", days, string.Join("\n", lines), (due[0].WindowDays), note), ct);
         SuggestNext("stock", "catalog");
     }

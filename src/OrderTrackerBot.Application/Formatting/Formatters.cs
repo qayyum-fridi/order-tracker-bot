@@ -21,6 +21,18 @@ public static class Formatters
         _ => status.ToString()
     };
 
+    /// <summary>
+    /// A product name that holds Urdu / Arabic script, wrapped in First-Strong isolates (U+2068 ... U+2069) so the neighbouring ": 5", "x2" or "—" keeps its
+    /// place on WhatsApp instead of drifting into the RTL run. Latin names are returned as they are.
+    /// </summary>
+    public static string Isolate(string? name)
+    {
+        if (string.IsNullOrEmpty(name) || name[0] == '\u2068') return name ?? "";
+        return name.Any(c => c is (>= '\u0600' and <= '\u06FF') or (>= '\u0750' and <= '\u077F') or (>= '\uFB50' and <= '\uFDFF') or (>= '\uFE70' and <= '\uFEFF'))
+            ? "\u2068" + name + "\u2069"
+            : name;
+    }
+
     public static string ProductLabel(Product product)
     {
         var variant = string.Join(", ", new[] { product.Color, product.Size }.Where(v => !string.IsNullOrWhiteSpace(v)));
