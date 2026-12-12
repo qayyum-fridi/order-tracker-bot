@@ -315,6 +315,7 @@ public partial class ConversationEngine
             RecentExchanges = voice.Exchanges.Skip(Math.Max(0, voice.Exchanges.Count - TurnHistoryLines)).ToList(),
             FromVoice = fromVoice,
             Situation = TurnSituation(seller),
+            HasUnsavedWork = seller.Session is { } open && HasUnsavedWork(open.State, SessionContextData.FromJson(open.ContextJson)),
             ConfirmedAction = confirmedAction,
         };
     }

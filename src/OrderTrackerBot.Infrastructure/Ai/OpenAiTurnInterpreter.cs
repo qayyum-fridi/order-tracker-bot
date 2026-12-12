@@ -190,6 +190,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
             (context.RecentOrders.Count > 0 ? "\nLatest orders:\n" + string.Join("\n", context.RecentOrders) : "") +
             (context.RecentExchanges.Count > 0 ? "\nRecent chat (background only, to understand an answer or words like 'wohi'; it is already handled: never return an action or a question for something only said there, and never copy a question the Bot asked):\n" + string.Join("\n", context.RecentExchanges) : "") +
             (context.Situation is { Length: > 0 } situation ? "\nWHAT THE BOT IS WAITING FOR RIGHT NOW (the message may answer it, change the draft, or be a new request; never cancel or delete on a doubt, use clarify): " + situation : "") +
+            (midFlow ? $"\nUNSAVED WORK: {(context.HasUnsavedWork ? "yes (an order or product draft is open)" : "no")}. Set \"disposition\" to answer_open_prompt (the message answers the waiting question), switch_or_escape (a new command, a typo of one, or an exit such as cancel / menu), answer_and_queue_second (it answers AND adds a second request) or negated_no_op (the seller said NOT to do something: \"cancel mat karna\")." : "") +
             (context.FromVoice ? "\nThe text is a voice note transcript." : "") +
             (context.ConfirmedAction is { Length: > 0 } confirmed
                 ? $"\nThe owner has just confirmed that this message means the action \"{confirmed}\". Return exactly that action, with its fields filled from the message, and score 10."
@@ -376,6 +377,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
             Courier = action is TurnAction.RecordPayout or TurnAction.SetTracking ? Str(root, "courier") : null,
             Score = root.TryGetProperty("score", out var scoreEl) && scoreEl.ValueKind == JsonValueKind.Number && scoreEl.TryGetInt32(out var score) ? Math.Clamp(score, 0, 10) : null,
             Alternatives = ParseAlternatives(root, action),
+            Disposition = Str(root, "disposition") is { } disposition && TurnAction.Dispositions.Contains(disposition) ? disposition : null,
         };
     }
 
@@ -505,6 +507,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
             ["paid_in_full"] = new JsonObject { ["type"] = "boolean" },
             ["courier"] = NullableString(),
             ["score"] = new JsonObject { ["type"] = "integer" },
+            ["disposition"] = NullableEnum(TurnAction.Dispositions),
             ["alternatives"] = new JsonObject
             {
                 ["type"] = "array",
