@@ -175,7 +175,7 @@ public partial class ConversationEngine
                 // Run it once the draft is saved (or dropped): DrainModelQueueAsync starts it when the session is idle again.
                 ctx.ModelQueue.Add(held);
                 ctx.ClashRequest = null;
-                await ReplyAsync(seller, MessageTemplates.Get("clash.finish", held.Action.Customer?.Name ?? ""), ct);
+                await ReplyAsync(seller, held.Action.Action == TurnAction.AddCustomer ? MessageTemplates.Get("clash.finish", held.Action.Customer?.Name ?? "") : MessageTemplates.Get("clash.finishrequest"), ct);
                 return true;
             }
             else if (trimmed == ClashDiscardTap)
@@ -187,7 +187,7 @@ public partial class ConversationEngine
                 ctx.PendingPriceProducts = null;
                 ResetFlowContext(ctx);
                 SetState(session, ConversationState.Idle);
-                await ReplyAsync(seller, MessageTemplates.Get("clash.discarded"), ct);
+                await ReplyAsync(seller, MessageTemplates.Get(held.Action.Action == TurnAction.AddCustomer ? "clash.discarded" : "clash.discardedrequest"), ct);
                 return true; // the queue runs at the end of this message
             }
             else

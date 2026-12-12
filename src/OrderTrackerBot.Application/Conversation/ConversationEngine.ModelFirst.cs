@@ -46,9 +46,19 @@ public partial class ConversationEngine
         ConversationState.AwaitingClarificationChoice, ConversationState.AwaitingReceiptOrderChoice, ConversationState.AwaitingRuntimeFilterChoice,
     };
 
+    /// <summary>Requests that never ride on the model's "switch" reading while a draft is open: they edit or extend that very draft.</summary>
+    private static readonly HashSet<string> DraftOwnActions = new() { TurnAction.CreateOrder, TurnAction.EditOrder, TurnAction.ExchangeSize };
+
+    /// <summary>The model read the message as leaving the open question for a new request (phase 2: TurnDisposition.SwitchOrEscape).</summary>
+    internal static bool IsSwitchRequest(Seller seller, ConversationState state, SessionContextData ctx, TurnAction action) =>
+        seller.OnboardingComplete && action.Disposition == TurnAction.SwitchOrEscape && state != ConversationState.Idle
+        && !VerbatimStates.Contains(state) && !TypedParkStates.Contains(state) && ctx.ActionChoice is null
+        && RequestActions.Contains(action.Action) && !DraftOwnActions.Contains(action.Action) && action.Also.Count == 0 && !NeedsActionChoice(action);
+
     internal static bool LeavesPickForRequest(Seller seller, ConversationState state, SessionContextData ctx, TurnAction action, string message) =>
-        seller.OnboardingComplete && LeavablePickStates.Contains(state) && !HasUnsavedWork(state, ctx) && ctx.ActionChoice is null
-        && RequestActions.Contains(action.Action) && action.Also.Count == 0 && !NeedsActionChoice(action)
+        seller.OnboardingComplete && !HasUnsavedWork(state, ctx) && ctx.ActionChoice is null
+        && (LeavablePickStates.Contains(state) && RequestActions.Contains(action.Action) && action.Also.Count == 0 && !NeedsActionChoice(action)
+            || IsSwitchRequest(seller, state, ctx, action))
         && message.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length >= 2;
 
     private async Task<bool> TryModelFirstAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct,
@@ -95,6 +105,15 @@ public partial class ConversationEngine
         // never the older keyword router or voice rewrite (they guessed a command from loose words, e.g. "contact number" became a support request).
         // A typed new request at a pick question that holds no unsaved work ("purnah orders" while "Customer chunein" is open): the pick is left and the
         // request runs as from idle. A draft is never dropped here (HasUnsavedWork keeps its own Finish / Discard question).
+        // The model read "switch" while a draft is open: the draft is paused behind the two clash buttons, never dropped.
+        if (parkOnly && image is null && HasUnsavedWork(session.State, ctx) && ctx.ClashRequest is null && IsSwitchRequest(seller, session.State, ctx, action))
+        {
+            if (beforeRun is not null) await beforeRun();
+            ctx.ClashRequest = new QueuedModelTurn(Plain(action), message);
+            await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("clash.askrequest", message.Length > 40 ? message[..40] + "…" : message),
+                new[] { new ChoiceOption(ClashFinishTap, ClashFinishTap), new ChoiceOption(ClashDiscardTap, ClashDiscardTap) }, ct);
+            return true;
+        }
         if (parkOnly && image is null && LeavesPickForRequest(seller, session.State, ctx, action, message))
         {
             ResetFlowContext(ctx);
