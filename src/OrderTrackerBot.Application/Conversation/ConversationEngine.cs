@@ -465,6 +465,13 @@ public partial class ConversationEngine
         if (session.State is ConversationState.AwaitingOrderConfirmation or ConversationState.AwaitingOrderMissingFields && ctx.PendingOrder is null)
             SetState(session, ConversationState.Idle);
 
+        // AI-first: free text goes to the turn interpreter before the keyword layers below. Taps and bare yes / no / number answers stay deterministic.
+        if (UsesAiFirst(seller, message) && await TryModelFirstAsync(seller, session, ctx, message, ct, parkOnly: HasOpenPrompt(session.State, ctx), aiFirst: true))
+        {
+            await PersistAsync(session, ctx, ct);
+            return;
+        }
+
         if (session.State is ConversationState.AwaitingOrderConfirmation or ConversationState.AwaitingOrderMissingFields
                 or ConversationState.AwaitingOrderGroupingChoice or ConversationState.AwaitingMultiOrderConfirmation
             && await TryLeaveOrderDraftAsync(seller, session, ctx, message, ct))
@@ -1158,6 +1165,9 @@ public sealed class FeatureOptions
 
     /// <summary>The one-call turn interpreter (ITurnInterpreter) is consulted for core messages: off = today's pipeline only; shadow = logged beside it; on = it decides. Off in code and appsettings until measured.</summary>
     public string ModelFirst { get; set; } = "off";
+
+    /// <summary>"on" (needs ModelFirst "on"): every typed or spoken message that is not a tap or a bare yes / no / number goes to the turn interpreter before the keyword command parser and the state handlers; they run only when it is unavailable or places nothing. Off in code: set Features:AiFirst to enable.</summary>
+    public string AiFirst { get; set; } = "off";
 
     /// <summary>Short replies (see the spoken-reply list) are also sent as a voice note; the typed text is always sent too. Off until the voice-note send path exists.</summary>
     public bool SpokenReplies { get; set; }

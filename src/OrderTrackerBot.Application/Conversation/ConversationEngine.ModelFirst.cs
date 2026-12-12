@@ -61,13 +61,32 @@ public partial class ConversationEngine
             || IsSwitchRequest(seller, state, ctx, action))
         && message.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length >= 2;
 
+    /// <summary>
+    /// Taps and answers that are not sentences: a button label, a yes / no / thanks, a bare number, a cancel word. Everything else goes to the interpreter first
+    /// when Features:AiFirst is on.
+    /// </summary>
+    private bool UsesAiFirst(Seller seller, string message)
+    {
+        if (_features.AiFirst != "on" || _features.ModelFirst != "on" || _turnInterpreter is null || !seller.OnboardingComplete) return false;
+        var text = message.Trim().Trim('.', '!', '?', '،', '۔', ' ');
+        return text.Length > 0 && !text.Contains('\n') && !IsTapLabel(text) && !CommandParser.IsAffirmative(text) && !CommandParser.IsNegative(text)
+               && !CommandParser.IsAcknowledgement(text) && !CancelWords.Contains(text) && !JustANumber.IsMatch(text);
+    }
+
+    private static bool IsTapLabel(string text) =>
+        Array.IndexOf(ConfirmButtonLabels, text) >= 0 || text is ClashFinishTap or ClashDiscardTap or CancelDraftTap or KeepDraftTap or SkipDetailTap
+            or GuidedCancelTap or LoopExitTap or LoopMenuTap or RegressYesTap or RegressNoTap or StuckCancelTap or StuckSkipTap
+        || ActionLabels.Values.Contains(text, StringComparer.OrdinalIgnoreCase)
+        // Quick-bar and suggestion buttons arrive as their label: at most 20 characters, and they parse as a command (the CLAUDE.md rule for SuggestNext).
+        || text.Length <= 20 && CommandParser.TryParse(text) is not null;
+
     private async Task<bool> TryModelFirstAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct,
-        bool fromVoice = false, AiImageInput? image = null, bool fromScreenshot = false, Func<Task>? beforeRun = null, bool parkOnly = false)
+        bool fromVoice = false, AiImageInput? image = null, bool fromScreenshot = false, Func<Task>? beforeRun = null, bool parkOnly = false, bool aiFirst = false)
     {
         message = InputTextNormalizer.Normalize(message);
         if (_turnInterpreter is null || _features.ModelFirst is not ("shadow" or "on")) return false;
         // Exact typed commands ("orders today", "mark 3 shipped") keep their fast path; loose keyword rules are asked about. A picture is never an exact command.
-        if (image is null && SkipsModelFirst(message, fromVoice)) return false;
+        if (image is null && !aiFirst && SkipsModelFirst(message, fromVoice)) return false;
 
         var catalog = await LoadCatalogAsync(seller, ct);
         var context = await BuildTurnContextAsync(seller, catalog, message, fromVoice, null, ct);
@@ -77,7 +96,7 @@ public partial class ConversationEngine
         _logger?.LogInformation("ModelFirst {Mode}: action={Action} actions={Count} length={Length}", _features.ModelFirst, action?.Action ?? "none",
             action is null ? 0 : 1 + action.Also.Count, message.Length);
         if (_features.ModelFirst != "on") return false;
-        if (action is null) return !parkOnly && image is null && await TryReportAiDownAsync(seller, session, ctx, message, beforeRun, ct);
+        if (action is null) return !parkOnly && !aiFirst && image is null && await TryReportAiDownAsync(seller, session, ctx, message, beforeRun, ct);
         // A mid-flow answer (a value, a skip, a YES or a NO to the open question) is run by the step the bot is on, never parked or re-read as a request.
         if (HasOpenPrompt(session.State, ctx) && action.Action is TurnAction.ProvideField or TurnAction.SkipField or TurnAction.ConfirmAction or TurnAction.RejectAction
             && action.Also.Count == 0)
