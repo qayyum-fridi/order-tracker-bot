@@ -248,4 +248,86 @@ public class AiFirstRoutingTests : IDisposable
         var marker = MessageTemplates.Get("sale-record.001", "X").Split("X")[0];
         Assert.DoesNotContain(_sent, m => m.StartsWith(marker));
     }
+
+    // ----- Phase 5: the five live phrasings, with the interpreter's reading scripted (these prove the routing, not the model) -----
+
+    [Fact]
+    public async Task PurnahOrders_OnTheCustomerPick_LeavesIt_AndOpensOrders()
+    {
+        var (db, type) = await ShopAsync("on", ConversationState.AwaitingClarificationChoice);
+        using var _ = db;
+        _action = new TurnAction { Action = TurnAction.ShowOrders, Period = "today", Score = 10 };
+
+        await type("purnah orders");
+
+        Assert.Equal(new[] { "purnah orders" }, _asked);
+        Assert.Equal(ConversationState.Idle, (await db.Sessions.AsNoTracking().SingleAsync()).State);
+        Assert.NotEmpty(_sent);
+    }
+
+    [Fact]
+    public async Task StockDekhna_OpensTheStockView_NotTheCatalog()
+    {
+        var (db, type) = await ShopAsync("on");
+        using var _ = db;
+        var seller = await db.Sellers.SingleAsync();
+        db.Products.Add(new Product { SellerId = seller.Id, Name = "Bag", Price = 900, StockQty = 5 });
+        await db.SaveChangesAsync();
+
+        await type("Stock dekhna");
+
+        Assert.Contains(_sent, m => m.Contains("Bag: 5"));
+    }
+
+    [Fact]
+    public async Task UrduSendVerbWithTodaysSummary_IsReadByTheModel_NotRunAsMarkShipped()
+    {
+        var (db, type) = await ShopAsync("on");
+        using var _ = db;
+        _action = new TurnAction { Action = TurnAction.ShowSummary, Period = "today", Score = 10 };
+
+        await type("رات 11:58 پر آرڈر بھیجیں، today's summary");
+
+        Assert.Single(_asked);
+        Assert.DoesNotContain(_sent, m => m.Contains("nahi mila"));
+        Assert.NotEmpty(_sent);
+    }
+
+    [Fact]
+    public async Task SelfCorrectedQuantitiesAndASpokenPhone_ComeFromTheModelsItems()
+    {
+        var (db, type) = await ShopAsync("on");
+        using var _ = db;
+        _action = new TurnAction
+        {
+            Action = TurnAction.CreateOrder, Score = 10,
+            Orders =
+            {
+                new AiOrderDraft
+                {
+                    CustomerName = "Ayesha", Phone = "03001112222",
+                    Items = { new AiOrderItemDraft { ProductName = "lawn suit", Quantity = 2 }, new AiOrderItemDraft { ProductName = "shirt", Quantity = 2 } },
+                },
+            },
+        };
+
+        await type("Ayesha ka order, do lawn suit aur ek shirt, phone zero teen zero zero ek ek ek do do do do, nahi ek nahi do shirt");
+
+        var pending = SessionContextData.FromJson((await db.Sessions.AsNoTracking().SingleAsync()).ContextJson).PendingOrder;
+        Assert.NotNull(pending);
+        Assert.Equal(new[] { 2, 2 }, pending!.Items.Select(i => i.Quantity));
+        Assert.Contains("3001112222", pending.Phone);
+    }
+
+    [Fact]
+    public async Task ANegatedCancel_IsAcknowledged_AndOrderFourIsNotTouched()
+    {
+        var (db, type) = await ShopAsync("on");
+        using var _ = db;
+        _action = new TurnAction { Action = TurnAction.CancelOrder, OrderId = 4, Score = 10 };
+
+        await type("order chaar cancel mat karna");
+
+        Assert.Contains(_sent, m => m == MessageTemplates.Get("order-notes.cancel.kept", 4));
+    }
 }
