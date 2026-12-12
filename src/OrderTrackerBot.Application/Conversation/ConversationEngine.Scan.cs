@@ -49,7 +49,7 @@ public partial class ConversationEngine
 
         var (_, total) = await ScanCartTotalAsync(seller, ctx, ct);
         await ReplyAsync(seller,
-            MessageTemplates.Get("scan.001", Formatters.ProductLabel(product), Formatters.Money(product.Price), quantity, (product.StockQty is { } stock && quantity > stock ? $"⚠️ Stock sirf {stock} hai.\n" : ""), ctx.ScanCart.Values.Sum(), Formatters.Money(total)), ct);
+            MessageTemplates.Get("scan.001", Formatters.Isolate(Formatters.ProductLabel(product)), Formatters.Money(product.Price), quantity, (product.StockQty is { } stock && quantity > stock ? $"⚠️ Stock sirf {stock} hai.\n" : ""), ctx.ScanCart.Values.Sum(), Formatters.Money(total)), ct);
     }
 
     private async Task<(List<string> Lines, decimal Total)> ScanCartTotalAsync(Seller seller, SessionContextData ctx, CancellationToken ct)

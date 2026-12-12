@@ -1,3 +1,4 @@
+using OrderTrackerBot.Application.Formatting;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using OrderTrackerBot.Domain.Entities;
@@ -109,7 +110,7 @@ public partial class ConversationEngine
         foreach (var o in orders)
         {
             var name = o.Customer?.Name ?? "-";
-            var items = string.Join(", ", o.Items.Take(3).Select(i => $"{i.ProductNameSnapshot} x{i.Quantity}"));
+            var items = string.Join(", ", o.Items.Take(3).Select(i => $"{Formatters.Isolate(i.ProductNameSnapshot)} x{i.Quantity}"));
             lines.Add(MessageTemplates.Get("voice-confirm.016", o.Id, name, items, o.Total.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)));
             var first = name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
             if (latin && first.Length >= 3 && !spoken.Contains($" {first.ToLowerInvariant()} "))

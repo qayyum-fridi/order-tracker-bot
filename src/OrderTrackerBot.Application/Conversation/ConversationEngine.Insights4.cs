@@ -272,7 +272,7 @@ public partial class ConversationEngine
 
         var costed = stale.Where(p => p.CostPrice != null).OrderByDescending(p => p.StockQty!.Value * p.CostPrice!.Value).ToList();
         var uncosted = stale.Count - costed.Count;
-        var lines = costed.Take(5).Select((p, i) => $"{i + 1}. {Formatters.ProductLabel(p)} — {p.StockQty} piece × {Formatters.Money(p.CostPrice!.Value)} = {Formatters.Money(p.StockQty!.Value * p.CostPrice.Value)}");
+        var lines = costed.Take(5).Select((p, i) => $"{i + 1}. {Formatters.Isolate(Formatters.ProductLabel(p))} — {p.StockQty} piece × {Formatters.Money(p.CostPrice!.Value)} = {Formatters.Money(p.StockQty!.Value * p.CostPrice.Value)}");
         await ReplyAsync(seller,
             MessageTemplates.Get("insights4.019", days, Formatters.Money(costed.Sum(p => p.StockQty!.Value * p.CostPrice!.Value)), costed.Count, string.Join("\n", lines), (uncosted > 0 ? $"\n\nℹ️ {uncosted} aur product(s) bhi nahi bike magar cost save nahi, wo is raqam mein nahi." : "")), ct);
         SuggestNext("overstock", "slow movers");
@@ -301,7 +301,7 @@ public partial class ConversationEngine
             var p = r.Product;
             var pace = r.DaysLeft is null ? "pichle 30 din bika nahi" : $"~{Num(r.DaysLeft.Value)} din ka stock";
             var room = p.CostPrice is { } c && p.Price > 0 ? $"\n   chhoot ki had (nuqsan se pehle): {Pct((p.Price - c) / p.Price * 100m)} · munasib: ~{Pct((p.Price - c) / p.Price * 50m)}" : "\n   cost save nahi, chhoot ki had nahi nikal sakta";
-            return $"{i + 1}. {Formatters.ProductLabel(p)} — {p.StockQty} piece, {pace}{room}";
+            return $"{i + 1}. {Formatters.Isolate(Formatters.ProductLabel(p))} — {p.StockQty} piece, {pace}{room}";
         });
         await ReplyAsync(seller, MessageTemplates.Get("insights4.022", string.Join("\n", lines)), ct);
         SuggestNext("margin", "create discount");

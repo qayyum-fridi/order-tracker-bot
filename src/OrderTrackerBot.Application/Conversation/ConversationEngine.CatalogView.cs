@@ -41,7 +41,7 @@ public sealed partial class ConversationEngine
             var exact = allProducts.Where(p => HasProductCode(p, wanted)).ToList();
             if (exact.Count > 0)
             {
-                var codeLines = exact.Select(p => $"• {Formatters.ProductLabel(p)} - {Formatters.Money(p.Price)}" + (p.StockQty is { } q ? $" (stock {q})" : ""));
+                var codeLines = exact.Select(p => $"• {Formatters.Isolate(Formatters.ProductLabel(p))} - {Formatters.Money(p.Price)}" + (p.StockQty is { } q ? $" (stock {q})" : ""));
                 await ReplyAsync(seller, MessageTemplates.Get("product-code.001", wanted, string.Join("\n", codeLines)), ct);
                 return;
             }
@@ -133,7 +133,7 @@ public sealed partial class ConversationEngine
                 lastMain = row.Main; lastSub = row.Sub;
             }
             var p = row.Product;
-            lines.Add($"{first + i + 1} {Formatters.ProductLabel(p)} - {Formatters.Money(p.Price)}" + (p.StockQty is { } q ? $" (stock {q})" : ""));
+            lines.Add($"{first + i + 1} {Formatters.Isolate(Formatters.ProductLabel(p))} - {Formatters.Money(p.Price)}" + (p.StockQty is { } q ? $" (stock {q})" : ""));
             if (fieldText.TryGetValue(p.Id, out var fieldParts)) lines.Add($"   🏷️ {string.Join(" · ", fieldParts)}");
         }
 

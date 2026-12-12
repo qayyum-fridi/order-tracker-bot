@@ -428,6 +428,59 @@ public class ParkAndSpokenTests : IDisposable
         Assert.Empty(await db.Orders.AsNoTracking().Where(o => o.Customer!.Name == "Ayesha").ToListAsync());
     }
 
+    [Fact]
+    public async Task TappingKuchAur_ReturnsToIdle_WithAWarmLine_NotTheDidNotUnderstandError()
+    {
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        var session = await db.Sessions.SingleAsync();
+        var ctx = SessionContextData.FromJson(session.ContextJson);
+        ctx.ActionChoice = new ActionChoiceData
+        {
+            Message = "kuch karna hai",
+            Options = new List<ActionChoiceOption>
+            {
+                new() { Action = TurnAction.CancelOrder, Label = "Order radd karna", Score = 5 },
+                new() { Action = "none", Label = ConversationEngine.ActionNoneLabel },
+            },
+        };
+        ctx.ClarificationOptions = new List<string> { "Order radd karna", ConversationEngine.ActionNoneLabel };
+        session.ContextJson = ctx.ToJson();
+        session.State = ConversationState.AwaitingClarificationChoice;
+        await db.SaveChangesAsync();
+
+        await type(ConversationEngine.ActionNoneLabel);
+
+        var reply = Assert.Single(_sent);
+        Assert.StartsWith("Theek hai — aap jo karna chahte hain bol dein ya likh dein:", reply);
+        Assert.DoesNotContain("samajh nahi aayi", reply);
+        var after = await db.Sessions.AsNoTracking().SingleAsync();
+        Assert.Equal(ConversationState.Idle, after.State);
+        Assert.Null(SessionContextData.FromJson(after.ContextJson).ActionChoice);
+    }
+
+    [Theory]
+    [InlineData("بیگ", "\u2068بیگ\u2069")]
+    [InlineData("Shirt", "Shirt")]   // Latin names are left alone
+    [InlineData("\u2068بیگ\u2069", "\u2068بیگ\u2069")]   // already isolated: not wrapped twice
+    [InlineData("", "")]
+    public void Isolate_WrapsOnlyUrduScriptNames(string name, string expected) =>
+        Assert.Equal(expected, OrderTrackerBot.Application.Formatting.Formatters.Isolate(name));
+
+    [Fact]
+    public async Task TheStockList_IsolatesAnUrduProductName_SoTheCountStaysBesideIt()
+    {
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        var seller = await db.Sellers.SingleAsync();
+        db.Products.Add(new Product { SellerId = seller.Id, Name = "بیگ", Price = 900, StockQty = 5 });
+        await db.SaveChangesAsync();
+
+        await type("stock");
+
+        Assert.Contains(_sent, m => m.Contains("\u2068بیگ\u2069: 5"));
+    }
+
     // ----- Spoken summaries -----
 
     [Fact]

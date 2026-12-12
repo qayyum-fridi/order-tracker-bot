@@ -462,7 +462,7 @@ public partial class ConversationEngine
             (string.IsNullOrWhiteSpace(order.Customer?.Phone) ? "" : $" ({order.Customer!.Phone})")
         };
         if (!string.IsNullOrWhiteSpace(order.Customer?.Address)) lines.Add($"📍 {order.Customer!.Address}");
-        lines.AddRange(order.Items.OrderBy(i => i.Id).Select((i, n) => $"{n + 1}. {i.ProductNameSnapshot} x{i.Quantity} — {Formatters.Money(i.UnitPrice * i.Quantity)}"));
+        lines.AddRange(order.Items.OrderBy(i => i.Id).Select((i, n) => $"{n + 1}. {Formatters.Isolate(i.ProductNameSnapshot)} x{i.Quantity} — {Formatters.Money(i.UnitPrice * i.Quantity)}"));
         if (order.DiscountAmount > 0) lines.Add($"Discount{(order.DiscountCode is null ? "" : $" ({order.DiscountCode})")}: -{Formatters.Money(order.DiscountAmount)}");
         if (order.DeliveryCharge > 0) lines.Add($"Delivery: {Formatters.Money(order.DeliveryCharge)}");
         lines.Add($"Total: {Formatters.Money(order.Total)} · Payment: {PaymentLabel(order.PaymentMethod, null)} · {Formatters.Status(order.Status)}");
