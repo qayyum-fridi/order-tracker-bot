@@ -353,6 +353,81 @@ public class ParkAndSpokenTests : IDisposable
         Assert.Empty(SessionContextData.FromJson((await db.Sessions.AsNoTracking().SingleAsync()).ContextJson).ModelQueue);
     }
 
+    [Theory]
+    [InlineData("order chaar cancel mat karna", true)]
+    [InlineData("order 4 cancel nahi karna", true)]
+    [InlineData("order 4 cancel mat karo", true)]
+    [InlineData("order 4 cancel karo", false)]
+    [InlineData("order 4 mat karo", false)]   // no cancel word
+    public void IsNegatedCancel_NeedsACancelWordAndAnExplicitDoNot(string said, bool expected) =>
+        Assert.Equal(expected, ActionRisk.IsNegatedCancel(said));
+
+    [Fact]
+    public async Task ANegatedCancel_IsAcknowledgedInOneLine_AndNothingIsCancelled()
+    {
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        var saraOrder = await OrderOf(db, _saraId);
+        var said = $"order {saraOrder} cancel mat karna";
+        _model[said] = new TurnAction { Action = TurnAction.CancelOrder, OrderId = saraOrder };
+
+        await type(said);
+
+        Assert.Equal(new[] { MessageTemplates.Get("order-notes.cancel.kept", saraOrder) }, _sent);
+        Assert.Equal(ConversationState.Idle, (await db.Sessions.AsNoTracking().SingleAsync()).State);
+        Assert.NotEqual(OrderStatus.Cancelled, (await db.Orders.AsNoTracking().SingleAsync(o => o.Id == saraOrder)).Status);
+    }
+
+    [Fact]
+    public void SaidAdvanceAmount_LeavesOutTheTakenBackAmount()
+    {
+        Assert.Equal(4000m, ConversationEngine.SaidAdvanceAmount("paanch hazaar nahi, chaar hazaar ka advance"));
+        Assert.Equal(1000m, ConversationEngine.SaidAdvanceAmount("2000 nahi, 1000 ka advance"));
+        Assert.Null(ConversationEngine.SaidAdvanceAmount("chaar hazaar ka hisaab"));   // no "advance" word
+    }
+
+    [Fact]
+    public async Task AnAdvanceWithNoOrderNamed_KeepsTheAmount_AndTheOrderPickedGetsIt()
+    {
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        var saraOrder = await OrderOf(db, _saraId);
+        const string said = "2000 nahi, 1000 ka advance";
+        _model[said] = new TurnAction { Action = TurnAction.Clarify, Question = "Kis order ka advance chahiye?" };
+
+        await type(said);
+
+        Assert.Contains(_sent, m => m.Contains("Kis order ka advance") && m.Contains("1,000"));
+        var kept = SessionContextData.FromJson((await db.Sessions.AsNoTracking().SingleAsync()).ContextJson).PendingAdvance;
+        Assert.Equal(1000m, kept?.Amount);
+
+        _sent.Clear();
+        await type($"#{saraOrder}");
+
+        Assert.Contains(_sent, m => m.Contains("1,000"));   // the kept amount was applied: no second "how much?"
+        Assert.Null(SessionContextData.FromJson((await db.Sessions.AsNoTracking().SingleAsync()).ContextJson).PendingAdvance);
+    }
+
+    [Fact]
+    public async Task ABareYes_ToAnExpiredDraft_GetsOnlyTheExpiryNotice_NotSmallTalkOrAQuickActionsCard()
+    {
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        var session = await db.Sessions.SingleAsync();
+        var ctx = SessionContextData.FromJson(session.ContextJson);
+        ctx.PendingOrder = new PendingOrderData { CustomerName = "Ayesha", Phone = "03001112222", Items = { new PendingOrderItemData { ProductName = "Shirt", Quantity = 1, UnitPrice = 1800 } } };
+        session.ContextJson = ctx.ToJson();
+        session.State = ConversationState.AwaitingOrderConfirmation;
+        session.UpdatedAt = DateTime.UtcNow.AddHours(-3);
+        await db.SaveChangesAsync();
+
+        await type("yes");
+
+        Assert.Equal(new[] { MessageTemplates.Get("order-flow.draftexpired") }, _sent);
+        Assert.Equal(ConversationState.Idle, (await db.Sessions.AsNoTracking().SingleAsync()).State);
+        Assert.Empty(await db.Orders.AsNoTracking().Where(o => o.Customer!.Name == "Ayesha").ToListAsync());
+    }
+
     // ----- Spoken summaries -----
 
     [Fact]

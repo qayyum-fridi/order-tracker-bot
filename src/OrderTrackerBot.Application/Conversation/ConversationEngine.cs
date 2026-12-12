@@ -420,6 +420,10 @@ public partial class ConversationEngine
             return;
         }
 
+        // The order named after "kis order ka advance?": the kept amount joins it as the existing advance command (ConversationEngine.PendingAdvance.cs).
+        if (ctx.PendingAdvance is not null && session.State == ConversationState.Idle && await TakePendingAdvanceAsync(seller, ctx, message, ct) is { } advanceCommand)
+            message = advanceCommand;
+
         // Stage 6: a tap or number answering a guided question that has expired is not run as a new message; the seller is asked to start again.
         if (await TryReplyStaleGuidedAnswerAsync(seller, session, ctx, message, ct))
         {
@@ -449,6 +453,12 @@ public partial class ConversationEngine
             ctx.PendingNewProductName = null;
             SetState(session, ConversationState.Idle);
             await ReplyAsync(seller, MessageTemplates.Get("order-flow.draftexpired"), ct);
+            // A bare YES / NO (or a tap on an old Yes) answered that dead draft: the expiry reply is the whole answer. It is not read again as small talk.
+            if (answersYesNo)
+            {
+                await PersistAsync(session, ctx, ct);
+                return;
+            }
         }
 
         // A draft state with no draft behind it (left by an earlier turn) would answer every message as if an order were waiting.

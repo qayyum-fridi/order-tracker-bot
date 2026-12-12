@@ -7,5 +7,7 @@
   "order-notes.fixed": "\"{0}\" -> changed to \"{1}\"",
   "order-notes.address": "No address given — skipped",
   "order-notes.phone": "Phone will be added later — skipped",
-  "order-notes.stale": "That is an old button. Please choose from the latest message below."
+  "order-notes.stale": "That is an old button. Please choose from the latest message below.",
+  "order-notes.advance.which": "❓ Which order is the {0} advance for? Pick an order below, or type the order number (like #1032) or the customer's name.",
+  "order-notes.cancel.kept": "Okay, Order #{0} was not cancelled — everything is safe."
 }
