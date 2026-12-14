@@ -1,5 +1,5 @@
 using OrderTrackerBot.Domain.Entities;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrderTrackerBot.Application.Ai;
 using OrderTrackerBot.Application.Conversation;
@@ -112,7 +112,7 @@ public class TurnUnderstandingEval
         new("product kaise add karun", new[] { HowTo }, a => a.Topic == TurnAction.AddProduct),
         new("ye catalog ki type hai, ready to wear category bana do", new[] { TurnAction.CreateCategory }, a => !string.IsNullOrWhiteSpace(a.Value)),
         new("order 12 ka pehla item L size mein kar do", new[] { TurnAction.ExchangeSize }, a => a.OrderId == 12 && a.Value == "L" && a.ItemName is not null),
-        new("Sara ke order mein shirt ka size M se L kar dein", new[] { TurnAction.ExchangeSize }, a => a.CustomerName == "Sara" && a.Value == "L" && a.ItemName is not null),
+        new("Sara ke order mein shirt ka size M se L kar dein", new[] { TurnAction.ExchangeSize }, a => Named(a, "Sara") && a.Value == "L" && a.ItemName is not null),
         new("customer kaise add karte hain", new[] { HowTo }, a => a.Topic == TurnAction.AddCustomer),
         new("naya gahak kaise banate hain", new[] { HowTo }, a => a.Topic == TurnAction.AddCustomer),
         new("order likhne ka tarika kya hai", new[] { HowTo }, a => a.Topic == TurnAction.CreateOrder),
@@ -274,7 +274,9 @@ public class TurnUnderstandingEval
         var options = new OpenAiOptions { ApiKey = key };
         if (Environment.GetEnvironmentVariable("OTB_TURN_EVAL_MODEL") is { Length: > 0 } model) options.Model = model;
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
-        var interpreter = new OpenAiTurnInterpreter(http, Options.Create(options), NullLogger<OpenAiTurnInterpreter>.Instance);
+        // The interpreter answers null on any failure; keep the reason, so a bad key or a refused schema is not reported as a wrong answer.
+        var failures = new FailureLog();
+        var interpreter = new OpenAiTurnInterpreter(http, Options.Create(options), failures);
 
         var gate = new SemaphoreSlim(6);
         var results = await Task.WhenAll(Cases.Select(async c =>
@@ -299,10 +301,22 @@ public class TurnUnderstandingEval
 
         foreach (var r in results.Where(r => !r.Right))
             _output.WriteLine($"WRONG  \"{r.Case.Message}\"\n       wanted {string.Join(" / ", r.Case.Actions)}, got {Describe(r.Action)}");
+        if (failures.First is { } failure) _output.WriteLine($"\nThe model call failed; first error: {failure}");
         var right = results.Count(r => r.Right);
         var times = results.Select(r => r.Ms).OrderBy(ms => ms).ToList();
         _output.WriteLine($"\n{options.Model}: {right}/{results.Length} right ({100.0 * right / results.Length:0}%); latency median {times[times.Count / 2]} ms, max {times[^1]} ms");
-        Assert.True(right >= results.Length * PassRate, $"{right}/{results.Length} right, below {PassRate:P0}");
+        Assert.True(right >= results.Length * PassRate, $"{right}/{results.Length} right, below {PassRate:P0}. {failures.First}");
+    }
+
+    private sealed class FailureLog : ILogger<OpenAiTurnInterpreter>
+    {
+        public string? First { get; private set; }
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Warning;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (IsEnabled(logLevel)) First ??= $"{formatter(state, exception)} {exception?.Message}";
+        }
     }
 
     private static string Describe(TurnAction? a) => a is null ? "nothing" :

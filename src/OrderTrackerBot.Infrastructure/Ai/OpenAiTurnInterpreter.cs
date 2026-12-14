@@ -65,15 +65,20 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "pack_price 1200, stock_packs 3.\n" +
         "ONE sentence about ONE new product is exactly ONE add_product entry: its stock goes inside that entry, never a second add_stock entry, and never a clarify entry beside it. " +
         "NUMBER WORDS: 'N sau' = N x 100 with N from 1 to 99, so read N first: 'pandrah sau' = 1500, 'bais sau' = 2200, 'chabbees sau' = 2600, 'paintees sau' = 3500, 'saintees sau' = 3700, 'atharah sau' = 1800, " +
-        "'barah sau' = 1200, 'nau sau pachaas' = 950; 'sarhay chay sau' = 650, 'dhai sau' = 250, 'dhai hazar' = 2500. Tens: bees 20, tees 30, chalees 40, pachaas 50, saath 60, sattar 70, assi 80, nabbe 90. " +
+        "'barah sau' = 1200, 'nau sau pachaas' = 950; 'dhai sau' = 250, 'dhai hazar' = 2500. 'sarhay' / 'saadhe' adds HALF of the unit said after the number: " +
+        "'sarhay chay sau' = 650, 'sarhay barah sau' = 1250, 'saadhe teen hazar' = 3500. Tens: bees 20, tees 30, chalees 40, pachaas 50, saath 60, sattar 70, assi 80, nabbe 90. " +
         "Units: gyarah 11, barah 12, terah 13, chaudah 14, pandrah 15, solah 16, satrah 17, atharah 18, unnees 19, ikkees 21, bais 22, teis 23, chaubees 24, pachees 25, chhabbees/chabbees 26, sattaees 27, atthaees 28, untees 29, " +
         "paintees 35, saintees 37, untaalees 39. Never shorten 'bais sau' to 250 or 'paintees sau' to 500. " +
         "A number the owner takes back ('saintees sau nahi') is not used.\n" +
+        "PRICE DIRECTION: 'sell' / 'bech' / 'rate' is ALWAYS price (selling) and 'buy' / 'kharid' / 'cost' is ALWAYS cost, whichever is said first: " +
+        "'sell 1100, buy 950' = price 1100, cost 950. Never swap them because of the order.\n" +
+        "NEVER GUESS THE TARGET of a price or stock change (edit_product, set_stock): when the message names no product AND there is no 'Open order draft' " +
+        "and no 'Last discussed' product, return clarify. 'Change price to 900' or 'Ye product 500 ka hai' then asks which product; never pick one from the list.\n" +
         "- add_stock: MORE stock of an EXISTING product arrived ('tel ke 2 carton aur aaye', '[[sample]] 5 aur aa gayi'). Put the product in products " +
         "with stock (pieces) or stock_packs (whole packs), and nothing else. The product's name is ALWAYS required in products, even when the words are 'maal', 'stock' or 'godown': " +
         "'Polo [[sample]] ka maal 15 aur aa gaya hai' = add_stock with products [name 'Polo [[sample]]', stock 15]. A stock message that names no product is clarify.\n" +
         "- set_stock: the stock figure of an EXISTING product is corrected, not added to. '[[sample]] ka stock 100 kar do', 'ginti ke baad [[sample]] 75 hain' = products [name, stock = the new total], value 'set'. " +
-        "'stock mein se 5 kam karo', '[[sample]] 5 kam kar do' = stock 5, value 'reduce'. Damaged or lost pieces are record_loss. A stock figure with no product named is clarify.\n" +
+        "'stock mein se 5 kam karo', '[[sample]] 5 kam kar do' = stock 5, value 'reduce'. Damaged or lost pieces are record_loss. A stock figure with no product named is clarify. The count goes in products[0].stock, never in orders.\n" +
         "- edit_product: an existing product's price changes; put its name and the NEW price in products. '[[sample2]] ka rate 800', 'Bag ka daam 2200', '[[sample]] ki qeemat 1500 kar do' " +
         "are edit_product. add_product only when the product name is NEW to the shop.\n" +
         "- show_catalog: show their products.\n" +
@@ -134,7 +139,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- monthly_expense: a cost that repeats EVERY MONTH and should be added by itself on the 1st ('kiraya har mahine 15000', 'mahine ka 15000 kiraya', 'مہینے کا پندرہ ہزار پہ کرائے کا', 'monthly bijli 8000'). " +
         "The words month / mahine / mahana / har mahine / monthly mark it; without them it is record_expense. value = what it is for; amount = the money said. It is never show_summary.\n" +
         "- record_loss: pieces of the shop's OWN stock were damaged, stained, torn, spoiled or lost ('2 [[sample]] kharab ho gayi', 'teen [[sample]] zaya ho gayin', 'ek suit phat gaya'). " +
-        "One entry in products: name and stock = the pieces lost; value = the reason in one word when said. It is never add_stock, delete_product or record_expense. " +
+        "One entry in products: name and stock = the pieces lost ('2 frock kharab' = products [name 'frock', stock 2]), never in orders; value = the reason in one word when said. It is never add_stock, delete_product or record_expense. " +
         "A parcel a CUSTOMER sent back is update_status returned, not record_loss.\n" +
         "- set_delivery: the delivery charge changes ('delivery 300 kar do', 'order 12 ki delivery 250', 'naye orders ki delivery free'). amount = the charge, 0 when free. " +
         "order_id or customer_name only when the owner means one existing order; both null = the usual charge for new orders. A delivery charge said while recording a new order " +
@@ -178,7 +183,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- A new topic: when the owner ignores the question and gives a new command or question ('aaj ke orders dikhao'), return that action (show_orders), not a mid-flow one.\n" +
         "Without a waiting question, never return these four.\n";
 
-    internal const int MaxCompletionTokens = 900;
+    internal const int MaxCompletionTokens = 1500;
 
     // Sent only while an order draft is open.
     private const string DraftPrompt =
@@ -360,6 +365,9 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         if (root.TryGetProperty("customer", out var cust) && cust.ValueKind == JsonValueKind.Object && Str(cust, "name") is { } customerName)
             customer = new AiNewCustomer { Name = customerName, Phone = Str(cust, "phone"), Address = Str(cust, "address"), City = Str(cust, "city") };
 
+        // The model sometimes writes a loss or a stock correction as an order line; its count is read from there before orders are dropped.
+        if (action is TurnAction.RecordLoss or TurnAction.SetStock) FillStockFromOrderLine(root, products);
+
         // The model fills fields that do not belong to its action (a customer block on a "show" action, an order on a status change).
         // Only the fields of the chosen action are kept, so nothing is run or checked from a stray one.
         if (action != TurnAction.CreateOrder) orders.Clear();
@@ -403,6 +411,19 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
             Alternatives = ParseAlternatives(root, action),
             Disposition = Str(root, "disposition") is { } disposition && TurnAction.Dispositions.Contains(disposition) ? disposition : null,
         };
+    }
+
+    /// <summary>
+    /// Fills a missing product or stock figure from orders[0].items[0]. Only a number the model wrote counts: an absent quantity stays absent.
+    /// </summary>
+    private static void FillStockFromOrderLine(JsonElement root, List<AiNewProduct> products)
+    {
+        if (products.Count > 1 || products is [{ Stock: not null }] or [{ StockPacks: not null }]) return;
+        if (!root.TryGetProperty("orders", out var orders) || orders.ValueKind != JsonValueKind.Array || orders.GetArrayLength() != 1) return;
+        if (!orders[0].TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array || items.GetArrayLength() != 1) return;
+        if (Int(items[0], "quantity") is not { } quantity) return;
+        if (products.Count == 1) products[0] = new AiNewProduct { Name = products[0].Name, Stock = quantity };
+        else if ((Str(items[0], "matched_product") ?? Str(items[0], "product_name")) is { } name) products.Add(new AiNewProduct { Name = name, Stock = quantity });
     }
 
     /// <summary>The "alternatives" list: other actions of the closed list with a 0 to 10 score, at most two, never the chosen action itself.</summary>
