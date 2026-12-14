@@ -56,6 +56,8 @@ public partial class ConversationEngine
         [TurnAction.SetDelivery] = "Delivery charge",
         [TurnAction.SetStock] = "Stock durust karna",
         [TurnAction.HowTo] = "Tarika janna",
+        [TurnAction.SendReceipt] = "Receipt bhejna",
+        [TurnAction.Undo] = "Wapas karna",
     };
 
     /// <summary>True unless Stage 5a selects the action clearly (see <see cref="CandidateSelector"/>).</summary>
@@ -134,8 +136,9 @@ public partial class ConversationEngine
         }
 
         var catalog = await LoadCatalogAsync(seller, ct);
-        var context = await BuildTurnContextAsync(seller, catalog, choice.Message, choice.FromVoice, picked.Action, ct);
+        var context = await BuildTurnContextAsync(seller, ctx, catalog, choice.Message, choice.FromVoice, picked.Action, ct);
         var confirmed = _turnInterpreter is null ? null : await _turnInterpreter.UnderstandAsync(context, choice.Message, null, ct);
+        if (confirmed is not null) VerifyOrderReferences(confirmed, choice.Message, context.OrderIds);
         if (confirmed is null || confirmed.Action != picked.Action)
         {
             await ReplyAsync(seller, MessageTemplates.Get("model-first.unclear", profile.MainLine, profile.OrderExample), ct);

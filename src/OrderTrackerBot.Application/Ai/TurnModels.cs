@@ -41,6 +41,10 @@ public sealed class TurnAction
     public const string Undo = "undo";
     public const string HelpOrChat = "help_or_chat";
     public const string OutOfScope = "out_of_scope";
+    /// <summary>The seller is lost, upset or says something went wrong without naming a fix: they get help for the step they are on.</summary>
+    public const string Confused = "confused";
+    /// <summary>Send the receipt (parchi) of a saved order to the seller.</summary>
+    public const string SendReceipt = "send_receipt";
 
     // Mid-flow answers: only meaningful while the bot waits for one (a value, an optional detail, a YES / NO). The engine runs each one in the step
     // the bot is on, as if the seller had typed the same words there.
@@ -58,7 +62,7 @@ public sealed class TurnAction
     {
         CreateOrder, UpdateStatus, CancelOrder, ShowOrders, ShowOrder, ShowSummary, AddProduct, EditProduct, AddStock, ShowCatalog,
         AddCustomer, EditCustomer, EditOrder, ExchangeSize, CreateCategory, ShowCustomer, DeleteProduct, DeleteCustomer, RestoreProduct, RestoreCustomer,
-        RecordPayment, CodPending, RecordPayout, SetTracking, RecordExpense, MonthlyExpense, RecordLoss, SetDelivery, SetStock, HowTo, ContactSupport, Clarify, Undo, HelpOrChat, OutOfScope,
+        RecordPayment, CodPending, RecordPayout, SetTracking, RecordExpense, MonthlyExpense, RecordLoss, SetDelivery, SetStock, HowTo, ContactSupport, Clarify, Undo, HelpOrChat, OutOfScope, Confused, SendReceipt,
         ProvideField, SkipField, ConfirmAction, RejectAction
     };
 
@@ -69,7 +73,7 @@ public sealed class TurnAction
     /// </summary>
     public static readonly IReadOnlySet<string> SideEffectFreeActions = new HashSet<string>
     {
-        ShowOrders, ShowOrder, ShowSummary, ShowCatalog, ShowCustomer, CodPending, HowTo, Clarify, HelpOrChat, OutOfScope,
+        ShowOrders, ShowOrder, ShowSummary, ShowCatalog, ShowCustomer, CodPending, HowTo, Clarify, HelpOrChat, OutOfScope, Confused, SendReceipt,
         ProvideField, SkipField, ConfirmAction, RejectAction
     };
 
@@ -138,6 +142,15 @@ public sealed class TurnAction
     public int? OrderId { get; init; }
 
     private string? _customerName;
+    /// <summary>The seller pointed at an order without a number ("kal wala", "pichla", "us ka") and the model filled <see cref="OrderId"/> from the context.</summary>
+    public bool OrderByReference { get; set; }
+
+    /// <summary>Set by the engine only: a referenced order id that was really in the context sent to the model.</summary>
+    public bool OrderRefVerified { get; set; }
+
+    /// <summary>record_payment: half of what is left came in ("aadhe paise"); the engine works out the figure from the order.</summary>
+    public bool PaidHalf { get; init; }
+
     /// <summary>update_status / cancel_order / show_order / show_orders: the customer the seller named instead of (or besides) a number.</summary>
     public string? CustomerName { get => _customerName; init => _customerName = Domain.Entities.Customer.FitName(value); }
 
@@ -205,6 +218,12 @@ public sealed class TurnContext
     public string? ConfirmedAction { get; init; }
     public string BusinessName { get; init; } = "";
     public string? ShopType { get; init; }
+    /// <summary>The order draft open right now, in full; null when none.</summary>
+    public string? ActiveDraft { get; init; }
+    /// <summary>The order and customer talked about last, for "us ka", "wahi", "pichla"; null when none is recent.</summary>
+    public string? LastDiscussed { get; init; }
+    /// <summary>The order ids the model is shown, so a referenced one can be checked.</summary>
+    public IReadOnlyList<int> OrderIds { get; init; } = Array.Empty<int>();
     /// <summary>The products most likely meant by this message (by sound and spelling), not the whole catalog: a shop can have hundreds.</summary>
     public IReadOnlyList<AiCatalogItem> Catalog { get; init; } = Array.Empty<AiCatalogItem>();
     /// <summary>How many products the shop has in all, so the model knows the list above is a part.</summary>

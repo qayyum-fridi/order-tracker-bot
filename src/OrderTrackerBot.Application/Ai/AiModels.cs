@@ -27,6 +27,14 @@ public sealed class AiOrderItemDraft
     public int Quantity { get; init; } = 1;
     /// <summary>Set when the model matched an existing catalog entry (possibly informal/misspelled name).</summary>
     public string? MatchedCatalogProductName { get; init; }
+    /// <summary>How sure the model is of the match, 0 to 1; null = the reader gave no figure and the match is taken as before.</summary>
+    public double? MatchConfidence { get; init; }
+    /// <summary>The second catalog product it could also be, offered beside the first when the model is unsure.</summary>
+    public string? OtherCatalogProductName { get; init; }
+    public const double SureMatch = 0.80;
+    public const double AskMatch = 0.60;
+    /// <summary>The matched name only when it is sure enough to link without asking.</summary>
+    public string? TrustedMatch => MatchConfidence is null or >= SureMatch ? MatchedCatalogProductName : null;
     /// <summary>The price of one unit as the seller wrote it in the order ("Lawn Suit 3500"); null when none was written. Only compared with the catalog price, never used as the price unasked.</summary>
     public decimal? StatedUnitPrice { get; init; }
     /// <summary>True when <see cref="Quantity"/> counts whole packs ("2 carton tel"), not pieces; <see cref="StatedUnitPrice"/> is then the price of one pack.</summary>

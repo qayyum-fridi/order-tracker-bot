@@ -104,7 +104,7 @@ public partial class ConversationEngine
             analysis = new AiMessageAnalysis { Intent = "unclear", IsOrderAttempt = false, ClarificationQuestion = analysis.ClarificationQuestion };
         }
         // "Lawn Suit bech diya Sara ko" is a sale already made, not a new order: say how to record it, instead of a guess.
-        if (_features.AiFirst != "on" && analysis.Intent == "unclear" && SaleVerbWords.IsMatch(message) && !SaleQuestionWords.IsMatch(message))
+        if (!AiFirstActive && analysis.Intent == "unclear" && SaleVerbWords.IsMatch(message) && !SaleQuestionWords.IsMatch(message))
         {
             await ReplyAsync(seller, MessageTemplates.Get("sale-record.001", Industry(seller).MainName), ct);
             return;
@@ -178,7 +178,7 @@ public partial class ConversationEngine
         {
             // The model picks this for anything that starts "create ..." ("create category: Women Cloths"). Only a message that really talks
             // about a discount may open the discount flow, which would otherwise swallow the seller's next messages as a discount code.
-            if (_features.AiFirst != "on" && !string.IsNullOrWhiteSpace(sourceText) && !DiscountWords.IsMatch(sourceText))
+            if (!AiFirstActive && !string.IsNullOrWhiteSpace(sourceText) && !DiscountWords.IsMatch(sourceText))
             {
                 await ReplyAsync(seller, CategoryWords.IsMatch(sourceText)
                     ? MessageTemplates.Get("order-flow.032")
@@ -243,6 +243,7 @@ public partial class ConversationEngine
         }
 
         await ApplyProductAliasesAsync(seller, allOrders, catalog, ct);
+        await ApplySemanticItemMatchesAsync(seller, allOrders, catalog, ct);
         var drafts = allOrders.Select(d => BuildPendingOrder(d, catalog, fromScreenshot)).ToList();
         if (sourceText is not null && drafts.Count > 0)
             drafts[0].Ignored.AddRange(ActionRisk.SelfCorrections(sourceText).Select(c => MessageTemplates.Get("order-notes.fixed", c.From, c.To)));
@@ -346,8 +347,12 @@ public partial class ConversationEngine
                 });
                 continue;
             }
-            var entry = FindCatalogEntry(catalog, item.MatchedCatalogProductName ?? item.ProductName);
+            // The owner's own words first; the model's meaning match only when it is sure.
+            var entry = FindCatalogEntry(catalog, item.ProductName) ?? (item.TrustedMatch is { } trusted ? FindCatalogEntry(catalog, trusted) : null);
             var line = new PendingOrderItemData { ProductName = item.ProductName, Quantity = quantity, UnitPrice = -1m };
+            if (entry is null && item.MatchConfidence is >= AiOrderItemDraft.AskMatch)
+                line.MeantProducts = new[] { item.MatchedCatalogProductName, item.OtherCatalogProductName }
+                    .Select(n => n is null ? null : FindCatalogEntry(catalog, n)?.Label).OfType<string>().Distinct().ToList();
             // "2 carton tel": the count is whole packs; the catalog entry turns it into pieces and the pack's rate. A price said with it is one pack's price.
             if (item.InPacks)
             {
@@ -492,12 +497,14 @@ public partial class ConversationEngine
             SetState(session, ConversationState.AwaitingOrderMissingFields);
             // A near miss of a catalog name is most likely a typo: offer the nearest products as taps (or name the closest one in the typed hint).
             var catalog = await LoadCatalogAsync(seller, ct);
-            IReadOnlyList<string> nearest = TextDistance.Nearest(unresolved.ProductName, catalog.Select(c => c.Label), 2, 3);
+            // The products the model thought were meant, but was not sure of, come first.
+            var meant = unresolved.MeantProducts is { Count: > 0 };
+            IReadOnlyList<string> nearest = meant ? unresolved.MeantProducts! : TextDistance.Nearest(unresolved.ProductName, catalog.Select(c => c.Label), 2, 3);
             // No near miss: products sharing a word with the name are offered ("Ayesha 2 suit" -> the catalog's "Lawn Suit").
             if (nearest.Count == 0) nearest = WordSharingLabels(unresolved.ProductName, catalog);
             var suggestions = _features.SuggestionButtons ? BuildSuggestions(catalog, nearest) : new List<ProductSuggestion>();
             ctx.ProductSuggestions = suggestions.Count > 0 ? suggestions : null;
-            var intro = MessageTemplates.Get("order-flow.049", unresolved.ProductName);
+            var intro = MessageTemplates.Get(meant ? "model-first.match.ask" : "order-flow.049", unresolved.ProductName);
             if (suggestions.Count > 0)
             {
                 // The buttons cut long names: the full names and prices are written out here.

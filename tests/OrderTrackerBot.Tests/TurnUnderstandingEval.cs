@@ -24,7 +24,7 @@ public class TurnUnderstandingEval
     private readonly ITestOutputHelper _output;
     public TurnUnderstandingEval(ITestOutputHelper output) => _output = output;
 
-    internal sealed record Case(string Message, string[] Actions, Func<TurnAction, bool>? Check = null, bool Voice = false, string? Situation = null);
+    internal sealed record Case(string Message, string[] Actions, Func<TurnAction, bool>? Check = null, bool Voice = false, string? Situation = null, string? Last = null);
 
     private static bool Has(string? value, string part) => value is not null && value.Contains(part, StringComparison.OrdinalIgnoreCase);
     private static bool Item(TurnAction a, string name, int quantity) =>
@@ -61,6 +61,18 @@ public class TurnUnderstandingEval
 
     internal static readonly Case[] Cases =
     {
+        // ordinary words for status, money, drafts, references, confusion and receipts
+        new("Ali ka parcel nikal gaya hai", new[] { Status }, a => Named(a, "Ali")),
+        new("Ayesha ne aadhe paise bhijwa diye", new[] { TurnAction.RecordPayment }, a => a.PaidHalf && Named(a, "Ayesha")),
+        new("yeh suit mehnga kar diya, ab 5000", new[] { TurnAction.EditOrder }, a => a.OrderEdits.Any(e => e.Op == "set_price" && e.Price == 5000), Situation: ConfirmStep),
+        new("is mein ek aur piece dal do", new[] { TurnAction.EditOrder }, a => a.OrderEdits.Any(e => e.Op == "add" && e.Quantity is null or 1), Situation: ConfirmStep),
+        new("kal wala order rehne dein", new[] { TurnAction.CancelOrder }, a => a.OrderByReference && a.OrderId == 2),
+        new("galat likha gaya", new[] { TurnAction.Confused, Clarify }),
+        new("mujhe samajh nahi aa rahi", new[] { TurnAction.Confused }),
+        new("yeh kya ho gaya", new[] { TurnAction.Confused }),
+        new("us ka number 03001234567 add kar do", new[] { TurnAction.EditCustomer }, a => Named(a, "Sara") && Has(a.Value?.Replace(" ", ""), "03001234567"), Last: "order #3; customer Sara Khan"),
+        new("pichle order ki parchi bhej dein", new[] { TurnAction.SendReceipt }),
+        new("Sara Khan ko ek mardana cotton jora", new[] { Order }, a => a.Orders.Count > 0 && a.Orders[0].Items.Any(i => i.MatchedCatalogProductName == "Men's Cotton Suit" && i.MatchConfidence >= AiOrderItemDraft.AskMatch)),
         // mid-flow, phone asked: "skip" in any wording, ambiguous leave words, a correction, a topic switch. Never CancelOrder / Delete* on a doubt.
         new("اس کو سکپ کر دے", Skip, Voice: true, Situation: PhoneStep),
         new("رہنے دو", Skip.Concat(Safe).ToArray(), Voice: true, Situation: PhoneStep),
@@ -241,10 +253,17 @@ public class TurnUnderstandingEval
         Catalog = new[]
         {
             new AiCatalogItem { Name = "Shirt", Price = 1800 }, new AiCatalogItem { Name = "Lawn Suit", Price = 3500 }, new AiCatalogItem { Name = "Stole", Price = 600 },
+            new AiCatalogItem { Name = "Men's Cotton Suit", Price = 4000 },
         },
-        CatalogSize = 3,
-        KnownCustomers = new[] { "Sara Khan (03004445566, Model Town Lahore)", "Ali Raza (03215557788, Saddar Karachi)" },
-        RecentOrders = new[] { "#3 Sara Khan Shipped", "#2 Ali Raza Pending", "#1 Sara Khan Pending" },
+        CatalogSize = 4,
+        KnownCustomers = new[] { "Sara Khan (03004445566, Model Town Lahore)", "Ali Raza (03215557788, Saddar Karachi)", "Ayesha Bibi (03331112233)" },
+        RecentOrders = new[]
+        {
+            "#3 Sara Khan Shipped, today (aaj): 1x Lawn Suit; total Rs.3500, paid Rs.0, baqi Rs.3500",
+            "#2 Ali Raza Pending, yesterday (kal): 2x Shirt; total Rs.3600, paid Rs.0, baqi Rs.3600",
+            "#1 Ayesha Bibi Pending, 4 days ago: 1x Stole; total Rs.600, paid Rs.0, baqi Rs.600",
+        },
+        OrderIds = new[] { 3, 2, 1 },
     };
 
     [Fact]
@@ -267,7 +286,9 @@ public class TurnUnderstandingEval
                 var context = new TurnContext
                 {
                     BusinessName = Shop.BusinessName, ShopType = Shop.ShopType, Catalog = Shop.Catalog, CatalogSize = Shop.CatalogSize,
-                    KnownCustomers = Shop.KnownCustomers, RecentOrders = Shop.RecentOrders, FromVoice = c.Voice, Situation = c.Situation,
+                    KnownCustomers = Shop.KnownCustomers, RecentOrders = Shop.RecentOrders, FromVoice = c.Voice, Situation = c.Situation, LastDiscussed = c.Last,
+                    ActiveDraft = c.Situation == PhoneStep || c.Situation == ConfirmStep
+                        ? "customer Hamza, phone not given; items: 1) 1x Lawn Suit @ Rs.3500; total Rs.3500" : null,
                 };
                 var action = await interpreter.UnderstandAsync(context, c.Message);
                 var right = action is not null && c.Actions.Contains(action.Action) && (c.Check is null || c.Check(action));

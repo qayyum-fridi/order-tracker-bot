@@ -1166,8 +1166,8 @@ public sealed class FeatureOptions
     /// <summary>The one-call turn interpreter (ITurnInterpreter) is consulted for core messages: off = today's pipeline only; shadow = logged beside it; on = it decides. Off in code and appsettings until measured.</summary>
     public string ModelFirst { get; set; } = "off";
 
-    /// <summary>"on" (needs ModelFirst "on"): every typed or spoken message that is not a tap or a bare yes / no / number goes to the turn interpreter before the keyword command parser and the state handlers; they run only when it is unavailable or places nothing. Off in code: set Features:AiFirst to enable.</summary>
-    public string AiFirst { get; set; } = "off";
+    /// <summary>"on" (needs ModelFirst "on"): every typed or spoken message that is not a tap or a bare yes / no / number goes to the turn interpreter before the keyword command parser and the state handlers; they run only when it is unavailable or places nothing. On by default; it does nothing unless ModelFirst is "on".</summary>
+    public string AiFirst { get; set; } = "on";
 
     /// <summary>Short replies (see the spoken-reply list) are also sent as a voice note; the typed text is always sent too. Off until the voice-note send path exists.</summary>
     public bool SpokenReplies { get; set; }
@@ -1213,7 +1213,7 @@ public sealed class FeatureOptions
     public bool SemanticLearning { get; set; }
 
     /// <summary>Meaning-based fallback for product and customer names when exact and fuzzy matching find nothing. Off = nothing changes.</summary>
-    public bool SemanticMatching { get; set; }
+    public bool SemanticMatching { get; set; } = true;
 
     /// <summary>Public link to the illustrated English/Urdu guide, sent with the Guide command. Empty = no link.</summary>
     public string GuideUrl { get; set; } = "";

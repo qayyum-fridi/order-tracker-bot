@@ -61,13 +61,17 @@ public partial class ConversationEngine
             || IsSwitchRequest(seller, state, ctx, action))
         && message.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length >= 2;
 
+    /// <summary>AI-first is really running: the flag, the model-first path and an interpreter. The C# overrides that stand down under it check this.</summary>
+    private bool AiFirstActive => _features.AiFirst == "on" && _features.ModelFirst == "on" && _turnInterpreter is not null;
+
     /// <summary>
     /// Taps and answers that are not sentences: a button label, a yes / no / thanks, a bare number, a cancel word. Everything else goes to the interpreter first
     /// when Features:AiFirst is on.
     /// </summary>
     private bool UsesAiFirst(Seller seller, string message)
     {
-        if (_features.AiFirst != "on" || _features.ModelFirst != "on" || _turnInterpreter is null || !seller.OnboardingComplete) return false;
+        if (!AiFirstActive || !seller.OnboardingComplete) return false;
+        if (seller.Session is { } open && VerbatimStates.Contains(open.State)) return false;
         return !IsDeterministicAnswer(message);
     }
 
@@ -75,7 +79,10 @@ public partial class ConversationEngine
     internal static bool IsDeterministicAnswer(string message)
     {
         var text = message.Trim().Trim('.', '!', '?', '،', '۔', ' ');
-        return text.Length == 0 || text.Contains('\n') || IsTapLabel(text) || CommandParser.IsAffirmative(text) || CommandParser.IsNegative(text)
+        // A pasted block that is command syntax (a bulk product list) or a customer table is read by code; other text on several lines is for the model.
+        if (text.Contains('\n') && (CommandParser.TryParse(message) is not null || LooksLikePastedCustomerTable(message))) return true;
+        // "edit" is what the Edit button sends.
+        return text.Length == 0 || text.Equals("edit", StringComparison.OrdinalIgnoreCase) || IsDraftSyntax(text) || IsTapLabel(text) || CommandParser.IsAffirmative(text) || CommandParser.IsNegative(text)
                || CommandParser.IsAcknowledgement(text) || CancelWords.Contains(text) || JustANumber.IsMatch(text);
     }
 
@@ -95,13 +102,23 @@ public partial class ConversationEngine
         if (image is null && !aiFirst && SkipsModelFirst(message, fromVoice)) return false;
 
         var catalog = await LoadCatalogAsync(seller, ct);
-        var context = await BuildTurnContextAsync(seller, catalog, message, fromVoice, null, ct);
+        var context = await BuildTurnContextAsync(seller, ctx, catalog, message, fromVoice, null, ct);
 
         var action = await Trace.AiAsync(() => _turnInterpreter.UnderstandAsync(context, message, image, ct));
         // Metadata only: the message holds customer names and phone numbers, so its text is never logged.
         _logger?.LogInformation("ModelFirst {Mode}: action={Action} actions={Count} length={Length}", _features.ModelFirst, action?.Action ?? "none",
             action is null ? 0 : 1 + action.Also.Count, message.Length);
         if (_features.ModelFirst != "on") return false;
+        if (action is not null) VerifyOrderReferences(action, message, context.OrderIds);
+        // Lost or upset: help for the step they are on. Nothing changes, so it is answered at any step.
+        if (action is { Action: TurnAction.Confused, Also.Count: 0 } && image is null)
+        {
+            if (beforeRun is not null) await beforeRun();
+            await SendConfusedHelpAsync(seller, session, ctx, ct);
+            return true;
+        }
+        if (action is not null && image is null && await TryEditOpenDraftAsync(seller, session, ctx, action, catalog, message, beforeRun, ct))
+            return true;
         if (action is null) return !parkOnly && !aiFirst && image is null && await TryReportAiDownAsync(seller, session, ctx, message, beforeRun, ct);
         // A mid-flow answer (a value, a skip, a YES or a NO to the open question) is run by the step the bot is on, never parked or re-read as a request.
         if (HasOpenPrompt(session.State, ctx) && action.Action is TurnAction.ProvideField or TurnAction.SkipField or TurnAction.ConfirmAction or TurnAction.RejectAction
@@ -113,8 +130,6 @@ public partial class ConversationEngine
             return await RunAnswerThenQueueAsync(seller, session, ctx, action, message, fromVoice, beforeRun, ct);
         action = DropCopiedQuestions(action, context.RecentExchanges);
         RepairNamesCopiedFromChat(action, message, context.RecentExchanges);
-        // AI-first trusts the model's product names as returned (a name with a comma or "aur" is not rearranged).
-        if (_features.AiFirst != "on") TidySpokenProductNames(action);
 
         // A picture the model cannot place as a core job (a menu / price list, a catalog page) is read by the picture flow below, which can
         // extract product rows. Answering "not my job" here would drop the photo. Typed text keeps its replies.
@@ -255,37 +270,6 @@ public partial class ConversationEngine
         return true;
     }
 
-    private static readonly HashSet<string> NameParticles = new(StringComparer.OrdinalIgnoreCase) { "ka", "ki", "ke", "hai", "hain", "ho" };
-
-    /// <summary>
-    /// The model sometimes copies the sentence around a new product's name ("kurta hai gents ka"). The words of a spoken description are put in the
-    /// product's order ("gents kurta") and the linking words (hai, ka, ki, ke) are dropped. A name with none of them is not touched.
-    /// </summary>
-    internal static string TidyProductName(string name)
-    {
-        var tokens = name.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
-        while (tokens.Count > 1 && NameParticles.Contains(tokens[^1])) tokens.RemoveAt(tokens.Count - 1);
-        var at = tokens.FindIndex(t => t.Equals("hai", StringComparison.OrdinalIgnoreCase) || t.Equals("hain", StringComparison.OrdinalIgnoreCase));
-        if (at > 0)
-        {
-            var head = tokens.Take(at).ToList();
-            var rest = tokens.Skip(at + 1).Where(t => !NameParticles.Contains(t)).ToList();
-            tokens = rest.Concat(head).ToList();
-        }
-        return tokens.Count == 0 ? name : string.Join(" ", tokens);
-    }
-
-    internal static void TidySpokenProductNames(TurnAction action)
-    {
-        foreach (var a in new[] { action }.Concat(action.Also))
-        {
-            if (a.Action != TurnAction.AddProduct) continue;
-            for (var i = 0; i < a.Products.Count; i++)
-                if (TidyProductName(a.Products[i].Name) is var tidy && tidy != a.Products[i].Name)
-                    a.Products[i] = a.Products[i].WithName(tidy);
-        }
-    }
-
     /// <summary>
     /// The model sometimes copies a word from the bot's own earlier example lines into a product name the seller did not say ("lawn suit" came back as
     /// "3 Piece Lawn Suit" because the bot's catalog help shows that example). Leading / trailing words of a product name that the seller's message does not
@@ -341,28 +325,6 @@ public partial class ConversationEngine
         Trace.ReachedStage(outcome);
         _logger?.LogInformation("ConversationPipeline outcome={Outcome} inputStage={InputStage} candidateCount={CandidateCount} reason={Reason}",
             outcome, pipeline.Stage, pipeline.Candidates.Count, pipeline.Reason ?? "none");
-    }
-
-    /// <summary>What the understanding call is told besides the message: the shop, the likely products, customers, latest orders and recent chat.</summary>
-    private async Task<TurnContext> BuildTurnContextAsync(Seller seller, List<CatalogEntry> catalog, string message, bool fromVoice, string? confirmedAction, CancellationToken ct)
-    {
-        var shortlist = SoundMatch.Shortlist(message, catalog, c => c.Label, ModelFirstCatalogShortlist);
-        // The same context the voice rewrite already reads: latest orders, saved customers with their history, and the last chat lines.
-        // Chat older than a YES / NO can live is left out: the model took a dead question's product for the new message and asked about it again.
-        var voice = await LoadVoiceContextAsync(seller, catalog, ct, chatSince: _clock.GetUtcNow().UtcDateTime - Safety.SafetyGateway.ConfirmationTtl);
-        return new TurnContext
-        {
-            BusinessName = seller.BusinessName ?? "",
-            Catalog = shortlist.Select(c => new AiCatalogItem { Name = c.Label, Price = c.Product.Price }).ToList(),
-            CatalogSize = catalog.Count,
-            RecentOrders = voice.Recent.Select(o => $"#{o.Id} {o.Customer?.Name} {o.Status}").ToList(),
-            KnownCustomers = voice.KnownCustomers,
-            RecentExchanges = voice.Exchanges.Skip(Math.Max(0, voice.Exchanges.Count - TurnHistoryLines)).ToList(),
-            FromVoice = fromVoice,
-            Situation = TurnSituation(seller),
-            HasUnsavedWork = seller.Session is { } open && HasUnsavedWork(open.State, SessionContextData.FromJson(open.ContextJson)),
-            ConfirmedAction = confirmedAction,
-        };
     }
 
     /// <summary>
@@ -496,7 +458,7 @@ public partial class ConversationEngine
     {
         Action = action.Action, Orders = action.Orders, Products = action.Products, OrderId = action.OrderId, CustomerName = action.CustomerName,
         Status = action.Status, Period = action.Period, PendingOnly = action.PendingOnly, Customer = action.Customer, Field = action.Field,
-        Value = action.Value, Topic = action.Topic, Question = action.Question, OrderEdits = action.OrderEdits, ItemName = action.ItemName,
+        Value = action.Value, Topic = action.Topic, OrderByReference = action.OrderByReference, OrderRefVerified = action.OrderRefVerified, PaidHalf = action.PaidHalf, Question = action.Question, OrderEdits = action.OrderEdits, ItemName = action.ItemName,
         Amount = action.Amount, PaidInFull = action.PaidInFull, Courier = action.Courier, Score = action.Score,
     };
 
@@ -547,6 +509,7 @@ public partial class ConversationEngine
         TurnAction.AddProduct => action.Products.Count > 0,
         TurnAction.EditProduct => action.Products.Count > 0 && action.Products[0].Price is > 0,
         TurnAction.AddStock => action.Products.Count > 0 && (action.Products[0].Stock is > 0 || action.Products[0].StockPacks is > 0),
+        TurnAction.Undo or TurnAction.SendReceipt or TurnAction.Confused => true,
         TurnAction.ShowCatalog or TurnAction.ShowSummary or TurnAction.ShowOrders or TurnAction.ShowCustomer or TurnAction.HowTo or TurnAction.ContactSupport => true,
         TurnAction.ShowOrder => SaidOrderId(action, message) is not null || await ModelCustomerAsync(seller, action.CustomerName, ct) is not null,
         TurnAction.UpdateStatus => action.Status is not null && (SaidOrderId(action, message) is not null
@@ -565,7 +528,7 @@ public partial class ConversationEngine
         TurnAction.DeleteProduct => action.Products.Count > 0 && !string.IsNullOrWhiteSpace(action.Products[0].Name),
         TurnAction.DeleteCustomer => !string.IsNullOrWhiteSpace(action.CustomerName),
         // Money: an amount the seller said (digits or words), or "poora / COD aa gaya"; and an order: its number said, or the named customer's unpaid one.
-        TurnAction.RecordPayment => (action.PaidInFull || action.Amount is > 0 && SaidNumbers(message).Contains((long)Math.Round(action.Amount.Value, MidpointRounding.AwayFromZero)))
+        TurnAction.RecordPayment => (action.PaidInFull || action.PaidHalf || action.Amount is > 0 && SaidNumbers(message).Contains((long)Math.Round(action.Amount.Value, MidpointRounding.AwayFromZero)))
                                     && await ModelPaymentOrderAsync(seller, action, message, ct) is not null,
         TurnAction.CodPending => true,
         TurnAction.RecordPayout => action.Amount is > 0 && SaidNumbers(message).Contains((long)Math.Round(action.Amount.Value, MidpointRounding.AwayFromZero)),
@@ -683,6 +646,7 @@ public partial class ConversationEngine
     internal static int? SaidOrderId(TurnAction action, string message)
     {
         if (action.OrderId is not { } id) return null;
+        if (action.OrderRefVerified) return id;
         var normalized = InputTextNormalizer.Normalize(message);
         if (!HasExplicitOrderReference(normalized)) return null;
         return SpokenNumbers.DigitAmounts(normalized).Contains(id) || SpokenNumbers.Amounts(normalized).Contains(id) || SpokenNumbers.SmallCounts(normalized).Contains(id) ? id : null;
@@ -858,8 +822,23 @@ public partial class ConversationEngine
             return true;
         }
         var orderId = SaidOrderId(action, message);
+        // Remembered for "us ka" / "wahi order" in the next messages.
+        if (orderId is { } talked) RememberOrder(ctx, talked);
+        if (await ModelCustomerAsync(seller, action.CustomerName, ct) is { } talkedAbout) RememberCustomer(ctx, talkedAbout.Id);
         switch (action.Action)
         {
+            case TurnAction.Confused:
+                await SendConfusedHelpAsync(seller, session, ctx, ct);
+                return true;
+
+            case TurnAction.Undo:
+                await AskModelUndoAsync(seller, session, ctx, ct);
+                return true;
+
+            case TurnAction.SendReceipt:
+                await SendModelReceiptAsync(seller, ctx, action, orderId, ct);
+                return true;
+
             case TurnAction.CreateOrder when action.Orders.Count > 0:
                 if (await ReplyQuantityUnmatchedAsync(seller, action, message, catalog, ct)) return true;
                 await HandleAnalysisAsync(seller, session, ctx,
@@ -1045,17 +1024,18 @@ public partial class ConversationEngine
             case TurnAction.RecordPayment when await ModelOpenDebtAsync(seller, action, message, ct) is { } debt:
                 // One buyer with several open orders ("Hassan ka udhaar clear kar do"): the money is spread oldest order first, after YES.
                 var debtTotal = debt.Orders.Sum(OrderMoney.Balance);
-                var settleAll = action.PaidInFull || action.Amount is not > 0;
-                if (!settleAll && action.Amount!.Value > debtTotal)
+                var debtAmount = action.Amount is > 0 ? action.Amount : action.PaidHalf ? Math.Round(debtTotal / 2, 0, MidpointRounding.AwayFromZero) : null;
+                var settleAll = action.PaidInFull || debtAmount is null;
+                if (!settleAll && debtAmount!.Value > debtTotal)
                 {
                     await ReplyAsync(seller, MessageTemplates.Get("model-settle.over", debt.Customer.Name, Formatters.Money(debtTotal)), ct);
                     return true;
                 }
-                ctx.ModelEdit = new ModelEditData { Kind = TurnAction.RecordPayment, CustomerId = debt.Customer.Id, Name = debt.Customer.Name, Amount = settleAll ? null : action.Amount };
+                ctx.ModelEdit = new ModelEditData { Kind = TurnAction.RecordPayment, CustomerId = debt.Customer.Id, Name = debt.Customer.Name, Amount = settleAll ? null : debtAmount };
                 SetState(session, ConversationState.AwaitingModelStatusConfirmation);
                 await AskYesNoAsync(seller, settleAll
                     ? MessageTemplates.Get("model-settle.full", debt.Customer.Name, debt.Orders.Count, Formatters.Money(debtTotal))
-                    : MessageTemplates.Get("model-settle.amount", debt.Customer.Name, debt.Orders.Count, Formatters.Money(action.Amount!.Value), Formatters.Money(debtTotal - action.Amount.Value)), ct);
+                    : MessageTemplates.Get("model-settle.amount", debt.Customer.Name, debt.Orders.Count, Formatters.Money(debtAmount!.Value), Formatters.Money(debtTotal - debtAmount.Value)), ct);
                 return true;
 
             case TurnAction.RecordPayment when await ModelPaymentOrderAsync(seller, action, message, ct) is { } payOrder:
@@ -1066,13 +1046,14 @@ public partial class ConversationEngine
                 }
                 // Money changes only after YES; the question says what will be left to pay.
                 var owed = OrderMoney.Balance(payOrder);
-                var full = action.PaidInFull || action.Amount is not > 0;
-                ctx.ModelEdit = new ModelEditData { Kind = TurnAction.RecordPayment, OrderId = payOrder.Id, Amount = full ? null : action.Amount };
+                var payAmount = action.Amount is > 0 ? action.Amount : action.PaidHalf ? Math.Round(owed / 2, 0, MidpointRounding.AwayFromZero) : null;
+                var full = action.PaidInFull || payAmount is null;
+                ctx.ModelEdit = new ModelEditData { Kind = TurnAction.RecordPayment, OrderId = payOrder.Id, Amount = full ? null : payAmount };
                 SetState(session, ConversationState.AwaitingModelStatusConfirmation);
                 await AskYesNoAsync(seller, full
                     ? MessageTemplates.Get("model-pay.full", payOrder.Id, payOrder.Customer?.Name, Formatters.Money(owed))
-                    : MessageTemplates.Get("model-pay.amount", payOrder.Id, payOrder.Customer?.Name, Formatters.Money(action.Amount!.Value),
-                        Formatters.Money(Math.Max(0, owed - action.Amount.Value))), ct);
+                    : MessageTemplates.Get("model-pay.amount", payOrder.Id, payOrder.Customer?.Name, Formatters.Money(payAmount!.Value),
+                        Formatters.Money(Math.Max(0, owed - payAmount.Value))), ct);
                 return true;
 
             case TurnAction.CodPending:
@@ -1505,6 +1486,8 @@ public partial class ConversationEngine
                     await ReplyAsync(seller, MessageTemplates.Get("model-restore.002", Formatters.ProductLabel(back)), ct);
                 }
             }
+            else if (edit.Kind == TurnAction.Undo)
+                await RunModelUndoAsync(seller, edit, ct);
             else if (edit.Kind == TurnAction.EditOrder)
                 await ApplyModelOrderEditAsync(seller, session, ctx, edit, ct);
             else if (edit.Kind == PictureProductKind)
