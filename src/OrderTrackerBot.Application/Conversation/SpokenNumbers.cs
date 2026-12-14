@@ -451,6 +451,20 @@ public static class SpokenNumbers
     public static IReadOnlySet<long> WordAmounts(string text) => WordSpans(Tokens(text)).Select(s => s.Value).ToHashSet();
 
     /// <summary>
+    /// The spoken amounts built on a fraction ("sarhay chay sau" 650, "sawa teen hazar" 3250, "dhai sau" 250), each with its words, so the
+    /// understanding call can be handed the figure instead of working the fraction out itself.
+    /// </summary>
+    public static IReadOnlyList<(string Phrase, long Value)> FractionAmounts(string text)
+    {
+        var tokens = Tokens(text);
+        return WordSpans(tokens)
+            .Select(s => (Words: tokens.GetRange(s.Start, s.End - s.Start + 1), s.Value))
+            .Where(s => s.Words.Any(w => FractionWords.ContainsKey(w) || (Words.TryGetValue(w, out var v) && v != decimal.Truncate(v))))
+            .Select(s => (string.Join(" ", s.Words), s.Value))
+            .ToList();
+    }
+
+    /// <summary>
     /// Ids dictated one digit at a time ("order nau nau nau" = 999, "order one zero five" = 105; "double"/"triple" repeat a digit):
     /// 3-6 digits, and only right after an id word (order, id, number, account, ...), so "ek do teen piece" stays three counts.
     /// These only widen what the seller is taken to have said; they are never required to survive a rewrite. Longer runs are phone/account numbers, never amounts.

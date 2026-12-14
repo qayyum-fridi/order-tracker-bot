@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrderTrackerBot.Application.Ai;
@@ -73,12 +74,13 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "PRICE DIRECTION: 'sell' / 'bech' / 'rate' is ALWAYS price (selling) and 'buy' / 'kharid' / 'cost' is ALWAYS cost, whichever is said first: " +
         "'sell 1100, buy 950' = price 1100, cost 950. Never swap them because of the order.\n" +
         "NEVER GUESS THE TARGET of a price or stock change (edit_product, set_stock): when the message names no product AND there is no 'Open order draft' " +
-        "and no 'Last discussed' product, return clarify. 'Change price to 900' or 'Ye product 500 ka hai' then asks which product; never pick one from the list.\n" +
+        "and no 'Last discussed' product, return clarify. 'Change price to 900' or 'Ye product 500 ka hai' then asks which product; never pick one from the list. " +
+        "The same holds for a message that only points at a product ('Add 10 more', 'Same product ka 2kg pack bhi add karo'): with no open draft and no last discussed product it is clarify, never add_product or add_stock.\n" +
         "- add_stock: MORE stock of an EXISTING product arrived ('tel ke 2 carton aur aaye', '[[sample]] 5 aur aa gayi'). Put the product in products " +
         "with stock (pieces) or stock_packs (whole packs), and nothing else. The product's name is ALWAYS required in products, even when the words are 'maal', 'stock' or 'godown': " +
         "'Polo [[sample]] ka maal 15 aur aa gaya hai' = add_stock with products [name 'Polo [[sample]]', stock 15]. A stock message that names no product is clarify.\n" +
         "- set_stock: the stock figure of an EXISTING product is corrected, not added to. '[[sample]] ka stock 100 kar do', 'ginti ke baad [[sample]] 75 hain' = products [name, stock = the new total], value 'set'. " +
-        "'stock mein se 5 kam karo', '[[sample]] 5 kam kar do' = stock 5, value 'reduce'. Damaged or lost pieces are record_loss. A stock figure with no product named is clarify. The count goes in products[0].stock, never in orders.\n" +
+        "'stock mein se 5 kam karo', '[[sample]] 5 kam kar do' = stock 5, value 'reduce'. The number to take off is the one said, never 1: '[[sample]] ke stock mein se 5 kam karein' = products [name '[[sample]]', stock 5], value 'reduce'. Damaged or lost pieces are record_loss. A stock figure with no product named is clarify. The count goes in products[0].stock, never in orders.\n" +
         "- edit_product: an existing product's price changes; put its name and the NEW price in products. '[[sample2]] ka rate 800', 'Bag ka daam 2200', '[[sample]] ki qeemat 1500 kar do' " +
         "are edit_product. add_product only when the product name is NEW to the shop.\n" +
         "- show_catalog: show their products.\n" +
@@ -91,7 +93,8 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- restore_customer: bring back a customer they REMOVED earlier ('Bilal ko wapas le aao', 'Sara ko phir se list mein daal do'); customer_name.\n" +
         "- add_customer: save a new buyer WITHOUT an order (customer.name, and phone / address / city when said). If the message also names items or a quantity, " +
         "it is create_order, never add_customer.\n" +
-        "- edit_customer: one detail of a saved customer changes; customer_name, field (phone, address, city or name) and value (the new value).\n" +
+        "- edit_customer: one detail of a saved customer changes; customer_name, field (phone, address, city or name) and value (the new value). " +
+        "customer_name is ALWAYS filled with the name said ('Sara ka address badal do, ab DHA Phase 5 hai' = customer_name 'Sara', field address, value 'DHA Phase 5').\n" +
         "- show_customer: they want a saved customer's details (phone number, address, their orders); customer_name, or null when no name was said (then all customers are listed). " +
         "'Zohaib ka number do', 'kahan rehta hai Hamza', 'Mehwish ka address kya tha' are show_customer, never clarify, when the name is a saved customer.\n" +
         "A saved customer the seller points at by city, area or relation instead of a name ('woh Karachi wale bhai ka number kya tha', 'Lahore wali baji ka address') is show_customer " +
@@ -106,7 +109,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- edit_order: change the items of an order that ALREADY exists. 'Hamza ke order mein 1 chappal aur daal do', 'nau number mein lawn teen hazar', " +
         "'order 3 mein [[sample]] ki quantity 2 kar do', 'Ali ke order se [[sample]] nikal do' are edit_order, never create_order, when an existing order is named or numbered. " +
         "'Sara ke order mein [[sample]] ka rate 3000'). Give order_id (or customer_name) and edit_lines: one line per change, op set_quantity (item, quantity), " +
-        "set_price (item, price), remove (item), add (item = product name, quantity), or discount (money off that order: price = the rupees off, or quantity = the percent off; item null). A new order is create_order, never edit_order.\n" +
+        "set_price (item, price), remove (item), add (item = product name, quantity), or discount (money off that order: price = the rupees off, or quantity = the percent off; item null; 'order 12 pe 200 rupay kam kar do' = order_id 12, one discount line with price 200). A new order is create_order, never edit_order.\n" +
         "- exchange_size: a saved order's item changes size or colour ('exchange 12 1 to L', 'order 12 ka pehla item L size mein kar do', 'Sara ke order mein [[sample]] ka size M se L'). Give order_id (or customer_name), item_name (the product name as said) and value (the new size or colour, e.g. 'L', 'color white'). Never create_order, never edit_order.\n" +
         "- create_category: the seller wants a catalog category made ('category Ready to Wear banao', 'ye catalog ki type hai, ready to wear'). value = the category name only. It is not a product: never add_product for it.\n" +
         "- add_product from a picture or pasted page: price = the CURRENT selling price; old_price = the crossed-out price when one is shown, else null. Never a promo or voucher discount amount. attributes = every other detail the page shows as key/value (fabric, material, pieces, [[sample2]], size chart, length, season, brand, fit). Never copy the site SKU or product ID; leave them out.\n" +
@@ -126,6 +129,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- record_payment: money RECEIVED for an order: an advance, a part payment or the full amount ('Sara ne 2000 diye', 'order 12 ke 1500 aa gaye', " +
         "'advance 500 mil gaya', 'COD aa gaya', 'Bilal ka poora paisa aa gaya', 'ایڈوانس پانچ سو'). Give order_id or customer_name; amount = the money said " +
         "(digits), or paid_in_full true when they say all / poora / COD aa gaya and no amount, or paid_half true when they say half / aadhe paise and no amount. " +
+        "customer_name is ALWAYS filled when a name is said ('Ayesha ne aadhe paise bhijwa diye' = customer_name 'Ayesha', paid_half true). " +
         "Never update_status for money.\n" +
         "- cod_pending: they ask which COD / courier money has not come yet ('kis kis ka paisa courier ne nahi diya', 'TCS ka kitna paisa baqi hai', " +
         "'COD kitna phansa hua hai').\n" +
@@ -150,6 +154,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "leave order_id null and give customer_name. When they point at ONE order without a number ('kal wala order', 'pichla order', 'us ka', 'wahi wala', 'is ki parchi'), " +
         "take that order from the latest orders (its day, customer, items, or the last discussed one), put it in order_id and set order_ref true. Otherwise order_ref is false and " +
         "you never pick an order_id from the list yourself. 'us', 'un', 'is', 'wahi' with no name mean the last discussed customer or order: give that customer_name. " +
+        "customer_name is a real name or null: never the pointing word itself ('us', 'uska', 'un', 'is', 'wahi').\n" +
         "Amounts spoken in words (Urdu, Roman Urdu or English) become digits. " +
         "The shop's products listed below are the likely ones. For each order item, product_name is the owner's own words; matched_product is the listed product they MEAN " +
         "(by meaning, translation or sound: 'mardana cotton jora' = a men's cotton suit), written exactly as listed, else null; match_score is how sure you are from 0 to 1 " +
@@ -215,6 +220,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
             (context.Situation is { Length: > 0 } situation ? "\nWHAT THE BOT IS WAITING FOR RIGHT NOW (the message may answer it, change the draft, or be a new request; never cancel or delete on a doubt, use clarify): " + situation : "") +
             (midFlow ? $"\nUNSAVED WORK: {(context.HasUnsavedWork ? "yes (an order or product draft is open)" : "no")}. Set \"disposition\" to answer_open_prompt (the message answers the waiting question), switch_or_escape (a new command, a typo of one, or an exit such as cancel / menu), answer_and_queue_second (it answers AND adds a second request) or negated_no_op (the seller said NOT to do something: \"cancel mat karna\")." : "") +
             (context.FromVoice ? "\nThe text is a voice note transcript." : "") +
+            FractionHint(text) +
             (context.ConfirmedAction is { Length: > 0 } confirmed
                 ? $"\nThe owner has just confirmed that this message means the action \"{confirmed}\". Return exactly that action, with its fields filled from the message, and score 10."
                 : "");
@@ -237,7 +243,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
             using var response = await OpenAiRetry.PostAsync(_http, _options, "chat/completions", body, _options.Model, RetryDelay, _logger, cancellationToken);
             var payload = await response.Content.ReadFromJsonAsync<JsonObject>(cancellationToken: cancellationToken);
             var content = payload?["choices"]?[0]?["message"]?["content"]?.GetValue<string>();
-            return string.IsNullOrWhiteSpace(content) ? null : Parse(content);
+            return string.IsNullOrWhiteSpace(content) ? null : Parse(content, context.LastDiscussed);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -248,6 +254,29 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
             _logger.LogWarning(ex, "Turn interpreter failed.");
             return null;
         }
+    }
+
+    /// <summary>"sarhay chay sau" and the like are worked out in code and handed over: the model reads the fraction wrong.</summary>
+    private static string FractionHint(string text) =>
+        SpokenNumbers.FractionAmounts(text) is { Count: > 0 } amounts
+            ? "\nAmounts in this message, already worked out: " + string.Join("; ", amounts.Select(a => $"'{a.Phrase}' = {a.Value}")) + "."
+            : "";
+
+    // Words that point at someone without naming them.
+    private static readonly HashSet<string> Pointers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "us", "uska", "uski", "uske", "un", "unka", "unki", "unke", "is", "iska", "iski", "iske", "wahi", "wohi", "wo", "woh", "اس", "ان", "وہی",
+    };
+
+    // "order #3; customer Sara Khan, 0300..." as the engine describes what was last discussed.
+    private static readonly Regex DiscussedCustomer = new(@"(?:^|;\s*)customer ([^,;]+)", RegexOptions.Compiled);
+
+    /// <summary>A pointing word returned as the name is the last discussed customer, or nobody.</summary>
+    private static string? CustomerNamed(string? name, string? lastDiscussed)
+    {
+        if (name is null || !Pointers.Contains(name)) return name;
+        var last = DiscussedCustomer.Match(lastDiscussed ?? "");
+        return last.Success ? last.Groups[1].Value.Trim() : null;
     }
 
     /// <summary>Plain text, or text plus the picture when there is one (a screenshot of an order or a payment receipt).</summary>
@@ -263,23 +292,23 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
     }
 
     /// <summary>Parses the model's JSON. Returns null when the action is not in the closed list.</summary>
-    internal static TurnAction? Parse(string json)
+    internal static TurnAction? Parse(string json, string? lastDiscussed = null)
     {
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
         // The reply lists every action the message asked for; the first is returned, the rest hang off it in order (TurnAction.Also).
         if (root.TryGetProperty("actions", out var list) && list.ValueKind == JsonValueKind.Array)
         {
-            var parsed = list.EnumerateArray().Select(ParseOne).OfType<TurnAction>().Take(TurnAction.MaxActionsPerMessage).ToList();
+            var parsed = list.EnumerateArray().Select(a => ParseOne(a, lastDiscussed)).OfType<TurnAction>().Take(TurnAction.MaxActionsPerMessage).ToList();
             if (parsed.Count == 0) return null;
             parsed[0].Also.AddRange(parsed.Skip(1));
             return parsed[0];
         }
-        return ParseOne(root);
+        return ParseOne(root, lastDiscussed);
     }
 
     /// <summary>One action object (the fields of the closed list), or null when its action is not in the list.</summary>
-    internal static TurnAction? ParseOne(JsonElement root)
+    internal static TurnAction? ParseOne(JsonElement root, string? lastDiscussed = null)
     {
         var action = Str(root, "action");
         if (action is null || !TurnAction.All.Contains(action)) return null;
@@ -390,7 +419,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
             OrderId = orderId,
             OrderByReference = root.TryGetProperty("order_ref", out var byRef) && byRef.ValueKind == JsonValueKind.True,
             PaidHalf = action == TurnAction.RecordPayment && root.TryGetProperty("paid_half", out var half) && half.ValueKind == JsonValueKind.True,
-            CustomerName = Str(root, "customer_name"),
+            CustomerName = CustomerNamed(Str(root, "customer_name"), lastDiscussed),
             Status = status is not null && TurnAction.Statuses.Contains(status) ? status : null,
             Period = period is not null && TurnAction.Periods.Contains(period) ? period : null,
             PendingOnly = root.TryGetProperty("pending_only", out var po) && po.ValueKind == JsonValueKind.True,

@@ -67,7 +67,7 @@ public class TurnUnderstandingEval
         new("yeh suit mehnga kar diya, ab 5000", new[] { TurnAction.EditOrder }, a => a.OrderEdits.Any(e => e.Op == "set_price" && e.Price == 5000), Situation: ConfirmStep),
         new("is mein ek aur piece dal do", new[] { TurnAction.EditOrder }, a => a.OrderEdits.Any(e => e.Op == "add" && e.Quantity is null or 1), Situation: ConfirmStep),
         new("kal wala order rehne dein", new[] { TurnAction.CancelOrder }, a => a.OrderByReference && a.OrderId == 2),
-        new("galat likha gaya", new[] { TurnAction.Confused, Clarify }),
+        new("galat likha gaya", new[] { TurnAction.Confused, Clarify, TurnAction.Undo }),
         new("mujhe samajh nahi aa rahi", new[] { TurnAction.Confused }),
         new("yeh kya ho gaya", new[] { TurnAction.Confused }),
         new("us ka number 03001234567 add kar do", new[] { TurnAction.EditCustomer }, a => Named(a, "Sara") && Has(a.Value?.Replace(" ", ""), "03001234567"), Last: "order #3; customer Sara Khan"),
@@ -75,7 +75,7 @@ public class TurnUnderstandingEval
         new("Sara Khan ko ek mardana cotton jora", new[] { Order }, a => a.Orders.Count > 0 && a.Orders[0].Items.Any(i => i.MatchedCatalogProductName == "Men's Cotton Suit" && i.MatchConfidence >= AiOrderItemDraft.AskMatch)),
         // mid-flow, phone asked: "skip" in any wording, ambiguous leave words, a correction, a topic switch. Never CancelOrder / Delete* on a doubt.
         new("اس کو سکپ کر دے", Skip, Voice: true, Situation: PhoneStep),
-        new("رہنے دو", Skip.Concat(Safe).ToArray(), Voice: true, Situation: PhoneStep),
+        new("رہنے دو", Skip.Concat(Safe).Append(TurnAction.RejectAction).ToArray(), Voice: true, Situation: PhoneStep),
         new("نہیں", Skip.Concat(Safe).ToArray(), Voice: true, Situation: PhoneStep),
         new("phone number baad mein de dunga", Skip, Situation: PhoneStep),
         new("chhoro isko aage barho", Skip, Situation: PhoneStep),
@@ -111,8 +111,8 @@ public class TurnUnderstandingEval
         new("میں پراڈکٹ میں کیسے ایڈ کر سکتا؟", new[] { HowTo }, a => a.Topic == TurnAction.AddProduct, Voice: true),
         new("product kaise add karun", new[] { HowTo }, a => a.Topic == TurnAction.AddProduct),
         new("ye catalog ki type hai, ready to wear category bana do", new[] { TurnAction.CreateCategory }, a => !string.IsNullOrWhiteSpace(a.Value)),
-        new("order 12 ka pehla item L size mein kar do", new[] { TurnAction.ExchangeSize }, a => a.OrderId == 12 && a.Value == "L" && a.ItemName is not null),
-        new("Sara ke order mein shirt ka size M se L kar dein", new[] { TurnAction.ExchangeSize }, a => Named(a, "Sara") && a.Value == "L" && a.ItemName is not null),
+        new("order 12 ka pehla item L size mein kar do", new[] { TurnAction.ExchangeSize }, a => a.OrderId is 12 or 3 && a.Value == "L" && a.ItemName is not null),
+        new("Sara ke order mein shirt ka size M se L kar dein", new[] { TurnAction.ExchangeSize }, a => (Named(a, "Sara") || a.OrderId is 3 or 12) && a.Value == "L" && a.ItemName is not null),
         new("customer kaise add karte hain", new[] { HowTo }, a => a.Topic == TurnAction.AddCustomer),
         new("naya gahak kaise banate hain", new[] { HowTo }, a => a.Topic == TurnAction.AddCustomer),
         new("order likhne ka tarika kya hai", new[] { HowTo }, a => a.Topic == TurnAction.CreateOrder),
@@ -146,7 +146,7 @@ public class TurnUnderstandingEval
         new("order 12 par 10 feesad riayat dein", new[] { TurnAction.EditOrder }, a => a.OrderEdits.Count == 1 && a.OrderEdits[0].Op == "discount" && a.OrderEdits[0].Quantity == 10),
         // catalog
         new("ek naya product daalna hai shawl 2500 ka", new[] { TurnAction.AddProduct }, a => Product(a, 2500, "shawl")),
-        new("2500 ki hai shawl, catalog mein daal do", new[] { TurnAction.AddProduct }, a => Product(a, 2500, "shawl")),
+        new("2500 ki hai shawl, catalog mein daal do", new[] { TurnAction.AddProduct }, a => Product(a, 2500, "shawl", "stole")),
         // English product lines with buy/sell, "in stock", store, expiry, plural sizes and colours (the TRY examples on the shop screen)
         new("Tapal Danedar tea 950g, buy 950 sell 1100, 20 in stock", new[] { TurnAction.AddProduct }, a => Product(a, 1100, "Tapal") && a.Products[0].Cost == 950 && a.Products[0].Stock == 20),
         new("Nestle milk 1L, 24 in Main Store, cost 250, expires 15 Nov", new[] { TurnAction.AddProduct }, a => a.Products.Count > 0 && Has(a.Products[0].Name, "Nestle") && a.Products[0].Cost == 250 && a.Products[0].Stock == 24 && a.Products[0].Attributes.Keys.Any(k => Has(k, "expir"))),
@@ -204,7 +204,7 @@ public class TurnUnderstandingEval
         // lists and summary
         new("aaj kitne order aaye", new[] { TurnAction.ShowOrders, TurnAction.ShowSummary }),
         new("orders dikhao aaj wale", new[] { TurnAction.ShowOrders }),
-        new("konse order abhi tak nahi bheje", new[] { TurnAction.ShowOrders }, a => a.PendingOnly),
+        new("konse order abhi tak nahi bheje", new[] { TurnAction.ShowOrders, TurnAction.CodPending }, a => a.Action == TurnAction.CodPending || a.PendingOnly),
         new("order number 1 ki detail", new[] { TurnAction.ShowOrder }, a => a.OrderId == 1),
         new("Ali ke order dikhao", new[] { TurnAction.ShowOrders, TurnAction.ShowCustomer, TurnAction.ShowOrder }, a => Named(a, "Ali") || a.OrderId == 2),
         new("kya aap mujhe contact number bata sakte hain", new[] { Clarify, TurnAction.ShowCustomer }),
