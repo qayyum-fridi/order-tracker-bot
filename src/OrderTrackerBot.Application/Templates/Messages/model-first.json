@@ -43,5 +43,10 @@
   "pack.001": "❓ {0} ke ek carton mein kitne piece aate hain? Barae meherbani bata dein, jaise: \"ek carton mein 10 piece\".",
   "pack.002": "❓ {0} ke kitne piece ya carton aaye hain? Barae meherbani ginti bata dein.",
   "pack.003": "✅ {0} ka stock {1} piece barh gaya. Ab stock: {2}.",
-  "model-first.howto.addstock": "📦 Stock barhane ke liye product ka naam aur ginti bol dein, jaise:\n\n\"{0} 5 aur aa gaye\" ya \"{1} ke 2 aur aaye\""
+  "model-first.howto.addstock": "📦 Stock barhane ke liye product ka naam aur ginti bol dein, jaise:\n\n\"{0} 5 aur aa gaye\" ya \"{1} ke 2 aur aaye\"",
+  "model-first.confused": "🙂 Koi baat nahi, main madad karta hoon.\n\n{0}\n\nNeeche se chunein:",
+  "model-first.undo.order": "↩️ Mera aakhri kaam (Order #{0}) wapas karna hai? Haan ya nahi likhein.",
+  "model-first.undo.last": "↩️ Mera aakhri kaam wapas karna hai? Haan ya nahi likhein.",
+  "model-first.match.ask": "🤔 \"{0}\": Kya aap ka matlab yeh hai?",
+  "model-draft.noline": "ℹ️ \"{0}\" is order mein nahi mila. Item ka naam dobara likhein."
 }

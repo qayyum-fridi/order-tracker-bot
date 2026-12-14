@@ -40,7 +40,7 @@ public partial class ConversationEngine
             for (var i = 0; i < order.Items.Count; i++)
             {
                 var item = order.Items[i];
-                if (FindCatalogEntry(catalog, item.MatchedCatalogProductName ?? item.ProductName) is not null) continue;
+                if (FindCatalogEntry(catalog, item.ProductName) is not null) continue;
                 if (!aliases.TryGetValue(NormalizeAlias(item.ProductName), out var productId)) continue;
                 if (catalog.FirstOrDefault(c => c.Product.Id == productId) is not { } entry) continue;
                 order.Items[i] = new AiOrderItemDraft

@@ -114,9 +114,14 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "Asking the bot to message, call or WhatsApp a buyer ('Sara ko message bhej do', 'Bilal ko call karke bata do') is out_of_scope: the bot never messages buyers, and it is never update_status. " +
         "'Naya item Cap add kar do' with no price is add_product with a null price, never create_category.\n" +
         "- help_or_chat: a greeting, small talk, or anything not about the shop.\n" +
+        "- confused: the owner is lost, upset or unsure what happened and names no fix ('mujhe samajh nahi aa rahi', 'yeh kya ho gaya', 'galat likha gaya', 'ye kya likh diya'). " +
+        "Never a delete or cancel. A clear wish to reverse ('wapas kar do', 'undo', 'ulta kar do') is undo.\n" +
+        "- send_receipt: they want the receipt / parchi / rasid / bill of a saved order sent to them ('pichle order ki parchi bhej dein', 'order 12 ki receipt'). " +
+        "order_id or customer_name when said or referred to; never update_status for this.\n" +
         "- record_payment: money RECEIVED for an order: an advance, a part payment or the full amount ('Sara ne 2000 diye', 'order 12 ke 1500 aa gaye', " +
         "'advance 500 mil gaya', 'COD aa gaya', 'Bilal ka poora paisa aa gaya', 'ایڈوانس پانچ سو'). Give order_id or customer_name; amount = the money said " +
-        "(digits), or paid_in_full true when they say all / poora / COD aa gaya and no amount. Never update_status for money.\n" +
+        "(digits), or paid_in_full true when they say all / poora / COD aa gaya and no amount, or paid_half true when they say half / aadhe paise and no amount. " +
+        "Never update_status for money.\n" +
         "- cod_pending: they ask which COD / courier money has not come yet ('kis kis ka paisa courier ne nahi diya', 'TCS ka kitna paisa baqi hai', " +
         "'COD kitna phansa hua hai').\n" +
         "- record_payout: a COURIER paid the seller for COD parcels ('TCS se 15000 aa gaye', 'courier ne 11700 diye', 'Leopards ki payment aa gayi 8000'). " +
@@ -137,10 +142,14 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- out_of_scope: a shop task this bot does not do yet (making discount codes by voice, profit reports, recording purchases from a supplier as money or a bill).\n" +
         "Never invent a number, name or phone that is not in the text. Use null for anything not said. " +
         "order_id is ONLY the order number the owner said ('order 3', 'teen number wala', 'تین نمبر آرڈر' = 3); when they named a customer and no number, " +
-        "leave order_id null and give customer_name. Never pick an order_id from the list of latest orders yourself. " +
+        "leave order_id null and give customer_name. When they point at ONE order without a number ('kal wala order', 'pichla order', 'us ka', 'wahi wala', 'is ki parchi'), " +
+        "take that order from the latest orders (its day, customer, items, or the last discussed one), put it in order_id and set order_ref true. Otherwise order_ref is false and " +
+        "you never pick an order_id from the list yourself. 'us', 'un', 'is', 'wahi' with no name mean the last discussed customer or order: give that customer_name. " +
         "Amounts spoken in words (Urdu, Roman Urdu or English) become digits. " +
-        "The shop's products listed below are the likely ones; match item names to them by sound when the owner misspells or misspeaks them, " +
-        "and copy the owner's own item name in product_name. Use a saved customer's name as it is listed when the owner clearly means that customer. " +
+        "The shop's products listed below are the likely ones. For each order item, product_name is the owner's own words; matched_product is the listed product they MEAN " +
+        "(by meaning, translation or sound: 'mardana cotton jora' = a men's cotton suit), written exactly as listed, else null; match_score is how sure you are from 0 to 1 " +
+        "(0.9 = clearly that one, 0.7 = probably, ask); other_product = a second listed product it could be, else null. For edit_product, add_stock, set_stock, record_loss, " +
+        "delete_product and edit_order, write the listed product name when you are sure. Use a saved customer's name as it is listed when the owner clearly means that customer. " +
         "Periods: today, yesterday, this_week, last_week, this_month, last_month, last_7_days, last_30_days.\n" +
         "SEVERAL REQUESTS: one message may ask for more than one thing ('Ali ka order bhej do aur Sara ka phone 0300...'). Return each one as its own entry in " +
         "actions, in the order the owner said them, up to 5. A single request is one entry. Every entry is complete on its own: its own action, order_id, customer and fields. " +
@@ -169,7 +178,14 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- A new topic: when the owner ignores the question and gives a new command or question ('aaj ke orders dikhao'), return that action (show_orders), not a mid-flow one.\n" +
         "Without a waiting question, never return these four.\n";
 
-    internal const int MaxCompletionTokens = 600;
+    internal const int MaxCompletionTokens = 900;
+
+    // Sent only while an order draft is open.
+    private const string DraftPrompt =
+        "OPEN DRAFT: an order is being written and is not saved. A change to it is about the draft, never about a saved order or the catalog: quantity, price, adding or " +
+        "removing an item, discount = edit_order with order_id null and customer_name null ('is mein ek aur piece dal do' = op add, item = the draft item's name, quantity 1; " +
+        "'yeh suit mehnga kar diya ab 5000' = op set_price). The buyer's name, phone or address = edit_customer with customer_name null. Delivery = set_delivery, " +
+        "an advance = record_payment, both with no order number.\n";
 
     private const string SurenessPrompt =
         "SURENESS: for every entry give score = how sure you are, from 0 to 10, that its action is what the owner means (10 = certain, 5 = it could easily be something else, 0 = a guess), " +
@@ -183,12 +199,14 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         var catalog = context.Catalog.Count == 0 ? "(no products yet)"
             : string.Join("\n", context.Catalog.Select(c => $"- {c.Name}: Rs.{c.Price}"));
         var midFlow = context.Situation is { Length: > 0 };
-        var system = Prompt + (midFlow ? MidFlowPrompt : "") + SurenessPrompt +
+        var system = Prompt + (midFlow ? MidFlowPrompt : "") + (context.ActiveDraft is null ? "" : DraftPrompt) + SurenessPrompt +
             $"\n\nToday: {PakistanToday():yyyy-MM-dd}. Shop: {context.BusinessName}. Shop type: {context.ShopType ?? "not set"}. Shop kind: {SellerIndustry.Current.Title}. Units they sell in: {SellerIndustry.Current.Token("units")}. It has {context.CatalogSize} products in all; the list below is the likely part." +
             $"\nLikely products:\n{catalog}" +
             (context.KnownCustomers.Count > 0 ? "\nCustomers: " + string.Join("; ", context.KnownCustomers) : "") +
             (context.RecentOrders.Count > 0 ? "\nLatest orders:\n" + string.Join("\n", context.RecentOrders) : "") +
             (context.RecentExchanges.Count > 0 ? "\nRecent chat (background only, to understand an answer or words like 'wohi'; it is already handled: never return an action or a question for something only said there, and never copy a question the Bot asked):\n" + string.Join("\n", context.RecentExchanges) : "") +
+            (context.ActiveDraft is { Length: > 0 } draft ? "\nOpen order draft: " + draft : "") +
+            (context.LastDiscussed is { Length: > 0 } last ? "\nLast discussed: " + last : "") +
             (context.Situation is { Length: > 0 } situation ? "\nWHAT THE BOT IS WAITING FOR RIGHT NOW (the message may answer it, change the draft, or be a new request; never cancel or delete on a doubt, use clarify): " + situation : "") +
             (midFlow ? $"\nUNSAVED WORK: {(context.HasUnsavedWork ? "yes (an order or product draft is open)" : "no")}. Set \"disposition\" to answer_open_prompt (the message answers the waiting question), switch_or_escape (a new command, a typo of one, or an exit such as cancel / menu), answer_and_queue_second (it answers AND adds a second request) or negated_no_op (the seller said NOT to do something: \"cancel mat karna\")." : "") +
             (context.FromVoice ? "\nThe text is a voice note transcript." : "") +
@@ -278,6 +296,10 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
                         {
                             ProductName = name, Quantity = qty, StatedUnitPrice = Dec(i, "unit_price"),
                             InPacks = i.TryGetProperty("in_packs", out var inPacks) && inPacks.ValueKind == JsonValueKind.True,
+                            MatchedCatalogProductName = Str(i, "matched_product"),
+                            OtherCatalogProductName = Str(i, "other_product"),
+                            MatchConfidence = Str(i, "matched_product") is null ? null
+                                : i.TryGetProperty("match_score", out var ms) && ms.ValueKind == JsonValueKind.Number ? Math.Clamp(ms.GetDouble(), 0, 1) : 0,
                         });
                     }
                 orders.Add(new AiOrderDraft
@@ -358,6 +380,8 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
             Orders = orders,
             Products = products,
             OrderId = orderId,
+            OrderByReference = root.TryGetProperty("order_ref", out var byRef) && byRef.ValueKind == JsonValueKind.True,
+            PaidHalf = action == TurnAction.RecordPayment && root.TryGetProperty("paid_half", out var half) && half.ValueKind == JsonValueKind.True,
             CustomerName = Str(root, "customer_name"),
             Status = status is not null && TurnAction.Statuses.Contains(status) ? status : null,
             Period = period is not null && TurnAction.Periods.Contains(period) ? period : null,
@@ -442,6 +466,9 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
             ["quantity"] = NullableNumber(),
             ["unit_price"] = NullableNumber(),
             ["in_packs"] = new JsonObject { ["type"] = "boolean" },
+            ["matched_product"] = NullableString(),
+            ["match_score"] = NullableNumber(),
+            ["other_product"] = NullableString(),
         });
         var order = Obj(new JsonObject
         {
@@ -486,6 +513,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
             ["orders"] = new JsonObject { ["type"] = "array", ["items"] = order },
             ["products"] = new JsonObject { ["type"] = "array", ["items"] = product },
             ["order_id"] = NullableNumber(),
+            ["order_ref"] = new JsonObject { ["type"] = "boolean" },
             ["customer_name"] = NullableString(),
             ["status"] = NullableEnum(TurnAction.Statuses),
             ["period"] = NullableEnum(TurnAction.Periods),
@@ -505,6 +533,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
             ["edit_lines"] = new JsonObject { ["type"] = "array", ["items"] = editLine },
             ["amount"] = NullableNumber(),
             ["paid_in_full"] = new JsonObject { ["type"] = "boolean" },
+            ["paid_half"] = new JsonObject { ["type"] = "boolean" },
             ["courier"] = NullableString(),
             ["score"] = new JsonObject { ["type"] = "integer" },
             ["disposition"] = NullableEnum(TurnAction.Dispositions),

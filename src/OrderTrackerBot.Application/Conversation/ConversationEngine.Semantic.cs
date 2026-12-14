@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using OrderTrackerBot.Application.Ai;
 using Microsoft.Extensions.Logging;
 using OrderTrackerBot.Application.Formatting;
 using OrderTrackerBot.Application.Semantics;
@@ -36,6 +37,32 @@ public partial class ConversationEngine
             SemanticKind.Choices when picked.Count > 1 => (null, picked),
             _ => (null, new List<Product>()),
         };
+    }
+
+    /// <summary>
+    /// A big catalog is only partly shown to the model, so an order item with no name match and no sure model match is looked up by meaning across
+    /// all of it: one product is linked, two close ones are offered.
+    /// </summary>
+    private async Task ApplySemanticItemMatchesAsync(Seller seller, List<AiOrderDraft> orders, List<CatalogEntry> catalog, CancellationToken ct)
+    {
+        if (!_features.SemanticMatching || catalog.Count <= ModelFirstCatalogShortlist) return;
+        var products = catalog.Select(c => c.Product).ToList();
+        foreach (var order in orders)
+            for (var i = 0; i < order.Items.Count; i++)
+            {
+                var item = order.Items[i];
+                if (FindCatalogEntry(catalog, item.ProductName) is not null || item.TrustedMatch is not null) continue;
+                var (product, choices) = await SemanticProductMatchAsync(seller, item.ProductName, products, ct);
+                var labels = (product is null ? choices : new List<Product> { product })
+                    .Select(p => catalog.First(c => c.Product.Id == p.Id).Label).ToList();
+                if (labels.Count == 0) continue;
+                order.Items[i] = new AiOrderItemDraft
+                {
+                    ProductName = item.ProductName, Quantity = item.Quantity, StatedUnitPrice = item.StatedUnitPrice, InPacks = item.InPacks,
+                    MatchedCatalogProductName = labels[0], OtherCatalogProductName = labels.Count > 1 ? labels[1] : null,
+                    MatchConfidence = product is null ? AiOrderItemDraft.AskMatch : AiOrderItemDraft.SureMatch,
+                };
+            }
     }
 
     /// <summary>A live customer whose name means the same as the text. Only a confident single match is taken; a list of guesses is not offered for customers.</summary>

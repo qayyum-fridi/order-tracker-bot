@@ -43,5 +43,10 @@
   "pack.001": "❓ How many pieces come in one carton of {0}? Please tell me, for example: \"10 pieces in a carton\".",
   "pack.002": "❓ How many pieces or cartons of {0} came in? Please tell me the count.",
   "pack.003": "✅ Stock of {0} went up by {1} pieces. Stock now: {2}.",
-  "model-first.howto.addstock": "📦 To add stock, say the product's name and the count, for example:\n\n\"{0} 5 aur aa gaye\" or \"{1} ke 2 aur aaye\""
+  "model-first.howto.addstock": "📦 To add stock, say the product's name and the count, for example:\n\n\"{0} 5 aur aa gaye\" or \"{1} ke 2 aur aaye\"",
+  "model-first.confused": "🙂 No problem, I will help.\n\n{0}\n\nChoose below:",
+  "model-first.undo.order": "↩️ Undo my last action (Order #{0})? Reply yes or no.",
+  "model-first.undo.last": "↩️ Undo my last action? Reply yes or no.",
+  "model-first.match.ask": "🤔 \"{0}\": did you mean this?",
+  "model-draft.noline": "ℹ️ \"{0}\" is not in this order. Please write the item name again."
 }

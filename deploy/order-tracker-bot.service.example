@@ -29,6 +29,9 @@ Environment=WhatsApp__AccessToken=REPLACE_ME
 Environment=WhatsApp__VerifyToken=REPLACE_ME
 Environment=WhatsApp__AppSecret=REPLACE_ME
 Environment=OpenAi__ApiKey=REPLACE_ME
+# AI reads free text first; "off" restores the old keyword-first order.
+Environment=Features__AiFirst=on
+Environment=Features__SemanticMatching=true
 Environment=OpenAi__Model=gpt-4o-mini
 Environment=FounderAlerts__WebhookUrl=
 # Instagram comment leads (optional): login mode (facebook|instagram), app id/secret, this server's public https URL

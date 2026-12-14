@@ -25,6 +25,8 @@ public sealed class PendingOrderItemData
     public string? AutoPriceArm { get; set; }
     /// <summary>Listings of one name that differ by size or colour, and the typed name names none of them; the seller picks one (VariantChoice). Null once chosen.</summary>
     public List<int>? VariantProductIds { get; set; }
+    /// <summary>Catalog labels the model thought were probably meant, offered as taps before this line is priced.</summary>
+    public List<string>? MeantProducts { get; set; }
     /// <summary>The seller ordered this many whole packs ("2 carton"); <see cref="Quantity"/> is then packs x the product's pieces per pack (see <c>ProductPack</c>).</summary>
     public int? PackCount { get; set; }
     /// <summary>The product's pack word ("carton"), set with <see cref="PackCount"/> once the catalog product is known; shown in the draft.</summary>
@@ -437,6 +439,8 @@ public sealed record TextDeliveryUse(int OrderId, decimal Charge);
 /// <summary>An edit the model understood and the seller has not confirmed yet: a product's new price, or one field of a customer.</summary>
 public sealed class ModelEditData
 {
+    /// <summary>undo: the action-log entry the YES question was about.</summary>
+    public int? LogId { get; set; }
     public string Kind { get; set; } = "";
     public string Name { get; set; } = "";
     public decimal? Amount { get; set; }

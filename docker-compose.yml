@@ -60,6 +60,8 @@ services:
       Instagram__VerifyToken: "${INSTAGRAM_VERIFY_TOKEN:-}"
       Admin__ApiKey: "${ADMIN_API_KEY:-}"
       Features__SemanticLearning: "${FEATURES_SEMANTIC_LEARNING:-false}" # prototype: match a new sentence to taught phrases by meaning (embeddings); set true in .env to try
+      Features__AiFirst: "${FEATURES_AI_FIRST:-on}" # free text goes to the AI interpreter before the keyword rules; "off" restores the old order
+      Features__SemanticMatching: "${FEATURES_SEMANTIC_MATCHING:-true}" # products / customers matched by meaning (embeddings) when the name is not found
     volumes:
       - order-tracker-db-data:/data
     networks:
