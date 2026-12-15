@@ -320,7 +320,7 @@ public class TurnUnderstandingEval
     }
 
     private static string Describe(TurnAction? a) => a is null ? "nothing" :
-        $"{a.Action} topic={a.Topic} order={a.OrderId} status={a.Status} period={a.Period} customer={a.CustomerName} field={a.Field} value={a.Value} " +
+        $"{a.Action} topic={a.Topic} order={a.OrderId} status={a.Status} period={a.Period} customer={a.CustomerName} field={a.Field} value={a.Value} item={a.ItemName} edits=[{string.Join("; ", a.OrderEdits.Select(e => $"{e.Op} item={e.Item} qty={e.Quantity} price={e.Price}"))}] " +
         $"new={a.Customer?.Name}/{a.Customer?.Phone} products=[{string.Join(", ", a.Products.Select(p => $"{p.Name} {p.Price} cost={p.Cost} stock={p.Stock} sizes={string.Join("/", p.Sizes)} colors={string.Join("/", p.Colors)} attrs={string.Join("/", p.Attributes.Select(kv => kv.Key + "=" + kv.Value))}"))}] " +
         $"orders=[{string.Join("; ", a.Orders.Select(o => $"{o.CustomerName}: {string.Join(", ", o.Items.Select(i => $"{i.ProductName} x{i.Quantity}"))}"))}] q={a.Question}";
 

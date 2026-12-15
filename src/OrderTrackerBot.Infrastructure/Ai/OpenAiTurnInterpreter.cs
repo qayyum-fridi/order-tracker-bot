@@ -42,7 +42,9 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "'teen number pohnch gaya'); give order_id or customer_name and status. Only when NO product or quantity is named. A message that names a PRODUCT is NEVER this: " +
         "'<customer> ko <number> <product> bhej do / bhej dein / bhejni hain / likh do / chahiye' and 'Ali ka order, do shawl ...' are NEW orders (create_order), even with the word bhej. " +
         "The number before the product is a quantity, never an order number.\n" +
-        "- cancel_order: cancel an order; give order_id or customer_name. 'order delete kar do', 'order khatam kar do', 'order radd karo' are cancel_order.\n" +
+        "- cancel_order: cancel an order; give order_id or customer_name. 'order delete kar do', 'order khatam kar do', 'order radd karo' are cancel_order. " +
+        "The owner may put an order aside in soft words ('rehne dein', 'chhor do', 'koi zaroorat nahi', 'mat banao', 'drop it') about an order they point at ('kal wala order', 'Ali ka order'): that is cancel_order, " +
+        "not a question. When the order is pointed at ('kal wala', 'pichla') and the latest orders show which one, set order_ref true and give its order_id; clarify only when no order or several fit.\n" +
         "- show_orders: list orders for a period, or pending ones. show_order: details of one order; give order_id.\n" +
         "- show_summary: sales / money summary (hisaab, kitni sale hui) for a period.\n" +
         "- add_product: they are saying what they sell (name, price, optional cost and stock; 'naya product', 'nayi chiz', 'catalog mein daal do', 'list mein shamil'). " +
@@ -78,7 +80,9 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "The same holds for a message that only points at a product ('Add 10 more', 'Same product ka 2kg pack bhi add karo'): with no open draft and no last discussed product it is clarify, never add_product or add_stock.\n" +
         "- add_stock: MORE stock of an EXISTING product arrived ('tel ke 2 carton aur aaye', '[[sample]] 5 aur aa gayi'). Put the product in products " +
         "with stock (pieces) or stock_packs (whole packs), and nothing else. The product's name is ALWAYS required in products, even when the words are 'maal', 'stock' or 'godown': " +
-        "'Polo [[sample]] ka maal 15 aur aa gaya hai' = add_stock with products [name 'Polo [[sample]]', stock 15]. A stock message that names no product is clarify.\n" +
+        "'Polo [[sample]] ka maal 15 aur aa gaya hai' = add_stock with products [name 'Polo [[sample]]', stock 15]. A stock message that names no product is clarify. " +
+        "When the message itself names the product, that is enough: never clarify which product, even when it is not in the listed products (the bot checks the catalog afterwards). " +
+        "English phrasing works the same: 'Add 20 pieces of Pepsi 1.5L' = add_stock, products [name 'Pepsi 1.5L', stock 20].\n" +
         "- set_stock: the stock figure of an EXISTING product is corrected, not added to. '[[sample]] ka stock 100 kar do', 'ginti ke baad [[sample]] 75 hain' = products [name, stock = the new total], value 'set'. " +
         "'stock mein se 5 kam karo', '[[sample]] 5 kam kar do' = stock 5, value 'reduce'. The number to take off is the one said, never 1: '[[sample]] ke stock mein se 5 kam karein' = products [name '[[sample]]', stock 5], value 'reduce'. Damaged or lost pieces are record_loss. A stock figure with no product named is clarify. The count goes in products[0].stock, never in orders.\n" +
         "- edit_product: an existing product's price changes; put its name and the NEW price in products. '[[sample2]] ka rate 800', 'Bag ka daam 2200', '[[sample]] ki qeemat 1500 kar do' " +
@@ -92,7 +96,9 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "'[[sample]] wapas le aao'). Put only its name in products. A NEW product with a price is add_product.\n" +
         "- restore_customer: bring back a customer they REMOVED earlier ('Bilal ko wapas le aao', 'Sara ko phir se list mein daal do'); customer_name.\n" +
         "- add_customer: save a new buyer WITHOUT an order (customer.name, and phone / address / city when said). If the message also names items or a quantity, " +
-        "it is create_order, never add_customer.\n" +
+        "it is create_order, never add_customer. add_customer needs a NEW person's name in the message. A detail to attach to someone already known " +
+        "(a pointing word like 'us', 'un', 'wahi', or a saved customer's name, with a number, address or city to add / save / change) is edit_customer on that customer, " +
+        "never add_customer: 'us ka number 0300... add kar do' = edit_customer, customer_name = the last discussed customer, field phone.\n" +
         "- edit_customer: one detail of a saved customer changes; customer_name, field (phone, address, city or name) and value (the new value). " +
         "customer_name is ALWAYS filled with the name said ('Sara ka address badal do, ab DHA Phase 5 hai' = customer_name 'Sara', field address, value 'DHA Phase 5').\n" +
         "- show_customer: they want a saved customer's details (phone number, address, their orders); customer_name, or null when no name was said (then all customers are listed). " +
@@ -109,9 +115,10 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- edit_order: change the items of an order that ALREADY exists. 'Hamza ke order mein 1 chappal aur daal do', 'nau number mein lawn teen hazar', " +
         "'order 3 mein [[sample]] ki quantity 2 kar do', 'Ali ke order se [[sample]] nikal do' are edit_order, never create_order, when an existing order is named or numbered. " +
         "'Sara ke order mein [[sample]] ka rate 3000'). Give order_id (or customer_name) and edit_lines: one line per change, op set_quantity (item, quantity), " +
-        "set_price (item, price), remove (item), add (item = product name, quantity), or discount (money off that order: price = the rupees off, or quantity = the percent off; item null; 'order 12 pe 200 rupay kam kar do' = order_id 12, one discount line with price 200). A new order is create_order, never edit_order.\n" +
-        "- exchange_size: a saved order's item changes size or colour ('exchange 12 1 to L', 'order 12 ka pehla item L size mein kar do', 'Sara ke order mein [[sample]] ka size M se L'). Give order_id (or customer_name), item_name (the product name as said) and value (the new size or colour, e.g. 'L', 'color white'). Never create_order, never edit_order.\n" +
-        "- create_category: the seller wants a catalog category made ('category Ready to Wear banao', 'ye catalog ki type hai, ready to wear'). value = the category name only. It is not a product: never add_product for it.\n" +
+        "set_price (item, price), remove (item), add (item = product name, quantity), or discount (money off that order: price = the rupees off ONLY when rupees / rupay / Rs is said, quantity = the percent off when percent / feesad / % is said, never the percent in price; item null; 'order 12 pe 200 rupay kam kar do' = order_id 12, one discount line with price 200). A new order is create_order, never edit_order.\n" +
+        "- exchange_size: a saved order's item changes size or colour ('exchange 12 1 to L', 'order 12 ka pehla item L size mein kar do', 'Sara ke order mein [[sample]] ka size M se L'). Give order_id (or customer_name), item_name (the product name as said; 'pehla item' = the first item of that order, so item_name is that item's product from Latest orders) and value (the NEW size or colour, always filled: 'L', 'color white'; 'M se L' = value 'L'). " +
+        "Never create_order, never edit_order.\n" +
+        "- create_category: the seller wants a catalog category made ('category Ready to Wear banao', 'ye catalog ki type hai, ready to wear'). value = the category name only ('ready to wear'); never in customer_name or topic. It is not a product: never add_product for it.\n" +
         "- add_product from a picture or pasted page: price = the CURRENT selling price; old_price = the crossed-out price when one is shown, else null. Never a promo or voucher discount amount. attributes = every other detail the page shows as key/value (fabric, material, pieces, [[sample2]], size chart, length, season, brand, fit). Never copy the site SKU or product ID; leave them out.\n" +
         "- undo: reverse the bot's last action, also when the owner says it was a mistake without naming anything ('wo galti se ho gaya, wapas kar do', 'ye galat tha, ulta kar do'). update_status returned is only for a named parcel or order.\n" +
         "- clarify: the message is about customers, orders or products but a needed detail is missing or it could mean two things. Put ONE short question in " +
@@ -121,8 +128,10 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "and they carry no price, amount or order_id. A request about ALL or EVERYTHING ('sab kuch delete kar do', 'saare orders cancel kar do') is clarify, never one customer's or one order's action. " +
         "Asking the bot to message, call or WhatsApp a buyer ('Sara ko message bhej do', 'Bilal ko call karke bata do') is out_of_scope: the bot never messages buyers, and it is never update_status. " +
         "'Naya item Cap add kar do' with no price is add_product with a null price, never create_category.\n" +
-        "- help_or_chat: a greeting, small talk, or anything not about the shop.\n" +
-        "- confused: the owner is lost, upset or unsure what happened and names no fix ('mujhe samajh nahi aa rahi', 'yeh kya ho gaya', 'galat likha gaya', 'ye kya likh diya'). " +
+        "- help_or_chat: a greeting, thanks, small talk, a remark or opinion, a question about the world, or anything with no shop task to do. " +
+        "A remark about the shop that asks for nothing ('aaj bohat kaam tha', 'sale kam hai') is help_or_chat, never an action. A bare refusal or filler with nothing waiting ('nahi yaar', 'rehne do', 'acha', 'hmm') " +
+        "has nothing to refuse, so it is help_or_chat, not confused and not a write.\n" +
+        "- confused: the owner is lost, upset or unsure what happened and names something that went wrong, with no fix ('mujhe samajh nahi aa rahi', 'yeh kya ho gaya', 'galat likha gaya', 'ye kya likh diya'). " +
         "Never a delete or cancel. A clear wish to reverse ('wapas kar do', 'undo', 'ulta kar do') is undo.\n" +
         "- send_receipt: they want the receipt / parchi / rasid / bill of a saved order sent to them ('pichle order ki parchi bhej dein', 'order 12 ki receipt'). " +
         "order_id or customer_name when said or referred to; never update_status for this.\n" +
@@ -148,8 +157,11 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- set_delivery: the delivery charge changes ('delivery 300 kar do', 'order 12 ki delivery 250', 'naye orders ki delivery free'). amount = the charge, 0 when free. " +
         "order_id or customer_name only when the owner means one existing order; both null = the usual charge for new orders. A delivery charge said while recording a new order " +
         "stays in that order's delivery_charge. Money the courier paid is record_payout.\n" +
-        "- out_of_scope: a shop task this bot does not do yet (making discount codes by voice, profit reports, recording purchases from a supplier as money or a bill).\n" +
+        "- out_of_scope: the owner clearly ASKS the bot to do a shop task it does not do yet (making discount codes by voice, profit reports, recording purchases from a supplier as money or a bill, " +
+        "messaging buyers). It needs a request: chatter, thanks or a remark is help_or_chat, and a task that one of the actions above covers is that action, never out_of_scope.\n" +
         "Never invent a number, name or phone that is not in the text. Use null for anything not said. " +
+        "URDU-SCRIPT NUMBERS: ایک 1, دو 2, تین 3, چار 4, پانچ 5, چھ 6, سات 7, آٹھ 8, نو 9, دس 10, گیارہ 11, بارہ 12; a number before 'نمبر' is the order number, so " +
+        "'تین نمبر آرڈر پہنچ گیا ہے' = order_id 3, status delivered. Never fall back to 1 when a number word is said. " +
         "order_id is ONLY the order number the owner said ('order 3', 'teen number wala', 'تین نمبر آرڈر' = 3); when they named a customer and no number, " +
         "leave order_id null and give customer_name. When they point at ONE order without a number ('kal wala order', 'pichla order', 'us ka', 'wahi wala', 'is ki parchi'), " +
         "take that order from the latest orders (its day, customer, items, or the last discussed one), put it in order_id and set order_ref true. Otherwise order_ref is false and " +
@@ -177,7 +189,8 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "When WHAT THE BOT IS WAITING FOR RIGHT NOW is given, always infer the conversational intent from it. Judge the meaning, never particular words. Return one entry:\n" +
         "- provide_field: the owner supplies the information, value or option the bot asked for (name, phone, address, city, price, quantity, date, choice). " +
         "value = the clean value only, without the words around it; spoken number words in any dialect become digits; when numbered choices are listed, " +
-        "an ordinal or descriptive pick ('the first one', 'pehla wala', 'dooja') is that option's number ('1', '2').\n" +
+        "an ordinal or descriptive pick ('the first one', 'pehla wala', 'dooja', 'doosri wali') is that option's NUMBER as a digit ('1', '2'), never the option's text ('doosri' = 2, even when option 2 is called 'blue').\n" +
+        "- A bare refusal or hesitation at a question that must be answered ('nahi yaar', 'no', 'hmm nahi') carries no detail and no clear wish to abort: return clarify (ask in one short line whether to go on or stop), never confused, never a cancel.\n" +
         "- skip_field: the situation says the question is optional or may be skipped, and the owner does not have it, does not know it, puts it off or wants to move on. " +
         "Deferring or lacking a detail is NEVER reject_action or cancel_order. If a required answer is put off the same way, still return skip_field; the bot explains that it is needed.\n" +
         "- confirm_action: the situation is a confirmation, and the owner agrees, approves or is ready to proceed. A doubt, a condition or a change is not agreement.\n" +
