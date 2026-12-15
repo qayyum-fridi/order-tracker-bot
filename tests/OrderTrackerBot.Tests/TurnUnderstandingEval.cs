@@ -32,6 +32,8 @@ public class TurnUnderstandingEval
     private static bool Buyer(TurnAction a, params string[] names) => a.Orders.Count > 0 && names.Any(n => Has(a.Orders[0].CustomerName, n));
     private static bool Product(TurnAction a, decimal price, params string[] names) =>
         a.Products.Count > 0 && a.Products[0].Price == price && (names.Length == 0 || names.Any(n => Has(a.Products[0].Name, n)));
+    /// <summary>A short value (a size) compared ignoring case: "l" and "L" are the same size.</summary>
+    private static bool IsValue(TurnAction a, string expected) => string.Equals(a.Value, expected, StringComparison.OrdinalIgnoreCase);
     private static bool Named(TurnAction a, params string[] names) => names.Any(n => Has(a.CustomerName, n));
 
     private const string Order = TurnAction.CreateOrder, Status = TurnAction.UpdateStatus, HowTo = TurnAction.HowTo, Clarify = TurnAction.Clarify;
@@ -98,7 +100,7 @@ public class TurnUnderstandingEval
         new("baad mein bata dunga", Skip, Voice: true, Situation: PhoneStep),
         new("pata baad wich dassan ga, agge chalo", Skip, Voice: true, Situation: PhoneStep),
         new("gahak ne diya hi nahi, aap order bana lo", Skip, Situation: PhoneStep),
-        new("o jee 0300 1234567 likh lao", new[] { TurnAction.ProvideField }, a => Has(a.Value?.Replace(" ", ""), "03001234567"), Voice: true, Situation: PhoneStep),
+        new("o jee 0300 1234567 likh lao", new[] { TurnAction.ProvideField }, a => UnderstandingFixture.Carries(a.Value ?? "", "03001234567"), Voice: true, Situation: PhoneStep),
         new("aho ji, pakka kar deo", new[] { TurnAction.ConfirmAction }, Voice: true, Situation: ConfirmStep),
         new("جی بالکل، محفوظ کر لیں", new[] { TurnAction.ConfirmAction }, Voice: true, Situation: ConfirmStep),
         new("rehn deo, eh order nai chahida", Cancel, Voice: true, Situation: ConfirmStep),
@@ -111,8 +113,8 @@ public class TurnUnderstandingEval
         new("میں پراڈکٹ میں کیسے ایڈ کر سکتا؟", new[] { HowTo }, a => a.Topic == TurnAction.AddProduct, Voice: true),
         new("product kaise add karun", new[] { HowTo }, a => a.Topic == TurnAction.AddProduct),
         new("ye catalog ki type hai, ready to wear category bana do", new[] { TurnAction.CreateCategory }, a => !string.IsNullOrWhiteSpace(a.Value)),
-        new("order 12 ka pehla item L size mein kar do", new[] { TurnAction.ExchangeSize }, a => a.OrderId is 12 or 3 && a.Value == "L" && a.ItemName is not null),
-        new("Sara ke order mein shirt ka size M se L kar dein", new[] { TurnAction.ExchangeSize }, a => (Named(a, "Sara") || a.OrderId is 3 or 12) && a.Value == "L" && a.ItemName is not null),
+        new("order 12 ka pehla item L size mein kar do", new[] { TurnAction.ExchangeSize }, a => a.OrderId is 12 or 3 && IsValue(a, "L") && a.ItemName is not null),
+        new("Sara ke order mein shirt ka size M se L kar dein", new[] { TurnAction.ExchangeSize }, a => (Named(a, "Sara") || a.OrderId is 3 or 12) && IsValue(a, "L") && a.ItemName is not null),
         new("customer kaise add karte hain", new[] { HowTo }, a => a.Topic == TurnAction.AddCustomer),
         new("naya gahak kaise banate hain", new[] { HowTo }, a => a.Topic == TurnAction.AddCustomer),
         new("order likhne ka tarika kya hai", new[] { HowTo }, a => a.Topic == TurnAction.CreateOrder),

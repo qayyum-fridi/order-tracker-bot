@@ -37,7 +37,14 @@ public class TurnFixtureEval
         "Sara Khan (03004445566, Model Town Lahore)", "Bilal Ahmed (03215557788, Saddar Karachi)", "Hina Raza (03331112233, DHA Lahore)",
     };
 
-    private static readonly string[] RecentOrders = { "#12 Sara Khan Pending", "#3 Bilal Ahmed Shipped", "#2 Hina Raza Pending", "#1 Sara Khan Delivered" };
+    // Same line format the engine renders (and TurnUnderstandingEval uses): day and items let "kal wala order" resolve instead of forcing clarify.
+    private static readonly string[] RecentOrders =
+    {
+        "#12 Sara Khan Pending, today (aaj): 1x Lawn Suit; total Rs.3500, paid Rs.0, baqi Rs.3500",
+        "#3 Bilal Ahmed Shipped, yesterday (kal): 2x Shirt; total Rs.3600, paid Rs.0, baqi Rs.3600",
+        "#2 Hina Raza Pending, 2 days ago: 1x Stole; total Rs.600, paid Rs.0, baqi Rs.600",
+        "#1 Sara Khan Delivered, 4 days ago: 1x Shawl; total Rs.2500, paid Rs.2500, baqi Rs.0",
+    };
 
     /// <summary>
     /// Answers besides the label that are the right MVP behaviour. Kept short on purpose: each one widens what counts as right.

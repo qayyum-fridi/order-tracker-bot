@@ -24,7 +24,9 @@ internal static class UnderstandingFixture
     internal static readonly HashSet<string> Labels = new()
     {
         "create_order", "update_status", "cancel_order", "record_payment", "show_orders", "show_order", "show_summary",
-        "add_product", "show_catalog", "undo", "help_or_chat", "out_of_scope", "show_customer"
+        "add_product", "show_catalog", "undo", "help_or_chat", "out_of_scope", "show_customer",
+        // Rows the model-first prompt now answers with a real action (relabelled from out_of_scope / help_or_chat).
+        "record_expense", "record_loss", "set_stock", "cod_pending", "confused"
     };
 
     internal static List<Case> Load()
