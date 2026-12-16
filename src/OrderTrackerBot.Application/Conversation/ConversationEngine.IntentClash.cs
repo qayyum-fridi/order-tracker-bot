@@ -247,6 +247,8 @@ public partial class ConversationEngine
                 return SpokenNumbers.PriceAmount(text) is not null || decimal.TryParse(text.Replace("Rs.", "", StringComparison.OrdinalIgnoreCase).Replace(",", ""),
                     System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out _);
             case "ProductChoice":
+                // The suggestion taps ("Silk Suit Rs.8500", "➕ Naya product") answer this question; with a price in them they would otherwise read as a new order.
+                if (tap == NewProductButtonTitle || ctx.ProductSuggestions?.Any(s => s.Title == tap) == true) return true;
                 return Regex.IsMatch(text, @"^\s*[12](?:\s|$)") || ChoiceAnswer.Parse(text) is not null;
             case "VariantChoice" or "PriceChoice" or "DeliveryChoice":
                 return ChoiceAnswer.Parse(text) is not null || SpokenNumbers.PriceAmount(text) is not null;

@@ -130,6 +130,26 @@ public class DidYouMeanTests : IDisposable
         Assert.Empty(await db.Products.Where(p => p.Name == "Kurta").ToListAsync());
     }
 
+    // Regression: a tap of 3+ words with a price ("Silk Suit Rs.1800") read as a new order and raised the "pichla order mukammal nahi hua" guard.
+    [Fact]
+    public async Task TapOnMultiWordProduct_ResolvesTheDraft_WithoutTheUnsavedWorkGuard()
+    {
+        const string text = "Sara ne 2 lawn suit mangwaye hain, 03001234567, House 5 Gulberg Lahore";
+        _ai.Setup(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), text, It.IsAny<CancellationToken>())).ReturnsAsync(OrderOf("lawn suit"));
+        var (engine, db) = await StartAsync(new[] { "Silk Suit" }, orderText: text);
+        using var db2 = db;
+
+        var offer = Assert.Single(_buttons);
+        Assert.Equal(new[] { "Silk Suit Rs.1800", "➕ Naya product" }, offer.Labels);
+
+        await engine.HandleIncomingMessageAsync(Phone, offer.Labels[0], default);
+
+        Assert.Equal(ConversationState.AwaitingOrderConfirmation, (await db.Sellers.AsNoTracking().Include(s => s.Session).FirstAsync()).Session!.State);
+        var shown = _text.Concat(_buttons.Select(b => b.Body)).ToList();
+        Assert.Contains(shown, t => t.Contains("Silk Suit") && t.Contains("Total"));
+        Assert.DoesNotContain(shown, t => t.Contains("abhi mukammal nahi hua"));
+    }
+
     [Fact]
     public async Task TapOnNewProduct_AsksForThePrice()
     {
