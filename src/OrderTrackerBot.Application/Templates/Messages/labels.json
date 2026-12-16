@@ -4,7 +4,7 @@
   "labels.003": "✅ Label ab {0} mein banega. Try karein: \"label\" ya \"business label\".{1}",
   "labels.004": "PDF label abhi available nahi hai.",
   "labels.005": "Order #{0} {1} hai — iska parcel label nahi banta.",
-  "labels.006": "⚠️ Label bhej nahi saka — thori der baad dobara try karein.",
+  "labels.006": "⚠️ Label nahi bheja ja saka. Barae meherbani thori der baad dobara koshish karein.",
   "labels.007": "✅ Label ready — file par tap karke print karein (\"printer\" likhein to tareeqa bataun).{0}{1}",
   "labels.008": "✅ Business label ready — print karke parcel/bag par lagayein.{0}\nSize badalne ke liye: label size 50x30 / a6 / 4x6"
 }

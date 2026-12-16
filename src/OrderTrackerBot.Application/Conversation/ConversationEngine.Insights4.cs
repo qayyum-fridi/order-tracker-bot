@@ -110,7 +110,7 @@ public partial class ConversationEngine
         {
             var delivered = group.Where(g => g.DeliveredAt != null).Select(g => (g.DeliveredAt!.Value - (g.ShippedAt ?? g.CreatedAt)).TotalDays).ToList();
             var returned = group.Count(g => g.Status == OrderStatus.Returned);
-            var time = delivered.Count == 0 ? "delivery ka waqt maloom nahi" : $"average {Num((decimal)delivered.Average())} din ({delivered.Count} delivered)";
+            var time = delivered.Count == 0 ? MessageTemplates.Get("insights-missing.deliverytime") : $"average {Num((decimal)delivered.Average())} din ({delivered.Count} delivered)";
             return $"• {name}: {group.Count} orders · {time} · return {returned} ({Pct(group.Count == 0 ? 0 : (decimal)returned / group.Count * 100m)})";
         }
         var all = known.Select(r => (r.City, r.CreatedAt, r.ShippedAt, r.DeliveredAt, r.Status)).ToList();

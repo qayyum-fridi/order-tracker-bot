@@ -310,7 +310,7 @@ public partial class ConversationEngine
             await ReplyAsync(seller, MessageTemplates.Get("insights7.021"), ct);
             return;
         }
-        var lines = groups.Select((g, i) => $"{i + 1}. {g.Name} — {g.Units} piece bike · " + (g.Margin is { } m ? $"margin {Pct(m)} (munafa {Formatters.Money(g.Profit)} / sale {Formatters.Money(g.Sales)})" : "margin maloom nahi (cost save nahi)"));
+        var lines = groups.Select((g, i) => $"{i + 1}. {g.Name} — {g.Units} piece bike · " + (g.Margin is { } m ? $"margin {Pct(m)} (munafa {Formatters.Money(g.Profit)} / sale {Formatters.Money(g.Sales)})" : MessageTemplates.Get("insights-missing.suppliermargin")));
         await ReplyAsync(seller,
             MessageTemplates.Get("insights7.022", string.Join("\n", lines), (leadDays is { } d ? $"Maal aane ka waqt: aap ne sab suppliers ke liye {d} din bataya hai — har supplier ka alag waqt bot save nahi karta."
                 : "Maal aane ka waqt (lead time) har supplier ka alag save nahi hota; sab ke liye ek waqt batane ke liye: \"maal aane mein 5 din lagte hain\".")), ct);

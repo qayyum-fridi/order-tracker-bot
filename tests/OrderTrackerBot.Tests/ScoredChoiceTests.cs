@@ -106,7 +106,7 @@ public class ScoredChoiceTests : IDisposable
         await type(Rent);
 
         Assert.Contains(_sent, m => m == MessageTemplates.Get("model-first.pick"));
-        Assert.Equal(new[] { "Mahana kharcha", "Kharcha likhna", "Kuch aur" }, _buttons.Single());
+        Assert.Equal(new[] { "Mahana kharcha", "Kharcha likhein", "Kuch aur" }, _buttons.Single());
         Assert.Equal(ConversationState.AwaitingClarificationChoice, (await db.Sessions.AsNoTracking().SingleAsync()).State);
         Assert.Empty(await db.Expenses.AsNoTracking().ToListAsync());
     }
@@ -120,7 +120,7 @@ public class ScoredChoiceTests : IDisposable
         _confirmed[TurnAction.RecordExpense] = Expense(TurnAction.RecordExpense, 10);
         await type(Rent);
 
-        await type("Kharcha likhna");
+        await type("Kharcha likhein");
 
         Assert.Equal(new[] { TurnAction.RecordExpense }, _confirmedAsked);   // the model ran again with the tapped action confirmed
         Assert.Contains(_sent, m => m == MessageTemplates.Get("model-expense.001", "kiraya", Formatters.Money(15000)));
@@ -151,6 +151,47 @@ public class ScoredChoiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ATapOnAButtonSentBeforeTheLabelsWerePolished_StillRunsThatAction()
+    {
+        var (db, type) = await ShopAsync();
+        using var _ = db;
+        _first = Expense(TurnAction.MonthlyExpense, 5, new ActionGuess(TurnAction.RecordExpense, 4));
+        _confirmed[TurnAction.RecordExpense] = Expense(TurnAction.RecordExpense, 10);
+        await type(Rent);
+        // The open question as an older build stored it: its options carry the old wording.
+        var session = await db.Sessions.SingleAsync();
+        var ctx = SessionContextData.FromJson(session.ContextJson);
+        ctx.ActionChoice!.Options.Single(o => o.Action == TurnAction.RecordExpense).Label = "Kharcha likhna";
+        ctx.ClarificationOptions = ctx.ActionChoice.Options.Select(o => o.Label).ToList();
+        session.ContextJson = ctx.ToJson();
+        await db.SaveChangesAsync();
+
+        await type("Kharcha likhna");
+
+        Assert.Equal(new[] { TurnAction.RecordExpense }, _confirmedAsked);
+        Assert.Equal(ConversationState.AwaitingModelStatusConfirmation, (await db.Sessions.AsNoTracking().SingleAsync()).State);
+    }
+
+    [Fact]
+    public void OldAndNewTapLabels_AreReadAsTaps_NotAsMessagesForTheModel() =>
+        Assert.All(ConversationEngine.LegacyActionLabels.Concat(ConversationEngine.ActionLabels.Values),
+            label => Assert.True(ConversationEngine.IsDeterministicAnswer(label), label));
+
+    [Fact]
+    public void EveryReworded_TapLabel_HasHandWrittenUrdu_ThatFitsAButton()
+    {
+        var reworded = MessageTemplates.All.Where(p => p.Key.StartsWith("model-first.tap.")).Select(p => p.Value).ToList();
+        Assert.Equal(ConversationEngine.LegacyActionLabels.Count, reworded.Count);
+        Assert.All(reworded, label =>
+        {
+            Assert.Contains(label, ConversationEngine.ActionLabels.Values);
+            Assert.True(MessageTranslations.TryTranslate(label, Lang.UrduScript, out var urdu), label);
+            Assert.InRange(urdu.Length, 1, 20);
+        });
+        Assert.Contains(MessageTemplates.Get("order-flow.dup.button.cancel"), ConversationEngine.DuplicateButtonLabels);
+    }
+
+    [Fact]
     public async Task KuchAur_GivesAWarmReply_AndRunsNothing()
     {
         var (db, type) = await ShopAsync();
@@ -160,7 +201,7 @@ public class ScoredChoiceTests : IDisposable
 
         await type("Kuch aur");
 
-        Assert.Contains(_sent, m => m.StartsWith("Theek hai — aap jo karna chahte hain"));
+        Assert.Contains(_sent, m => m.StartsWith("Theek hai. Barae meherbani bol kar ya likh kar batayein"));
         Assert.DoesNotContain(_sent, m => m.Contains("samajh nahi aayi"));
         Assert.Equal(ConversationState.Idle, (await db.Sessions.AsNoTracking().SingleAsync()).State);
         Assert.Empty(_confirmedAsked);
@@ -195,7 +236,7 @@ public class ScoredChoiceTests : IDisposable
         await type(OffTopic);
 
         Assert.Contains(_sent, m => m == MessageTemplates.Get("model-first.decline"));
-        Assert.Equal(new[] { "Hisaab dekhna", "Kuch aur" }, _buttons.Single());
+        Assert.Equal(new[] { "Hisaab dekhein", "Kuch aur" }, _buttons.Single());
         Assert.Contains(await db.RouterDecisions.AsNoTracking().ToListAsync(), d => d.Outcome == "mf_decline" && d.IntentId == "mf:out_of_scope");
     }
 
@@ -236,7 +277,7 @@ public class ScoredChoiceTests : IDisposable
         _first = Expense(TurnAction.MonthlyExpense, 5, new ActionGuess(TurnAction.RecordExpense, 4));
         _confirmed[TurnAction.RecordExpense] = Expense(TurnAction.RecordExpense, 10);
         await type(Rent);
-        await type("Kharcha likhna");
+        await type("Kharcha likhein");
 
         var rows = await db.RouterDecisions.AsNoTracking().ToListAsync();
         var asked = Assert.Single(rows, d => d.Outcome == "mf_ask");

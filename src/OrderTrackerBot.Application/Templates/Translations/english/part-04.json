@@ -100,5 +100,14 @@
   "insights3.029": "💸 High cost but low margin products\n\n{0}\n\nThese are products whose cost is at or above the middle cost ({1}); the thinnest margin comes first.",
   "insights3.030": "No supplier name is saved on any product yet, so the figures cannot be grouped by supplier.\nWrite it with the product, like: \"{0}, supplier: Shah Alam\" — then ask this question again.",
   "insights3.031": "🏭 By supplier ({0}): no orders in this period.",
-  "insights3.032": "🏭 By supplier — {0}\n\n{1}\n\nSales = price × quantity (before discount and delivery)."
+  "insights3.032": "🏭 By supplier — {0}\n\n{1}\n\nSales = price × quantity (before discount and delivery).",
+  "insights-missing.profitskipped": "\nℹ️ {0} order(s) not included (cost unknown), so the real profit may be higher.",
+  "insights-missing.bundlemargin": "   margin unknown (add the cost, e.g. \"{0} - 1800, cost 1200\")",
+  "insights-missing.winbackprofit": "\nProfit unknown (add your products' cost, e.g. \"{0} - 1800, cost 1200\").",
+  "insights-missing.supplierprofit": "profit unknown (no cost)",
+  "insights-missing.deliverytime": "delivery time unknown",
+  "insights-missing.customerprofit": "Profit: unknown (no cost saved for the products)\n",
+  "insights-missing.codeprofit": "Profit: unknown (no cost saved)\n",
+  "insights-missing.codekind": "Code (type unknown)",
+  "insights-missing.suppliermargin": "margin unknown (no cost saved)"
 }

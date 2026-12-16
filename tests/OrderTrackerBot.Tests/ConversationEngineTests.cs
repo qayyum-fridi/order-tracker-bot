@@ -340,7 +340,7 @@ public class ConversationEngineTests : IDisposable
         Assert.Equal(field, ctx.PendingMissingField);
         Assert.NotNull(ctx.PendingOrder);
         Assert.Null(ctx.PendingOrder!.CustomerName);
-        Assert.Contains(_sentMessages, m => m.Contains("pakka samajh nahi aaya", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(_sentMessages, m => m.Contains("wazeh tor par samajh nahi aaya", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(_sentMessages, m => m.Contains("order cancel kar diya"));
     }
 

@@ -468,7 +468,7 @@ public partial class ConversationEngine
         var net = gross - expenses;
         var skipped = orderCount - counted;
         await ReplyAsync(seller,
-            MessageTemplates.Get("insights2.031", label, Formatters.Money(revenue), Formatters.Money(cost), Formatters.Money(gross), Formatters.Money(expenses), Formatters.Money(net), (net >= 0 ? "✅ Aap faide mein hain." : "⚠️ Aap nuqsan mein hain — kharche munafe se zyada hain."), (skipped > 0 ? $"\nℹ️ {skipped} order(s) shamil nahi (cost maloom nahi), is liye asal munafa is se zyada ho sakta hai." : "")), ct);
+            MessageTemplates.Get("insights2.031", label, Formatters.Money(revenue), Formatters.Money(cost), Formatters.Money(gross), Formatters.Money(expenses), Formatters.Money(net), (net >= 0 ? "✅ Aap faide mein hain." : "⚠️ Aap nuqsan mein hain — kharche munafe se zyada hain."), (skipped > 0 ? MessageTemplates.Get("insights-missing.profitskipped", skipped) : "")), ct);
         SuggestNext("profit", "monthly net");
     }
 }

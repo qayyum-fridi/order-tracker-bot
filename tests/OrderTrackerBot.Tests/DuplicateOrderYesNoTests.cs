@@ -112,7 +112,8 @@ public class DuplicateOrderYesNoTests : IDisposable
     }
 
     [Theory]
-    [InlineData("❌ Galti, cancel")]
+    [InlineData("❌ Duplicate hai")]
+    [InlineData("❌ Galti, cancel")]   // the label on buttons sent before the wording was polished
     [InlineData("2")]
     [InlineData("doosra")]
     public async Task DuplicateQuestion_CancelTapCancels(string answer)

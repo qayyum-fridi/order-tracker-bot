@@ -84,7 +84,7 @@ public partial class ConversationEngine
             var g = dispatched.Where(r => r.City.Trim().Equals(c, StringComparison.OrdinalIgnoreCase)).ToList();
             var days = g.Where(r => r.DeliveredAt != null).Select(r => (r.DeliveredAt!.Value - (r.ShippedAt ?? r.CreatedAt)).TotalDays).ToList();
             var back = g.Count(r => r.Status == OrderStatus.Returned);
-            return $"• {c}: {g.Count} parcels · " + (days.Count > 0 ? $"delivery average {Num((decimal)days.Average())} din" : "delivery ka waqt maloom nahi") + $" · wapas {back} ({Pct((decimal)back / g.Count * 100m)})";
+            return $"• {c}: {g.Count} parcels · " + (days.Count > 0 ? $"delivery average {Num((decimal)days.Average())} din" : MessageTemplates.Get("insights-missing.deliverytime")) + $" · wapas {back} ({Pct((decimal)back / g.Count * 100m)})";
         });
         await ReplyAsync(seller,
             MessageTemplates.Get("insights8.004", label, string.Join("\n", lines), (named.Count == 0 ? "\n(Shehar ka naam jaisa customer par likha hai waisa likhein, jaise: \"Karachi aur Islamabad ka delivery time\".)" : "")), ct);

@@ -89,7 +89,7 @@ public partial class ConversationEngine
     private static bool IsTapLabel(string text) =>
         Array.IndexOf(ConfirmButtonLabels, text) >= 0 || text is ClashFinishTap or ClashDiscardTap or CancelDraftTap or KeepDraftTap or SkipDetailTap
             or GuidedCancelTap or LoopExitTap or LoopMenuTap or RegressYesTap or RegressNoTap or StuckCancelTap or StuckSkipTap
-        || ActionLabels.Values.Contains(text, StringComparer.OrdinalIgnoreCase)
+        || ActionLabels.Values.Contains(text, StringComparer.OrdinalIgnoreCase) || LegacyActionLabels.Contains(text)
         // Quick-bar and suggestion buttons arrive as their label: at most 20 characters, and they parse as a command (the CLAUDE.md rule for SuggestNext).
         || text.Length <= 20 && CommandParser.TryParse(text) is not null;
 

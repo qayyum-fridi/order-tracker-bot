@@ -45,7 +45,7 @@
   "commands2.038": "💬 Recent Customer Feedback:\n\n{0}{1}",
   "commands2.039": "Abhi koi active discount nahi hai.\n\n{0}",
   "commands2.040": "🎟️ Active Discounts:\n{0}",
-  "commands2.041": "✅ Loyalty rule set:\nHar customer jo {0} orders complete karega, unhe {1}% discount mil sakta hai.\n\nJab bhi koi customer threshold cross karega, main aapko batao ga.",
+  "commands2.041": "✅ Loyalty rule set:\nHar customer jo {0} orders complete karega, unhe {1}% discount mil sakta hai.\n\nJab bhi koi customer threshold cross karega, main aap ko bata dunga.",
   "commands2.042": "Abhi koi customer data nahi hai.",
   "commands2.043": "🙏 Shukriya! Aapka feedback humein mil gaya — hum jald improve karenge.",
   "commands2.044": "✅ Safepay ID save ho gayi. Abhi \"payment link\" aapke JazzCash / Easypaisa / Bank numbers dikhayega. Safepay ID buyers ko nahi dikhayi jayegi.",

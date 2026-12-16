@@ -16,7 +16,7 @@
   "cash-drawer.015": "↩️ Aakhri entry hata di ({0} {1}).\nAb hona chahiye: {2}",
   "cash-drawer.016": "Kitne paise? Jaise: cash {0} 500 chai\n(Abhi drawer mein hona chahiye: {1})",
   "cash-drawer.017": "Rakam theek nahi lagti — jaise: cash out 300 chai",
-  "cash-drawer.018": "💵 {0} {1}{2}.\nAb drawer mein hona chahiye: {3}{4}\nGalti ho to: cash undo",
+  "cash-drawer.018": "💵 {0} {1}{2}.\nAb drawer mein hona chahiye: {3}{4}\nDurust karne ke liye likhein: cash undo",
   "cash-drawer.019": "\n💵 Drawer mein ab hona chahiye: {0}",
   "cash-drawer.020": "Cash out",
   "cash-drawer.021": "Cash sale",

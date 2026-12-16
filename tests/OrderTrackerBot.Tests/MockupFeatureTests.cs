@@ -979,17 +979,17 @@ public class MockupFeatureTests : IDisposable
         _sent.Clear();
 
         await engine.HandleIncomingMessageAsync(Phone, "qwzx plmk", default);
-        Assert.DoesNotContain(_sent, m => m.Contains("sahi se samajh nahi pa raha"));
+        Assert.DoesNotContain(_sent, m => m.Contains("Aap ki baat theek se samajh nahi aayi"));
 
         await engine.HandleIncomingMessageAsync(Phone, "vbnm asdf", default);
-        Assert.Contains(_sent, m => m.Contains("sahi se samajh nahi pa raha"));
-        Assert.Single(_sent, m => m.Contains("sahi se samajh nahi pa raha"));
+        Assert.Contains(_sent, m => m.Contains("Aap ki baat theek se samajh nahi aayi"));
+        Assert.Single(_sent, m => m.Contains("Aap ki baat theek se samajh nahi aayi"));
 
         // an understood message in between starts the count again
         _sent.Clear();
         await engine.HandleIncomingMessageAsync(Phone, "orders today", default);
         await engine.HandleIncomingMessageAsync(Phone, "poiu lkjh", default);
-        Assert.DoesNotContain(_sent, m => m.Contains("sahi se samajh nahi pa raha"));
+        Assert.DoesNotContain(_sent, m => m.Contains("Aap ki baat theek se samajh nahi aayi"));
     }
 
     [Fact]

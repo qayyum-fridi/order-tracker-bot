@@ -440,7 +440,7 @@ public class ReceiptSettingsEngineTests : IDisposable
         await Engine(db).HandleIncomingMessageAsync(Phone, $"email receipt {order.Id} to buyer@mail.com", default);
 
         Assert.Null((await db.Orders.AsNoTracking().FirstAsync(o => o.Id == order.Id)).ReceiptNumber);
-        Assert.Contains(_sent, m => m.Contains("Email bhej nahi saka"));
+        Assert.Contains(_sent, m => m.Contains("Email nahi bheji ja saki"));
     }
 
     [Theory]

@@ -2040,7 +2040,10 @@ public partial class ConversationEngine
     }
 
     /// <summary>Taps for "same order again?": the first opens the new order's slip (saved only by its own YES), the second cancels it. Labels fit 20 characters.</summary>
-    internal static readonly string[] DuplicateButtonLabels = { "✅ Naya order hai", "❌ Galti, cancel" };
+    internal static readonly string[] DuplicateButtonLabels = { "✅ Naya order hai", "❌ Duplicate hai" };
+
+    /// <summary>The second tap's label before the wording was polished: a button already in a chat still arrives as this.</summary>
+    private const string LegacyDuplicateCancelLabel = "❌ Galti, cancel";
 
     private Task AskDuplicateAsync(Seller seller, string text, CancellationToken ct)
     {
@@ -2055,7 +2058,7 @@ public partial class ConversationEngine
         // Two taps (or "1" / "2"). A bare YES / NO is not read as either: a stray or repeated YES must never save a second copy of an order.
         var choice = message.Trim();
         var answer = choice.Equals(DuplicateButtonLabels[0], StringComparison.Ordinal) ? 1
-            : choice.Equals(DuplicateButtonLabels[1], StringComparison.Ordinal) ? 2 : ChoiceAnswer.Parse(choice);
+            : choice.Equals(DuplicateButtonLabels[1], StringComparison.Ordinal) || choice.Equals(LegacyDuplicateCancelLabel, StringComparison.Ordinal) ? 2 : ChoiceAnswer.Parse(choice);
         // "no" / "cancel" / "nahi" / "band karo" are a refusal, never a save: they drop the duplicate the same as the second button (a bare YES still saves nothing).
         if (answer is null && (CommandParser.IsNegative(choice) || CancelWords.Contains(choice) || StopPhrase.IsMatch(choice))) answer = 2;
         if (answer == 1)

@@ -18,7 +18,7 @@
   "customfields.017": "↩️ Pehle {0} ki koi field hata dein ({1} ki had), phir \"undo\".",
   "customfields.018": "Kis {0} ke liye? Jaise: {1}",
   "customfields.019": "{0} ki {1} pehle se khali hai.",
-  "customfields.020": "🗑️ {0} ki {1} hata di.\nGhalti ho to \"undo\".",
+  "customfields.020": "🗑️ {0} ki {1} hata di.\nDurust karne ke liye \"undo\" likhein.",
   "customfields.021": "↩️ Yeh field ab maujood nahi, isliye undo nahi ho saka.",
   "customfields.022": "↩️ Wapas ho gaya — {0} ki {1} hata di.",
   "customfields.023": "↩️ Wapas ho gaya — {0} ki {1} wapas: {2}",
@@ -46,7 +46,7 @@
   "customfields.045": "👁️ \"{0}\" ab receipt aur share catalog mein dikhegi.",
   "customfields.046": "🗑️ {0} field \"{1}\" hata di",
   "customfields.047": " ({0} values bhi).",
-  "customfields.048": "\nGhalti ho to \"undo\".",
+  "customfields.048": "\nDurust karne ke liye \"undo\" likhein.",
   "customfields.049": "↩️ Wapas ho gaya — {0} field \"{1}\" wapas",
   "customfields.050": " ({0} values ke saath).",
   "customfields.051": "{0} ki koi custom value set nahi hai. \"fields\" se fields dekhein.",
@@ -55,5 +55,6 @@
   "customfields.054": "Pehle {0} field banayein: \"add field {0} Fabric\" (ya choices ke saath: \"add field {0} Brand: Local, Imported\")",
   "customfields.055": "{0} ki yeh field nahi mili. Maujood: {1}\nNayi: \"add field {0} fabric\"",
   "customfields.056": "\"{0}\" naam ka koi {1} nahi mila.",
-  "customfields.057": "\"{0}\" naam ke {1} {2}s hain:\n{3}\n\nPoora naam likhein."
+  "customfields.057": "\"{0}\" naam ke {1} {2}s hain:\n{3}\n\nPoora naam likhein.",
+  "customfields.options.example": "\nJaise: add field {0} {1}: {2}"
 }

@@ -440,11 +440,11 @@ public class ParkAndSpokenTests : IDisposable
             Message = "kuch karna hai",
             Options = new List<ActionChoiceOption>
             {
-                new() { Action = TurnAction.CancelOrder, Label = "Order radd karna", Score = 5 },
+                new() { Action = TurnAction.CancelOrder, Label = "Cancel karein", Score = 5 },
                 new() { Action = "none", Label = ConversationEngine.ActionNoneLabel },
             },
         };
-        ctx.ClarificationOptions = new List<string> { "Order radd karna", ConversationEngine.ActionNoneLabel };
+        ctx.ClarificationOptions = new List<string> { "Cancel karein", ConversationEngine.ActionNoneLabel };
         session.ContextJson = ctx.ToJson();
         session.State = ConversationState.AwaitingClarificationChoice;
         await db.SaveChangesAsync();
@@ -452,7 +452,7 @@ public class ParkAndSpokenTests : IDisposable
         await type(ConversationEngine.ActionNoneLabel);
 
         var reply = Assert.Single(_sent);
-        Assert.StartsWith("Theek hai — aap jo karna chahte hain bol dein ya likh dein:", reply);
+        Assert.StartsWith("Theek hai. Barae meherbani bol kar ya likh kar batayein", reply);
         Assert.DoesNotContain("samajh nahi aayi", reply);
         var after = await db.Sessions.AsNoTracking().SingleAsync();
         Assert.Equal(ConversationState.Idle, after.State);
@@ -574,7 +574,7 @@ public class ParkAndSpokenTests : IDisposable
 
         await type(NegatedStock);
         Assert.Null(await ShirtStockAsync(db));   // nothing changed yet
-        Assert.Contains(_sent, m => m == MessageTemplates.Get("model-held.001", "Stock barhana (Shirt x 5)"));
+        Assert.Contains(_sent, m => m == MessageTemplates.Get("model-held.001", "Stock barhayein (Shirt x 5)"));
         Assert.Equal(ConversationState.AwaitingModelStatusConfirmation, (await db.Sessions.AsNoTracking().SingleAsync()).State);
 
         await type("yes");
@@ -672,7 +672,7 @@ public class ParkAndSpokenTests : IDisposable
         _model[NegatedLawnSuit] = MisreadLawnSuit();
 
         await type(NegatedLawnSuit);
-        Assert.Contains(_sent, m => m == MessageTemplates.Get("model-held.001", "Product jodna (Lawn Suit x 20, Price Rs.3,500, Cost Rs.2,600)"));
+        Assert.Contains(_sent, m => m == MessageTemplates.Get("model-held.001", "Naya product (Lawn Suit x 20, Price Rs.3,500, Cost Rs.2,600)"));
         Assert.False(await db.Products.AnyAsync(p => p.Name == "Lawn Suit"));
 
         await type("yes");
@@ -705,7 +705,7 @@ public class ParkAndSpokenTests : IDisposable
         await type(message);
 
         Assert.Contains(_sent, m => m == MessageTemplates.Get("model-amount.001", "500"));
-        Assert.DoesNotContain(_sent, m => m.Contains("Product jodna"));
+        Assert.DoesNotContain(_sent, m => m.Contains("Naya product ("));
         Assert.Equal(ConversationState.Idle, (await db.Sessions.AsNoTracking().SingleAsync()).State);
         Assert.False(await db.Products.AnyAsync(p => p.Name == "Lawn Suit"));
     }
@@ -738,7 +738,7 @@ public class ParkAndSpokenTests : IDisposable
         await type("yes");
 
         Assert.Equal(5, await ShirtStockAsync(db));
-        Assert.DoesNotContain(_sent, m => m.Contains("Stock barhana"));
+        Assert.DoesNotContain(_sent, m => m.Contains("Stock barhayein"));
     }
 
     [Theory]

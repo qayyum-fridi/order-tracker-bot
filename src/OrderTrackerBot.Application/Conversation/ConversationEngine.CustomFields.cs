@@ -103,7 +103,7 @@ public partial class ConversationEngine
                     var (parsed, error) = ParseFieldOptions(after);
                     if (error is not null)
                     {
-                        await ReplyAsync(seller, error + $"\nJaise: add field {FieldEntityLabel(entity)} {name}: {SellerIndustry.Current.Options}", ct);
+                        await ReplyAsync(seller, error + MessageTemplates.Get("customfields.options.example", FieldEntityLabel(entity), name, SellerIndustry.Current.Options), ct);
                         return;
                     }
                     options = parsed;

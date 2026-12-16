@@ -34,5 +34,14 @@
   "insights.033": "✅ Kisi customer ka balance baqi nahi.",
   "insights.pricelist": "{0}\n\n{1}",
   "insights.pricelist.high": "💎 Sab se mehnge products",
-  "insights.pricelist.low": "🏷️ Sab se saste products"
+  "insights.pricelist.low": "🏷️ Sab se saste products",
+  "insights-missing.profitskipped": "\nℹ️ {0} order(s) shamil nahi (cost maloom nahi), is liye asal munafa is se zyada ho sakta hai.",
+  "insights-missing.bundlemargin": "   margin maloom nahi (cost likhein, jaise: \"{0} - 1800, cost 1200\")",
+  "insights-missing.winbackprofit": "\nMunafa maloom nahi (products ki cost likhein, jaise: \"{0} - 1800, cost 1200\").",
+  "insights-missing.supplierprofit": "munafa maloom nahi (cost nahi)",
+  "insights-missing.deliverytime": "delivery ka waqt maloom nahi",
+  "insights-missing.customerprofit": "Munafa: maloom nahi (products ki cost save nahi)\n",
+  "insights-missing.codeprofit": "Munafa: maloom nahi (cost save nahi)\n",
+  "insights-missing.codekind": "Code (qisam maloom nahi)",
+  "insights-missing.suppliermargin": "margin maloom nahi (cost save nahi)"
 }

@@ -35,7 +35,7 @@ public class BareCancelTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, text, default);
 
         Assert.Contains(sent, m => m.Contains("cancel 12"));
-        Assert.DoesNotContain(sent, m => m.Contains("Pakka nahi hua"));
+        Assert.DoesNotContain(sent, m => m.Contains("Yeh wazeh nahi ho saka"));
     }
 
     public void Dispose() => _dbFactory.Dispose();

@@ -90,7 +90,7 @@ public class ClearOrderNoFallbackTests
 
         var (sent, state) = await SendAsync(inCatalog, answer);
 
-        Assert.DoesNotContain(sent, m => m.Contains("Pakka nahi hua"));
+        Assert.DoesNotContain(sent, m => m.Contains("Yeh wazeh nahi ho saka"));
         Assert.DoesNotContain(sent, m => m == MessageTemplates.Get("model-first.pick"));
         if (inCatalog)
         {

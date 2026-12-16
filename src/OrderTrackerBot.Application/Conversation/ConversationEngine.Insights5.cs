@@ -88,7 +88,7 @@ public partial class ConversationEngine
             var blocks = mine.Select(r =>
                 $"👤 {r.Name} — {label}\n" +
                 $"Orders: {r.Orders} · sale {Formatters.Money(r.Sales)}\n" +
-                (r.Orders == r.Uncosted ? "Munafa: maloom nahi (products ki cost save nahi)\n" : $"Munafa (discount ke baad): {Formatters.Money(r.Profit)}" + (r.Uncosted > 0 ? $" ({r.Uncosted} order(s) cost ke baghair shamil nahi)" : "") + "\n") +
+                (r.Orders == r.Uncosted ? MessageTemplates.Get("insights-missing.customerprofit") : $"Munafa (discount ke baad): {Formatters.Money(r.Profit)}" + (r.Uncosted > 0 ? $" ({r.Uncosted} order(s) cost ke baghair shamil nahi)" : "") + "\n") +
                 $"Diya gaya discount: {Formatters.Money(r.Discount)}\n" +
                 (r.Returns > 0 ? $"Return: {r.Returns} orders ({Formatters.Money(r.ReturnValue)}), un par delivery charges {Formatters.Money(r.ReturnDelivery)}\n" : "Return: nahi\n") +
                 (r.Orders == r.Uncosted ? "" : $"Khalis fayda: {Formatters.Money(r.Profit - r.ReturnDelivery)}"));
@@ -203,7 +203,7 @@ public partial class ConversationEngine
         string Avg(IEnumerable<OrderEconomics> list) => list.Any() ? Formatters.Money(Math.Round(list.Average(o => o.Total))) : "—";
 
         await ReplyAsync(seller,
-            MessageTemplates.Get("insights5.012", usedCode, label, withCode.Count, Formatters.Money(withCode.Sum(o => o.Total)), Formatters.Money(withCode.Sum(o => o.Discount)), (costed.Count > 0 ? $"Munafa in orders par: {Formatters.Money(costed.Sum(o => o.Revenue - o.Cost!.Value))}" + (costed.Count < withCode.Count ? $" ({withCode.Count - costed.Count} order(s) cost ke baghair shamil nahi)" : "") + "\n" : "Munafa: maloom nahi (cost save nahi)\n"), Avg(withCode), Avg(others), firstEver.Count, existing.Count, Formatters.Money(existing.Sum(o => o.Discount))), ct);
+            MessageTemplates.Get("insights5.012", usedCode, label, withCode.Count, Formatters.Money(withCode.Sum(o => o.Total)), Formatters.Money(withCode.Sum(o => o.Discount)), (costed.Count > 0 ? $"Munafa in orders par: {Formatters.Money(costed.Sum(o => o.Revenue - o.Cost!.Value))}" + (costed.Count < withCode.Count ? $" ({withCode.Count - costed.Count} order(s) cost ke baghair shamil nahi)" : "") + "\n" : MessageTemplates.Get("insights-missing.codeprofit")), Avg(withCode), Avg(others), firstEver.Count, existing.Count, Formatters.Money(existing.Sum(o => o.Discount))), ct);
         SuggestNext("discount report", "margin");
     }
 
@@ -221,7 +221,7 @@ public partial class ConversationEngine
             return;
         }
 
-        string Kind(string code) => codes.TryGetValue(code.ToUpperInvariant(), out var t) ? (t == DiscountType.Percent ? "Percent discount" : "Flat discount") : "Code (qisam maloom nahi)";
+        string Kind(string code) => codes.TryGetValue(code.ToUpperInvariant(), out var t) ? (t == DiscountType.Percent ? "Percent discount" : "Flat discount") : MessageTemplates.Get("insights-missing.codekind");
         var byKind = firsts.GroupBy(o => Kind(o.DiscountCode!)).Select(g => (Name: g.Key, Count: g.Count())).OrderByDescending(g => g.Count).ToList();
         var byCode = firsts.GroupBy(o => o.DiscountCode!.ToUpperInvariant()).Select(g => (Name: g.Key, Count: g.Count())).OrderByDescending(g => g.Count).Take(5).ToList();
         await ReplyAsync(seller,
