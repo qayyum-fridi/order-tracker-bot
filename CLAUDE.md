@@ -2,6 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+**FEATURE FREEZE (Launch Mode):** Do not add new AI scorers, intent rules, or speculative edge-case logic unless backed by 3+ real
+seller failures in `RouterDecisions` / chat logs. Daily pilot queries: `docs/LAUNCH_MONITORING.md`.
+
 ## What this is
 
 A WhatsApp order-tracking assistant for small non-technical sellers, built as a .NET 8 Web API. The **merchant** (never the end

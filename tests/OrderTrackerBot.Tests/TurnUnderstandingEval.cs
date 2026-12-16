@@ -18,7 +18,7 @@ namespace OrderTrackerBot.Tests;
 /// (OTB_TURN_EVAL_MODEL=gpt-4o to try another model). It starts from text, so speech-to-text mistakes and the handlers are not measured here.
 /// Add every real sentence that went wrong to <see cref="Cases"/>; the run fails below <see cref="PassRate"/>.
 /// </summary>
-public class TurnUnderstandingEval
+public partial class TurnUnderstandingEval
 {
     private const double PassRate = 0.95;
     private readonly ITestOutputHelper _output;
@@ -276,7 +276,9 @@ public class TurnUnderstandingEval
     };
 
     [Fact]
-    public async Task Free_form_sentences_are_understood()
+    public Task Free_form_sentences_are_understood() => RunLiveAsync(Cases, Shop);
+
+    private async Task RunLiveAsync(Case[] cases, TurnContext shop)
     {
         var key = Environment.GetEnvironmentVariable("OPENAI_API_KEY");
         if (Environment.GetEnvironmentVariable("OTB_TURN_EVAL") != "1" || string.IsNullOrWhiteSpace(key)) return;
@@ -288,7 +290,7 @@ public class TurnUnderstandingEval
         var interpreter = new OpenAiTurnInterpreter(http, Options.Create(options), failures);
 
         var gate = new SemaphoreSlim(6);
-        var results = await Task.WhenAll(Cases.Select(async c =>
+        var results = await Task.WhenAll(cases.Select(async c =>
         {
             await gate.WaitAsync();
             try
@@ -296,8 +298,8 @@ public class TurnUnderstandingEval
                 var clock = System.Diagnostics.Stopwatch.StartNew();
                 var context = new TurnContext
                 {
-                    BusinessName = Shop.BusinessName, ShopType = Shop.ShopType, Catalog = Shop.Catalog, CatalogSize = Shop.CatalogSize,
-                    KnownCustomers = Shop.KnownCustomers, RecentOrders = Shop.RecentOrders, FromVoice = c.Voice, Situation = c.Situation, LastDiscussed = c.Last,
+                    BusinessName = shop.BusinessName, ShopType = shop.ShopType, Catalog = shop.Catalog, CatalogSize = shop.CatalogSize,
+                    KnownCustomers = shop.KnownCustomers, RecentOrders = shop.RecentOrders, OrderIds = shop.OrderIds, FromVoice = c.Voice, Situation = c.Situation, LastDiscussed = c.Last,
                     ActiveDraft = c.Situation == PhoneStep || c.Situation == ConfirmStep
                         ? "customer Hamza, phone not given; items: 1) 1x Lawn Suit @ Rs.3500; total Rs.3500" : null,
                 };
