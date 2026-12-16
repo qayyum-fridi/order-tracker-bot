@@ -162,6 +162,9 @@ public partial class ConversationEngine
                 break;
         }
 
+        // A product waiting for Save / Cancel keeps the session Idle: its answer belongs to that screen, not to the idle handler (which would drop it silently).
+        if (state == ConversationState.Idle && ctx.PendingProductJson is not null && await TryHandlePendingProductAsync(seller, ctx, answer!, ct)) return true;
+
         await RouteToStateHandlerAsync(seller, session, ctx, answer!, answer!, ct);
         return true;
     }

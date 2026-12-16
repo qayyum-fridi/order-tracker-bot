@@ -597,6 +597,7 @@ public partial class ConversationEngine
         "haan kar do", "han kar do", "ji kar do", "jee kar do", "haan ji", "han ji", "ji haan", "ji han", "jee haan", "bilkul", "bilkul kar do", "theek hai", "thik hai",
         "theek hai kar do", "thik hai kar do", "ok kar do", "okay kar do", "kar do", "kardo", "sahi hai", "yes please", "ہاں کر دو", "جی کر دو", "جی ہاں", "ہاں جی", "بالکل",
         "ٹھیک ہے", "ٹھیک ہے کر دو", "کر دو", "کردو", "صحیح ہے",
+        "سیو کر دو", "سیو کردو", "سیو کریں", "محفوظ کر دو", "محفوظ کردو", "محفوظ کریں",
     };
 
     private static readonly HashSet<string> SpokenNo = new(StringComparer.OrdinalIgnoreCase)
@@ -626,6 +627,8 @@ public partial class ConversationEngine
     {
         step = "";
         var text = Regex.Replace(transcript.Trim().Trim('.', '!', '?', '،', '۔', ' ').ToLowerInvariant(), @"\s+", " ");
+        // "اسے سیو کر دو" is often written "حصے سیو کر دو" by the speech model: the leading pronoun carries no meaning here.
+        text = Regex.Replace(text, @"^(?:اسے|حصے|اس)\s+(?=(?:سیو|محفوظ)\s)", "");
         if (text.Length == 0 || text.Split(' ').Length > 3) return false;
         if (SpokenYes.Contains(text)) { step = "yes"; return true; }
         if (SpokenNo.Contains(text)) { step = "no"; return true; }

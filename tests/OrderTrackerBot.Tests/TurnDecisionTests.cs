@@ -257,6 +257,8 @@ public class TurnDecisionTests
     [InlineData(ConversationState.AwaitingOrderConfirmation, "haan lekin delivery 300", "")]   // another word: the rewrite decides
     [InlineData(ConversationState.AwaitingOrderConfirmation, "theek hai ruko", "")]
     [InlineData(ConversationState.Idle, "haan kar do", "")]                                      // nothing is waiting on a yes
+    [InlineData(ConversationState.AwaitingOrderConfirmation, "حصے سیو کر دو", "yes")]            // Whisper's "اسے سیو کر دو"
+    [InlineData(ConversationState.AwaitingOrderConfirmation, "اسے محفوظ کر دو.", "yes")]
     public void EverydayYesNoPhrases_AreReadLocally_OnlyWhileAYesNoWaits(ConversationState state, string transcript, string expected)
     {
         var found = ConversationEngine.TryLocalYesNo(state, transcript, out var step);
@@ -264,6 +266,15 @@ public class TurnDecisionTests
         Assert.Equal(expected.Length > 0, found);
         Assert.Equal(expected, step);
     }
+
+    [Theory]
+    [InlineData("حصے سیو کر دو.", "yes")]
+    [InlineData("اسے سیو کر دو", "yes")]
+    [InlineData("سیو کریں", "yes")]
+    [InlineData("اسے محفوظ کر دو", "yes")]
+    [InlineData("ہاں", "yes")]
+    public void SpokenProductAnswer_ReadsUrduSaveWords_WithoutTheModel(string transcript, string expected) =>
+        Assert.Equal(expected, ConversationEngine.SpokenProductAnswer(transcript));
 
     [Theory]
     [InlineData("ik hazaar", 1000)]
