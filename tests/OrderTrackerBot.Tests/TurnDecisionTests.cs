@@ -270,8 +270,8 @@ public class TurnDecisionTests
     [Fact]
     public void IdleGuidance_NeverSendsASetUpSellerBackToStart()
     {
-        var ready = new OrderTrackerBot.Domain.Entities.Seller { OnboardingComplete = true };
-        var fresh = new OrderTrackerBot.Domain.Entities.Seller { OnboardingComplete = false };
+        var ready = new OrderTrackerBot.Domain.Entities.Seller { WhatsAppPhoneNumber = "923001234567", OnboardingComplete = true };
+        var fresh = new OrderTrackerBot.Domain.Entities.Seller { WhatsAppPhoneNumber = "923001234567", OnboardingComplete = false };
 
         Assert.DoesNotContain("\"start\"", ConversationEngine.GuidanceFor(ConversationState.Idle, new SessionContextData(), ready));
         Assert.Contains("\"start\"", ConversationEngine.GuidanceFor(ConversationState.Idle, new SessionContextData(), fresh));
