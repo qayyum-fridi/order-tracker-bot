@@ -1388,7 +1388,7 @@ public class MockupFeatureTests : IDisposable
 
         Assert.True(await db.Products.AnyAsync(p => p.Name == "Wool Stole" && p.Price == 800));
         Assert.False(await db.Products.AnyAsync(p => p.Name == "Khaddar Chadar"));
-        Assert.Contains(_sent, m => m.Contains("Wool Stole") && m.Contains("add ho gaye") && m.Contains("Khaddar Chadar") && m.Contains("naye products hain"));
+        Assert.Contains(_sent, m => m.Contains("Wool Stole") && m.Contains("add ho gaye") && m.Contains("naya product: Khaddar Chadar"));
         Assert.Equal(0, await db.Orders.CountAsync());
     }
 
@@ -1459,7 +1459,7 @@ public class MockupFeatureTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "teen cotton suit naye products hain", default);
 
         Assert.False(await db.Products.AnyAsync(p => p.Name == "Cotton Suit"));
-        Assert.Contains(_sent, m => m.Contains("Cotton Suit") && m.Contains("sale price bata dein"));
+        Assert.Contains(_sent, m => m.Contains("Cotton Suit") && m.Contains("Iski sale price likhein"));
     }
 
     [Fact]
@@ -1835,7 +1835,7 @@ public class MockupFeatureTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, said, default);
 
         Assert.False(await db.Products.AnyAsync(p => p.Name == "Coat"));
-        Assert.Contains(_sent, m => m.Contains("Coat") && m.Contains("sale price bata dein"));
+        Assert.Contains(_sent, m => m.Contains("Coat") && m.Contains("Iski sale price likhein"));
     }
 
     [Fact]
@@ -1879,7 +1879,7 @@ public class MockupFeatureTests : IDisposable
         _ai.Setup(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AiMessageAnalysis { Intent = "add_products", NewProducts = { new AiNewProduct { Name = "Shampoo" } } });
         await engine.HandleIncomingMessageAsync(Phone, "mere paas naya product hai shampoo", default);
-        Assert.Contains(_sent, m => m.Contains("ki price bhejein"));
+        Assert.Contains(_sent, m => m.Contains("Iski sale price likhein"));
 
         _media.Setup(m => m.DownloadAsync("voice-price", It.IsAny<CancellationToken>())).ReturnsAsync((new byte[2500], "audio/ogg"));
         var transcriber = new Mock<IAudioTranscriber>();

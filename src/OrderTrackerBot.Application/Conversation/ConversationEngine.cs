@@ -249,7 +249,10 @@ public partial class ConversationEngine
         var session = seller.Session!;
         var ctx = SessionContextData.FromJson(session.ContextJson);
         // The guided ❌ Cancel tap leaves an open question exactly as the typed word "cancel" does (it must not reach the "no" / tap readers first).
-        if (message == GuidedCancelTap && GuidedStates.Contains(session.State)) message = "cancel";
+        // The same tap under a "what is its price?" question (no preview open, which has its own Cancel).
+        if (message == GuidedCancelTap && (GuidedStates.Contains(session.State)
+            || session.State is ConversationState.Idle or ConversationState.OnboardingAddProduct && ctx.PendingProductJson is null && ctx.PendingPriceProducts is { Count: > 0 }))
+            message = "cancel";
         _turnSeller = seller;
         _turnCtx = ctx;
         // Whatever was open is lost with the unreadable state, so this message ("yes"?) is not read as an answer to anything.
@@ -798,6 +801,49 @@ public partial class ConversationEngine
             && Regex.IsMatch(header, @"(phone|mobile|number|contact)", RegexOptions.IgnoreCase);
     }
 
+    /// <summary>
+    /// An answer to "what is its price?" that plain code can read: no / cancel drops the waiting products; for ONE waiting product, an amount
+    /// ("9000", "nau sau pachaas") is its price, and so is an amount with details ("3500, cost 2200, stock 15", "Shawl - 3500, category winter").
+    /// </summary>
+    private async Task<bool> TryHandlePriceWaitReplyAsync(Seller seller, SessionContextData ctx, string message, CancellationToken ct)
+    {
+        if (ctx.PendingPriceProducts is not { Count: > 0 } waiting) return false;
+        if (ctx.PendingPriceSetAt is { } askedAt && _clock.GetUtcNow().UtcDateTime - askedAt > PendingPriceWindow) return false;
+        var text = message.Trim();
+        if (CommandParser.IsNegative(text) || text.Equals("cancel", StringComparison.OrdinalIgnoreCase))
+        {
+            ctx.PendingPriceProducts = null;
+            ctx.PendingPriceSetAt = null;
+            ctx.PendingProductExtras = null;
+            await ReplyAsync(seller, MessageTemplates.Get("commands.051"), ct);
+            return true;
+        }
+        if (waiting.Count != 1) return false;
+        var name = waiting[0];
+        if (ReadPriceAnswer(message) is { } amount)
+        {
+            await HandleNewProductsAsync(seller, ctx, new[] { new AiNewProduct { Name = name, Price = amount } }, message, ct);
+            return true;
+        }
+        if (ReadPriceWithDetails(name, text) is not { } line) return false;
+        var extras = new Dictionary<string, ProductExtras>(ctx.PendingProductExtras ?? new(), StringComparer.OrdinalIgnoreCase);
+        extras.TryGetValue(name, out var earlier);
+        extras[name] = MergeExtras(earlier, line.Extras)!;
+        ctx.PendingProductExtras = extras;
+        await HandleNewProductsAsync(seller, ctx, new[] { new AiNewProduct { Name = name, Price = line.Price } }, null, ct);
+        return true;
+    }
+
+    // The reply is read by the product-line parser with a stand-in name, so the waiting product's own name (digits, a colour word) is never re-parsed.
+    private static ProductLine? ReadPriceWithDetails(string name, string text)
+    {
+        var rest = Regex.Replace(text, "^" + Regex.Escape(name) + @"\s*[-–=:,]\s*", "", RegexOptions.IgnoreCase);
+        if (!Regex.IsMatch(rest, @"^(?:rs\.?\s*|pkr\s*)?\d", RegexOptions.IgnoreCase) || rest.Contains('\n')) return null;
+        rest = Regex.Replace(rest, @"(?<=\d),(?=\d{3}(?!\d))", "");
+        return CommandParser.TryParseProductLine("Item - " + rest, out var line)
+            && line is { Name: "Item", UnitType: "piece", Price: > 0, Extras: not null } ? line : null;
+    }
+
     private static decimal? ReadPriceAnswer(string message) =>
         BareAmount.Match(message.Trim()) is { Success: true } bare
         && decimal.TryParse(bare.Groups["n"].Value.Replace(",", ""), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var digits)
@@ -840,22 +886,7 @@ public partial class ConversationEngine
             return;
         }
 
-        // Waiting for new products' prices and the seller says no / cancel: the waiting products are dropped, as the price question offers ("cancel").
-        if (ctx.PendingPriceProducts is { Count: > 0 } && (CommandParser.IsNegative(message.Trim()) || message.Trim().Equals("cancel", StringComparison.OrdinalIgnoreCase)))
-        {
-            ctx.PendingPriceProducts = null;
-            ctx.PendingPriceSetAt = null;
-            ctx.PendingProductExtras = null;
-            await ReplyAsync(seller, MessageTemplates.Get("commands.051"), ct);
-            return;
-        }
-
-        // Waiting for the price of ONE new product and the seller sends just an amount ("9000", "Rs. 9,000", "nau sau pachaas"): that is its price. Plain code, no AI guess.
-        if (ctx.PendingPriceProducts is { Count: 1 } waiting && ReadPriceAnswer(message) is { } amount)
-        {
-            await HandleNewProductsAsync(seller, ctx, new[] { new AiNewProduct { Name = waiting[0], Price = amount } }, message, ct);
-            return;
-        }
+        if (await TryHandlePriceWaitReplyAsync(seller, ctx, message, ct)) return;
 
         // Waiting for several new products' prices and the seller sends one amount per product in the same order ("80, 70, 120, 500, 600"): each price goes to its product.
         if (ctx.PendingPriceProducts is { Count: > 1 } many && TryReadAmountList(message) is { } amounts && amounts.Count == many.Count)

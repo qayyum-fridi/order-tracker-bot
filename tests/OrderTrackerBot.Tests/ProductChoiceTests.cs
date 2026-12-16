@@ -22,6 +22,10 @@ public class ProductChoiceTests : IDisposable
         _sender.Setup(s => s.SendTextMessageAsync(Phone, It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Callback<string, string, CancellationToken>((_, text, _) => _sent.Add(text))
             .Returns(Task.CompletedTask);
+        // The price question is a button message (its ❌ Cancel): its body counts as sent.
+        _sender.Setup(s => s.SendButtonsMessageAsync(Phone, It.IsAny<string>(), It.Is<IReadOnlyList<string>>(l => l.Count == 1 && l[0] == "❌ Cancel"), It.IsAny<CancellationToken>()))
+            .Callback<string, string, IReadOnlyList<string>, CancellationToken>((_, body, _, _) => _sent.Add(body))
+            .Returns(Task.CompletedTask);
     }
 
     private ConversationEngine CreateEngine(AppDbContext db) => new(db, _ai.Object, _sender.Object, _founderAlerts.Object);
@@ -196,7 +200,7 @@ public class ProductChoiceTests : IDisposable
         _ai.Setup(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AiMessageAnalysis { Intent = "add_products", NewProducts = { new AiNewProduct { Name = "Handbag" } } });
         await engine.HandleIncomingMessageAsync(Phone, "ek handbag naya product hai", default);
-        Assert.True(_sent.Any(m => m.Contains("ki price bhejein")), string.Join(" || ", _sent));
+        Assert.True(_sent.Any(m => m.Contains("Iski sale price likhein")), string.Join(" || ", _sent));
         _sent.Clear();
 
         await engine.HandleIncomingMessageAsync(Phone, reply, default);
@@ -224,7 +228,7 @@ public class ProductChoiceTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "teen chadar aur do shirt naye products hain", default);
 
         Assert.Contains(_sent, m => m.Contains("Pehle se catalog mein hain") && m.Contains("Shirt") && m.Contains("1,800"));
-        Assert.Contains(_sent, m => m.Contains("naye products hain") && m.Contains("Chadar"));
+        Assert.Contains(_sent, m => m.Contains("naya product: Chadar"));
         Assert.DoesNotContain(_sent, m => m.Contains("order nahi"));
         Assert.Equal(1, await db.Products.CountAsync(p => p.Name == "Shirt"));
     }

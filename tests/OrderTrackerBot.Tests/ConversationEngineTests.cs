@@ -1164,7 +1164,7 @@ public class ConversationEngineTests : IDisposable
         var listing = _sentMessages.Where(m => m.Contains("Samajh gaya")).ToList();
         Assert.Single(listing);
         // The full list holds only the new product; the older one is named once, in the short line.
-        Assert.Contains("• Surf Excel", listing[0]);
+        Assert.Contains("naya product: Surf Excel", listing[0]);
         Assert.DoesNotContain("• Nestle milk", listing[0]);
         Assert.Single(listing[0].Split('\n').Where(l => l.Contains("Nestle milk")));
         Assert.Contains("Abhi price baaki hai: Nestle milk", listing[0]);

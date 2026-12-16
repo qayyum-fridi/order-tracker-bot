@@ -592,6 +592,7 @@ public partial class ConversationEngine
                 return;
 
             case ConversationState.OnboardingAddProduct:
+                if (await TryHandlePriceWaitReplyAsync(seller, ctx, message, ct)) return;
                 if (DoneOrSkip.IsMatch(message) || ButtonWords(message) == "done")
                 {
                     await CompleteSetupAsync(seller, session, skipped: message.Equals("skip", StringComparison.OrdinalIgnoreCase), ct);

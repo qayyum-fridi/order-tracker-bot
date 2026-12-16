@@ -1336,7 +1336,7 @@ public partial class ConversationEngine
         ctx.PendingProductExtras = pendingExtras.Where(e => stillWaiting.Contains(e.Key, StringComparer.OrdinalIgnoreCase)).ToDictionary(e => e.Key, e => e.Value);
         if (ctx.PendingProductExtras.Count == 0) ctx.PendingProductExtras = null;
         // Only the products that started waiting in THIS message are listed in full; the older waiting ones get one short line.
-        var newlyWaiting = needPrice;
+        var newlyWaiting = needPrice.Where(n => !activeNames.Contains(n, StringComparer.OrdinalIgnoreCase)).ToList();
         needPrice = stillWaiting;
 
         var reply = saved.Count == 0 ? "" : MessageTemplates.Get("commands.044", saved.Count, (saved.Count == 1 ? "" : "s"), string.Join("\n", saved));
@@ -1353,10 +1353,13 @@ public partial class ConversationEngine
                 existingProducts.FirstOrDefault(p => p.Name.Equals(n, StringComparison.OrdinalIgnoreCase)) is { } e ? $"{Formatters.ProductLabel(e)} ({Formatters.Money(e.Price)})" : n)) +
                 "\nPrice badalni ho to likhein: " + already[0] + " - 700\n\n";
         }
-        if (newlyWaiting.Count > 0)
-            reply += "📦 Samajh gaya — yeh naye products hain:\n" +
-                     string.Join("\n", newlyWaiting.Select(n => $"• {n}{(ctx.PendingProductExtras is { } extras && extras.FirstOrDefault(e => string.Equals(e.Key, n, StringComparison.OrdinalIgnoreCase)) is { Value: not null } found ? ExtrasText(found.Value) : "")}")) +
-                     "\n\nBarae meherbani har product ki sale price bata dein (misaal: '" + Industry(seller).MainLine + "' ya \"teenon ki 5000\") — jo kuch aap ne bataya hai (cost, stock) woh yaad hai.";
+        string Remembered(string n) => ctx.PendingProductExtras is { } extras && extras.FirstOrDefault(e => string.Equals(e.Key, n, StringComparison.OrdinalIgnoreCase)) is { Value: not null } found ? ExtrasText(found.Value) : "";
+        // One template per paragraph, so each is translated by its hand-written text.
+        if (newlyWaiting.Count == 1)
+            reply += MessageTemplates.Get("product.price.ask.one", newlyWaiting[0] + Remembered(newlyWaiting[0]));
+        else if (newlyWaiting.Count > 1)
+            reply += MessageTemplates.Get("product.price.ask.many", string.Join("\n", newlyWaiting.Select(n => $"• {n}{Remembered(n)}"))) +
+                     "\n\n" + MessageTemplates.Get("product.price.ask.many.how", Industry(seller).MainLine);
         // Products that were waiting before this message and still wait: one short line, never the full list again.
         var olderWaiting = needPrice.Where(n => !newlyWaiting.Contains(n, StringComparer.OrdinalIgnoreCase)).ToList();
         if (olderWaiting.Count > 0)
@@ -1366,19 +1369,27 @@ public partial class ConversationEngine
             reply += "\n\n" + MessageTemplates.Get("commands.055", nvRange.Name, Formatters.Money(nvRange.PriceLow!.Value), Formatters.Money(nvRange.PriceHigh!.Value));
         foreach (var nvDrop in droppedNumbers.Distinct())
             reply += "\n\n" + MessageTemplates.Get("commands.056", nvDrop.Name, nvDrop.What, Industry(seller).CostLine);
-        if (newlyWaiting.Count > 0) reply += "\n\n" + PriceHowToText(newlyWaiting[0]);
-        if (reply.Trim().Length > 0) await ReplyAsync(seller, reply.TrimEnd(), ct);
+        if (newlyWaiting.Count > 0)
+            reply += "\n\n" + (newlyWaiting.Count == 1 ? MessageTemplates.Get("product.price.how.one") : MessageTemplates.Get("product.price.how.many", newlyWaiting[0]));
+        if (newlyWaiting.Count > 0 && _batchReplies is null)
+            await SendPricePromptAsync(seller, reply.TrimEnd(), ct);
+        else if (reply.Trim().Length > 0) await ReplyAsync(seller, reply.TrimEnd(), ct);
         if (toConfirm.Count > 0) await AskProductConfirmationAsync(seller, ctx, toConfirm, ct);
         foreach (var note in unsplitStock) await ReplyAsync(seller, note, ct);
     }
 
-    /// <summary>Three ways to send a price, shown wherever the bot waits for one, so the seller knows the right input before trying.</summary>
-    private static string PriceHowToText(string name) =>
-        $"💡 *{name}* ki price bhejein:\n" +
-        $"✍️ Likh kar: {name} - 3500\n" +
-        "🎤 Bol kar: \"paintis sau\" (ya \"teen hazar paanch sau\")\n" +
-        "📷 Photo: pehle photo bhejein, phir price text mein likhein\n" +
-        "❌ Ruk jana ho to: cancel";
+    // The price question carries its own ❌ Cancel. When other notes make it too long for a button message, the text goes first.
+    private async Task SendPricePromptAsync(Seller seller, string text, CancellationToken ct)
+    {
+        var body = text;
+        if (text.Length > MaxButtonBodyLength)
+        {
+            await ReplyAsync(seller, text, ct);
+            body = MessageTemplates.Get("product.price.cancel");
+        }
+        _lastReply = body;
+        await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, body, new[] { GuidedCancelTap }, ct);
+    }
 
     /// <summary>Cost, stock and attributes the model read for one new product (color/size go to their own fields); null when there is none.</summary>
     private static ProductExtras? ExtrasOf(AiNewProduct p)
