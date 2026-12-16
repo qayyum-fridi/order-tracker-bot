@@ -1,4 +1,10 @@
 {
+  "midflow.field.name": "customer ka naam",
+  "midflow.field.phone": "customer ka phone number",
+  "midflow.field.address": "delivery ka pata",
+  "midflow.field.price": "product ki qeemat",
+  "midflow.field.product": "product ka naam",
+  "midflow.field.choice": "neeche diye gaye buttons mein se chunein",
   "midflow.cancelask": "🙏 Kya aap yeh cancel karna chahte hain? Abhi sab mehfooz hai.",
   "midflow.required": "🙏 Yeh detail zaroori hai, isay chhora nahi ja sakta.\n{0}",
   "midflow.kept": "✅ Theek hai, kuch nahi hataya. Pichle sawal ka jawab dein, ya \"cancel\" likhein.",

@@ -1,4 +1,10 @@
 {
+  "midflow.field.name": "customer name",
+  "midflow.field.phone": "customer phone number",
+  "midflow.field.address": "delivery address",
+  "midflow.field.price": "product price",
+  "midflow.field.product": "product name",
+  "midflow.field.choice": "pick one of the buttons below",
   "midflow.cancelask": "🙏 Do you want to cancel this? Everything is still safe.",
   "midflow.required": "🙏 This detail is required and cannot be skipped.\n{0}",
   "midflow.kept": "✅ Okay, nothing was removed. Answer the earlier question, or type \"cancel\".",

@@ -87,7 +87,7 @@ public partial class ConversationEngine
     }
 
     private static bool IsTapLabel(string text) =>
-        Array.IndexOf(ConfirmButtonLabels, text) >= 0 || text is ClashFinishTap or ClashDiscardTap or CancelDraftTap or KeepDraftTap or SkipDetailTap
+        Array.IndexOf(ConfirmButtonLabels, text) >= 0 || text is ClashFinishTap or ClashCompleteTap or ClashDiscardTap or CancelDraftTap or KeepDraftTap or SkipDetailTap
             or GuidedCancelTap or LoopExitTap or LoopMenuTap or RegressYesTap or RegressNoTap or StuckCancelTap or StuckSkipTap
         || ActionLabels.Values.Contains(text, StringComparer.OrdinalIgnoreCase) || LegacyActionLabels.Contains(text)
         // Quick-bar and suggestion buttons arrive as their label: at most 20 characters, and they parse as a command (the CLAUDE.md rule for SuggestNext).
@@ -152,7 +152,7 @@ public partial class ConversationEngine
             if (beforeRun is not null) await beforeRun();
             ctx.ClashRequest = new QueuedModelTurn(Plain(action), message);
             await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("clash.askrequest", message.Length > 40 ? message[..40] + "…" : message),
-                new[] { new ChoiceOption(ClashFinishTap, ClashFinishTap), new ChoiceOption(ClashDiscardTap, ClashDiscardTap) }, ct);
+                ClashChoices(session.State), ct);
             return true;
         }
         if (parkOnly && image is null && LeavesPickForRequest(seller, session.State, ctx, action, message))

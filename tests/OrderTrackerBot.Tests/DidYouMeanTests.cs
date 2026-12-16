@@ -151,6 +151,27 @@ public class DidYouMeanTests : IDisposable
     }
 
     [Fact]
+    public async Task ResumeAtProductChoice_AsksAgainWithButtons_NoRawFieldName_AndUsesTheCompleteLabel()
+    {
+        var (engine, db) = await StartAsync(new[] { "Kurto", "Stole" });
+        using var db2 = db;
+
+        await engine.HandleIncomingMessageAsync(Phone, "Ali ne 3 shirt mangwaye hain, 03009998888", default);
+        var clash = _buttons.Last();
+        Assert.Contains("abhi mukammal nahi hua", clash.Body);
+        Assert.Equal(new[] { ConversationEngine.ClashCompleteTap, ConversationEngine.ClashDiscardTap }, clash.Labels);
+
+        _text.Clear();
+        _buttons.Clear();
+        await engine.HandleIncomingMessageAsync(Phone, ConversationEngine.ClashCompleteTap, default);
+
+        Assert.Contains(_text, t => t.Contains("pichla order jaari hai"));
+        Assert.DoesNotContain(_text, t => t.Contains("ProductChoice"));
+        var offer = Assert.Single(_buttons);
+        Assert.Equal(new[] { "Kurto Rs.1800", "➕ Naya product" }, offer.Labels);
+    }
+
+    [Fact]
     public async Task TapOnNewProduct_AsksForThePrice()
     {
         var (engine, db) = await StartAsync(new[] { "Kurto", "Stole" });

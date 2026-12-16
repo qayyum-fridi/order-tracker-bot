@@ -1,4 +1,10 @@
 {
+  "midflow.field.name": "کسٹمر کا نام",
+  "midflow.field.phone": "کسٹمر کا فون نمبر",
+  "midflow.field.address": "ڈیلیوری کا پتہ",
+  "midflow.field.price": "پروڈکٹ کی قیمت",
+  "midflow.field.product": "پروڈکٹ کا نام",
+  "midflow.field.choice": "نیچے دیے گئے بٹنوں میں سے چنیں",
   "midflow.cancelask": "🙏 کیا آپ اسے کینسل کرنا چاہتے ہیں؟ ابھی سب محفوظ ہے۔",
   "midflow.required": "🙏 یہ تفصیل ضروری ہے، اسے چھوڑا نہیں جا سکتا۔\n{0}",
   "midflow.kept": "✅ ٹھیک ہے، کچھ نہیں ہٹایا گیا۔ پچھلے سوال کا جواب دیں، یا \"cancel\" لکھیں۔",

@@ -24,6 +24,18 @@ public partial class ConversationEngine
     /// <summary>How many numbered options the open question shows ("1 se {n}"): the stored pick list, else the default two.</summary>
     internal static int OptionCount(SessionContextData ctx) => (ctx.ClarificationOptions ?? DefaultClarificationOptions.ToList()).Count;
 
+    /// <summary>What the draft is waiting for, in the seller's words. Never the internal field name.</summary>
+    private static string MissingFieldLabel(string? field) => field switch
+    {
+        "CustomerName" => MessageTemplates.Get("midflow.field.name"),
+        "Phone" => MessageTemplates.Get("midflow.field.phone"),
+        "Address" => MessageTemplates.Get("midflow.field.address"),
+        "NewProductPrice" => MessageTemplates.Get("midflow.field.price"),
+        "MappedProductName" => MessageTemplates.Get("midflow.field.product"),
+        "ProductChoice" or "VariantChoice" or "PriceChoice" or "DeliveryChoice" or "CustomerMatch" => MessageTemplates.Get("midflow.field.choice"),
+        _ => MessageTemplates.Get("midflow.field.name"),
+    };
+
     private static string GuidanceFor(ConversationState state, SessionContextData ctx, Seller? seller = null) => state switch
     {
         ConversationState.Idle => MessageTemplates.Get("guidance.002"),
@@ -38,7 +50,7 @@ public partial class ConversationEngine
         ConversationState.AwaitingOrderConfirmation =>
             MessageTemplates.Get("guidance.009"),
         ConversationState.AwaitingOrderMissingFields =>
-            MessageTemplates.Get("guidance.010", ctx.PendingMissingField ?? "customer ka naam ya phone"),
+            MessageTemplates.Get("guidance.010", MissingFieldLabel(ctx.PendingMissingField)),
         ConversationState.AwaitingMultiOrderConfirmation => MessageTemplates.Get("guidance.011"),
         ConversationState.AwaitingClarificationChoice or ConversationState.AwaitingOrderGroupingChoice or ConversationState.AwaitingRuntimeFilterChoice
             or ConversationState.AwaitingBroadcastAudienceChoice or ConversationState.AwaitingBroadcastChannelChoice or ConversationState.AwaitingReceiptOrderChoice
