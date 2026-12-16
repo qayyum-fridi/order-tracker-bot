@@ -267,6 +267,17 @@ public class TurnDecisionTests
         Assert.Equal(expected, step);
     }
 
+    [Fact]
+    public void IdleGuidance_NeverSendsASetUpSellerBackToStart()
+    {
+        var ready = new OrderTrackerBot.Domain.Entities.Seller { OnboardingComplete = true };
+        var fresh = new OrderTrackerBot.Domain.Entities.Seller { OnboardingComplete = false };
+
+        Assert.DoesNotContain("\"start\"", ConversationEngine.GuidanceFor(ConversationState.Idle, new SessionContextData(), ready));
+        Assert.Contains("\"start\"", ConversationEngine.GuidanceFor(ConversationState.Idle, new SessionContextData(), fresh));
+        Assert.Contains("save", ConversationEngine.GuidanceFor(ConversationState.Idle, new SessionContextData { PendingProductJson = "[]" }, ready));
+    }
+
     [Theory]
     [InlineData("حصے سیو کر دو.", "yes")]
     [InlineData("اسے سیو کر دو", "yes")]

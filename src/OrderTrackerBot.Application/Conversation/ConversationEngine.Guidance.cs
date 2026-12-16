@@ -36,8 +36,11 @@ public partial class ConversationEngine
         _ => MessageTemplates.Get("midflow.field.name"),
     };
 
-    private static string GuidanceFor(ConversationState state, SessionContextData ctx, Seller? seller = null) => state switch
+    internal static string GuidanceFor(ConversationState state, SessionContextData ctx, Seller? seller = null) => state switch
     {
+        // Only a seller who has not finished setup is told to type "start"; a set-up seller is never sent back to it.
+        ConversationState.Idle when ctx.PendingProductJson is not null => MessageTemplates.Get("guidance.idle.product"),
+        ConversationState.Idle when seller?.OnboardingComplete == true => MessageTemplates.Get("guidance.idle.ready"),
         ConversationState.Idle => MessageTemplates.Get("guidance.002"),
         ConversationState.OnboardingLanguage or ConversationState.AwaitingLanguageChoice => MessageTemplates.Get("guidance.003"),
         ConversationState.OnboardingStartChoice => MessageTemplates.Get("guidance.004"),

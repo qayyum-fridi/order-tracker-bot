@@ -1,4 +1,6 @@
 {
+  "guidance.idle.product": "پروڈکٹ ابھی محفوظ نہیں ہوا۔ محفوظ کرنے کے لیے \"save\" لکھیں یا Save بٹن دبائیں، روکنے کے لیے \"cancel\" لکھیں۔",
+  "guidance.idle.ready": "آرڈر لکھیں، پروڈکٹ شامل کریں، یا \"menu\" لکھیں۔",
   "midflow.field.name": "کسٹمر کا نام",
   "midflow.field.phone": "کسٹمر کا فون نمبر",
   "midflow.field.address": "ڈیلیوری کا پتہ",
