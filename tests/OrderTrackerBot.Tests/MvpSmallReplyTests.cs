@@ -105,17 +105,6 @@ public class MvpSmallReplyTests : IDisposable
     }
 
     [Theory]
-    [MemberData(nameof(IndustryProfileTests.AllProfiles), MemberType = typeof(IndustryProfileTests))]
-    public void UnitTipExample_CarriesAUnit(string key)
-    {
-        var unit = IndustryProfiles.ByKey(key).ExampleUnit;
-        var example = MessageTemplates.Get("commands.049", unit, "x").Split('"')[1];
-
-        Assert.True(CommandParser.TryParseProductLine(example, out ProductLine? line), example);
-        Assert.Equal(unit, line!.UnitType);
-    }
-
-    [Theory]
     [InlineData("audio")]
     [InlineData("image")]
     public async Task MediaFallback_FollowsSellersShop(string type)

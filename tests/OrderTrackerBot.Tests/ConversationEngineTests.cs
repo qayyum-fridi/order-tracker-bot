@@ -906,7 +906,7 @@ public class ConversationEngineTests : IDisposable
     }
 
     [Fact]
-    public async Task AddedProductReply_lists_the_ways_to_add_products_in_the_same_message()
+    public async Task AddedProductReply_does_not_repeat_the_ways_to_add_products()
     {
         using var db = _dbFactory.CreateContext();
         await OnboardSellerAsync(db);
@@ -914,8 +914,9 @@ public class ConversationEngineTests : IDisposable
 
         await engine.HandleIncomingMessageAsync(Phone, "Lawn Shirt - 2500", default);
 
-        Assert.Contains(_sentMessages, m => m.Contains("catalog mein add ho gaya") && m.Contains("Ek line mein:") &&
-            m.Contains("har line mein ek product") && m.Contains("Bol kar") && m.Contains("Excel"));
+        var reply = Assert.Single(_sentMessages, m => m.Contains("Lawn Shirt"));
+        Assert.DoesNotContain("4 tareeqe", reply);
+        Assert.DoesNotContain("Ek line mein:", reply);
     }
 
     [Fact]

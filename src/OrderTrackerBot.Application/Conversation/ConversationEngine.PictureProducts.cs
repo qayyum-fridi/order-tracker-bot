@@ -109,7 +109,7 @@ public partial class ConversationEngine
                 await ReplyAsync(seller, MessageTemplates.Get("picture-product.004", line), ct);
                 continue;
             }
-            await HandleAddProductAsync(seller, parsed, ct, ctx);
+            await HandleAddProductAsync(seller, parsed, ct, offerNext: lines.Count == 1);
         }
     }
 }

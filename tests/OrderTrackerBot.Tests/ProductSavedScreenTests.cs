@@ -13,13 +13,15 @@ public class ProductSavedScreenTests : IDisposable
     private readonly TestDbContextFactory _dbFactory = new();
     private readonly Mock<IWhatsAppSender> _sender = new();
     private readonly List<string> _sent = new();
+    private readonly List<string[]> _buttons = new();
+    private bool _confirm;
 
     public ProductSavedScreenTests()
     {
         _sender.Setup(s => s.SendTextMessageAsync(Phone, It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Callback<string, string, CancellationToken>((_, text, _) => _sent.Add(text)).Returns(Task.CompletedTask);
         _sender.Setup(s => s.SendButtonsMessageAsync(Phone, It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>()))
-            .Callback<string, string, IReadOnlyList<string>, CancellationToken>((_, body, _, _) => _sent.Add(body)).Returns(Task.CompletedTask);
+            .Callback<string, string, IReadOnlyList<string>, CancellationToken>((_, body, labels, _) => { _sent.Add(body); _buttons.Add(labels.ToArray()); }).Returns(Task.CompletedTask);
     }
 
     public void Dispose() => _dbFactory.Dispose();
@@ -30,7 +32,7 @@ public class ProductSavedScreenTests : IDisposable
         {
             using var db = _dbFactory.CreateContext();
             var engine = new ConversationEngine(db, Mock.Of<IAiOrderAssistant>(), _sender.Object, Mock.Of<IFounderAlertNotifier>(),
-                features: new FeatureOptions { IndustryQuestion = true, OldDataImport = false });
+                features: new FeatureOptions { IndustryQuestion = true, OldDataImport = false, ProductConfirmation = _confirm });
             await engine.HandleIncomingMessageAsync(Phone, message, default);
         }
     }
@@ -42,19 +44,52 @@ public class ProductSavedScreenTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Roman Urdu", "✅ Lawn Suit catalog mein add ho gaya!", "• Price: Rs.3,500", "• Stock: 10", "4 tareeqe", "quantity bhi likhein", "Agla product")]
-    [InlineData("English", "✅ Lawn Suit has been added to your catalog!", "• Price: Rs.3,500", "• Stock: 10", "4 ways to add products", "stock quantity", "another product")]
-    [InlineData("اردو", "✅ Lawn Suit آپ کے کیٹلاگ میں شامل ہو گیا ہے!", "• قیمت: Rs.3,500", "• اسٹاک: 10", "4 طریقے", "مقدار بھی لکھیں", "اگلی پروڈکٹ")]
-    public async Task FirstSave_ShowsPriceAndStockOnTheirOwnLines(string language, params string[] parts)
+    [InlineData("Roman Urdu", "✅ Lawn Suit catalog mein add ho gaya!\n• Price: Rs.3,500 (cost Rs.2,500)\n• Stock: 20\n\nAgla product likhein ya neeche se option chunein:", "📋 Menu")]
+    [InlineData("English", "✅ Lawn Suit has been added to your catalog!\n• Price: Rs.3,500 (cost Rs.2,500)\n• Stock: 20\n\nType the next product or choose an option below:", "📋 Menu")]
+    [InlineData("اردو", "✅ Lawn Suit آپ کے کیٹلاگ میں شامل ہو گیا ہے!\n• قیمت: Rs.3,500 (cost Rs.2,500)\n• اسٹاک: 20\n\nاگلی پروڈکٹ لکھیں یا نیچے سے آپشن چنیں:", "📋 مینو")]
+    public async Task Save_SendsOneButtonMessage(string language, string body, string menu)
     {
+        _confirm = true;
         await SetUpAsync(language);
+        await SendAsync("add product", "Lawn Suit - 3500, cost 2500, stock 20");
+        _sent.Clear();
+        _buttons.Clear();
 
-        await SendAsync("Lawn Suit - 3500, stock 10");
+        await SendAsync("✅ Save");
 
-        var reply = Assert.Single(_sent, m => m.Contains("Lawn Suit"));
-        foreach (var part in parts.Concat(new[] { "add product", "catalog" })) Assert.Contains(part, reply);
-        Assert.DoesNotContain("(stock", reply);
-        Assert.True(reply.Length <= 1024, $"{reply.Length}");
+        Assert.Equal(body, Assert.Single(_sent));
+        Assert.Equal(new[] { "🛍️ Add product", "📋 Catalog", menu }, Assert.Single(_buttons));
+    }
+
+    // "Agla product likhein" must be true: after that message a plain line, with no dash, is the next product.
+    [Fact]
+    public async Task AfterSave_APlainLineIsTheNextProduct()
+    {
+        _confirm = true;
+        await SetUpAsync("Roman Urdu");
+        await SendAsync("add product", "Lawn Suit - 3500", "✅ Save");
+        _sent.Clear();
+
+        await SendAsync("Khaddar Shawl 1800");
+
+        Assert.Contains("Khaddar Shawl", Assert.Single(_sent));
+        Assert.Equal(new[] { "✅ Save", "❌ Cancel" }, _buttons[^1]);
+    }
+
+    [Theory]
+    [InlineData("🛍️ Add product", "tapflow.product.next")]
+    [InlineData("📋 Catalog", "commands.017")]
+    public async Task SavedButtons_RunTheirCommand(string label, string key)
+    {
+        _confirm = true;
+        await SetUpAsync("Roman Urdu");
+        await SendAsync("add product", "Lawn Suit - 3500", "✅ Save");
+        _sent.Clear();
+
+        await SendAsync(label);
+
+        var expected = key == "tapflow.product.next" ? OrderTrackerBot.Application.Templates.MessageTemplates.Get(key) : "Aapka Product Catalog";
+        Assert.Contains(_sent, m => m.Contains(expected, StringComparison.OrdinalIgnoreCase));
     }
 
     [Theory]

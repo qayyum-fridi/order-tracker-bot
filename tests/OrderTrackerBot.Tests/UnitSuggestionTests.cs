@@ -71,7 +71,7 @@ public class UnitSuggestionTests : IDisposable
     }
 
     [Fact]
-    public async Task NewProduct_SuggestsTheIndustryUnits_AndAnExistingOneDoesNot()
+    public async Task NewProduct_IsNotFollowedByAUnitTip()
     {
         using var db = _dbFactory.CreateContext();
         var engine = CreateEngine(db);
@@ -83,7 +83,7 @@ public class UnitSuggestionTests : IDisposable
         _texts.Clear();
 
         await engine.HandleIncomingMessageAsync(Phone, "Lawn Suit - 3500", default);
-        Assert.Contains(_texts, t => t.Contains("Agar unit piece nahi") && t.Contains("set, pair"));
+        Assert.DoesNotContain(_texts, t => t.Contains("Agar unit piece nahi"));
 
         _texts.Clear();
         await engine.HandleIncomingMessageAsync(Phone, "Lawn Suit - 3500", default);

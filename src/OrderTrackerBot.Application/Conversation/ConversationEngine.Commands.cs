@@ -628,7 +628,7 @@ public partial class ConversationEngine
                     await AskProductConfirmationAsync(seller, ctx, new[] { cmd.Product }, ct);
                     return;
                 }
-                await HandleAddProductAsync(seller, cmd, ct, ctx);
+                await HandleAddProductAsync(seller, cmd, ct);
                 return;
             case CommandKind.PricePicker:
                 await HandlePricePickerAsync(seller, ct);
@@ -1153,7 +1153,10 @@ public partial class ConversationEngine
     // Price and active flag of the product before the last upsert changed it, so the reply can say what really happened.
     private (decimal Price, bool WasActive)? _upsertBefore;
 
-    private async Task HandleAddProductAsync(Seller seller, ParsedCommand cmd, CancellationToken ct, SessionContextData? ctx = null, List<string>? batch = null)
+    /// <summary>This message's save was answered with the confirmation and its next-step buttons, so no other follow-up is sent.</summary>
+    private bool _productSavedWithButtons;
+
+    private async Task HandleAddProductAsync(Seller seller, ParsedCommand cmd, CancellationToken ct, List<string>? batch = null, bool offerNext = true)
     {
         var line = cmd.Product ?? new ProductLine(cmd.Text!, cmd.Amount!.Value, "piece", 1);
         if (line.Extras?.Category is { } wantedCategory && !await CategoryKnownAsync(seller, wantedCategory, ct))
@@ -1181,16 +1184,20 @@ public partial class ConversationEngine
                 : hasDetails ? $"✅ {label} pehle se catalog mein hai (price wohi: {Formatters.Money(product.Price)}) — details update:{ProductDetailsText(product)}"
                 : $"ℹ️ {label} pehle se catalog mein hai ({Formatters.Money(product.Price)}) — koi tabdeeli nahi.\nPrice badalna ho to naya price likhein, e.g. {product.Name} - {Formatters.Money(product.Price + 100).Replace("Rs.", "").Replace(",", "")}";
         }
-        // The how-to tips show once per session (first new piece product); later saves only confirm the product.
-        var showHowTo = batch is null && ctx is { ProductHowToShown: false } && !updated && existingReply is null && line.UnitType == "piece" && line.UnitQty == 1;
         // Several lines saved on one YES are listed in one message by the caller; a note per line would bury it.
         if (batch is not null)
             batch.Add(existingReply ?? $"• {label} - {Formatters.Money(product.Price)}{ProductDetailsText(product)}{(updated ? " (updated)" : "")}");
+        else if (offerNext && !updated && existingReply is null && SavedProductButtonBody(seller, product, label) is { } body)
+        {
+            // One message: what was saved, what to do next, and the taps. Being interactive, it also keeps the shortcut bar away.
+            _productSavedWithButtons = true;
+            _lastReply = body;
+            await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, body, new[] { "🛍️ Add product", "📋 Catalog", MenuLabel(seller.PreferredLanguage) }, ct);
+        }
         else await ReplyAsync(seller,
             existingReply is not null ? existingReply
             : updated ? MessageTemplates.Get("commands.033", label, Formatters.Money(product.Price), ProductDetailsText(product))
-            : showHowTo ? MessageTemplates.Get("commands.035", label, SavedProductRows(product), Industry(seller).FullProduct)
-            : MessageTemplates.Get("commands.034", label, Formatters.Money(product.Price), ProductDetailsText(product)), ct);
+            : MessageTemplates.Get("product.saved", label, SavedProductRows(product)), ct);
         // A shop that sells only at the counter: a new product is saved to the catalog, and a sale is written with "walkin" (no product question on the way).
         // Once per product, not once per variant: a later colour / size listing of the same product (variants.Count > 0) does not repeat it.
         if (!updated && existingReply is null && variants.Count == 0 && seller.SalesMode == "counter")
@@ -1198,12 +1205,15 @@ public partial class ConversationEngine
         // A new variant of a product the catalog already has: name its siblings, so the seller sees the listings were kept apart.
         if (batch is null && !updated && variants.Count > 0)
             await ReplyAsync(seller, MessageTemplates.Get("variants.004", string.Join(", ", variants.Select(Formatters.ProductMatchLabel))), ct);
+    }
 
-        if (!showHowTo) return;
-        ctx!.ProductHowToShown = true;
-        // A new product sold by the piece: say which units suit this kind of shop, so a kg / set / pair / tola product isn't saved as pieces by accident.
-        if (Industry(seller).Units.Length > 0)
-            await ReplyAsync(seller, MessageTemplates.Get("commands.049", Industry(seller).ExampleUnit, string.Join(", ", Industry(seller).Units)), ct);
+    // Null where the shortcut bar would not show either (setup, an open question, buttons off), or when the text is too long for a button message.
+    private string? SavedProductButtonBody(Seller seller, Product product, string label)
+    {
+        if (!_features.ShortcutButtons || _batchReplies is not null) return null;
+        if (seller is not { OnboardingComplete: true, Session.State: ConversationState.Idle } || _turnCtx is not { ShortcutsOff: false }) return null;
+        var body = MessageTemplates.Get("product.saved", label, SavedProductRows(product)) + "\n\n" + MessageTemplates.Get("product.saved.next");
+        return body.Length <= MaxButtonBodyLength ? body : null;
     }
 
     /// <summary>
