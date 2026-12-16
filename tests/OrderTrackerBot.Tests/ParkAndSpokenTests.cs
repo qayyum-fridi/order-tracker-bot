@@ -713,6 +713,7 @@ public class ParkAndSpokenTests : IDisposable
     [Fact]
     public async Task SaveThatProduct_WithNoCardOpen_ShowsTheProductTypedEarlier_ForSaveOrCancel()
     {
+        _confirmProducts = true; // the typed line must wait on a Save card (and be cancelled), not be saved straight away
         var (db, type, _) = await ShopAsync();
         using var _db = db;
         const string typed = "Cotton Suit - 2400";
