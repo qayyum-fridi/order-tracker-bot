@@ -1510,7 +1510,7 @@ public partial class ConversationEngine
             // Replies are held while the named type is tried: a register sent as "Products" is then read as a ledger instead, without a failure message first.
             var held = _batchReplies = new List<string>();
             bool readFailed;
-            try { readFailed = await ApplyPictureLabelAsync(seller, session, ctx, pictureKind, pictureNote, media.Value, ct); }
+            try { readFailed = await ApplyPictureLabelAsync(seller, session, ctx, pictureKind, pictureNote, media.Value, ct, mediaId); }
             finally { _batchReplies = null; }
             if (readFailed && pictureKind == PictureLabels.Products && await TryReadAsLedgerAsync(seller, session, ctx, media.Value, ct))
                 held.Clear();
@@ -1566,6 +1566,11 @@ public partial class ConversationEngine
             SetState(session, priorState);
             await ReplyAsync(seller, MessageTemplates.Get("media.011"), ct);
         }
+        else if (analysis.LooksLikeLedger)
+        {
+            // A register page, not one customer's order: one vision call is enough. Offer the expense / ledger reads, never a price-list re-read or an order.
+            await AskLedgerPictureAsync(seller, ctx, mediaId, ct);
+        }
         else if (analysis.Order is null && analysis.Intent is "unclear" or "off_topic")
         {
             // Not an order or a payment receipt. A menu / price list is the usual case: read it as one, and when 3 or more priced rows come out, show them for YES.
@@ -1609,7 +1614,19 @@ public partial class ConversationEngine
     /// Three taps for an uncaptioned photo sent while idle. Labels stay in code (each one is read by PictureLabels: "naya" and "mein" are filler, "cancel" is Other),
     /// and each is at most 20 characters for WhatsApp.
     /// </summary>
-    internal static readonly string[] PhotoIdleButtons = { "📦 Naya product", "🧾 Order mein", "❌ Cancel" };
+    internal static readonly string[] PhotoIdleButtons = { "📦 Naya product", "🧾 Order mein", "💸 Kharcha" };
+
+    /// <summary>Taps for a picture that looks like a ledger page. Each is a type word PictureLabels reads ("kharcha" = expense, "hisaab" = ledger); at most 20 characters.</summary>
+    internal static readonly string[] LedgerPhotoButtons = { "💸 Kharcha", "📒 Hisaab" };
+
+    /// <summary>The page is a multi-entry register: say so, keep the picture for one tap, and save nothing.</summary>
+    private async Task AskLedgerPictureAsync(Seller seller, SessionContextData ctx, string mediaId, CancellationToken ct)
+    {
+        if (!string.IsNullOrEmpty(mediaId)) RememberPicture(ctx, mediaId);
+        var body = MessageTemplates.Get("voice-confirm.060");
+        _lastReply = body;
+        await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, body, LedgerPhotoButtons, ct);
+    }
 
     private async Task SendPhotoIdleButtonsAsync(string phone, string body, CancellationToken ct)
     {

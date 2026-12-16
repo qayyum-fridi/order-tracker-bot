@@ -75,7 +75,7 @@ public partial class ConversationEngine
             if (media is null) { failed++; continue; }
             if (kind == PictureLabels.Order)
             {
-                await ApplyPictureLabelAsync(seller, session, ctx, kind, "", media.Value, ct);
+                await ApplyPictureLabelAsync(seller, session, ctx, kind, "", media.Value, ct, id);
                 return true;
             }
             if (kind == PictureLabels.Ledger)
@@ -94,7 +94,7 @@ public partial class ConversationEngine
     /// <summary>One labelled picture (its caption named the type): read it and add the result to the steps waiting for YES.</summary>
     /// <returns>True when the picture was read for a type that needs a reading and nothing usable came out of it.</returns>
     private async Task<bool> ApplyPictureLabelAsync(Seller seller, ConversationSession session, SessionContextData ctx, string kind, string note,
-        (byte[] Bytes, string MimeType) media, CancellationToken ct)
+        (byte[] Bytes, string MimeType) media, CancellationToken ct, string? mediaId = null)
     {
         if (kind == PictureLabels.Other)
         {
@@ -109,6 +109,11 @@ public partial class ConversationEngine
             var catalog = await LoadCatalogAsync(seller, ct);
             var analysis = await _ai.AnalyzeImageAsync(AiContext(seller, catalog), new AiImageInput(media.Bytes, media.MimeType, string.IsNullOrWhiteSpace(note) ? "order" : note), ct);
             if (analysis.Receipt is { Amount: > 0 } receipt) await StartReceiptMatchAsync(seller, session, ctx, receipt, ct);
+            else if (LooksLikeRegisterPage(analysis))
+            {
+                // Many unrelated rows and no customer: this is a ledger page, not one order. Nothing is saved; the seller picks what to read.
+                await AskLedgerPictureAsync(seller, ctx, mediaId ?? "", ct);
+            }
             else await HandleAnalysisAsync(seller, session, ctx, analysis, catalog, fromScreenshot: true, ct);
             return false;
         }
@@ -139,6 +144,13 @@ public partial class ConversationEngine
         await ParkPictureStepsAsync(seller, session, ctx, kind, step is null ? new List<string>() : new List<string> { step }, step is null ? 1 : 0, ct, doubtful);
         return step is null;
     }
+
+    /// <summary>A picture read as an order that is really a register page: the reader said so, or it found many item rows and no customer name or phone.</summary>
+    internal static bool LooksLikeRegisterPage(AiMessageAnalysis analysis) =>
+        analysis.LooksLikeLedger
+        || (analysis.Order is { } o && o.Items.Count > MaxItemsWithoutCustomer && string.IsNullOrWhiteSpace(o.CustomerName) && string.IsNullOrWhiteSpace(o.Phone));
+
+    private const int MaxItemsWithoutCustomer = 3;
 
     private static bool CanParkPictureSteps(ConversationSession session, SessionContextData ctx) =>
         session.State == ConversationState.Idle
