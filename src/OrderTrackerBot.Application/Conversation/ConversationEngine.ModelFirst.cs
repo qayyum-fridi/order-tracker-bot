@@ -29,7 +29,7 @@ public partial class ConversationEngine
     /// These take the rule path, so they answer in well under a second.
     /// </summary>
     internal static bool SkipsModelFirst(string message, bool fromVoice = false) =>
-        IsExactCommand(message) || (!fromVoice && (PlainAmount.IsMatch(message.Trim()) || FixedMenuWords.Contains(message.Trim())));
+        IsExactCommand(message) || CommandParser.IsExactHowTo(message) || (!fromVoice && (PlainAmount.IsMatch(message.Trim()) || FixedMenuWords.Contains(message.Trim())));
 
     /// <summary>Menu and report words typed as-is. Rule matches that the understanding call may correct, so they are listed here.</summary>
     private static readonly HashSet<string> FixedMenuWords = new(StringComparer.OrdinalIgnoreCase)

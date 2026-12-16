@@ -1625,6 +1625,11 @@ public static class CommandParser
     }
 
     private static readonly Regex HowTo =new(@"^(?:add|new|create|make)\s+(discount|product|payment|loyalty|tracking)s?$", Opts);
+
+    /// <summary>"add product" typed or tapped ("🛍️ Add product"): a how-to found by the anchored syntax, not by the loose how-to rules.</summary>
+    internal static bool IsExactHowTo(string message) =>
+        TryParse(message) is { Kind: CommandKind.HowTo }
+        && HowTo.IsMatch(LeadingSymbols.Replace(InputTextNormalizer.Normalize(message).Trim(), "").Trim());
     // Spoken/Roman Urdu "[ek HBL 50 ka] discount naya bana dein" / "ڈسکاؤنٹ نیا بنا دیں": same as "create discount" with no details.
     private static readonly Regex NaturalCreateDiscount = new(
         @"^(?:[^\n,:]{0,40}?\s)?(?:(?:naya|nya|new|نیا)\s+)?(?:discount|ڈسکاؤنٹ)\s+(?:(?:naya|nya|new|نیا)\s+)?(?:bana\w*(?:\s+(?:do|dein|den|dijiye|karo))?|add\s+kar\w*|بنا\w*(?:\s*(?:دیں|دو))?)[.!۔\s]*$", Opts);

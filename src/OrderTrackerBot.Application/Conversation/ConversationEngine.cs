@@ -993,6 +993,8 @@ public partial class ConversationEngine
     private async Task<bool> LooseRuleMatchIsWrongAsync(ParsedCommand command, string message, CancellationToken ct)
     {
         if (!LooseRuleKinds.Contains(command.Kind) && !(_features.RuleSecondOpinionReports && ReadOnlyReportKinds.Contains(command.Kind))) return false;
+        // HowTo is a loose kind, but "add product" (the button) is exact syntax: the AI read it as "show the catalog".
+        if (CommandParser.IsExactHowTo(message)) return false;
         if (message.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length < LooseRuleMinWords)
         {
             // Too short for the AI check (fewer than LooseRuleMinWords words): only recorded (with the text, Features:TurnLog) so the owner can see which short phrases the loose rules take.
