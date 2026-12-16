@@ -180,7 +180,7 @@ public class WhatsAppWebhookPayload
         }
     }
 
-    private static readonly HashSet<string> UnsupportedMediaTypes = new() { "video", "sticker" };
+    private static readonly HashSet<string> UnsupportedMediaTypes = new() { "video", "sticker", "location", "contacts" };
 
     /// <summary>Voice notes, screenshots and other media the bot can't read yet — the seller still deserves a reply.</summary>
     public IEnumerable<(string From, string Type, string? MessageId)> ExtractUnsupportedMessages()

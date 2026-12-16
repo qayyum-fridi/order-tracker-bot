@@ -28,6 +28,21 @@ public class VoiceNoteTests
         Assert.Equal("sticker", Assert.Single(payload.ExtractUnsupportedMessages()).Type);
     }
 
+    // Every type the bot cannot read still gets a reply; a reaction (an emoji on an earlier message) stays silent.
+    [Theory]
+    [InlineData("video", true)]
+    [InlineData("sticker", true)]
+    [InlineData("location", true)]
+    [InlineData("contacts", true)]
+    [InlineData("reaction", false)]
+    public void Payload_MessageTypesTheBotCannotRead_AreUnsupported(string type, bool unsupported)
+    {
+        var json = """{"entry":[{"changes":[{"value":{"messages":[{"from":"923001234567","id":"wamid.X","type":"TYPE"}]}}]}]}""".Replace("TYPE", type);
+        var payload = JsonSerializer.Deserialize<WhatsAppWebhookPayload>(json)!;
+
+        Assert.Equal(unsupported, payload.ExtractUnsupportedMessages().Any());
+    }
+
     private sealed class FakeTranscriptionApi(HttpStatusCode status, string body) : HttpMessageHandler
     {
         public string? RequestBody { get; private set; }
