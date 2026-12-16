@@ -278,6 +278,17 @@ public class TurnDecisionTests
         Assert.Contains("save", ConversationEngine.GuidanceFor(ConversationState.Idle, new SessionContextData { PendingProductJson = "[]" }, ready));
     }
 
+    // Live 10:09 PM: a long sentence about the open card ended in "سیو کرو" and got no answer.
+    [Theory]
+    [InlineData("یہ پروڈکٹ جو بھی ابھی میرے سامنے کھلا ہے اس کو سیو کرو۔", "yes")]
+    [InlineData("is product ko save kar do", "yes")]
+    [InlineData("اسے سیو نہیں کرنا", null)]
+    [InlineData("save mat karo", null)]
+    [InlineData("اس کو سیو کرو قیمت 3000", null)]
+    [InlineData("kuch aur likho", null)]
+    public void SpokenProductAnswer_ReadsALongSaveSentence_ButNotARefusalOrAFigure(string transcript, string? expected) =>
+        Assert.Equal(expected, ConversationEngine.SpokenProductAnswer(transcript));
+
     [Theory]
     [InlineData("حصے سیو کر دو.", "yes")]
     [InlineData("اسے سیو کر دو", "yes")]

@@ -711,6 +711,25 @@ public class ParkAndSpokenTests : IDisposable
     }
 
     [Fact]
+    public async Task SaveThatProduct_WithNoCardOpen_ShowsTheProductTypedEarlier_ForSaveOrCancel()
+    {
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        const string typed = "Cotton Suit - 2400";
+        const string ask = "پہلے پروڈکٹ کو سیو کرنا ہے";
+        _model[ask] = new TurnAction { Action = TurnAction.AddProduct, Products = { new AiNewProduct { Name = "Cotton Suit", Price = 1200 } } };
+
+        await type(typed);
+        await type("cancel");
+        _sent.Clear();
+        await type(ask);
+
+        Assert.DoesNotContain(_sent, m => m.Contains("1200") || m.StartsWith("Abhi koi product draft mein nahi hai."));
+        Assert.Contains(_sent, m => m.Contains("Cotton Suit") && m.Contains("2,400"));
+        Assert.False(await db.Products.AnyAsync(p => p.Name == "Cotton Suit"));
+    }
+
+    [Fact]
     public async Task AFigureThatCannotBeRepaired_IsAskedAbout_NotOfferedForYes()
     {
         var (db, type, _) = await ShopAsync();

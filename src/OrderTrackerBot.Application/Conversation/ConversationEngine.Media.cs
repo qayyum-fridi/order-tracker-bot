@@ -620,8 +620,15 @@ public partial class ConversationEngine
         if (CommandParser.IsAffirmative(text) || CommandParser.ProductSaveYes.IsMatch(text)) return "yes";
         if (CommandParser.IsNegative(text)) return "no";
         if (PendingPriceOrStock.IsMatch(text)) return text; // "price 3800": runs as typed, so the corrected product is shown again
-        return TryLocalYesNo(transcript, out var step) ? step : null;
+        if (TryLocalYesNo(transcript, out var step)) return step;
+        // A longer sentence about the card in front of them ("یہ پروڈکٹ جو ابھی کھلا ہے اس کو سیو کرو"): the save verb, with no refusal and no figure, is the answer.
+        // Only the product screen reads it (a product save is not money-changing); a figure or a refusal word sends it to the normal reading.
+        return text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length <= 14 && !text.Any(char.IsDigit)
+            && SpokenSaveVerb.IsMatch(text) && !SpokenRefusal.IsMatch(text) ? "yes" : null;
     }
+
+    private static readonly Regex SpokenSaveVerb = new(@"(?:سیو|محفوظ|save)\s*(?:کر|kar)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex SpokenRefusal = new(@"نہیں|مت\b|نہ\s|کینسل|منسوخ|ڈیلیٹ|ہٹا|\b(?:nahi|nahin|mat|cancel|delete|remove|na)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static bool TryLocalYesNo(string transcript, out string step)
     {

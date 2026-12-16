@@ -808,6 +808,13 @@ public partial class ConversationEngine
             // The seller said no figure at all: the figure the model came up with is not theirs, so it is never echoed back ("saaf nahi mili: 1200").
             if (SaidNumbers(message).Count == 0)
             {
+                // "Pehle product ko save karna hai": with no card open, the product typed a moment ago is shown for Save / Cancel. Nothing is saved here.
+                if (action.Action == TurnAction.AddProduct && ctx.PendingProductJson is null && !HasUnsavedWork(session.State, ctx)
+                    && await RecentUnsavedProductLinesAsync(seller, ct) is { } recovered)
+                {
+                    await AskProductConfirmationAsync(seller, ctx, recovered, ct);
+                    return true;
+                }
                 await ReplyAsync(seller, action.Action == TurnAction.AddProduct
                     ? MessageTemplates.Get("model-product.nodraft", IndustryProfiles.Resolve(seller.BusinessType).CostLine)
                     : MessageTemplates.Get("model-amount.002"), ct);
