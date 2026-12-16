@@ -70,6 +70,7 @@ public class WhatsAppSender : IWhatsAppSender
             return;
         }
 
+        var titles = TapIcons.DecorateButtons(buttonLabels);
         var ok = await PostAsync(toPhoneNumber, bodyText, new SendInteractiveRequest
         {
             To = toPhoneNumber,
@@ -80,7 +81,11 @@ public class WhatsAppSender : IWhatsAppSender
                 {
                     Buttons = buttonLabels.Take(3).Select((label, i) => new InteractiveButton
                     {
-                        Reply = new InteractiveReply { Id = $"btn_{i + 1}", Title = label.Length > 20 ? label[..20] : label }
+                        Reply = new InteractiveReply
+                        {
+                            Id = titles[i] == label ? $"btn_{i + 1}" : TapIcons.LabelIdPrefix + label,
+                            Title = titles[i].Length > 20 ? titles[i][..20] : titles[i]
+                        }
                     }).ToList()
                 }
             }
@@ -106,14 +111,14 @@ public class WhatsAppSender : IWhatsAppSender
                 Body = new InteractiveText { Text = bodyText },
                 Action = new ListAction
                 {
-                    Button = buttonLabel.Length > 20 ? buttonLabel[..20] : buttonLabel,
+                    Button = TapIcons.Decorate(buttonLabel, 20),
                     Sections = sections.Select(s => new ListSection
                     {
                         Title = s.Title.Length > 24 ? s.Title[..24] : s.Title,
                         Rows = s.Rows.Select(r => new ListRow
                         {
                             Id = r.Id,
-                            Title = r.Title.Length > 24 ? r.Title[..24] : r.Title
+                            Title = TapIcons.Decorate(r.Title.Length > 24 ? r.Title[..24] : r.Title, 24)
                         }).ToList()
                     }).ToList()
                 }

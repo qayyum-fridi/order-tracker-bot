@@ -44,6 +44,10 @@ public class LanguageSetTests : IDisposable
     [Theory]
     [InlineData("change language")]
     [InlineData("language")]
+    [InlineData("zaban badlein")]
+    [InlineData("zabaan badlein")]
+    [InlineData("zaban badlo")]
+    [InlineData("زبان بدلیں")]
     public void NoLanguageNamed_KeepsThePicker(string message)
     {
         var parsed = CommandParser.TryParse(message);

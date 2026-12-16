@@ -72,7 +72,11 @@ public class WhatsAppWebhookPayload
 
     public class InboundButtonReply
     {
+        [JsonPropertyName("id")] public string? Id { get; set; }
         [JsonPropertyName("title")] public string? Title { get; set; }
+
+        /// <summary>The label the bot sent: a button shown with an added icon carries it in its id.</summary>
+        public string? Label => Id?.StartsWith(TapIcons.LabelIdPrefix, StringComparison.Ordinal) == true ? Id[TapIcons.LabelIdPrefix.Length..] : Title;
     }
 
     public class InboundText
@@ -101,7 +105,7 @@ public class WhatsAppWebhookPayload
             if (message.Type == "text" && message.From is not null && message.Text?.Body is not null)
                 yield return (message.From, message.Text.Body, message.Id);
             else if (message.Type == "interactive" && message.From is not null && message.Interactive?.ButtonReply?.Title is not null)
-                yield return (message.From, message.Interactive.ButtonReply.Title, message.Id);
+                yield return (message.From, message.Interactive.ButtonReply.Label!, message.Id);
             else if (message.Type == "interactive" && message.From is not null && message.Interactive?.ListReply?.Id is not null)
                 yield return (message.From, message.Interactive.ListReply.Id, message.Id);
         }
