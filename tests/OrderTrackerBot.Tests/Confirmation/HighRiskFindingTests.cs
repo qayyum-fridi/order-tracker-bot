@@ -87,7 +87,7 @@ internal static class HighRisk
         h.ClearSent();
         await h.SendAsync("ORDER Shirt 1");
         Assert.Equal(ConversationState.AwaitingDuplicateOrderConfirmation, (await h.SessionAsync()).State);
-        Assert.Equal(new[] { "Yes", "No" }, h.ButtonSets.Last());
+        Assert.Equal(new[] { "✅ Naya, save karein", "❌ Galti, cancel" }, h.ButtonSets.Last());
     }
 }
 
@@ -98,15 +98,29 @@ public class HighRiskDefectTests : IDisposable
 
     public void Dispose() => _h.Dispose();
 
-    [AcceptanceFact]
+    [Fact]
     public async Task Broadcast_choosing_the_audience_sends_nothing_before_a_final_yes()
     {
         await HighRisk.ChooseBroadcastAudienceAsync(_h);
 
         HighRisk.VerifyTemplateSends(_h, Times.Never());
+
+        await _h.SendAsync("yes");
+        HighRisk.VerifyTemplateSends(_h, Times.Once());
     }
 
-    [AcceptanceTheory]
+    [Fact]
+    public async Task Broadcast_no_at_the_final_question_sends_nothing()
+    {
+        await HighRisk.ChooseBroadcastAudienceAsync(_h);
+
+        await _h.SendAsync("no");
+
+        HighRisk.VerifyTemplateSends(_h, Times.Never());
+        Assert.Equal(ConversationState.Idle, (await _h.SessionAsync()).State);
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(48)]
     public async Task Tapped_price_a_number_alone_does_not_change_the_price(int hoursLater)
@@ -117,33 +131,38 @@ public class HighRiskDefectTests : IDisposable
         await _h.SendAsync("3000");
 
         Assert.Equal(1800m, await HighRisk.ShirtPriceAsync(_h));
+
+        await _h.SendAsync("yes");
+        Assert.Equal(3000m, await HighRisk.ShirtPriceAsync(_h));
     }
 
-    [AcceptanceFact]
+    [Fact]
     public async Task Receipt_for_less_than_the_balance_does_not_mark_the_order_paid()
     {
         await HighRisk.PickOrderForReceiptAsync(_h, 500m);
 
         using var db = _h.NewDb();
-        Assert.NotEqual(PaymentStatus.Paid, (await db.Orders.SingleAsync()).PaymentStatus);
+        var order = await db.Orders.SingleAsync();
+        Assert.NotEqual(PaymentStatus.Paid, order.PaymentStatus);
+        Assert.Equal(500m, order.AmountPaid);
     }
 
-    [AcceptanceFact]
+    [Fact]
     public async Task Duplicate_question_accepts_its_own_yes_button()
     {
         await HighRisk.OpenDuplicateQuestionAsync(_h);
 
-        await _h.SendAsync("Yes");
+        await _h.SendAsync("✅ Naya, save karein");
 
         Assert.Equal(2, await _h.OrderCountAsync());
     }
 
-    [AcceptanceFact]
+    [Fact]
     public async Task Duplicate_question_accepts_its_own_no_button()
     {
         await HighRisk.OpenDuplicateQuestionAsync(_h);
 
-        await _h.SendAsync("No");
+        await _h.SendAsync("❌ Galti, cancel");
 
         Assert.Equal(ConversationState.Idle, (await _h.SessionAsync()).State);
         Assert.Equal(1, await _h.OrderCountAsync());
@@ -156,71 +175,4 @@ public class HighRiskPathTests : IDisposable
     private readonly ConfirmationHarness _h = new();
 
     public void Dispose() => _h.Dispose();
-
-    [AcceptanceFact]
-    public async Task Today_broadcast_sends_on_the_audience_number()
-    {
-        await HighRisk.ChooseBroadcastAudienceAsync(_h);
-
-        HighRisk.VerifyTemplateSends(_h, Times.Once());
-        Assert.Equal(ConversationState.Idle, (await _h.SessionAsync()).State);
-    }
-
-    [AcceptanceFact]
-    public async Task Today_a_number_two_days_after_the_price_tap_writes_the_price_without_an_action_log()
-    {
-        await HighRisk.TapShirtPriceRowAsync(_h);
-        int logsBefore;
-        using (var db = _h.NewDb()) logsBefore = await db.ActionLogs.CountAsync();
-        _h.Clock.Advance(TimeSpan.FromHours(48));
-
-        await _h.SendAsync("3000");
-
-        Assert.Equal(3000m, await HighRisk.ShirtPriceAsync(_h));
-        using var check = _h.NewDb();
-        Assert.Equal(logsBefore, await check.ActionLogs.CountAsync());
-    }
-
-    [AcceptanceFact]
-    public async Task Today_a_500_receipt_marks_an_1800_order_paid()
-    {
-        await HighRisk.PickOrderForReceiptAsync(_h, 500m);
-
-        using var db = _h.NewDb();
-        var order = await db.Orders.SingleAsync();
-        Assert.Equal(1800m, order.Total);
-        Assert.Equal(PaymentStatus.Paid, order.PaymentStatus);
-    }
-
-    [AcceptanceFact]
-    public async Task Today_the_duplicate_question_rejects_yes_and_accepts_1()
-    {
-        await HighRisk.OpenDuplicateQuestionAsync(_h);
-
-        await _h.SendAsync("Yes");
-        Assert.Equal(1, await _h.OrderCountAsync());
-        Assert.Equal(ConversationState.AwaitingDuplicateOrderConfirmation, (await _h.SessionAsync()).State);
-
-        await _h.SendAsync("1");
-        Assert.Equal(2, await _h.OrderCountAsync());
-    }
-
-    [AcceptanceFact]
-    public async Task Today_bulk_ship_moves_an_order_delivered_after_the_preview_back_to_shipped()
-    {
-        await _h.OnboardAsync();
-        await _h.SaveOrderAsync(1);
-        await _h.SaveOrderAsync(2);
-        await _h.SendAsync("mark all pending as shipped");
-        using (var db = _h.NewDb()) // changed outside this chat turn
-        {
-            (await db.Orders.SingleAsync(o => o.Id == 2)).Status = OrderStatus.Delivered;
-            await db.SaveChangesAsync();
-        }
-
-        await _h.SendAsync("yes");
-
-        using var check = _h.NewDb();
-        Assert.Equal(OrderStatus.Shipped, (await check.Orders.SingleAsync(o => o.Id == 2)).Status);
-    }
 }

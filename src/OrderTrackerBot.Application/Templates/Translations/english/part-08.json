@@ -65,6 +65,7 @@
   "campaigns.001": "Which channel should it be sent on?",
   "campaigns.002": "Okay, the promotion was not sent.",
   "campaigns.003": "How many customers should receive it?\n\n1️⃣ All ({0} customers)\n2️⃣ Repeat customers only ({1})\n3️⃣ Inactive for 30 days ({2})",
+  "campaigns.confirm": "This message will go to {0} customers:\n\n{1}\n\nSend it? Type YES or NO.",
   "campaigns.004": "Okay, the promotion was not sent. Try again with: \"broadcast: naya stock aa gaya\"",
   "campaigns.005": "There is no customer (with a phone number) in this group.",
   "campaigns.006": "✅ Sent to {0} customers:\n{1}\n\nSee the details with \"campaign status\".",

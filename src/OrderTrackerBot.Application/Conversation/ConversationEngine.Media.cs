@@ -1594,13 +1594,16 @@ public partial class ConversationEngine
         SetState(session, ConversationState.Idle);
         if (order is null) { ClearReceipt(ctx); return; }
 
-        MarkFullyPaid(seller, order);
+        var part = ctx.ReceiptAmount is { } received && received < OrderMoney.Balance(order) ? received : (decimal?)null;
+        if (part is { } paid) { LogPaymentChange(seller, order); order.AmountPaid += paid; }
+        else MarkFullyPaid(seller, order);
         if (order.PaymentMethod != OrderPaymentMethod.Gateway) order.PaymentMethod = OrderPaymentMethod.Manual;
         if (ctx.ReceiptTransactionId is { } tid)
             order.Notes = string.IsNullOrWhiteSpace(order.Notes) ? $"TID: {tid}" : $"{order.Notes} | TID: {tid}";
 
         await ReplyAsync(seller,
-            MessageTemplates.Get("media.008", order.Id, Formatters.Money(ctx.ReceiptAmount ?? order.Total), (ctx.ReceiptProvider is null ? "" : $", {ctx.ReceiptProvider}")), ct);
+            part is { } got ? MessageTemplates.Get("media.receipt.partial", order.Id, Formatters.Money(got), Formatters.Money(OrderMoney.Balance(order)))
+            : MessageTemplates.Get("media.008", order.Id, Formatters.Money(ctx.ReceiptAmount ?? order.Total), (ctx.ReceiptProvider is null ? "" : $", {ctx.ReceiptProvider}")), ct);
         ClearReceipt(ctx);
     }
 

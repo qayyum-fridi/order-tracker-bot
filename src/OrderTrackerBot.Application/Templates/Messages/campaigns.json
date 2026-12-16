@@ -2,6 +2,7 @@
   "campaigns.001": "Konse channel se bhejna hai?",
   "campaigns.002": "Theek hai, promotion nahi bheja.",
   "campaigns.003": "Kitne customers ko bhejna hai?\n\n1️⃣ Sab ({0} customers)\n2️⃣ Sirf repeat customers ({1})\n3️⃣ 30 din se inactive ({2})",
+  "campaigns.confirm": "Yeh message {0} customers ko jayega:\n\n{1}\n\nBhej doon? YES ya NO likhein.",
   "campaigns.004": "Theek hai, promotion nahi bheja. Dobara: \"broadcast: naya stock aa gaya\"",
   "campaigns.005": "Is group mein koi customer (phone ke saath) nahi hai.",
   "campaigns.006": "✅ {0} customers ko bheja gaya:\n{1}\n\n\"campaign status\" se detail dekhein.",

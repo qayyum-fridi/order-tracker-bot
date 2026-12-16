@@ -894,11 +894,14 @@ public static class CommandParser
     private static readonly Regex ExpenseSpentOn = new(@"^(?:(?:aaj|kal)\s+)?(?<note>[^\d,:]{2,60}?)\s+(?:ke|ka|ki|pe|par|mein)\s+" + WordMoney + @"\s+" + SpendVerb + "$", Opts);
     private static readonly Regex ExpenseSpentVerb = new(@"^(?:(?:aaj|kal)\s+)?(?<note>[^\d,:]{2,60}?)\s+" + WordMoney + @"\s+" + SpendVerb + "$", Opts);
     private static readonly Regex ExpenseNounGiven = new(@"^(?:(?:aaj|kal)\s+)?(?<note>" + ExpenseNouns + @"(?:\s+[^\d,:]{1,30})?)\s+" + WordMoney + @"(?:\s+(?:" + WordGive + @"|paid))?$", Opts);
+    // "Chai - 150" is how a product is typed, and these words are also things a shop sells. Rent and bills ("kiraya - 15000", "pani ka bill - 500") stay spending.
+    private static readonly Regex SellableProductLine = new(@"^(?:petrol|diesel|gas|internet|wifi|rickshaw|chai|pani|packaging|mobile\s+load)\b(?![^\d]*\bbill\b)[^\d,:]*[-–=]\s*(?:rs\.?\s*)?\d[\d,.]*$", Opts);
     private static readonly Regex ExpenseAmountKharcha = new(@"^" + WordMoney + @"\s+(?:ka|ki|ke)\s+(?:kharcha|kharch)\s+(?:tha\s+|hua\s+|hai\s+)?(?<note>[^\d].*)$", Opts);
     private static readonly Regex PersonParticle = new(@"\s(?:ko|ka|ki|ke|se|ne|کو)$", Opts);
 
     private static ParsedCommand? TryParseExpenseNatural(string message)
     {
+        if (SellableProductLine.IsMatch(message)) return null;
         foreach (var rx in new[] { ExpenseSpentOn, ExpenseSpentVerb, ExpenseNounGiven, ExpenseAmountKharcha })
         {
             var m = rx.Match(message);

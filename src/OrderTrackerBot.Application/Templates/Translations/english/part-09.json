@@ -52,6 +52,7 @@
   "media.005": "{0}\n\nWhich order does it match?",
   "media.006": "Okay, nothing was marked.",
   "media.007": "Choose the order (tap a button or write the order number), or \"cancel\".",
+  "media.receipt.partial": "✅ Order #{0}: {1} received. {2} is still due, so the order is not PAID yet.",
   "media.008": "✅ Order #{0} marked PAID ({1}{2}).",
   "media.010": "⚠️ The picture could not be downloaded. Please send it again.",
   "media.011": "⚠️ There is a problem reading pictures right now. Please send it again in a little while, or type the order.",

@@ -354,10 +354,12 @@ public partial class ConversationEngine
                 // One product per line ("Lawn Suit - 3500, cost 2400"); a line the product parser would not accept is left out, so the rest still go in together.
                 var lines = reading.Products
                     .Select(ProductPictureLine).OfType<string>()
-                    .Where(l => CommandParser.TryParse(l)?.Kind == CommandKind.AddProduct)
+                    // Asked of the product-line parser, not the command parser: "Chai - 150" alone is also how an expense is typed.
+                    .Where(l => CommandParser.TryParseProductLine(l, out ProductLine? _))
                     .Take(60).ToList();
                 if (lines.Count == 0) return null;
                 step = string.Join("\n", lines);
+                if (lines.Count == 1 && CommandParser.TryParse(step)?.Kind != CommandKind.AddProduct) step = "add product: " + step;
                 expected = lines.Count == 1 ? CommandKind.AddProduct : CommandKind.AddProductsBulk;
                 break;
             case PictureLabels.Customer:

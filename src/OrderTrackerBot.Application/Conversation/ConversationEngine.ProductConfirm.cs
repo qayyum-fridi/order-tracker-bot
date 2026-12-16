@@ -229,6 +229,14 @@ public partial class ConversationEngine
             if (correction.VariantsInSheet) await ReplyAsync(seller, MessageTemplates.Get("commands.054"), ct);
             return true;
         }
+        // "ok" or a thumb is neither a yes nor a no: the product keeps waiting and is shown again, on the same clock.
+        if (CommandParser.IsAcknowledgement(answer) && seller.Session!.State == ConversationState.Idle)
+        {
+            var askedAt = ctx.PendingProductAskedAt;
+            await AskProductConfirmationAsync(seller, ctx, pending, ct);
+            ctx.PendingProductAskedAt = askedAt;
+            return true;
+        }
         // A yes / no in other words ("bilkul save kar dijiye", "is ko rehne dijiye"): read by the AI, which must quote words that are in the message.
         // A product save is harmless to undo, so the AI's yes is accepted here (it is not for order writes: ExplicitYesStates).
         ctx.PendingProductJson = JsonSerializer.Serialize(pending); // the reader and the situation text it sends need the waiting product
