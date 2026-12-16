@@ -445,4 +445,4 @@ For every failure write: case number, screenshot, what you sent, what the bot sa
 - Run on a local bot (2026-12-16, no OpenAI key): onboarding A0.1-A0.6, product preview and save, price-0 refusal, `catalog`, `stock`, expense and undo, "order not found" replies, D1.1-D1.4, D2.1-D2.4, D4.5.
 - Read from the code, not run: voice length limits, duplicate voice note, 20-minute draft expiry, hourly and 5 MB media limits, question-caption photos, receipt screenshots being off.
 - **Not run before you:** everything that needs the AI (free-text orders, what voice hears, what images read). That is what this manual test is for.
-- Already known to be wrong today: `aaj ka hisaab` suggests `drawer open 5000` although drawer is off.
+- Fixed in `1e95faf` (after that local run): `aaj ka hisaab` suggested `drawer open 5000` although drawer is off. Covered by `DailyShopOperationsTests.AajKaHisaab_DoesNotSuggestTheDrawer_WhichIsCutFromTheMvp`.

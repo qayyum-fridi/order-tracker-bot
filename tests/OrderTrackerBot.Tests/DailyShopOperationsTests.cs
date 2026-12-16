@@ -91,6 +91,18 @@ public class DailyShopOperationsTests : IDisposable
     }
 
     [Fact]
+    public async Task AajKaHisaab_DoesNotSuggestTheDrawer_WhichIsCutFromTheMvp()
+    {
+        var (db, say) = await ShopAsync();
+        using var _ = db;
+
+        await say("aaj ka hisaab");
+
+        Has(m => m.Contains("Kharcha: koi nahi"));   // the day summary itself was sent
+        Assert.DoesNotContain(_sent, m => m.Contains("drawer", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public async Task PartPayment_IsAppliedToTheOldestOrderFirst()
     {
         var (db, say) = await ShopAsync();
