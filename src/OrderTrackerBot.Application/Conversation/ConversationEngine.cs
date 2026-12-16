@@ -86,6 +86,7 @@ public partial class ConversationEngine
         _semantics = semantics ?? new Semantics.SemanticIndex(ai);
         _turn = new MessageLoggingSender(sender, db);
         _sender = _translator = new TranslatingSender(_turn, ai);
+        _turn.Restore = _translator.RestoreButtonLabel;
         _founderAlerts = founderAlerts;
         _billing = billing ?? new BillingOptions();
         _media = media;
@@ -1063,6 +1064,22 @@ public partial class ConversationEngine
 
         /// <summary>What this turn sent: any message at all, and whether one already carried tappable options.</summary>
         public int Sent { get; private set; }
+        /// <summary>Set while <see cref="RunTurnAsync"/> runs: told what kind of taps each sent message carries.</summary>
+        public PromptScope? Scope { get; set; }
+
+        /// <summary>A translated label back to the label the engine wrote.</summary>
+        public Func<string, string> Restore { get; set; } = value => value;
+
+        private void NoteTaps(string phone, IEnumerable<string> values)
+        {
+            if (Scope is not { } scope || !scope.AppliesTo(phone)) return;
+            foreach (var value in values)
+            {
+                var kind = ClassifyTap(Restore(value));
+                scope.SentAnswers |= kind == TapKind.Answer;
+                scope.SentCommands |= kind == TapKind.Command;
+            }
+        }
         public bool Interactive { get; private set; }
         public void Reset() { Sent = 0; Interactive = false; }
 
@@ -1082,6 +1099,7 @@ public partial class ConversationEngine
         public Task SendListMessageAsync(string toPhoneNumber, string bodyText, string buttonLabel, IReadOnlyList<MenuSection> sections, CancellationToken cancellationToken = default)
         {
             Log(toPhoneNumber, bodyText, interactive: true);
+            NoteTaps(toPhoneNumber, sections.SelectMany(s => s.Rows).Select(r => r.Id));
             return _inner.SendListMessageAsync(toPhoneNumber, bodyText, buttonLabel, sections, cancellationToken);
         }
 
@@ -1094,6 +1112,7 @@ public partial class ConversationEngine
         public Task SendButtonsMessageAsync(string toPhoneNumber, string bodyText, IReadOnlyList<string> buttonLabels, CancellationToken cancellationToken = default)
         {
             Log(toPhoneNumber, $"{bodyText} [{string.Join(" | ", buttonLabels)}]", interactive: true);
+            NoteTaps(toPhoneNumber, buttonLabels);
             return _inner.SendButtonsMessageAsync(toPhoneNumber, bodyText, buttonLabels, cancellationToken);
         }
 

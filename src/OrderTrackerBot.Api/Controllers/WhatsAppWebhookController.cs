@@ -2,8 +2,6 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using OrderTrackerBot.Application.Abstractions;
-using OrderTrackerBot.Application.Templates;
 using OrderTrackerBot.Infrastructure.WhatsApp;
 
 namespace OrderTrackerBot.Api.Controllers;
@@ -21,14 +19,9 @@ public class WhatsAppWebhookController : ControllerBase
     private readonly ILogger<WhatsAppWebhookController> _logger;
     private readonly WebhookInbox _inbox;
     private readonly IHostEnvironment _environment;
-    private readonly PromptTracker? _prompts;
-    private readonly IWhatsAppSender? _sender;
 
-    public WhatsAppWebhookController(IOptions<WhatsAppOptions> options, ILogger<WhatsAppWebhookController> logger, WebhookInbox inbox, IHostEnvironment environment,
-        PromptTracker? prompts = null, IWhatsAppSender? sender = null)
+    public WhatsAppWebhookController(IOptions<WhatsAppOptions> options, ILogger<WhatsAppWebhookController> logger, WebhookInbox inbox, IHostEnvironment environment)
     {
-        _prompts = prompts;
-        _sender = sender;
         _inbox = inbox;
         _options = options.Value;
         _logger = logger;
@@ -85,7 +78,7 @@ public class WhatsAppWebhookController : ControllerBase
 
         var messages = new List<WebhookMessage>();
         foreach (var (from, text, id) in payload.ExtractTextMessages())
-            messages.Add(new WebhookMessage(IdOrNew(id), WebhookMessageKind.Text, from, Text: text));
+            messages.Add(new WebhookMessage(IdOrNew(id), WebhookMessageKind.Text, from, Text: text, TapPromptId: id is null ? null : payload.TapPromptIdOf(id)));
         foreach (var (from, mediaId, caption, id) in payload.ExtractImageMessages())
             messages.Add(new WebhookMessage(IdOrNew(id), WebhookMessageKind.Image, from, MediaId: mediaId, Caption: caption));
         foreach (var (from, mediaId, id) in payload.ExtractAudioMessages())
@@ -104,13 +97,6 @@ public class WhatsAppWebhookController : ControllerBase
             if (original.Text is { Length: > MaxTextLength })
             {
                 _logger.LogWarning("Dropped a text message of {Length} characters from {From}; WhatsApp allows {Max}.", original.Text.Length, original.From, MaxTextLength);
-                continue;
-            }
-            // A tap on a button of an older message ("Yes" on a prompt the bot has moved past) answers nothing: it never reaches the conversation.
-            if (original.Kind == WebhookMessageKind.Text && payload.TapContextIdOf(original.Id) is { } tappedMessage && _prompts?.IsStale(original.From, tappedMessage) == true)
-            {
-                _logger.LogInformation("Ignored a tap on an old button from {From} (message {Context} is not the newest prompt).", original.From, tappedMessage);
-                if (_sender is not null) await _sender.SendTextMessageAsync(original.From, MessageTemplates.Get("order-notes.stale"), CancellationToken.None);
                 continue;
             }
             var message = sentAt.TryGetValue(original.Id, out var ts) ? original with { SentAt = ts } : original;

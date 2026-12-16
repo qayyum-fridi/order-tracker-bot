@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Serialization;
+using OrderTrackerBot.Application.Abstractions;
 
 namespace OrderTrackerBot.Infrastructure.WhatsApp;
 
@@ -105,9 +106,9 @@ public class WhatsAppWebhookPayload
             if (message.Type == "text" && message.From is not null && message.Text?.Body is not null)
                 yield return (message.From, message.Text.Body, message.Id);
             else if (message.Type == "interactive" && message.From is not null && message.Interactive?.ButtonReply?.Title is not null)
-                yield return (message.From, message.Interactive.ButtonReply.Label!, message.Id);
+                yield return (message.From, PromptTapId.TryDecode(message.Interactive.ButtonReply.Id, out _, out var tapped) ? tapped : message.Interactive.ButtonReply.Label!, message.Id);
             else if (message.Type == "interactive" && message.From is not null && message.Interactive?.ListReply?.Id is not null)
-                yield return (message.From, message.Interactive.ListReply.Id, message.Id);
+                yield return (message.From, PromptTapId.TryDecode(message.Interactive.ListReply.Id, out _, out var row) ? row : message.Interactive.ListReply.Id, message.Id);
         }
     }
 
@@ -147,14 +148,15 @@ public class WhatsAppWebhookPayload
         }
     }
 
-    /// <summary>For a tap on a button or a list row: the id of the message that button belongs to (<c>context.id</c>); null for anything else.</summary>
-    public string? TapContextIdOf(string messageId)
+    /// <summary>For a tap on a scoped button or list row: the id of the prompt it belongs to; null for anything else.</summary>
+    public string? TapPromptIdOf(string messageId)
     {
         foreach (var entry in Entries)
         foreach (var change in entry.Changes)
         foreach (var message in change.Value?.Messages ?? Enumerable.Empty<InboundMessage>())
-            if (message.Id == messageId && message.Type == "interactive" && (message.Interactive?.ButtonReply is not null || message.Interactive?.ListReply is not null))
-                return message.Context?.Id;
+            if (message.Id == messageId && message.Type == "interactive"
+                && PromptTapId.TryDecode(message.Interactive?.ButtonReply?.Id ?? message.Interactive?.ListReply?.Id, out var promptId, out _))
+                return promptId;
         return null;
     }
 

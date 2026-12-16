@@ -281,6 +281,14 @@ public sealed class SessionContextData
     /// <summary>"orderId:status" of a delivered and paid order the seller asked to move back, waiting for a Yes / No tap (F11).</summary>
     public string? StatusRegression { get; set; }
 
+    /// <summary>The prompt whose buttons answer the open question, and the question it was sent for (ConversationEngine.TapGuard.cs).</summary>
+    public string? ActivePromptId { get; set; }
+    public string? ActivePromptQuestion { get; set; }
+    /// <summary>The newest prompt that carried order-command taps ("Mark #12 shipped", "mark 2 paid").</summary>
+    public string? CommandPromptId { get; set; }
+    /// <summary>The last taps that ran, as "promptId|value": the same tap again is ignored, another tap on an answered prompt is told so.</summary>
+    public List<string>? ResolvedTaps { get; set; }
+
     /// <summary>
     /// The queued action being run right now (set when it leaves <see cref="ModelQueue"/>, cleared when it ends). Still set at the start of the
     /// next message means the app died while running it: it may have changed data, so it is reported, never re-run.

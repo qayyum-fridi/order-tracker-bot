@@ -1,3 +1,4 @@
+using OrderTrackerBot.Application.Abstractions;
 using OrderTrackerBot.Application.Formatting;
 using OrderTrackerBot.Domain.Entities;
 using OrderTrackerBot.Domain.Enums;
@@ -25,6 +26,9 @@ public partial class ConversationEngine
         if (!_features.ShortcutButtons) return;
         if (_turnSeller is not { OnboardingComplete: true, Session: { } session } seller || _turnCtx is not { } ctx) return;
         if (session.State != ConversationState.Idle || ctx.ShortcutsOff || _turn.Sent == 0 || _turn.Interactive) return;
+
+        // The bar follows a finished reply and answers no question: its taps stay plain, so it never replaces an open prompt.
+        if (PromptScope.Current is { } scope) scope.Suppressed = true;
 
         var urdu = Lang.Normalize(seller.PreferredLanguage) == Lang.UrduScript;
         if (_nextActions is { Count: > 0 } next)

@@ -19,7 +19,7 @@ public sealed record WebhookMessage(
     string Id, WebhookMessageKind Kind, string From,
     string? Text = null, string? MediaId = null, string? Caption = null, string? FileName = null,
     string? MimeType = null, string? Json = null, string? Type = null, long? SentAt = null,
-    string? CommenterId = null, string? Username = null, string? ReplyToId = null)
+    string? CommenterId = null, string? Username = null, string? ReplyToId = null, string? TapPromptId = null)
 {
     public string Serialize() => JsonSerializer.Serialize(this);
 
@@ -32,15 +32,18 @@ public sealed record WebhookMessage(
     public WebhookWork ToWork() => Kind switch
     {
         WebhookMessageKind.Text => new WebhookWork(From, Id, IssueCodes.InboundMessageFailed, null, true,
-            (engine, ct) => engine.HandleIncomingMessageAsync(From, Text!, ct, SentAt is { } s ? DateTimeOffset.FromUnixTimeSeconds(s).UtcDateTime : null)),
+            (engine, ct) => engine.RunTurnAsync(From, Text, TapPromptId,
+                () => engine.HandleIncomingMessageAsync(From, Text!, ct, SentAt is { } s ? DateTimeOffset.FromUnixTimeSeconds(s).UtcDateTime : null), ct)),
         WebhookMessageKind.Image => new WebhookWork(From, Id, IssueCodes.ScreenshotFailed, null, true,
-            (engine, ct) => engine.HandleImageMessageAsync(From, MediaId!, Caption, ct, SentAt is { } imageSent ? DateTimeOffset.FromUnixTimeSeconds(imageSent).UtcDateTime : null)),
+            (engine, ct) => engine.RunTurnAsync(From, null, null,
+                () => engine.HandleImageMessageAsync(From, MediaId!, Caption, ct, SentAt is { } imageSent ? DateTimeOffset.FromUnixTimeSeconds(imageSent).UtcDateTime : null), ct)),
         WebhookMessageKind.Audio => new WebhookWork(From, Id, IssueCodes.VoiceNoteFailed, null, true,
-            (engine, ct) => engine.HandleAudioMessageAsync(From, MediaId!, Id, ReplyToId, ct, SentAt is { } audioSent ? DateTimeOffset.FromUnixTimeSeconds(audioSent).UtcDateTime : null)),
+            (engine, ct) => engine.RunTurnAsync(From, null, null,
+                () => engine.HandleAudioMessageAsync(From, MediaId!, Id, ReplyToId, ct, SentAt is { } audioSent ? DateTimeOffset.FromUnixTimeSeconds(audioSent).UtcDateTime : null), ct)),
         WebhookMessageKind.Document => new WebhookWork(From, Id, IssueCodes.UnsupportedMediaReplyFailed, "media type: document", true,
-            (engine, ct) => engine.HandleDocumentMessageAsync(From, MediaId!, FileName, MimeType, ct)),
+            (engine, ct) => engine.RunTurnAsync(From, null, null, () => engine.HandleDocumentMessageAsync(From, MediaId!, FileName, MimeType, ct), ct)),
         WebhookMessageKind.Flow => new WebhookWork(From, Id, IssueCodes.FlowSubmissionFailed, null, true,
-            (engine, ct) => engine.HandleFlowSubmissionAsync(From, Json!, ct)),
+            (engine, ct) => engine.RunTurnAsync(From, null, null, () => engine.HandleFlowSubmissionAsync(From, Json!, ct), ct)),
         // No chat to reply in: the seller is never messaged about a failed comment (the founder gets the issue report).
         WebhookMessageKind.InstagramComment => new WebhookWork(From, Id, IssueCodes.InstagramCommentFailed, $"IG account {From}, comment {Id}", false,
             (engine, ct) => engine.HandleInstagramCommentAsync(From, Id, CommenterId, Username, Text!, MediaId, ct)),

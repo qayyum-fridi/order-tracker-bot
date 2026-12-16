@@ -14,12 +14,9 @@ public class WhatsAppSender : IWhatsAppSender
     private readonly IOptionsMonitor<WhatsAppTemplatesOptions> _templates;
     private readonly ILogger<WhatsAppSender> _logger;
     private readonly IIssueReporter _issues;
-    private readonly PromptTracker? _prompts;
 
-    public WhatsAppSender(HttpClient httpClient, IOptions<WhatsAppOptions> options, IOptionsMonitor<WhatsAppTemplatesOptions> templates, ILogger<WhatsAppSender> logger, IIssueReporter issues,
-        PromptTracker? prompts = null)
+    public WhatsAppSender(HttpClient httpClient, IOptions<WhatsAppOptions> options, IOptionsMonitor<WhatsAppTemplatesOptions> templates, ILogger<WhatsAppSender> logger, IIssueReporter issues)
     {
-        _prompts = prompts;
         _issues = issues;
         _httpClient = httpClient;
         _options = options.Value;
@@ -71,6 +68,7 @@ public class WhatsAppSender : IWhatsAppSender
         }
 
         var titles = TapIcons.DecorateButtons(buttonLabels);
+        var scope = PromptScope.Current is { } current && current.AppliesTo(toPhoneNumber) ? current : null;
         var ok = await PostAsync(toPhoneNumber, bodyText, new SendInteractiveRequest
         {
             To = toPhoneNumber,
@@ -83,8 +81,10 @@ public class WhatsAppSender : IWhatsAppSender
                     {
                         Reply = new InteractiveReply
                         {
-                            Id = titles[i] == label ? $"btn_{i + 1}" : TapIcons.LabelIdPrefix + label,
-                            Title = titles[i].Length > 20 ? titles[i][..20] : titles[i]
+                            // Scoped, the id carries what the tap means: the label when an icon was added, otherwise the title as shown.
+                            Id = scope is not null ? PromptTapId.Encode(scope.Id, titles[i] == label ? Cut(label) : label, PromptTapId.MaxButtonIdLength)
+                                : titles[i] == label ? $"btn_{i + 1}" : TapIcons.LabelIdPrefix + label,
+                            Title = Cut(titles[i])
                         }
                     }).ToList()
                 }
@@ -95,6 +95,8 @@ public class WhatsAppSender : IWhatsAppSender
             await SendTextMessageAsync(toPhoneNumber, $"{bodyText}\n\n{string.Join(" / ", buttonLabels)}", cancellationToken);
     }
 
+    private static string Cut(string title) => title.Length > 20 ? title[..20] : title;
+
     public async Task SendListMessageAsync(string toPhoneNumber, string bodyText, string buttonLabel, IReadOnlyList<MenuSection> sections, CancellationToken cancellationToken = default)
     {
         if (!FitsInteractive(bodyText))
@@ -103,6 +105,7 @@ public class WhatsAppSender : IWhatsAppSender
             return;
         }
 
+        var scope = PromptScope.Current is { } current && current.AppliesTo(toPhoneNumber) ? current : null;
         var ok = await PostAsync(toPhoneNumber, bodyText, new SendListRequest
         {
             To = toPhoneNumber,
@@ -117,7 +120,7 @@ public class WhatsAppSender : IWhatsAppSender
                         Title = s.Title.Length > 24 ? s.Title[..24] : s.Title,
                         Rows = s.Rows.Select(r => new ListRow
                         {
-                            Id = r.Id,
+                            Id = scope is null ? r.Id : PromptTapId.Encode(scope.Id, r.Id, PromptTapId.MaxRowIdLength),
                             Title = TapIcons.Decorate(r.Title.Length > 24 ? r.Title[..24] : r.Title, 24)
                         }).ToList()
                     }).ToList()
@@ -311,20 +314,6 @@ public class WhatsAppSender : IWhatsAppSender
         }
     }
 
-    private async Task RememberPromptAsync(string toPhoneNumber, HttpResponseMessage response, CancellationToken cancellationToken)
-    {
-        try
-        {
-            using var doc = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
-            var id = doc.RootElement.GetProperty("messages")[0].GetProperty("id").GetString();
-            if (id is not null) _prompts!.Record(toPhoneNumber, id);
-        }
-        catch (Exception ex) when (ex is System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException)
-        {
-            _logger.LogDebug(ex, "WhatsApp send response had no message id");
-        }
-    }
-
     private async Task<bool> PostAsync(string toPhoneNumber, string logText, object payload, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(_options.AccessToken))
@@ -352,9 +341,6 @@ public class WhatsAppSender : IWhatsAppSender
                     toPhoneNumber, $"HTTP {(int)response.StatusCode}: {body}", null, cancellationToken);
                 return false;
             }
-            // The id of the buttons / list just sent: a tap on an older one is told apart from a tap on this one (PromptTracker).
-            if (_prompts is not null && payload is (SendInteractiveRequest or SendListRequest))
-                await RememberPromptAsync(toPhoneNumber, response, cancellationToken);
             return true;
         }
         catch (Exception ex)
