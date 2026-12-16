@@ -95,24 +95,24 @@ public class ConfirmationAcceptanceTests : IDisposable
         await AssertOrderDraftPreservedAsync();
     }
 
-    [AcceptanceFact]
-    public async Task Order_a_late_yes_after_ten_minutes_saves_nothing()
+    [Fact]
+    public async Task Order_a_late_yes_after_the_window_saves_nothing()
     {
         await _h.OnboardAsync();
         await _h.SendAsync("ORDER Shirt 2");
-        _h.Clock.Advance(Window + TimeSpan.FromSeconds(1));
+        _h.Clock.Advance(DraftConfirmation.Window + TimeSpan.FromSeconds(1));
 
         await _h.SendAsync("yes");
 
         Assert.Equal(0, await _h.OrderCountAsync());
     }
 
-    [AcceptanceFact]
-    public async Task Order_stray_messages_do_not_extend_the_ten_minute_clock()
+    [Fact]
+    public async Task Order_stray_messages_do_not_extend_the_clock()
     {
         await _h.OnboardAsync();
         await _h.SendAsync("ORDER Shirt 2");
-        _h.Clock.Advance(TimeSpan.FromMinutes(9));
+        _h.Clock.Advance(DraftConfirmation.Window - TimeSpan.FromMinutes(1));
         await _h.SendAsync("hmm");
         _h.Clock.Advance(TimeSpan.FromMinutes(2));
 
@@ -184,9 +184,24 @@ public class ConfirmationAcceptanceTests : IDisposable
 
     // ---------------------------------------------------------------- pending product
 
-    [AcceptanceTheory]
+    [Theory]
     [InlineData("ok")]
     [InlineData("👍")]
+    public async Task Product_acknowledgements_keep_the_draft_and_a_yes_still_saves_it(string reply)
+    {
+        await _h.OnboardAsync();
+        await _h.SendAsync("Kurta - 2200");
+
+        await _h.SendAsync(reply);
+
+        Assert.Equal(0, await _h.ProductCountAsync("Kurta"));
+        Assert.NotNull((await _h.SessionAsync()).Ctx.PendingProductJson);
+
+        await _h.SendAsync("yes");
+        Assert.Equal(1, await _h.ProductCountAsync("Kurta"));
+    }
+
+    [AcceptanceTheory]
     [InlineData("theek hai")]
     [InlineData("yes please")]
     [InlineData("kal mausam kaisa hai")]
@@ -233,7 +248,7 @@ public class ConfirmationAcceptanceTests : IDisposable
 
     // ---------------------------------------------------------------- cancel
 
-    [AcceptanceTheory]
+    [Theory]
     [InlineData("ok")]
     [InlineData("theek hai")]
     [InlineData("kal mausam kaisa hai")]
@@ -252,6 +267,21 @@ public class ConfirmationAcceptanceTests : IDisposable
         using (var db = _h.NewDb()) Assert.Equal(OrderStatus.Cancelled, (await db.Orders.SingleAsync()).Status);
     }
 
+    [Fact]
+    public async Task Cancel_a_second_unclear_reply_closes_the_question()
+    {
+        await _h.OnboardAsync();
+        await _h.SaveOrderAsync();
+        await _h.SendAsync("cancel order 1");
+
+        await _h.SendAsync("ok");
+        await _h.SendAsync("ok");
+
+        Assert.Equal(ConversationState.Idle, (await _h.SessionAsync()).State);
+        using var db = _h.NewDb();
+        Assert.Equal(OrderStatus.Pending, (await db.Orders.SingleAsync()).Status);
+    }
+
     [AcceptanceFact]
     public async Task Cancel_a_late_yes_after_ten_minutes_cancels_nothing()
     {
@@ -268,7 +298,7 @@ public class ConfirmationAcceptanceTests : IDisposable
 
     // ---------------------------------------------------------------- bulk status
 
-    [AcceptanceFact]
+    [Fact]
     public async Task Bulk_ship_does_not_move_an_order_that_changed_after_the_preview()
     {
         await _h.OnboardAsync();
@@ -305,7 +335,7 @@ public class ConfirmationAcceptanceTests : IDisposable
 
     // ---------------------------------------------------------------- corrupt state
 
-    [AcceptanceFact]
+    [Fact]
     public async Task Corrupt_context_json_does_not_poison_the_session()
     {
         await _h.OnboardAsync();

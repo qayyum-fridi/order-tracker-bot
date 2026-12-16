@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using OrderTrackerBot.Application.Abstractions;
+using OrderTrackerBot.Application.Ai;
 using OrderTrackerBot.Application.Formatting;
 using OrderTrackerBot.Application.Templates;
 using OrderTrackerBot.Domain.Entities;
@@ -587,11 +588,11 @@ public partial class ConversationEngine
             && int.TryParse(job["price:".Length..], out var pricedId)
             && await _db.Products.FirstOrDefaultAsync(p => p.Id == pricedId && p.SellerId == seller.Id, ct) is { } toPrice)
         {
-            var before = toPrice.Price;
-            toPrice.Price = decimal.Parse(newPrice.Value.Replace(",", ""), CultureInfo.InvariantCulture);
-            await _db.SaveChangesAsync(ct);
-            await ReplyAsync(seller, MessageTemplates.Get("tapflow.price.done", Formatters.ProductLabel(toPrice), Formatters.Money(before), Formatters.Money(toPrice.Price)), ct);
-            SuggestNext("price badlein", "catalog");
+            // A bare number is easy to send by mistake, or days later: the same YES question as any other price change.
+            var asked = decimal.Parse(newPrice.Value.Replace(",", ""), CultureInfo.InvariantCulture);
+            ctx.ModelEdit = new ModelEditData { Kind = TurnAction.EditProduct, Name = Formatters.ProductLabel(toPrice), ProductId = toPrice.Id, Amount = asked };
+            SetState(session, ConversationState.AwaitingModelStatusConfirmation);
+            await AskYesNoAsync(seller, MessageTemplates.Get("model-edit.001", Formatters.ProductLabel(toPrice), Formatters.Money(asked), Formatters.Money(toPrice.Price)), ct);
             return (true, message);
         }
         // "restock:12" / "expense:kiraya": the next message is a number ("10", "3000", "3,000 is mahine ka").

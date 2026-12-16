@@ -69,7 +69,7 @@ public class PictureIntentAcceptanceTests : IDisposable
 
     // ---------------------------------------------------------------- product list photo
 
-    [AcceptanceFact]
+    [Fact]
     public async Task Product_list_photo_captioned_Products_is_read_as_products_not_expenses()
     {
         using var db = _dbFactory.CreateContext();
@@ -82,6 +82,11 @@ public class PictureIntentAcceptanceTests : IDisposable
         Assert.Equal(0, await db.Expenses.CountAsync());
         Assert.DoesNotContain(_sent, m => m.Contains("expense "));
         Assert.True(_sent.Any(m => m.Contains("Chai")), string.Join(" | ", _sent));
+
+        await engine.HandleIncomingMessageAsync(Phone, "yes", default);
+        Assert.Equal(0, await db.Expenses.CountAsync());
+        Assert.Equal(1, await db.Products.CountAsync(x => x.Name == "Chai" && x.Price == 150));
+        Assert.Equal(1, await db.Products.CountAsync(x => x.Name == "Paratha" && x.Price == 120));
     }
 
     // ---------------------------------------------------------------- ledger photo

@@ -251,6 +251,15 @@ public partial class ConversationEngine
         if (message == GuidedCancelTap && GuidedStates.Contains(session.State)) message = "cancel";
         _turnSeller = seller;
         _turnCtx = ctx;
+        // Whatever was open is lost with the unreadable state, so this message ("yes"?) is not read as an answer to anything.
+        if (!SessionContextData.IsReadable(session.ContextJson))
+        {
+            _logger?.LogWarning("Session context was unreadable and has been reset");
+            SetState(session, ConversationState.Idle);
+            await ReplyAsync(seller, MessageTemplates.Get("commands2.session.reset"), ct);
+            await PersistAsync(session, ctx, ct);
+            return;
+        }
 
         // The answer to "do you ship too?" asked at the end of setup.
         // "1" / "2" typed instead of a tap mean the first / second choice (shop only, delivery too), but only as the very next message:

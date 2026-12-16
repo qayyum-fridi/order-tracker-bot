@@ -63,6 +63,8 @@
   "commands.status.label": "\n\nNeed a parcel label? Type `label {0}`.",
   "commands.status.cod": "\n\nHave you received the cash from the customer?",
   "commands2.001": "⚠️ Confirm cancelling Order #{0} ({1}, {2})?\nReply YES to cancel.",
+  "commands2.cancel.reask": "Order #{0} is not cancelled yet. Type YES to cancel it, or NO to keep it.",
+  "commands2.session.reset": "The unfinished conversation could not be loaded, so nothing was saved. Please send your message again.",
   "commands2.002": "Okay, not cancelled.",
   "commands2.003": "✅ Order #{0} CANCELLED.",
   "commands2.004": "⚠️ Confirm marking {0} pending orders as shipped? (#{1})\nReply YES.",

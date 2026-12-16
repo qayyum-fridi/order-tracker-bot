@@ -155,6 +155,11 @@ public sealed class SessionContextData
     public bool SalesModeJustAsked { get; set; }
     /// <summary>A job was just tapped ("order-customer", "product", "expense", "wage"): only the very next plain message is read as that entry.</summary>
     public string? TapJob { get; set; }
+    /// <summary>The open cancel question was already asked again once, after a reply that was neither yes nor no.</summary>
+    public bool CancelReasked { get; set; }
+    /// <summary>The broadcast audience that is waiting for the final YES, and when it was asked.</summary>
+    public string? BroadcastFilter { get; set; }
+    public DateTime? BroadcastAskedAt { get; set; }
     /// <summary>A tap-by-tap order being built for <see cref="OrderForCustomer"/>: products tapped so far, with how many of each.</summary>
     public List<TapCartItem>? TapCart { get; set; }
     /// <summary>Products are being added after "Add product": after each Save the next plain line is read as the next product.</summary>
@@ -424,10 +429,20 @@ public sealed class SessionContextData
             property.SetValue(this, property.GetValue(fresh));
     }
 
-    public static SessionContextData FromJson(string? json) =>
-        string.IsNullOrWhiteSpace(json)
-            ? new SessionContextData()
-            : JsonSerializer.Deserialize<SessionContextData>(json) ?? new SessionContextData();
+    public static bool IsReadable(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return true;
+        try { JsonSerializer.Deserialize<SessionContextData>(json); return true; }
+        catch (JsonException) { return false; }
+    }
+
+    public static SessionContextData FromJson(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return new SessionContextData();
+        // Unreadable saved state must not lock the seller out: it is dropped, and the end-of-turn save writes valid JSON again.
+        try { return JsonSerializer.Deserialize<SessionContextData>(json) ?? new SessionContextData(); }
+        catch (JsonException) { return new SessionContextData(); }
+    }
 }
 
 /// <summary>An order saved with an auto-applied price answer (<see cref="PendingOrderItemData.AutoPriceArm"/>).</summary>

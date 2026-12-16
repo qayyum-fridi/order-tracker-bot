@@ -33,6 +33,7 @@ public partial class ConversationEngine
         }
         ctx.ConfirmationId = decision.ConfirmationId;
         ctx.CancelOrderId = order.Id;
+        ctx.CancelReasked = false;
         SetState(session, ConversationState.AwaitingCancelConfirmation);
         await AskYesNoAsync(seller,
             MessageTemplates.Get("commands2.001", order.Id, order.Customer?.Name, Formatters.ItemsSummary(order)), ct);
@@ -40,6 +41,17 @@ public partial class ConversationEngine
 
     private async Task HandleCancelConfirmationAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
+        // "ok" or an unrelated line is not a silent NO: the question is asked once more. A no, a command or a second unclear reply closes it.
+        var text = message.Trim();
+        if (!ctx.CancelReasked && ctx.CancelOrderId is { } waitingId
+            && !CommandParser.IsAffirmative(text) && !CommandParser.IsNegative(text) && !CancelWords.Contains(text) && !StopPhrase.IsMatch(text)
+            && (CommandParser.IsAcknowledgement(text) || CommandParser.TryParse(text) is null))
+        {
+            ctx.CancelReasked = true;
+            await AskYesNoAsync(seller, MessageTemplates.Get("commands2.cancel.reask", waitingId), ct);
+            return;
+        }
+        ctx.CancelReasked = false;
         SetState(session, ConversationState.Idle);
         if (ctx.ConfirmationId is { } confirmationId)
         {
@@ -256,9 +268,9 @@ public partial class ConversationEngine
         }
 
         var orders = await _db.Orders.Where(o => ids.Contains(o.Id) && o.SellerId == seller.Id).ToListAsync(ct);
-        // Cancelled and returned orders are not shipped again (that would revive them without restoring their stock).
+        // Only orders that are still pending: one delivered, cancelled or returned since the list was shown is left as it is.
         var changed = 0;
-        foreach (var order in orders.Where(o => o.Status is not (OrderStatus.Cancelled or OrderStatus.Returned)))
+        foreach (var order in orders.Where(o => o.Status == OrderStatus.Pending))
         {
             var stockBefore = StockFootprint(order);
             order.Status = OrderStatus.Shipped;

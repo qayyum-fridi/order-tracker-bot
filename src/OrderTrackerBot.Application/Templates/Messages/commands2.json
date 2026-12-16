@@ -1,5 +1,7 @@
 {
   "commands2.001": "⚠️ Order #{0} ({1}, {2}) cancel karna confirm karein?\nCancel karne ke liye YES likhein.",
+  "commands2.cancel.reask": "Order #{0} abhi cancel nahi hua. Cancel karna hai to YES likhein, warna NO.",
+  "commands2.session.reset": "Pichli adhoori baat load nahi ho saki, is liye kuch save nahi hua. Barae meherbani apna message dobara bhejein.",
   "commands2.002": "Theek hai, cancel nahi kiya.",
   "commands2.003": "✅ Order #{0} CANCELLED.",
   "commands2.004": "⚠️ {0} pending orders shipped mark karna confirm karein? (#{1})\nHaan ke liye YES likhein.",

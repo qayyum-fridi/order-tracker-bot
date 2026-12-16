@@ -15,6 +15,8 @@ public partial class ConversationEngine
     private async Task HandleBroadcastRequestAsync(Seller seller, ConversationSession session, SessionContextData ctx, ParsedCommand cmd, CancellationToken ct)
     {
         ctx.BroadcastMessageText = cmd.Text;
+        ctx.BroadcastFilter = null;
+        ctx.BroadcastAskedAt = null;
         SetState(session, ConversationState.AwaitingBroadcastChannelChoice);
         await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("campaigns.001"), new[] { "WhatsApp", "SMS", "Dono" }, ct);
     }
@@ -25,6 +27,8 @@ public partial class ConversationEngine
         if (!IsOutOfMvp(CommandKind.Broadcast)) return false;
         ctx.BroadcastMessageText = null;
         ctx.BroadcastChannel = null;
+        ctx.BroadcastFilter = null;
+        ctx.BroadcastAskedAt = null;
         SetState(session, ConversationState.Idle);
         await ReplyAsync(seller, MessageTemplates.Get("mvp.001"), ct);
         return true;
@@ -83,8 +87,14 @@ public partial class ConversationEngine
         var channel = ctx.BroadcastChannel ?? "whatsapp";
         ctx.BroadcastMessageText = null;
         ctx.BroadcastChannel = null;
+        var confirming = ctx.BroadcastFilter;
+        var askedAt = ctx.BroadcastAskedAt;
+        ctx.BroadcastFilter = null;
+        ctx.BroadcastAskedAt = null;
 
-        var filter = message.Trim() switch { "1" => "all", "2" => "repeat_customers", "3" => "inactive_30d", _ => null };
+        var filter = confirming is null
+            ? message.Trim() switch { "1" => "all", "2" => "repeat_customers", "3" => "inactive_30d", _ => null }
+            : CommandParser.IsAffirmative(message) && DraftConfirmation.IsFresh(askedAt, _clock.GetUtcNow().UtcDateTime) ? confirming : null;
         // A real command ("menu", "orders today") leaves the audience question and runs, the same as the other questions do.
         if (filter is null && CommandParser.TryParse(message) is { } command)
         {
@@ -101,6 +111,18 @@ public partial class ConversationEngine
         if (audience.Count == 0)
         {
             await ReplyAsync(seller, MessageTemplates.Get("campaigns.005"), ct);
+            return;
+        }
+
+        // Messages to buyers cannot be taken back: the text and the head count are shown first, and only YES sends.
+        if (confirming is null)
+        {
+            ctx.BroadcastMessageText = text;
+            ctx.BroadcastChannel = channel;
+            ctx.BroadcastFilter = filter;
+            ctx.BroadcastAskedAt = _clock.GetUtcNow().UtcDateTime;
+            SetState(session, ConversationState.AwaitingBroadcastAudienceChoice);
+            await AskYesNoAsync(seller, MessageTemplates.Get("campaigns.confirm", audience.Count, text), ct);
             return;
         }
 

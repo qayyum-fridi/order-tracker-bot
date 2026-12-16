@@ -3165,6 +3165,8 @@ public class MockupFeatureTests : IDisposable
         Assert.Contains(_buttons, b => b.Body.Contains("Konse channel"));
         await engine.HandleIncomingMessageAsync(Phone, "WhatsApp", default);
         await engine.HandleIncomingMessageAsync(Phone, "1", default);
+        Assert.Equal(0, await db.CampaignSends.CountAsync());
+        await engine.HandleIncomingMessageAsync(Phone, "yes", default);
         Assert.Contains(_sent, m => m.Contains("1 customers ko bheja gaya") && m.Contains("WhatsApp: 1 sent"));
 
         await engine.HandleIncomingMessageAsync(Phone, "campaign status", default);
