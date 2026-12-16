@@ -75,6 +75,9 @@ public class ProductConfirmVoiceTests : IDisposable
     [InlineData("theek hai")]
     [InlineData("save kar do")]
     [InlineData("ہاں")]
+    [InlineData("حصے سیو کر دو.")]                                                    // Whisper's "اسے سیو کر دو"
+    [InlineData("اس کو سیو کر دو دھیان سے.")]
+    [InlineData("یہ پروڈکٹ جو بھی ابھی میرے سامنے کھلا ہے اس کو سیو کرو۔")]
     public async Task ASpokenYes_SavesTheWaitingProduct(string transcript)
     {
         await PreviewAsync();

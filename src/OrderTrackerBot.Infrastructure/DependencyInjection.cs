@@ -86,8 +86,8 @@ public static class DependencyInjection
             .AddHttpMessageHandler<AiUsageHandler>();
         services.AddHttpClient<ITurnInterpreter, OpenAiTurnInterpreter>(c => c.Timeout = TimeSpan.FromSeconds(15)).ConfigurePrimaryHttpMessageHandler(KeepAliveHandler)
             .AddHttpMessageHandler<AiUsageHandler>();
-        // Per attempt: a note is at most 5 minutes of audio, so the default 100 s only let a stalled call eat most of the 3-minute turn limit.
-        services.AddHttpClient<IAudioTranscriber, OpenAiAudioTranscriber>(c => c.Timeout = TimeSpan.FromSeconds(30)).AddHttpMessageHandler<AiUsageHandler>();
+        // Per attempt (the transcriber retries once on a 5xx / network error): a stalled call must not hold the seller for 100 s (the HttpClient default).
+        services.AddHttpClient<IAudioTranscriber, OpenAiAudioTranscriber>(c => c.Timeout = TimeSpan.FromSeconds(15)).AddHttpMessageHandler<AiUsageHandler>();
         services.AddHttpClient<ISpeechSynthesizer, OpenAiSpeechSynthesizer>(c => c.Timeout = TimeSpan.FromSeconds(30)).ConfigurePrimaryHttpMessageHandler(KeepAliveHandler)
             .AddHttpMessageHandler<AiUsageHandler>();
         services.AddHttpClient<IFounderAlertNotifier, FounderAlertNotifier>();

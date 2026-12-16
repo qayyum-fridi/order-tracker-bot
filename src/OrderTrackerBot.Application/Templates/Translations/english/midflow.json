@@ -1,4 +1,5 @@
 {
+  "voice-confirm.timeout": "⏱️ The answer is taking too long, so your voice note could not be finished. Nothing was saved and your work is as it was. Please send it again, or type it.",
   "guidance.idle.product": "The product is not saved yet. Write \"save\" or tap Save to keep it, or write \"cancel\" to drop it.",
   "guidance.idle.ready": "Write an order, add a product, or write \"menu\".",
   "midflow.field.name": "customer name",

@@ -104,7 +104,9 @@ public partial class ConversationEngine
         var catalog = await LoadCatalogAsync(seller, ct);
         var context = await BuildTurnContextAsync(seller, ctx, catalog, message, fromVoice, null, ct);
 
-        var action = await Trace.AiAsync(() => _turnInterpreter.UnderstandAsync(context, message, image, ct));
+        var action = fromVoice
+            ? await VoiceStageAsync("TurnInterpretMs", VoiceRetryStageBudget, t => Trace.AiAsync(() => _turnInterpreter.UnderstandAsync(context, message, image, t)), ct)
+            : await Trace.AiAsync(() => _turnInterpreter.UnderstandAsync(context, message, image, ct));
         // Metadata only: the message holds customer names and phone numbers, so its text is never logged.
         _logger?.LogInformation("ModelFirst {Mode}: action={Action} actions={Count} length={Length}", _features.ModelFirst, action?.Action ?? "none",
             action is null ? 0 : 1 + action.Also.Count, message.Length);

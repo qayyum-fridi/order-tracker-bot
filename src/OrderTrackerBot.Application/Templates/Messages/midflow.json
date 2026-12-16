@@ -1,4 +1,5 @@
 {
+  "voice-confirm.timeout": "⏱️ Abhi jawab aane mein dair ho rahi hai, is liye aap ka voice note poora nahi ho saka. Kuch save nahi hua, aap ka kaam jaisa tha waisa hi hai. Barae meherbani dobara bhejein, ya likh kar bhej dein.",
   "guidance.idle.product": "Product abhi save nahi hua. Save karne ke liye \"save\" likhein ya Save button dabayein, rokne ke liye \"cancel\" likhein.",
   "guidance.idle.ready": "Order likhein, product add karein, ya \"menu\" likhein.",
   "midflow.field.name": "customer ka naam",
