@@ -97,7 +97,7 @@
   "dashsend.report": "📊 *{0} to {1}*\nOrders: {2}\nSales: {3}\nAverage order: {4}\nCancelled: {5} · Returned: {6}",
   "onboarding.200": "✅ Shop name saved: {0}.",
   "onboarding.done": "🎉 Your setup is complete!",
-  "onboarding.next": "👉 First, add your products. Tap \"➕ Add First Product\" below. After that you can create orders in just a few taps.",
+  "onboarding.next": "👉 First, add your products. Tap \"See options\" below, then choose \"➕ Add First Product\". After that you can create orders in just a few taps.",
   "onboarding.trial": "🎁 Your {0}-day FREE trial has started. No card is required.\n📅 Trial ends: {1}",
   "onboarding.options": "See options",
   "onboarding.section": "Get started",

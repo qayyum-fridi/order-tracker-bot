@@ -69,6 +69,9 @@ public class SetupCompletionTests : IDisposable
         Assert.Equal(ConversationState.Idle, (await db.Sessions.SingleAsync()).State);
         Assert.True(await db.Customers.AnyAsync(c => c.Name == "Sara"));
         Assert.Contains(_sent, m => m.Contains("customer list"));
+        Assert.DoesNotContain(_sent, m => m.Contains("setup mukammal"));
+
+        await engine.HandleIncomingMessageAsync(Phone, "Sirf dukaan par", default);
         Assert.Contains(_sent, m => m.Contains("setup mukammal"));
     }
 

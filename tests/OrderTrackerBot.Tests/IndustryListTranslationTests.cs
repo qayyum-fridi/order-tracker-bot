@@ -82,8 +82,8 @@ public class IndustryListTranslationTests : IDisposable
         await SendAsync("hi", picked, "1", "Ayesha Collections", "skip");
 
         Assert.True(MessageTranslations.TryTranslate(MessageTemplates.Get("industry.002"), language, out var question));
-        Assert.StartsWith(question, _lists[^1].Body);
-        Assert.EndsWith(general, _lists[^1].Body);
+        // The categories are only in the tap list, not repeated in the message body.
+        Assert.Equal(question, _lists[^1].Body);
         Assert.Contains(_lists[^1].Sections.SelectMany(s => s.Rows), r => r.Id == "industry general" && r.Title == general);
 
         await SendAsync(general);

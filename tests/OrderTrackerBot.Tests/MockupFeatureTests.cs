@@ -100,6 +100,7 @@ public class MockupFeatureTests : IDisposable
 
         // The kind of shop is the last step: setup is complete. Instagram is not asked.
         await engine.HandleIncomingMessageAsync(Phone, "clothing", default);
+        await engine.HandleIncomingMessageAsync(Phone, "Sirf dukaan par", default);
 
         var seller = await db.Sellers.FirstAsync();
         Assert.Equal("Lahore", seller.City);
@@ -2878,7 +2879,7 @@ public class MockupFeatureTests : IDisposable
         seller = await db.Sellers.AsNoTracking().FirstAsync();
         Assert.Equal("Kapray / Lawn / Boutique", seller.BusinessType);
         Assert.Equal(ConversationState.Idle, (await db.Sessions.AsNoTracking().FirstAsync()).State);
-        Assert.Contains(_sent, m => m.Contains("Ji theek hai") || m.Contains("setup mukammal"));
+        Assert.Contains(_sent, m => m.Contains("kaise bechte hain"));
     }
 
     [Fact]

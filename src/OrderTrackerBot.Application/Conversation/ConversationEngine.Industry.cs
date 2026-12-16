@@ -48,7 +48,7 @@ public sealed partial class ConversationEngine
             ? MessageTemplates.Get("industry.002")
             : MessageTemplates.Get("industry.003", notUnderstood);
         await SendChoicesAsync(seller.WhatsAppPhoneNumber, intro,
-            IndustryProfiles.All.Append(IndustryProfiles.General).Select(p => new ChoiceOption(p.Title, $"industry {p.Key}")).ToList(), ct);
+            IndustryProfiles.All.Append(IndustryProfiles.General).Select(p => new ChoiceOption(p.Title, $"industry {p.Key}")).ToList(), ct, listInBody: false);
     }
 
     /// <summary>The profile for a tap (<c>industry grocery</c>), a button title or words like "kiryana"; null when nothing matches.</summary>

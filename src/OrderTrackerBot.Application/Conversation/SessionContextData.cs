@@ -145,10 +145,14 @@ public sealed class CustomFieldPickData
     public int FieldId { get; set; }
 }
 
+/// <summary>The completion screen of setup, held back until the "shop only or delivery too" question is answered or passed over.</summary>
+public sealed record PendingSetupDoneData(bool Skipped, string? ShopType);
+
 public sealed class SessionContextData
 {
-    /// <summary>Setup just ended: the next tap or word answers "shop only or delivery too" (see SalesMode).</summary>
+    /// <summary>Setup's last question is open: the next tap or word answers "shop only or delivery too" (see SalesMode).</summary>
     public bool AwaitingSalesMode { get; set; }
+    public PendingSetupDoneData? PendingSetupDone { get; set; }
     /// <summary>"Change language" was tapped at the shop-name question: after the pick, that question is asked again.</summary>
     public bool ReturnToShopName { get; set; }
     /// <summary>A shop name typed (or spoken) at the start choice, kept only after the seller says yes: a sentence is not saved as the name unasked.</summary>

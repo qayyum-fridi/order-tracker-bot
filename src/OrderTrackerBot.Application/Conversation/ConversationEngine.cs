@@ -282,9 +282,12 @@ public partial class ConversationEngine
             seller.SalesMode = salesMode;
             await _db.SaveChangesAsync(ct);
             await ReplyAsync(seller, MessageTemplates.Get(salesMode == "counter" ? "sales-mode.counter.done" : "sales-mode.delivery.done"), ct);
+            await SendPendingSetupDoneAsync(seller, ctx, ct);
             await PersistAsync(session, ctx, ct);
             return;
         }
+        // The question was passed over: the completion screen (trial, disclaimer) still goes out, then the message is handled as usual.
+        await SendPendingSetupDoneAsync(seller, ctx, ct);
 
         // The one message after a tapped job (see ConversationEngine.TapFlow.cs): handled there, or rewritten as the command it means.
         var (tapHandled, tapMessage) = await TryTapJobAnswerAsync(seller, session, ctx, message, ct);

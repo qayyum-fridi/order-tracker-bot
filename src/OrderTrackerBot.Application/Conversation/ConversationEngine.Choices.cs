@@ -13,9 +13,10 @@ public partial class ConversationEngine
     /// <summary>
     /// Sends <paramref name="body"/> with tappable options. Up to 3 short options whose label is exactly the text to send become one-tap reply
     /// buttons (a tapped button arrives as its label); anything else becomes a list (a tapped row arrives as its Value) with a Menu row as the way out.
-    /// With no options it is a plain text message.
+    /// With no options it is a plain text message. <paramref name="listInBody"/> false leaves the numbered options out of a list message's text
+    /// (for short options that are readable as rows); a spoken reply still names them.
     /// </summary>
-    private async Task SendChoicesAsync(string phone, string body, IReadOnlyList<ChoiceOption> options, CancellationToken ct)
+    private async Task SendChoicesAsync(string phone, string body, IReadOnlyList<ChoiceOption> options, CancellationToken ct, bool listInBody = true)
     {
         var unique = options.GroupBy(o => o.Value, StringComparer.OrdinalIgnoreCase).Select(g => g.First()).Take(9).ToList();
         // The question and its choices are this turn's reply, so a voice note's spoken reply covers them too.
@@ -39,6 +40,6 @@ public partial class ConversationEngine
         var full = string.Join("\n", unique.Select((o, i) => $"{i + 1}️⃣ {ShortenChoice(o.Label, 80)}"));
         var text = ShortenChoice($"{body}\n\n{full}", 1000);
         _lastReply = text;
-        await _sender.SendListMessageAsync(phone, text, "Chunein 👇", new[] { new MenuSection("Options", rows) }, ct);
+        await _sender.SendListMessageAsync(phone, listInBody ? text : body, "Chunein 👇", new[] { new MenuSection("Options", rows) }, ct);
     }
 }

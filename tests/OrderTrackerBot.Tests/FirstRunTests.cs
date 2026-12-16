@@ -230,7 +230,7 @@ public class FirstRunTests : IDisposable
     }
 
     [Fact]
-    public async Task SetupEnds_WithTheOptionsListAndTheSalesQuestion_GuideIsARow()
+    public async Task SetupEnds_WithTheSalesQuestion_ThenTheOptionsList_GuideIsARow()
     {
         using var db = _dbFactory.CreateContext();
         var engine = new ConversationEngine(db, _ai.Object, _sender.Object, Mock.Of<IFounderAlertNotifier>(),
@@ -246,7 +246,11 @@ public class FirstRunTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "1", default);
 
         Assert.True((await db.Sellers.SingleAsync()).OnboardingComplete);
-        Assert.Equal(2, _sent.Count);
+        Assert.Single(_sent);
+        Assert.Empty(_lists);
+
+        await engine.HandleIncomingMessageAsync(Phone, "Sirf dukaan par", default);
+
         Assert.Contains(_lists[0].SelectMany(s => s.Rows), r => r.Id == "guide");
         Assert.Contains(_lists[0].SelectMany(s => s.Rows), r => r.Id == "new order");
     }

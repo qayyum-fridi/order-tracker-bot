@@ -291,12 +291,37 @@ public partial class ConversationEngine
             new[] { MessageTemplates.Get("sales-mode.counter.label"), MessageTemplates.Get("sales-mode.delivery.label") }, ct);
     }
 
-    /// <summary>Ends setup: the free trial starts, the seller is idle and gets the menu and the guide offer. "done" / "skip", or a real command once a product is saved.</summary>
-    private async Task CompleteSetupAsync(Seller seller, ConversationSession session, bool skipped, CancellationToken ct, string? shopType = null)
+    /// <summary>
+    /// Ends setup: the free trial starts and the seller is idle. The last question ("do you ship too?", which decides whether orders ask for a phone
+    /// and address) comes before the completion screen, which then waits for the next message. A command that ends setup passes
+    /// <paramref name="askSalesMode"/> false: it runs now, so nothing is asked.
+    /// </summary>
+    private async Task CompleteSetupAsync(Seller seller, ConversationSession session, bool skipped, CancellationToken ct, string? shopType = null,
+        bool askSalesMode = true)
     {
         seller.OnboardingComplete = true;
         StartTrial(seller);
         SetState(session, ConversationState.Idle);
+        if (askSalesMode && seller.SalesMode is null && _turnCtx is not null)
+        {
+            _turnCtx.PendingSetupDone = new PendingSetupDoneData(skipped, shopType);
+            _turnCtx.AwaitingSalesMode = true;
+            _turnCtx.SalesModeJustAsked = true;
+            await AskSalesModeAsync(seller, ct);
+            return;
+        }
+        await SendSetupDoneAsync(seller, skipped, shopType, ct);
+    }
+
+    private async Task SendPendingSetupDoneAsync(Seller seller, SessionContextData ctx, CancellationToken ct)
+    {
+        if (ctx.PendingSetupDone is not { } done) return;
+        ctx.PendingSetupDone = null;
+        await SendSetupDoneAsync(seller, done.Skipped, done.ShopType, ct);
+    }
+
+    private async Task SendSetupDoneAsync(Seller seller, bool skipped, string? shopType, CancellationToken ct)
+    {
         // One template per paragraph, so each is translated by its hand-written text.
         var paragraphs = new List<string> { MessageTemplates.Get("onboarding.done") };
         // Picking the kind of shop ends setup: say which one was set, so a tap or a spoken number visibly "took".
@@ -307,16 +332,9 @@ public partial class ConversationEngine
         if (TrialStartedText(seller).Trim() is { Length: > 0 } trial) paragraphs.Add(trial);
         paragraphs.Add(MessageTemplates.Get("disclaimer.001"));
         paragraphs.Add(MessageTemplates.Get("onboarding.013"));
-        // One list with the next steps (the 2-minute guide is a row in it), then the one setup question: two messages, not three.
+        // One list with the next steps (the 2-minute guide is a row in it).
         await _sender.SendListMessageAsync(seller.WhatsAppPhoneNumber, string.Join("\n\n", paragraphs),
             MessageTemplates.Get("onboarding.options"), AfterSetupSections(), ct);
-        // One question after setup: do they ship too? The answer decides whether orders ask for a phone and address.
-        if (seller.SalesMode is null && _turnCtx is not null)
-        {
-            _turnCtx.AwaitingSalesMode = true;
-            _turnCtx.SalesModeJustAsked = true;
-            await AskSalesModeAsync(seller, ct);
-        }
     }
 
     private static readonly string BusinessInfoPrompt =
@@ -644,7 +662,7 @@ public partial class ConversationEngine
                     // (nobody has to type "done") and the command runs. With an empty catalog it still waits, "skip" being the way out.
                     if (await _db.Products.AnyAsync(p => p.SellerId == seller.Id && p.IsActive, ct))
                     {
-                        await CompleteSetupAsync(seller, session, skipped: false, ct);
+                        await CompleteSetupAsync(seller, session, skipped: false, ct, askSalesMode: false);
                         await ExecuteCommandAsync(seller, session, ctx, parsed, ct);
                         return;
                     }

@@ -78,6 +78,8 @@ public class ConversationEngineTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "Lawn Suit - 3500", default);
         await engine.HandleIncomingMessageAsync(Phone, "Frock - 1800", default);
         await engine.HandleIncomingMessageAsync(Phone, "done", default);
+        // Passes over the selling-mode question: the completion screen goes out and the sales mode stays unset.
+        await engine.HandleIncomingMessageAsync(Phone, "menu", default);
         _sentMessages.Clear();
     }
 

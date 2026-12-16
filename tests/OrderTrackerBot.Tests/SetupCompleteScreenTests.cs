@@ -28,13 +28,15 @@ public class SetupCompleteScreenTests : IDisposable
 
     public void Dispose() => _dbFactory.Dispose();
 
-    private async Task SendAsync(params string[] messages)
+    private Task SendAsync(params string[] messages) => SendAsync(true, messages);
+
+    private async Task SendAsync(bool industryQuestion, params string[] messages)
     {
         foreach (var message in messages)
         {
             using var db = _dbFactory.CreateContext();
             var engine = new ConversationEngine(db, Mock.Of<IAiOrderAssistant>(), _sender.Object, Mock.Of<IFounderAlertNotifier>(),
-                new BillingOptions(), features: new FeatureOptions { IndustryQuestion = true, OldDataImport = false });
+                new BillingOptions(), features: new FeatureOptions { IndustryQuestion = industryQuestion, OldDataImport = false });
             await engine.HandleIncomingMessageAsync(Phone, message, default);
         }
     }
@@ -56,6 +58,15 @@ public class SetupCompleteScreenTests : IDisposable
     {
         await CompleteSetupAsync(language);
 
+        // The selling-mode question is the last step: it comes first, and the completion screen only after its answer.
+        var ask = _buttons[^1];
+        Assert.Contains(question, ask.Body);
+        Assert.Equal(2, ask.Labels.Count);
+        Assert.All(ask.Labels, l => Assert.True(l.Length <= 20, l));
+        Assert.DoesNotContain(_lists, l => l.Body.Contains(done));
+
+        await SendAsync(ask.Labels[0]);
+
         var screen = _lists[^1];
         foreach (var part in new[] { done, shop, trial, notice, firstRow, "YES / Save" })
             Assert.Contains(part, screen.Body);
@@ -72,11 +83,31 @@ public class SetupCompleteScreenTests : IDisposable
             Assert.DoesNotContain("Pehla", screen.Body + string.Join(" ", rows.Select(r => r.Title)));
             Assert.DoesNotContain("Aapka", screen.Body);
         }
+        // The text names the button that is really shown, then the row inside it.
+        Assert.Contains($"\"{screen.Button}\"", screen.Body);
+        Assert.Contains($"\"{firstRow}\"", screen.Body);
+    }
 
-        var ask = _buttons[^1];
-        Assert.Contains(question, ask.Body);
-        Assert.Equal(2, ask.Labels.Count);
-        Assert.All(ask.Labels, l => Assert.True(l.Length <= 20, l));
+    [Fact]
+    public async Task QuestionIgnored_TheCompletionScreenIsStillSent_Once()
+    {
+        await CompleteSetupAsync("Roman Urdu");
+
+        await SendAsync("menu");
+        Assert.Single(_lists, l => l.Body.Contains("Aapka setup mukammal ho gaya hai"));
+
+        await SendAsync("Sirf dukaan par");
+        await SendAsync("menu");
+        Assert.Single(_lists, l => l.Body.Contains("Aapka setup mukammal ho gaya hai"));
+    }
+
+    [Fact]
+    public async Task ACommandThatEndsSetup_CompletesAtOnce_WithoutTheQuestion()
+    {
+        await SendAsync(false, "hi", "Roman Urdu", "1", "Ayesha Collections", "skip", "Frock - 1800", "mark 1 shipped");
+
+        Assert.Single(_lists, l => l.Body.Contains("Aapka setup mukammal ho gaya hai"));
+        Assert.DoesNotContain(_buttons, b => b.Body.Contains("Aap apni products kaise bechte hain?"));
     }
 
     [Theory]

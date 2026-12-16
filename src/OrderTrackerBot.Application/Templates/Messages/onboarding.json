@@ -42,7 +42,7 @@
   "onboarding.038": "ℹ️ {0} pehle se customer list mein hain. Details badalni hon to likhein:\n• {0} ka phone 03001234567\n• {0} ka address Model Town\n• {0} ka email name@mail.com\nOrder ke liye: {0} ka order",
   "onboarding.200": "✅ Dukaan ka naam save ho gaya: {0}.",
   "onboarding.done": "🎉 Aapka setup mukammal ho gaya hai!",
-  "onboarding.next": "👉 Sab se pehle apne products add karein. Neeche \"➕ Pehla product add\" par tap karein. Iske baad aap sirf kuch taps mein order bana sakenge.",
+  "onboarding.next": "👉 Sab se pehle apne products add karein. Neeche \"Options dekhein\" par tap karein, phir \"➕ Pehla product add\" chunein. Iske baad aap sirf kuch taps mein order bana sakenge.",
   "onboarding.trial": "🎁 Aapka {0} din ka FREE trial shuru ho gaya hai. Iske liye card ki zaroorat nahi.\n📅 Trial khatam hone ki tareekh: {1}",
   "onboarding.options": "Options dekhein",
   "onboarding.section": "Shuru karein",
