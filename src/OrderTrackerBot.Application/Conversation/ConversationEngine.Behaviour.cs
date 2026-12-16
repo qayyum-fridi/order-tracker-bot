@@ -102,8 +102,7 @@ public partial class ConversationEngine
     private async Task SendConfusedHelpAsync(Seller seller, ConversationSession session, SessionContextData ctx, CancellationToken ct)
     {
         var open = session.State != ConversationState.Idle || HasUnsavedWork(session.State, ctx);
-        // Setup not finished: Undo / Cancel / Menu mean nothing yet, so the only tap is the one that starts it.
-        var titles = !seller.OnboardingComplete ? new[] { "Start" } : open ? new[] { "Undo", "Cancel", "Menu" } : new[] { "Undo", "Menu" };
+        var titles = open ? new[] { "Undo", "Cancel", "Menu" } : new[] { "Undo", "Menu" };
         await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber,
             MessageTemplates.Get("model-first.confused", GuidanceFor(session.State, ctx, seller)), titles, ct);
     }

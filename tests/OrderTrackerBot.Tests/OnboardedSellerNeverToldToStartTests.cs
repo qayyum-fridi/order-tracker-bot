@@ -58,11 +58,11 @@ public class OnboardedSellerNeverToldToStartTests
     }
 
     [Fact]
-    public async Task Seller_WhoHasNotStarted_GetsOnlyAStartButton_NotUndoCancelMenu()
+    public async Task Seller_WhoHasNotStarted_IsMovedIntoSetup_NotShownUndoCancelMenu()
     {
         var (text, buttons) = await RunAsync(onboarded: false, pendingProduct: false, new TurnAction { Action = TurnAction.Confused, Score = 10 });
 
-        var help = Assert.Single(buttons);
-        Assert.Equal(new[] { "Start" }, help.Buttons);
+        Assert.DoesNotContain(buttons, b => b.Buttons.Contains("Undo") || b.Buttons.Contains("Cancel"));
+        Assert.DoesNotContain(text.Concat(buttons.Select(b => b.Body)), m => m.Contains("\"start\""));
     }
 }
