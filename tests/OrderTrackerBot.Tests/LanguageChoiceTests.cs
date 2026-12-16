@@ -286,6 +286,41 @@ public class LanguageChoiceTests : IDisposable
         Assert.Equal("Ali Clothing", (await after.Sellers.SingleAsync()).BusinessName);
     }
 
+    // WhatsApp folds a long message behind "Read more", so the onboarding guide is one short message. Both ways into it are covered.
+    [Theory]
+    [InlineData("Roman Urdu", "Pehle guide dekhein", "Mukhtasar guide")]
+    [InlineData("Roman Urdu", "Setup shuru karein|Guide dekhein", "Mukhtasar guide")]
+    [InlineData("English", "Pehle guide dekhein", "Quick guide")]
+    [InlineData("English", "Setup shuru karein|Guide dekhein", "Quick guide")]
+    [InlineData("اردو", "Pehle guide dekhein", "مختصر گائیڈ")]
+    [InlineData("اردو", "Setup shuru karein|Guide dekhein", "مختصر گائیڈ")]
+    public async Task OnboardingGuide_IsOneShortMessage_InTheSellersLanguage(string language, string taps, string heading)
+    {
+        var steps = taps.Split('|');
+        await SendAsync(steps[..^1].Prepend(language).Prepend("hi").ToArray());
+        _sender.Invocations.Clear();
+
+        await SendAsync(steps[^1]);
+
+        var guide = (string)Assert.Single(_sender.Invocations, i => i.Method.Name == nameof(IWhatsAppSender.SendTextMessageAsync)).Arguments[1];
+        Assert.Contains(heading, guide);
+        Assert.True(guide.Length < 600, $"guide is {guide.Length} chars");
+        Assert.Equal(2, _buttons[^1].Buttons.Count);
+    }
+
+    // The sender falls back to plain text when Meta refuses the buttons, so the question must not point at them.
+    [Theory]
+    [InlineData(Lang.RomanUrdu, "neeche")]
+    [InlineData(Lang.English, "below")]
+    [InlineData(Lang.UrduScript, "نیچے")]
+    public void ShopNameQuestion_DoesNotPromiseButtons(string language, string promise)
+    {
+        var ask = MessageTemplates.Get("business.name.ask");
+        if (language != Lang.RomanUrdu) Assert.True(MessageTranslations.TryTranslate(ask, language, out ask));
+
+        Assert.DoesNotContain(promise, ask, StringComparison.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public async Task RepeatedLanguageTap_KeepsTheHiddenImportButtonHidden()
     {

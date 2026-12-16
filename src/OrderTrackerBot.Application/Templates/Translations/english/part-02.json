@@ -139,6 +139,7 @@
   "guide.003": "ℹ️ Okay. Whenever you need it, type \"guide\".",
   "guide.004": "✍️ In writing:\n\"{0}\"\n\n🎤 By voice note:\n\"{1}\"\n\nThe bot works out the remaining details. You are shown a preview before anything is saved; if something is wrong, tap \"Edit\" or \"❌ Cancel\".",
   "guide.005": "📖 Payments\nTo send the customer the payment details, write: \"payment link\".\nWhen payment is received, write: \"mark 4 paid\".\nTo enter your JazzCash / Easypaisa number, write: \"add payment: jazzcash, 0300-1234567\".",
+  "guide.short": "📖 Quick guide\n1️⃣ Order: \"{0}\"\n2️⃣ Product: \"{1}\"\n3️⃣ Today's summary: \"aaj ka hisaab\"\n4️⃣ Made a mistake: \"undo\"\n\nType it or send a 🎤 voice note. For the full guide, type \"guide\" after setup.",
   "guide.006": "📖 Step 1/4 — Saving an Order\n{0}",
   "guide.007": "📖 Step 2/4 — Adding a Product\n✍️ In writing:\n\"{0}\"\n\n🎤 By voice note:\n\"{1}\"\n\nTo add several products at once, write each product on its own line.",
   "guide.008": "📖 Step 3/4 — Daily Accounts\n✍️ In writing: \"aaj ka hisaab\" or \"orders today\"\n🎤 By voice: \"Aaj ki sale kitni hui?\"\n\nWhen an order is dispatched write \"mark 1 shipped\"; once delivery is complete write \"mark 1 delivered\".",

@@ -27,6 +27,12 @@ public partial class ConversationEngine
         };
     }
 
+    /// <summary>The guide shown during onboarding: one message short enough that WhatsApp does not fold it behind "Read more".</summary>
+    private static string ShortGuideFor(Seller seller)
+    {
+        var profile = IndustryProfiles.Resolve(seller.BusinessType);
+        return MessageTemplates.Get("guide.short", profile.OrderExample, profile.SimpleProduct);
+    }
 
     private static readonly string GuidePaymentsOnly =
         MessageTemplates.Get("guide.005");
