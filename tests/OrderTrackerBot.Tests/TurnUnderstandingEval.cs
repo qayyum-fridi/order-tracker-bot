@@ -63,6 +63,12 @@ public class TurnUnderstandingEval
 
     internal static readonly Case[] Cases =
     {
+        // a seller who does not say "product / price / stock"; "naya maal aaya" is a new product or a restock depending on the catalog
+        new("Chiffon ka dupatta hai, baara sau ka, das pade hain", new[] { TurnAction.AddProduct }, a => Product(a, 1200, "dupatta") && a.Products[0].Stock == 10, Voice: true),
+        new("Naya maal aaya hai, chiffon dupatta, qeemat baara sau rupay, das adad", new[] { TurnAction.AddProduct }, a => Product(a, 1200, "dupatta") && a.Products[0].Stock == 10, Voice: true),
+        new("Dupatta chiffon wala rakh lo, rate baara sau, das hain mere paas", new[] { TurnAction.AddProduct }, a => Product(a, 1200, "dupatta") && a.Products[0].Stock == 10, Voice: true),
+        new("Naya maal aaya hai, lawn suit das adad", new[] { TurnAction.AddStock }, a => a.Products.Count == 1 && Has(a.Products[0].Name, "lawn") && a.Products[0].Stock == 10, Voice: true),
+        new("Naya maal aaya hai", new[] { Clarify }, Voice: true),
         // ordinary words for status, money, drafts, references, confusion and receipts
         new("Ali ka parcel nikal gaya hai", new[] { Status }, a => Named(a, "Ali")),
         new("Ayesha ne aadhe paise bhijwa diye", new[] { TurnAction.RecordPayment }, a => a.PaidHalf && Named(a, "Ayesha")),

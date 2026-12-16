@@ -954,6 +954,11 @@ public class NewProductPrefixTests
     [InlineData("naya product: Shirt - 1800", "Shirt", 1800)]
     [InlineData("new product: Stole - 600, cost 300,", "Stole", 600)]
     [InlineData("Naya Product : Shawl - 2,200", "Shawl", 2200)]
+    [InlineData("naya maal: Chiffon Dupatta - 1200", "Chiffon Dupatta", 1200)]
+    [InlineData("nayi cheez: Chiffon Dupatta - 1200", "Chiffon Dupatta", 1200)]
+    [InlineData("nai chiz: Chiffon Dupatta - 1200", "Chiffon Dupatta", 1200)]
+    [InlineData("نیا مال: Chiffon Dupatta - 1200", "Chiffon Dupatta", 1200)]
+    [InlineData("نئی چیز: Chiffon Dupatta - 1200", "Chiffon Dupatta", 1200)]
     public void TheMenuWording_AddsAProduct(string text, string name, int price)
     {
         var parsed = CommandParser.TryParse(text)!;

@@ -1122,7 +1122,7 @@ public static class CommandParser
     private static readonly Regex BroadcastNatural = new(@"\b(?:sab|saare|sare|all)\s+customers?\s+ko\s+(?:batao|bata\s+do|bhejo|bhej\s+do|message\s+karo)\s*:\s*(.+)$", RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.Singleline);
     // The menu tells sellers to write "naya product: Frock - 1800": the prefix is dropped and the rest read as a product line (a colon is required, so "naya product hai" sentences are left alone).
     private static readonly Regex TrailingRemark = new(@"\s*[(（]\s*(?:confirm(?:ed)?|yes|ok|okay|haan|han|done)\s*[)）]\s*$", Opts);
-    private static readonly Regex NewProductPrefix = new(@"^(?:naya|nayi|new)\s+products?\s*:\s*(?<r>.+)$", Opts);
+    private static readonly Regex NewProductPrefix = new(@"^(?:(?:naya|nayi|nai|new)\s+(?:products?|maal|cheez|chiz|item)|نیا\s+(?:مال|پروڈکٹ)|نئی\s+چیز)\s*:\s*(?<r>.+)$", Opts);
     // "category is Summer Wear aur ...": the category a seller gives for the product waiting for YES. Captured text ends before "aur" / punctuation.
     // "Frock 1800, Stole 600, Lawn Suit 3500": a name and a short price per item, nothing else. A phone number or an address never fits this.
     private static readonly Regex ProductPriceItem = new(@"^\p{L}[\p{L}\p{M}\d .()/&'-]{0,40}?(?:\s+|\s*-\s*)(?:rs\.?\s*)?(?:\d{1,3}(?:,\d{3})+|\d{1,6})(?:\.\d+)?(?:\s*(?:per|/)\s*(?:kg|gram|g|ltr|litre|liter|ml|pack|piece|pc|set|pair|dozen|meter|yard))?(?:\s*x\s*\d{1,4})?$", Opts);

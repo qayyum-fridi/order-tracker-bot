@@ -82,7 +82,9 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "with stock (pieces) or stock_packs (whole packs), and nothing else. The product's name is ALWAYS required in products, even when the words are 'maal', 'stock' or 'godown': " +
         "'Polo [[sample]] ka maal 15 aur aa gaya hai' = add_stock with products [name 'Polo [[sample]]', stock 15]. A stock message that names no product is clarify. " +
         "When the message itself names the product, that is enough: never clarify which product, even when it is not in the listed products (the bot checks the catalog afterwards). " +
-        "English phrasing works the same: 'Add 20 pieces of Pepsi 1.5L' = add_stock, products [name 'Pepsi 1.5L', stock 20].\n" +
+        "English phrasing works the same: 'Add 20 pieces of Pepsi 1.5L' = add_stock, products [name 'Pepsi 1.5L', stock 20]. " +
+        "'naya maal aaya hai' does not by itself say which of the two it is: a product NOT in the listed products said with its price is add_product with its stock " +
+        "('naya maal aaya hai, chiffon dupatta, qeemat baara sau, das adad' = add_product, price 1200, stock 10); a LISTED product with only a count is add_stock; no product named is clarify.\n" +
         "- set_stock: the stock figure of an EXISTING product is corrected, not added to. '[[sample]] ka stock 100 kar do', 'ginti ke baad [[sample]] 75 hain' = products [name, stock = the new total], value 'set'. " +
         "'stock mein se 5 kam karo', '[[sample]] 5 kam kar do' = stock 5, value 'reduce'. The number to take off is the one said, never 1: '[[sample]] ke stock mein se 5 kam karein' = products [name '[[sample]]', stock 5], value 'reduce'. Damaged or lost pieces are record_loss. A stock figure with no product named is clarify. The count goes in products[0].stock, never in orders.\n" +
         "- edit_product: an existing product's price changes; put its name and the NEW price in products. '[[sample2]] ka rate 800', 'Bag ka daam 2200', '[[sample]] ki qeemat 1500 kar do' " +

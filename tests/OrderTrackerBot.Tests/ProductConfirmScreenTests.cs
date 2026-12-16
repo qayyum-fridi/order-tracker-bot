@@ -182,6 +182,12 @@ public class ProductConfirmScreenTests : IDisposable
     [InlineData("stock 20", "• Stock: 20", 3500, 20)]
     [InlineData("Stock: 20", "• Stock: 20", 3500, 20)]
     [InlineData("maal 20", "• Stock: 20", 3500, 20)]
+    [InlineData("tadaad 20", "• Stock: 20", 3500, 20)]
+    [InlineData("tadad: 20", "• Stock: 20", 3500, 20)]
+    [InlineData("تعداد 20", "• Stock: 20", 3500, 20)]
+    [InlineData("20 adad", "• Stock: 20", 3500, 20)]
+    [InlineData("20 adad hain", "• Stock: 20", 3500, 20)]
+    [InlineData("20 عدد ہیں", "• Stock: 20", 3500, 20)]
     public async Task PriceOrStockCorrection_IsShownAgain_AndSavedOnYes(string correction, string shown, int price, int stock)
     {
         await PreviewAsync("Roman Urdu", "Lawn Suit - 3500, stock 10");

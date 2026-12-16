@@ -68,9 +68,9 @@ public partial class ConversationEngine
     private static readonly System.Text.RegularExpressions.Regex PendingCost = new(@"^(?:cost|lagat|laagat|kharid|khareed|purchase)(?:\s+price)?\s*[:=-]?\s*(?:rs\.?\s*)?(?<c>\d{1,3}(?:,\d{3})+|\d{1,7})$",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
 
-    // "price 3800" / "qeemat 3,800" / "stock 20" / "maal 20" while a product waits for YES: the corrected price or stock count.
+    // "price 3800" / "qeemat 3,800" / "stock 20" / "maal 20" / "tadaad 20" / "20 adad hain" while a product waits for YES: the corrected price or stock count.
     internal static readonly System.Text.RegularExpressions.Regex PendingPriceOrStock = new(
-        @"^(?:(?<price>price|qeemat|keemat|qimat|rate|dam)|(?<stock>stock|qty|quantity|maal))(?:\s*[:=]\s*|\s*-\s+|\s+)(?:rs\.?\s*)?(?<n>\d{1,3}(?:,\d{3})+|\d{1,7})[.!]*$",
+        @"^(?:(?:(?<price>price|qeemat|keemat|qimat|rate|dam)|(?<stock>stock|qty|quantity|maal|tadaad|tadad|تعداد))(?:\s*[:=]\s*|\s*-\s+|\s+)(?:rs\.?\s*)?(?<n>\d{1,3}(?:,\d{3})+|\d{1,7})|(?<n>\d{1,7})\s*(?<stock>adad|عدد)(?:\s+(?:hain|hai|ہیں|ہے))?)[.!۔]*$",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
 
     // Every fact that will be saved is shown (cost and category included); a fact the seller did not give is left out, not shown as "-".
