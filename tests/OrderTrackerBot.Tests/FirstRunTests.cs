@@ -239,6 +239,7 @@ public class FirstRunTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "Roman Urdu", default);
         await engine.HandleIncomingMessageAsync(Phone, "Zara Boutique", default);
         await engine.HandleIncomingMessageAsync(Phone, "Haan", default);
+        await engine.HandleIncomingMessageAsync(Phone, "skip", default); // the city
         _sent.Clear();
         _lists.Clear();
 

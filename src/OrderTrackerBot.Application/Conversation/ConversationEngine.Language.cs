@@ -249,6 +249,14 @@ public partial class ConversationEngine
         if (!match.Success || !match.Groups["name"].Value.Any(char.IsLetter)) return false;
         seller.BusinessName = FitShopName(match.Groups["name"].Value);
         await ReplyAsync(seller, MessageTemplates.Get("business.name.saved", seller.BusinessName), ct);
+        // The rest of the setup questions that were put off with the name.
+        if (string.IsNullOrWhiteSpace(seller.City))
+            await AskCityAsync(seller, session, ct);
+        else if (_features.IndustryQuestion && string.IsNullOrWhiteSpace(seller.BusinessType))
+        {
+            SetState(session, ConversationState.OnboardingIndustry);
+            await AskIndustryAsync(seller, null, ct);
+        }
         return true;
     }
 

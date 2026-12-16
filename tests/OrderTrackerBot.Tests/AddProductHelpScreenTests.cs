@@ -42,7 +42,7 @@ public class AddProductHelpScreenTests : IDisposable
     [InlineData("اردو", "پروڈکٹس شامل کرنے کے طریقے", "تصویر یا اسکرین شاٹ", "وائس نوٹ", "اب پروڈکٹ کی تفصیلات لکھیں")]
     public async Task AddProduct_ListsEveryWay_InTheSellersLanguage(string language, string heading, string photo, string voice, string next)
     {
-        await SendAsync("hi", language, "1", "Ayesha Collections", "1");
+        await SendAsync("hi", language, "1", "Ayesha Collections", "skip", "1");
         _sent.Clear();
 
         await SendAsync("add product");

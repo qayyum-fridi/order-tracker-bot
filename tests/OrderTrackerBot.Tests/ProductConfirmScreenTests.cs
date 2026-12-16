@@ -44,7 +44,7 @@ public class ProductConfirmScreenTests : IDisposable
 
     private async Task PreviewAsync(string language, string line)
     {
-        await SendAsync("hi", language, "1", "Ayesha Collections", "1");
+        await SendAsync("hi", language, "1", "Ayesha Collections", "skip", "1");
         _sent.Clear();
         await SendAsync(line);
     }

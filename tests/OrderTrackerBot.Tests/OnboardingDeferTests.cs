@@ -35,7 +35,7 @@ public class OnboardingDeferTests : IDisposable
             _sent.Clear();
             using var db = _dbFactory.CreateContext();
             var engine = new ConversationEngine(db, Mock.Of<IAiOrderAssistant>(), _sender.Object, Mock.Of<IFounderAlertNotifier>(),
-                features: new FeatureOptions { ShortcutButtons = false, OldDataImport = false });
+                features: new FeatureOptions { ShortcutButtons = false, OldDataImport = false, IndustryQuestion = true });
             await engine.HandleIncomingMessageAsync(Phone, message, default);
         }
     }
@@ -82,8 +82,64 @@ public class OnboardingDeferTests : IDisposable
     {
         await SendAsync("hi", "Roman Urdu", "Setup shuru karein", "Baad mein karein", typed);
 
-        await AssertSellerAsync(ConversationState.Idle, onboarded: true, name: expected);
-        Assert.Contains(MessageTemplates.Get("business.name.saved", expected), _sent);
+        await AssertSellerAsync(ConversationState.OnboardingOptionalDetails, onboarded: true, name: expected);
+        Assert.Equal(new[] { MessageTemplates.Get("business.name.saved", expected), MessageTemplates.Get("onboarding.006") }, _sent);
+    }
+
+    [Fact]
+    public async Task NameAtSetup_AsksTheCity_ThenTheIndustry()
+    {
+        await SendAsync("hi", "Roman Urdu", "Setup shuru karein", "Salam Traders");
+        await AssertSellerAsync(ConversationState.OnboardingOptionalDetails, onboarded: false, name: "Salam Traders");
+
+        await SendAsync("Lahore");
+        await AssertSellerAsync(ConversationState.OnboardingIndustry, onboarded: false, name: "Salam Traders");
+
+        await SendAsync("industry grocery");
+        await AssertCityAndTypeAsync("Lahore", "Grocery / Kiryana");
+    }
+
+    [Theory]
+    [InlineData("Lahore", "Lahore")]
+    [InlineData("skip", null)]
+    public async Task AfterLater_TheLateName_IsFollowedByCityAndIndustry(string cityAnswer, string? city)
+    {
+        await SendAsync("hi", "Roman Urdu", "Setup shuru karein", "Baad mein karein", "shop name: Ali Clothing", cityAnswer);
+        await AssertSellerAsync(ConversationState.OnboardingIndustry, onboarded: true, name: "Ali Clothing");
+
+        await SendAsync("industry grocery");
+        await AssertCityAndTypeAsync(city, "Grocery / Kiryana");
+    }
+
+    // Setup was already left once, so these questions must not hold the seller: a command answers as usual.
+    [Theory]
+    [InlineData("orders today")]
+    [InlineData("menu")]
+    public async Task AfterLater_ACommandLeavesTheCityQuestion(string command)
+    {
+        await SendAsync("hi", "Roman Urdu", "Setup shuru karein", "Baad mein karein", "shop name: Ali Clothing", command);
+
+        await AssertSellerAsync(ConversationState.Idle, onboarded: true, name: "Ali Clothing");
+        Assert.DoesNotContain(MessageTemplates.Get("onboarding.008"), _sent);
+    }
+
+    [Fact]
+    public async Task AfterLater_ACommandLeavesTheIndustryQuestion()
+    {
+        await SendAsync("hi", "Roman Urdu", "Setup shuru karein", "Baad mein karein", "shop name: Ali Clothing", "Lahore", "orders today");
+
+        await AssertSellerAsync(ConversationState.Idle, onboarded: true, name: "Ali Clothing");
+        Assert.DoesNotContain(MessageTemplates.Get("onboarding.036"), _sent);
+    }
+
+    private async Task AssertCityAndTypeAsync(string? city, string type)
+    {
+        using var db = _dbFactory.CreateContext();
+        var seller = await db.Sellers.Include(s => s.Session).SingleAsync();
+        Assert.Equal(ConversationState.Idle, seller.Session!.State);
+        Assert.True(seller.OnboardingComplete);
+        Assert.Equal(city, seller.City);
+        Assert.Equal(type, seller.BusinessType);
     }
 
     [Theory]

@@ -37,7 +37,7 @@ public class ProductSavedScreenTests : IDisposable
 
     private async Task SetUpAsync(string language)
     {
-        await SendAsync("hi", language, "1", "Ayesha Collections", "1");
+        await SendAsync("hi", language, "1", "Ayesha Collections", "skip", "1");
         _sent.Clear();
     }
 

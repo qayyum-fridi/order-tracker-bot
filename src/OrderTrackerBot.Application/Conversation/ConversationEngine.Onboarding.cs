@@ -429,6 +429,16 @@ public partial class ConversationEngine
     private static readonly string[] ManyProductsWords =
         { "zyada", "ziyada", "bohat", "bohot", "bahut", "kafi", "many", "more", "a lot", "lots", "bara", "bara (20+)", "20+" };
 
+    /// <summary>
+    /// The step after the shop name: the city (optional), then the kind of shop as taps; the Instagram handle is not asked in the MVP.
+    /// Skip is a tap, not a word to type. A real order sent at any step also ends setup (TryOrderDuringOnboardingAsync), and the seller is told so.
+    /// </summary>
+    private Task AskCityAsync(Seller seller, ConversationSession session, CancellationToken ct)
+    {
+        SetState(session, ConversationState.OnboardingOptionalDetails);
+        return _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("onboarding.006"), new[] { "Skip" }, ct);
+    }
+
     // The Sellers.BusinessName column length (AppDbContext).
     private static string FitShopName(string name) => name.Length <= 200 ? name : name[..200].TrimEnd();
 
@@ -465,18 +475,7 @@ public partial class ConversationEngine
                 if (await TrySaveProductDuringOnboardingAsync(seller, session, ctx, message, ct)) return;
                 if (await TryOrderDuringOnboardingAsync(seller, session, ctx, message, requirePhoneHint: true, ct)) return;
                 seller.BusinessName = FitShopName(CommandParser.TryParseShopName(message, out var typedName) ? typedName : message);
-                // Setup needs only the shop name and the kind of shop: the kind comes next (taps) and setup completes on that pick. The city is optional and not asked here.
-                if (_features.IndustryQuestion)
-                {
-                    SetState(session, ConversationState.OnboardingIndustry);
-                    await AskIndustryAsync(seller, null, ct);
-                    return;
-                }
-                // The city comes first, then the kind of shop (taps); the Instagram handle is not asked in the MVP.
-                SetState(session, ConversationState.OnboardingOptionalDetails);
-                // Skip is a tap, not a word to type. A real order sent at any step also ends setup (TryOrderDuringOnboardingAsync), and the seller is told so.
-                await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber,
-                    MessageTemplates.Get("onboarding.006"), new[] { "Skip" }, ct);
+                await AskCityAsync(seller, session, ct);
                 return;
 
             case ConversationState.OnboardingIndustry:

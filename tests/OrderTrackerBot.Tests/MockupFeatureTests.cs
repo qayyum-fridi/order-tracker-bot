@@ -94,15 +94,15 @@ public class MockupFeatureTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         var engine = IndustryEngine(db);
-        foreach (var m in new[] { "start", "Roman Urdu", "Setup shuru karein", "Ayesha Collections" })
+        foreach (var m in new[] { "start", "Roman Urdu", "Setup shuru karein", "Ayesha Collections", "Lahore" })
             await engine.HandleIncomingMessageAsync(Phone, m, default);
         Assert.Contains(_sent, m => m.Contains("dukaan kis qisam ki hai"));
 
-        // The kind of shop is the last required basic: setup is complete. The city and Instagram are optional and not asked.
+        // The kind of shop is the last step: setup is complete. Instagram is not asked.
         await engine.HandleIncomingMessageAsync(Phone, "clothing", default);
 
         var seller = await db.Sellers.FirstAsync();
-        Assert.Null(seller.City);
+        Assert.Equal("Lahore", seller.City);
         Assert.Equal("Kapray / Lawn / Boutique", seller.BusinessType);
         Assert.NotNull(seller.TrialEndsAt);
         Assert.Contains(_sent, m => m.Contains("14 din ka FREE trial"));
@@ -1941,8 +1941,8 @@ public class MockupFeatureTests : IDisposable
     {
         var engine = new ConversationEngine(db, _ai.Object, _sender.Object, _founderAlerts.Object, null, _media.Object,
             features: new FeatureOptions { ShortcutButtons = false, IndustryQuestion = true, DynamicAnswers = dynamicAnswers });
-        // The kind of shop is asked right after the shop name (the city is optional and not asked).
-        foreach (var m in new[] { "start", "Roman Urdu", "Setup shuru karein", "Ayesha Collections" })
+        // The kind of shop is asked after the shop name and the city (which can be skipped).
+        foreach (var m in new[] { "start", "Roman Urdu", "Setup shuru karein", "Ayesha Collections", "skip" })
             await engine.HandleIncomingMessageAsync(Phone, m, default);
         Assert.Contains(_sent, m => m.Contains("dukaan kis qisam ki hai"));
         _sent.Clear();
@@ -2489,7 +2489,7 @@ public class MockupFeatureTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         var engine = IndustryEngine(db);
-        foreach (var m in new[] { "start", "Roman Urdu", "Setup shuru karein", "Ayesha Collections", "clothing" })
+        foreach (var m in new[] { "start", "Roman Urdu", "Setup shuru karein", "Ayesha Collections", "skip", "clothing" })
             await engine.HandleIncomingMessageAsync(Phone, m, default);
         _sent.Clear();
 
@@ -2860,7 +2860,7 @@ public class MockupFeatureTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         var setup = IndustryEngine(db);
-        foreach (var m in new[] { "start", "Roman Urdu", "Setup shuru karein", "Ayesha Collections" })
+        foreach (var m in new[] { "start", "Roman Urdu", "Setup shuru karein", "Ayesha Collections", "skip" })
             await setup.HandleIncomingMessageAsync(Phone, m, default);
         var seller = await db.Sellers.FirstAsync();
         seller.BusinessType = "Food"; // stale value from an earlier attempt
@@ -2873,7 +2873,7 @@ public class MockupFeatureTests : IDisposable
         await engine.HandleAudioMessageAsync(Phone, "voice-ctx");
 
         seller = await db.Sellers.AsNoTracking().FirstAsync();
-        // The spoken kind of shop replaces the stale value and completes setup (the city is not asked).
+        // The spoken kind of shop replaces the stale value and completes setup.
 
         seller = await db.Sellers.AsNoTracking().FirstAsync();
         Assert.Equal("Kapray / Lawn / Boutique", seller.BusinessType);

@@ -408,6 +408,11 @@ public partial class ConversationEngine
             return;
         }
 
+        // City / kind of shop asked after a late shop name: setup was already left, so a command closes the question and runs as usual.
+        if (seller.OnboardingComplete && session.State is ConversationState.OnboardingOptionalDetails or ConversationState.OnboardingIndustry
+            && CommandParser.TryParse(message) is { Kind: not (CommandKind.AddProduct or CommandKind.Industry) })
+            SetState(session, ConversationState.Idle);
+
         // An incomplete seller normally always routes to the onboarding handler — except a state that
         // has its own handler elsewhere (currently just the guide, reachable as a mid-onboarding escape
         // hatch): otherwise the very next message after opening it would fall to HandleOnboardingAsync's

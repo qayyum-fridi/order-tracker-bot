@@ -39,7 +39,7 @@ public class SetupCompleteScreenTests : IDisposable
         }
     }
 
-    private Task CompleteSetupAsync(string language) => SendAsync("hi", language, "1", "Ayesha Collections", "1");
+    private Task CompleteSetupAsync(string language) => SendAsync("hi", language, "1", "Ayesha Collections", "skip", "1");
 
     private async Task<string?> SalesModeAsync()
     {

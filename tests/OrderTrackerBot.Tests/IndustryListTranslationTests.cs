@@ -41,7 +41,7 @@ public class IndustryListTranslationTests : IDisposable
     [InlineData("salam")]
     public async Task Greeting_JustShowsTheQuestionAgain(string greeting)
     {
-        await SendAsync("hi", "Roman Urdu", "1", "Ayesha Collections", greeting);
+        await SendAsync("hi", "Roman Urdu", "1", "Ayesha Collections", "skip", greeting);
 
         Assert.StartsWith(MessageTemplates.Get("industry.002"), _lists[^1].Body);
         _sender.Verify(s => s.SendTextMessageAsync(Phone, MessageTemplates.Get("onboarding.036"), It.IsAny<CancellationToken>()), Times.Never);
@@ -52,7 +52,7 @@ public class IndustryListTranslationTests : IDisposable
     [InlineData("اردو", Lang.UrduScript)]
     public async Task LongShopNames_AreCutOnTheRow_NotLeftInRomanUrdu(string picked, string language)
     {
-        await SendAsync("hi", picked, "1", "Ayesha Collections");
+        await SendAsync("hi", picked, "1", "Ayesha Collections", "skip");
 
         var rows = _lists[^1].Sections.SelectMany(s => s.Rows).ToList();
         foreach (var profile in IndustryProfiles.All)
@@ -67,7 +67,7 @@ public class IndustryListTranslationTests : IDisposable
     [Fact]
     public async Task MenuBeforeChoosing_NamesNoShopType()
     {
-        await SendAsync("hi", "Roman Urdu", "1", "Ayesha Collections", "menu");
+        await SendAsync("hi", "Roman Urdu", "1", "Ayesha Collections", "skip", "menu");
 
         var menu = _sender.Invocations.SelectMany(i => i.Arguments.OfType<string>()).Single(a => a.Contains("Main Menu"));
         Assert.Contains(MessageTemplates.Get("menu.shop.unset"), menu);
@@ -79,7 +79,7 @@ public class IndustryListTranslationTests : IDisposable
     [InlineData("اردو", Lang.UrduScript, "جنرل دکان")]
     public async Task QuestionAndList_AreHandWritten_AndTheShownNameIsAccepted(string picked, string language, string general)
     {
-        await SendAsync("hi", picked, "1", "Ayesha Collections");
+        await SendAsync("hi", picked, "1", "Ayesha Collections", "skip");
 
         Assert.True(MessageTranslations.TryTranslate(MessageTemplates.Get("industry.002"), language, out var question));
         Assert.StartsWith(question, _lists[^1].Body);
