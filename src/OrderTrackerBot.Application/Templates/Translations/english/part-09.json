@@ -1,4 +1,6 @@
 {
+  "model-product.nodraft": "No product is waiting as a draft right now. To add a new product, write its name and price, for example: {0}",
+  "model-amount.002": "❓ I did not catch this clearly. Please type or say the whole thing again.",
   "customers.001": "There are no customers yet. The customer list is created as soon as the first order is saved.",
   "customers.002": "👥 Your Customers ({0} total){1}:\n\n{2}\n\nSee full details by typing \"customer 1\" or a name.{3}",
   "customers.003": "No customer named \"{0}\" was found. See the list with \"customer list\".",

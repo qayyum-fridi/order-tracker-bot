@@ -1,4 +1,6 @@
 {
+  "model-product.nodraft": "Abhi koi product draft mein nahi hai. Naya product add karne ke liye naam aur qeemat likhein, misaal: {0}",
+  "model-amount.002": "❓ Yeh baat mujhe saaf nahi mili. Barae meherbani poori baat dobara likhein ya bolein.",
   "voice-confirm.001": "⚠️ Order edit shuru nahi ho saka (order nahi mila?) — baqi steps nahi chalaye. Order number ke saath dobara koshish karein.",
   "voice-confirm.002": "⚠️ Yeh purani baat thi, is dauran order badal chuka hai. Kuch nahi chalaya — dobara bolein ya likh kar bhejein.",
   "voice-confirm.003": "👍 Theek hai, kuch nahi badla.",

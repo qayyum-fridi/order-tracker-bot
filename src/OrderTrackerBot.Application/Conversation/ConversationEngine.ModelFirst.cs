@@ -805,6 +805,14 @@ public partial class ConversationEngine
                 await ReplyAsync(seller, MessageTemplates.Get("model-cost.001", costProduct ?? "product"), ct);
                 return true;
             }
+            // The seller said no figure at all: the figure the model came up with is not theirs, so it is never echoed back ("saaf nahi mili: 1200").
+            if (SaidNumbers(message).Count == 0)
+            {
+                await ReplyAsync(seller, action.Action == TurnAction.AddProduct
+                    ? MessageTemplates.Get("model-product.nodraft", IndustryProfiles.Resolve(seller.BusinessType).CostLine)
+                    : MessageTemplates.Get("model-amount.002"), ct);
+                return true;
+            }
             await ReplyAsync(seller, MessageTemplates.Get("model-amount.001", string.Join(", ", unquoted)), ct);
             return true;
         }
