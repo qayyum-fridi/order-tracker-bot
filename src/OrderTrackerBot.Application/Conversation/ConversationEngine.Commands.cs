@@ -136,17 +136,22 @@ public partial class ConversationEngine
     // Catalog help answers with reply buttons instead of a list (WhatsApp allows one or the other on a message).
     private static readonly string[] CatalogMenuButtons = { "📋 Catalog dekhein", "➕ Naya product", "📋 Menu" };
 
-    private Task HandleMenuCategoryAsync(Seller seller, string category, CancellationToken ct)
+    private async Task HandleMenuCategoryAsync(Seller seller, string category, CancellationToken ct)
     {
         if (category == "catalog")
-            return _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber,
-                MessageTemplates.Get("menu.catalog", MenuBodyArgs("menu.catalog", Industry(seller))), CatalogMenuButtons, ct);
+        {
+            var hasProducts = await _db.Products.AnyAsync(p => p.SellerId == seller.Id && p.IsActive, ct);
+            await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber,
+                MessageTemplates.Get(hasProducts ? "menu.catalog" : "menu.catalog.empty", MenuBodyArgs("menu.catalog", Industry(seller))),
+                CatalogMenuButtons, ct);
+            return;
+        }
         var (title, bodyKey, rows) = MenuCategories[category];
         var body = MessageTemplates.Get(bodyKey, MenuBodyArgs(bodyKey, Industry(seller)));
         // Free sellers never see the plan/subscribe entry; Instagram rows show only while Features:Instagram is on.
         var shown = BillingApplies(seller) ? rows : rows.Where(r => r.Id != "subscribe").ToArray();
         if (!_features.Instagram) shown = shown.Where(r => !InstagramMenuRowIds.Contains(r.Id)).ToArray();
-        return _sender.SendListMessageAsync(seller.WhatsAppPhoneNumber, body, "Options dekhein",
+        await _sender.SendListMessageAsync(seller.WhatsAppPhoneNumber, body, "Options dekhein",
             new[] { new MenuSection(title, VisibleRows(shown)) }, ct);
     }
 

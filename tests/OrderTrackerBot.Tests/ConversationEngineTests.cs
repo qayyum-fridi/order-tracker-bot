@@ -1367,11 +1367,17 @@ public class ConversationEngineTests : IDisposable
         Assert.Contains(header, body);
     }
 
-    [Fact]
-    public async Task CatalogHelp_IsShort_AndHasThreeTappableButtons()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CatalogHelp_IsShort_AndHasThreeTappableButtons(bool hasProduct)
     {
         using var db = _dbFactory.CreateContext();
         await OnboardSellerAsync(db);
+        var seller = db.Sellers.Single(s => s.WhatsAppPhoneNumber == Phone);
+        db.Products.RemoveRange(db.Products.Where(p => p.SellerId == seller.Id));
+        if (hasProduct) db.Products.Add(new Product { SellerId = seller.Id, Name = "Kurta", Price = 1800, IsActive = true });
+        await db.SaveChangesAsync();
         var engine = CreateEngine(db);
         var sent = new List<(string Body, IReadOnlyList<string> Labels)>();
         _sender.Setup(s => s.SendButtonsMessageAsync(Phone, It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>()))
@@ -1381,6 +1387,8 @@ public class ConversationEngineTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "menu catalog", default);
 
         var (body, labels) = Assert.Single(sent, m => m.Body.Contains("Catalog"));
+        Assert.Equal(!hasProduct, body.StartsWith("📭 Aapka catalog abhi khali hai."));
+        Assert.Contains("Misaal: `", body);
         Assert.True(body.Split('\n').Length <= 12, body);
         Assert.True(body.Length <= 450, body);
         Assert.Equal(new[] { "📋 Catalog dekhein", "➕ Naya product", "📋 Menu" }, labels);
