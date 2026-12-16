@@ -435,7 +435,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
             OrderByReference = root.TryGetProperty("order_ref", out var byRef) && byRef.ValueKind == JsonValueKind.True,
             PaidHalf = action == TurnAction.RecordPayment && root.TryGetProperty("paid_half", out var half) && half.ValueKind == JsonValueKind.True,
             CustomerName = CustomerNamed(Str(root, "customer_name"), lastDiscussed),
-            Status = status is not null && TurnAction.Statuses.Contains(status) ? status : null,
+            Status = action == TurnAction.UpdateStatus && status is not null && TurnAction.Statuses.Contains(status) ? status : null,
             Period = period is not null && TurnAction.Periods.Contains(period) ? period : null,
             PendingOnly = root.TryGetProperty("pending_only", out var po) && po.ValueKind == JsonValueKind.True,
             Customer = customer,

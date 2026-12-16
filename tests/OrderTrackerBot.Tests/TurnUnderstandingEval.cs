@@ -197,6 +197,7 @@ public class TurnUnderstandingEval
         new("shirt 2 Sara", new[] { Order }, a => Buyer(a, "Sara") && Item(a, "shirt", 2)),
         new("علی رضا کا آرڈر لکھیں تین لان سوٹ", new[] { Order }, a => Buyer(a, "Ali", "علی") && a.Orders[0].Items.Count == 1 && a.Orders[0].Items[0].Quantity == 3, Voice: true),
         new("likh lo ke Ali Raza ne mangwaye hain lawn suit, teen", new[] { Order }, a => Buyer(a, "Ali") && Item(a, "lawn", 3)),
+        new("Sara ne 2 lawn suit mangwaye hain, 03001234567, House 5 Gulberg Lahore", new[] { Order }, a => Buyer(a, "Sara") && Item(a, "lawn", 2) && Has(a.Orders[0].Phone, "03001234567") && Has(a.Orders[0].Address, "Gulberg")),
         new("order for Sara Khan: 1 lawn suit and 2 stole, delivery 200", new[] { Order }, a => Buyer(a, "Sara") && Item(a, "lawn", 1) && Item(a, "stole", 2) && a.Orders[0].DeliveryCharge == 200),
         new("Hamza Sheikh 03451112223 ko ek shirt bhejni hai Johar Town Lahore", new[] { Order }, a => Buyer(a, "Hamza") && Item(a, "shirt", 1) && Has(a.Orders[0].Phone, "03451112223")),
         new("سارہ کو پانچ دوپٹے چاہیے", new[] { Order }, a => Buyer(a, "Sara", "سارہ") && a.Orders[0].Items.Count == 1 && a.Orders[0].Items[0].Quantity == 5, Voice: true),

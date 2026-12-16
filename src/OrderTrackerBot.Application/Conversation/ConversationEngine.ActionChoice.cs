@@ -60,9 +60,39 @@ public partial class ConversationEngine
         [TurnAction.Undo] = "Wapas karna",
     };
 
-    /// <summary>True unless Stage 5a selects the action clearly (see <see cref="CandidateSelector"/>).</summary>
-    internal static bool NeedsActionChoice(TurnAction action, string? message = null) =>
-        action.Score is not null && ConversationPipeline.SelectAction(action, message).Decision != CandidateDecision.Select;
+    /// <summary>True unless Stage 5a selects the action clearly (see <see cref="CandidateSelector"/>), or it is a complete order (below).</summary>
+    internal static bool NeedsActionChoice(TurnAction action, string? message = null)
+    {
+        if (action.Score is null) return false;
+        var selection = ConversationPipeline.SelectAction(action, message);
+        return selection.Decision != CandidateDecision.Select && !IsCompleteOrder(action, message, selection);
+    }
+
+    /// <summary>Alternatives that change nothing: however close they score, they are no reason to hold back an order draft.</summary>
+    private static readonly HashSet<string> ReadOnlyActions = new()
+    {
+        TurnAction.ShowOrders, TurnAction.ShowOrder, TurnAction.ShowSummary, TurnAction.ShowCatalog, TurnAction.ShowCustomer, TurnAction.CodPending,
+        TurnAction.HowTo, TurnAction.Clarify, TurnAction.HelpOrChat, TurnAction.Confused, TurnAction.OutOfScope,
+    };
+
+    /// <summary>
+    /// A new order whose buyer, items and a phone number taken from the message were all extracted needs no "which one?": the order flow shows its own
+    /// preview and saves nothing before Save. It still asks below the clarify floor, on a blocker, and when another write scores close.
+    /// </summary>
+    private static bool IsCompleteOrder(TurnAction action, string? message, CandidateSelection selection)
+    {
+        var t = SelectionThresholds.Provisional;
+        if (action.Action != TurnAction.CreateOrder || action.Also.Count > 0 || message is null || action.Orders.Count == 0) return false;
+        if (selection is not { Decision: CandidateDecision.Clarify, Reason: "close_candidates" or "below_select_score" }) return false;
+        if (action.Score / 10.0 < t.ClarifyScore) return false;
+        if (action.Alternatives.Any(a => !ReadOnlyActions.Contains(a.Action) && (action.Score!.Value - a.Score) / 10.0 < t.SelectMargin)) return false;
+
+        static string Digits(string? s) => new((s ?? "").Where(char.IsAsciiDigit).ToArray());
+        var said = Digits(message);
+        return action.Orders.All(o => !string.IsNullOrWhiteSpace(o.CustomerName)
+            && Digits(o.Phone) is { Length: >= 10 } phone && said.Contains(phone)
+            && o.Items.Count > 0 && o.Items.All(i => i.Quantity > 0));
+    }
 
     /// <summary>
     /// What the bot did with a model answer, for tuning the cut-offs: the action with its score (as 0 to 1) and what happened. Kept in the router-decision log

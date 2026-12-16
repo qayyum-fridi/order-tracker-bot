@@ -49,6 +49,7 @@ public static class CandidateScorer
     /// <summary>
     /// Argument evidence: of the identifying arguments the action supplies, the share the message actually contains.
     /// Free-text values are left out on purpose: a model often fills them from context, so their absence says little.
+    /// Status is left out too: it is an English enum, so a message saying "bhej diya" never contains "shipped".
     /// </summary>
     internal static double? ArgumentEvidence(TurnAction action, IReadOnlyList<ConversationEntity> entities, string input)
     {
@@ -60,8 +61,6 @@ public static class CandidateScorer
         if (action.Amount is { } amount)
             supplied.Add(entities.Any(e => e.Kind == "number"
                 && decimal.TryParse(e.Value, NumberStyles.Number, CultureInfo.InvariantCulture, out var n) && n == amount));
-        if (!string.IsNullOrWhiteSpace(action.Status))
-            supplied.Add(input.Contains(action.Status, StringComparison.OrdinalIgnoreCase));
         if (!string.IsNullOrWhiteSpace(action.Courier))
             supplied.Add(input.Contains(action.Courier, StringComparison.OrdinalIgnoreCase));
 
