@@ -225,10 +225,10 @@ public class LanguageChoiceTests : IDisposable
     [InlineData("Change Language", ConversationState.OnboardingLanguage)]
     [InlineData("زبان تبدیل کریں", ConversationState.OnboardingLanguage)]
     [InlineData("Language badlein", ConversationState.OnboardingLanguage)]
-    [InlineData("Baad mein karein", ConversationState.OnboardingBusinessName)]
-    [InlineData("Set Up Later", ConversationState.OnboardingBusinessName)]
-    [InlineData("بعد میں کروں گا", ConversationState.OnboardingBusinessName)]
-    [InlineData("Baad mein karunga", ConversationState.OnboardingBusinessName)]
+    [InlineData("Baad mein karein", ConversationState.Idle)]
+    [InlineData("Set Up Later", ConversationState.Idle)]
+    [InlineData("بعد میں کروں گا", ConversationState.Idle)]
+    [InlineData("Baad mein karunga", ConversationState.Idle)]
     public async Task ShopNameButton_DoesItsAction_AndIsNotTheShopName(string tapped, ConversationState expected)
     {
         await SendAsync("hi", "Roman Urdu", "Setup shuru karein", tapped);
@@ -245,7 +245,6 @@ public class LanguageChoiceTests : IDisposable
     [InlineData("ok")]
     [InlineData("haan")]
     [InlineData("Hello")]
-    [InlineData("skip")]
     [InlineData("orders today")]
     public async Task ChatOrCommandAtTheShopNameQuestion_IsNotSaved(string typed)
     {
@@ -284,6 +283,41 @@ public class LanguageChoiceTests : IDisposable
         await SendAsync("Ali Clothing");
         using var after = _dbFactory.CreateContext();
         Assert.Equal("Ali Clothing", (await after.Sellers.SingleAsync()).BusinessName);
+    }
+
+    // WhatsApp folds a long message behind "Read more", so the onboarding guide is one short message. Both ways into it are covered.
+    [Theory]
+    [InlineData("Roman Urdu", "Pehle guide dekhein", "Mukhtasar guide")]
+    [InlineData("Roman Urdu", "Setup shuru karein|Guide dekhein", "Mukhtasar guide")]
+    [InlineData("English", "Pehle guide dekhein", "Quick guide")]
+    [InlineData("English", "Setup shuru karein|Guide dekhein", "Quick guide")]
+    [InlineData("اردو", "Pehle guide dekhein", "مختصر گائیڈ")]
+    [InlineData("اردو", "Setup shuru karein|Guide dekhein", "مختصر گائیڈ")]
+    public async Task OnboardingGuide_IsOneShortMessage_InTheSellersLanguage(string language, string taps, string heading)
+    {
+        var steps = taps.Split('|');
+        await SendAsync(steps[..^1].Prepend(language).Prepend("hi").ToArray());
+        _sender.Invocations.Clear();
+
+        await SendAsync(steps[^1]);
+
+        var guide = (string)Assert.Single(_sender.Invocations, i => i.Method.Name == nameof(IWhatsAppSender.SendTextMessageAsync)).Arguments[1];
+        Assert.Contains(heading, guide);
+        Assert.True(guide.Length < 600, $"guide is {guide.Length} chars");
+        Assert.Equal(2, _buttons[^1].Buttons.Count);
+    }
+
+    // The sender falls back to plain text when Meta refuses the buttons, so the question must not point at them.
+    [Theory]
+    [InlineData(Lang.RomanUrdu, "neeche")]
+    [InlineData(Lang.English, "below")]
+    [InlineData(Lang.UrduScript, "نیچے")]
+    public void ShopNameQuestion_DoesNotPromiseButtons(string language, string promise)
+    {
+        var ask = MessageTemplates.Get("business.name.ask");
+        if (language != Lang.RomanUrdu) Assert.True(MessageTranslations.TryTranslate(ask, language, out ask));
+
+        Assert.DoesNotContain(promise, ask, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

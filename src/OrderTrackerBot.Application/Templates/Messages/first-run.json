@@ -1,4 +1,7 @@
 {
+  "business.name.greeting": "👋 Hello! Khush amdeed.\n\nShuru karne ke liye apni dukaan ka naam likhein (jaise: Ali Clothing), ya \"Baad mein karein\" dabayein.",
+  "business.name.greeting.salam": "👋 Wa alaikum assalam! Khush amdeed.\n\nShuru karne ke liye apni dukaan ka naam likhein (jaise: Ali Clothing), ya \"Baad mein karein\" dabayein.",
+  "business.name.saved": "✅ Dukaan ka naam save ho gaya: {0}",
   "business.name.invalid": "\"{0}\" dukaan ka naam maloom nahi hota.\n\nBarae meherbani apni dukaan ka naam likhein, jaise: Ali Clothing",
   "product.cost.ask": "💡 Profit ka sahi hisaab rakhne ke liye product ki cost price (kharid ki qeemat) bhi bata sakte hain. Save karne se pehle is tarah likhein:\ncost 1400",
   "product.pending.dropped": "ℹ️ \"{0}\" save nahi hua, kyunke aapki taraf se \"yes\" ki tasdeeq nahi mili. Agar aap product save karna chahte hain, to uski tafseel dobara bhejein.",
