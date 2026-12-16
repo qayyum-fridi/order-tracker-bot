@@ -343,6 +343,8 @@ public static class MessageTranslations
         var fixedLength = 0;
         var last = 0;
         var tokens = new List<string>();
+        // A card row is one line: with a multi-line slot the first row would swallow the rows below it, leaving them untranslated.
+        var slotText = key.StartsWith("product.row.", StringComparison.Ordinal) ? "[^\\n]*?" : ".*?";
         foreach (Match m in SlotOrToken.Matches(template))
         {
             var literal = template[last..m.Index];
@@ -351,7 +353,7 @@ public static class MessageTranslations
             if (m.Groups[1].Success)
             {
                 var slot = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
-                pattern.Append(slots.Contains(slot) ? $"\\k<{GroupName(slot)}>" : $"(?<{GroupName(slot)}>.*?)");
+                pattern.Append(slots.Contains(slot) ? $"\\k<{GroupName(slot)}>" : $"(?<{GroupName(slot)}>{slotText})");
                 slots.Add(slot);
             }
             else

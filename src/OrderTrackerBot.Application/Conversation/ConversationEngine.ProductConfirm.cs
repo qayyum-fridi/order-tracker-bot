@@ -78,7 +78,14 @@ public partial class ConversationEngine
     {
         var rows = new List<string> { MessageTemplates.Get("product.row.name", line.Name), MessageTemplates.Get("product.row.price", Formatters.Money(line.Price)) };
         var e = line.Extras;
-        if (e?.Cost is { } cost) rows.Add(MessageTemplates.Get("product.row.cost", Formatters.Money(cost)));
+        if (e?.Cost is { } cost)
+        {
+            rows.Add(MessageTemplates.Get("product.row.cost", Formatters.Money(cost)));
+            if (line.Price > 0)
+                rows.Add(cost > line.Price
+                    ? MessageTemplates.Get("product.row.loss", Formatters.Money(cost - line.Price))
+                    : MessageTemplates.Get("product.row.profit", Formatters.Money(line.Price - cost)));
+        }
         if (e?.Category is { } category) rows.Add(MessageTemplates.Get("product.row.category", category));
         if (e?.Size is { } size) rows.Add(MessageTemplates.Get("product.row.size", size));
         if (e?.Color is { } color) rows.Add(MessageTemplates.Get("product.row.color", color));
@@ -99,10 +106,10 @@ public partial class ConversationEngine
         var variants = await SameNameListingsAsync(seller, line.Name, line.UnitType, line.UnitQty, ct);
         var (existing, ambiguous) = ProductVariants.MatchListing(variants, line.Extras?.Size, line.Extras?.Color);
         var note = ambiguous ? MessageTemplates.Get("product.note.ambiguous")
-            : existing is null ? MessageTemplates.Get(variants.Count == 0 ? "product.note.new" : "product.note.variant")
+            : existing is null ? (variants.Count == 0 ? null : MessageTemplates.Get("product.note.variant"))
             : existing.Price != line.Price ? MessageTemplates.Get("product.note.price", Formatters.Money(existing.Price), Formatters.Money(line.Price))
             : MessageTemplates.Get(line.Extras is null ? "product.note.same" : "product.note.details", Formatters.Money(existing.Price));
-        rows.Insert(0, note);
+        if (note is not null) rows.Insert(0, note);
         return rows;
     }
 

@@ -53,14 +53,44 @@ public class ProductConfirmScreenTests : IDisposable
     [InlineData("Roman Urdu", "Aapka product in tafseelat ke saath save hoga", "• Catalog mein naya product", "• Product: Lawn Suit", "• Price: Rs.3,500", "• Stock: 10", "Profit ka sahi hisaab")]
     [InlineData("English", "Your product will be saved with the following details", "• New product — not already in the catalog", "• Product: Lawn Suit", "• Price: Rs.3,500", "• Stock: 10", "purchase price")]
     [InlineData("اردو", "آپ کی پروڈکٹ درج ذیل تفصیلات کے ساتھ محفوظ ہوگی", "• کیٹلاگ میں نئی پروڈکٹ", "• پروڈکٹ: Lawn Suit", "• قیمت: Rs.3,500", "• اسٹاک: 10", "خریداری کی قیمت")]
-    public async Task Preview_IsOneMessageInTheSellersLanguage(string language, string heading, string status, string name, string price, string stock, string cost)
+    public async Task Preview_IsOneMessageInTheSellersLanguage(string language, string heading, string newProductBullet,string name, string price, string stock, string cost)
     {
         await PreviewAsync(language, "Lawn Suit - 3500, stock 10");
 
         var body = Assert.Single(_sent);
-        foreach (var part in new[] { heading, status, name, price, stock, cost, "✅ Save", "❌ Cancel", "\"yes\"", "cost 1400" })
+        foreach (var part in new[] { heading, name, price, stock, cost, "✅ Save", "❌ Cancel", "\"yes\"", "cost 1400" })
             Assert.Contains(part, body);
+        // The heading already says the product will be saved: no "new product" bullet.
+        Assert.DoesNotContain(newProductBullet, body);
         Assert.True(body.Length <= 1024, $"{body.Length}");
+    }
+
+    [Theory]
+    [InlineData("Roman Urdu", 1400, "• Cost: Rs.1,400\n• Profit: Rs.2,100")]
+    [InlineData("Roman Urdu", 4000, "• Cost: Rs.4,000\n• Nuksan: Rs.500")]
+    [InlineData("Roman Urdu", 3500, "• Cost: Rs.3,500\n• Profit: Rs.0")]
+    [InlineData("English", 1400, "• Cost: Rs.1,400\n• Profit: Rs.2,100")]
+    [InlineData("English", 4000, "• Cost: Rs.4,000\n• Loss: Rs.500")]
+    [InlineData("اردو", 1400, "• خریداری قیمت: Rs.1,400\n• منافع: Rs.2,100")]
+    [InlineData("اردو", 4000, "• خریداری قیمت: Rs.4,000\n• نقصان: Rs.500")]
+    public async Task Cost_ShowsTheMarginRightBelowIt(string language, int cost, string rows)
+    {
+        await PreviewAsync(language, "Lawn Suit - 3500, stock 10");
+        _sent.Clear();
+
+        await SendAsync($"cost {cost}");
+
+        Assert.Contains(rows, Assert.Single(_sent));
+    }
+
+    [Fact]
+    public async Task NoCost_ShowsNoMarginRow()
+    {
+        await PreviewAsync("Roman Urdu", "Lawn Suit - 3500, stock 10");
+
+        var body = Assert.Single(_sent);
+        Assert.DoesNotContain("• Profit:", body);
+        Assert.DoesNotContain("• Nuksan:", body);
     }
 
     [Fact]
