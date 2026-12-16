@@ -99,12 +99,6 @@ public partial class ConversationEngine
                 new MenuRow("customer feedback", "Customers ki raye"), new MenuRow("weekly summary", "Hafte ka hisaab"),
                 new MenuRow("monthly net", "Mahine ka net"), new MenuRow("expenses", "Kharche"), BackToMenu
             }),
-            ["catalog"] = ("🛍️ Catalog", "menu.catalog", new[]
-            {
-                new MenuRow("catalog", "View catalog"), new MenuRow("share catalog", "Share catalog"),
-                new MenuRow("add product", "Add product"), new MenuRow("add product (detailed)", "Add product (form)"),
-                new MenuRow("stock", "Stock list"), new MenuRow("price badlein", "✏️ Price badlein"), new MenuRow("scan cart", "Scanner cart"), new MenuRow("fields", "🏷️ Custom fields"), BackToMenu
-            }),
             ["payments"] = ("💰 Payments", "menu.payments", new[]
             {
                 new MenuRow("payment link", "Payment link"), new MenuRow("unpaid orders", "Unpaid orders"),
@@ -139,8 +133,14 @@ public partial class ConversationEngine
             })
         };
 
+    // Catalog help answers with reply buttons instead of a list (WhatsApp allows one or the other on a message).
+    private static readonly string[] CatalogMenuButtons = { "📋 Catalog dekhein", "➕ Naya product", "📋 Menu" };
+
     private Task HandleMenuCategoryAsync(Seller seller, string category, CancellationToken ct)
     {
+        if (category == "catalog")
+            return _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber,
+                MessageTemplates.Get("menu.catalog", MenuBodyArgs("menu.catalog", Industry(seller))), CatalogMenuButtons, ct);
         var (title, bodyKey, rows) = MenuCategories[category];
         var body = MessageTemplates.Get(bodyKey, MenuBodyArgs(bodyKey, Industry(seller)));
         // Free sellers never see the plan/subscribe entry; Instagram rows show only while Features:Instagram is on.

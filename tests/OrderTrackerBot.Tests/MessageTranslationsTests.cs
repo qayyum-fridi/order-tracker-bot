@@ -60,7 +60,7 @@ public class MessageTranslationsTests
     public void TryTranslate_SwapsAShopTipForItsTranslation_InTheMenu()
     {
         var grocery = IndustryProfiles.ByKey("grocery");
-        var roman = MessageTemplates.Get("commands.042", grocery.MenuTip, grocery.Title);
+        var roman = MessageTemplates.Get("commands.042", grocery.MenuTip, "Ayesha Collections", grocery.Title);
 
         Assert.True(MessageTranslations.TryTranslate(roman, Lang.English, out var english));
         Assert.Contains(MessageTranslations.ShopWordingFor(Lang.English)[grocery.MenuTip], english);

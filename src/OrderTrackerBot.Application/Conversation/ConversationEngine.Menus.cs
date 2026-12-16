@@ -8,7 +8,7 @@ public partial class ConversationEngine
     // The menus show examples from the seller's kind of shop, never a fixed one (a grocer must not see a lawn suit).
     // Each template takes its own arguments, numbered from {0} (the test enforces it): menu.orders {0} order example;
     // menu.reports {0} simple product name; menu.catalog {0} full product line, {1} simple product name, {2} category word;
-    // menu.shop {0} simple product name, {1} menu tip; commands.041 {0} menu tip; commands.042 {0} menu tip, {1} shop title.
+    // menu.shop {0} simple product name, {1} menu tip; commands.041 {0} menu tip; commands.042 {0} menu tip, {1} shop name, {2} kind of shop.
     private static object?[] MenuBodyArgs(string bodyKey, IndustryProfile industry) => bodyKey switch
     {
         "menu.orders" => new object?[] { industry.OrderExample },
@@ -22,7 +22,8 @@ public partial class ConversationEngine
     private static string HelpTextFor(Seller seller) => MessageTemplates.Get("commands.041", Industry(seller).MenuTip);
 
     // Screen 10b: categorized menu.
-    // A seller who has not picked a kind of shop is not told they run a general one.
+    // The shop's name and its kind are separate lines. A seller who has not picked a kind of shop is not told they run a general one.
     private static string MenuTextFor(Seller seller) => MessageTemplates.Get("commands.042", Industry(seller).MenuTip,
+        string.IsNullOrWhiteSpace(seller.BusinessName) ? MessageTemplates.Get("menu.name.unset") : seller.BusinessName,
         seller.BusinessType is null ? MessageTemplates.Get("menu.shop.unset") : Industry(seller).Title);
 }

@@ -1317,7 +1317,6 @@ public class ConversationEngineTests : IDisposable
     [Theory]
     [InlineData("orders")]
     [InlineData("reports")]
-    [InlineData("catalog")]
     [InlineData("payments")]
     [InlineData("discounts")]
     [InlineData("customers")]
@@ -1343,6 +1342,51 @@ public class ConversationEngineTests : IDisposable
         Assert.All(rows, r => Assert.True(r.Title.Length <= 24, r.Title));
         Assert.True(body!.Length <= 1024);
         Assert.DoesNotContain(rows, r => r.Id == "undo");
+    }
+
+    [Theory]
+    [InlineData("Qayyum Fridi Clothing", "🏪 Aapki dukaan: Qayyum Fridi Clothing\n🏷️ Dukaan ki qism: abhi select nahi ki\n")]
+    [InlineData(null, "🏪 Aapki dukaan: naam abhi set nahi kiya\n🏷️ Dukaan ki qism: abhi select nahi ki\n")]
+    public async Task MainMenuHeader_ShowsTheShopName_SeparatelyFromTheShopType(string? name, string header)
+    {
+        using var db = _dbFactory.CreateContext();
+        await OnboardSellerAsync(db);
+        var seller = db.Sellers.Single(s => s.WhatsAppPhoneNumber == Phone);
+        seller.BusinessName = name;
+        seller.BusinessType = null;
+        await db.SaveChangesAsync();
+        var engine = CreateEngine(db);
+        string? body = null;
+        _sender.Setup(s => s.SendListMessageAsync(Phone, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<MenuSection>>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, string, IReadOnlyList<MenuSection>, CancellationToken>((_, text, _, _, _) => body = text)
+            .Returns(Task.CompletedTask);
+
+        await engine.HandleIncomingMessageAsync(Phone, "menu", default);
+
+        Assert.Contains(header, body);
+    }
+
+    [Fact]
+    public async Task CatalogHelp_IsShort_AndHasThreeTappableButtons()
+    {
+        using var db = _dbFactory.CreateContext();
+        await OnboardSellerAsync(db);
+        var engine = CreateEngine(db);
+        var sent = new List<(string Body, IReadOnlyList<string> Labels)>();
+        _sender.Setup(s => s.SendButtonsMessageAsync(Phone, It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, IReadOnlyList<string>, CancellationToken>((_, text, labels, _) => sent.Add((text, labels)))
+            .Returns(Task.CompletedTask);
+
+        await engine.HandleIncomingMessageAsync(Phone, "menu catalog", default);
+
+        var (body, labels) = Assert.Single(sent, m => m.Body.Contains("Catalog"));
+        Assert.True(body.Split('\n').Length <= 12, body);
+        Assert.True(body.Length <= 450, body);
+        Assert.Equal(new[] { "📋 Catalog dekhein", "➕ Naya product", "📋 Menu" }, labels);
+        Assert.All(labels, l => Assert.True(l.Length <= 20, l));
+        Assert.Equal(CommandKind.Catalog, CommandParser.TryParse(labels[0])?.Kind);
+        Assert.NotNull(CommandParser.TryParse(labels[1]));
+        Assert.Equal(CommandKind.Menu, CommandParser.TryParse(labels[2])?.Kind);
     }
 
     [Fact]
