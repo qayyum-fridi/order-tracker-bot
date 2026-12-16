@@ -9,7 +9,7 @@ using OrderTrackerBot.Application.Templates;
 
 namespace OrderTrackerBot.Application.Conversation;
 
-// Proactive messages: the weekly summary (screen 9, Sunday 9:00 PKT) and the trial-ending reminder (screen 1d).
+// Proactive messages: the weekly summary (screen 9, Sunday evening PKT) and the trial-ending reminder (screen 1d).
 public partial class ConversationEngine
 {
     /// <summary>Pakistan Standard Time, UTC+5 with no DST.</summary>
@@ -18,10 +18,11 @@ public partial class ConversationEngine
     /// <summary>Called periodically by a background service; each message goes out at most once per seller.</summary>
     public async Task RunScheduledJobsAsync(DateTime utcNow, CancellationToken ct = default)
     {
+        // The weekly summary goes out on Sunday from 19:00 to midnight, Pakistan time. A marker since Monday 00:00 means this week is done.
         var local = utcNow + PakistanOffset;
-        var lastSundayNineLocal = local.Date.AddDays(-(int)local.DayOfWeek).AddHours(9);
-        if (lastSundayNineLocal > local) lastSundayNineLocal = lastSundayNineLocal.AddDays(-7);
-        var weeklyDueUtc = lastSundayNineLocal - PakistanOffset;
+        var inWeeklyWindow = local.DayOfWeek == DayOfWeek.Sunday && local.Hour >= 19;
+        var weekStartUtc = local.Date.AddDays(-(((int)local.DayOfWeek + 6) % 7)) - PakistanOffset;
+        var weekEndUtc = local.Date.AddHours(19) - PakistanOffset; // used only inside the window
 
         // Meta stops redelivering well within a day; a week of message-id claims keeps the dedupe table small.
         try
@@ -39,17 +40,18 @@ public partial class ConversationEngine
         {
             try
             {
-                if ((seller.LastWeeklySummaryAt is null || seller.LastWeeklySummaryAt < weeklyDueUtc) && seller.CreatedAt < weeklyDueUtc)
+                if (inWeeklyWindow && (seller.LastWeeklySummaryAt is null || seller.LastWeeklySummaryAt < weekStartUtc)
+                    && seller.CreatedAt < weekStartUtc && await WeeklySummaryWantedAsync(seller, weekEndUtc, utcNow, ct))
                 {
-                    // Atomic claim: only the run whose UPDATE still sees the stale timestamp sends — never twice, even with two instances.
+                    // Atomic claim, committed before the send: only the run whose UPDATE still sees last week's marker sends — never twice, even with two instances or a crash.
                     var id = seller.Id;
                     var claimed = await _db.Sellers
-                        .Where(s => s.Id == id && (s.LastWeeklySummaryAt == null || s.LastWeeklySummaryAt < weeklyDueUtc))
+                        .Where(s => s.Id == id && (s.LastWeeklySummaryAt == null || s.LastWeeklySummaryAt < weekStartUtc))
                         .ExecuteUpdateAsync(u => u.SetProperty(s => s.LastWeeklySummaryAt, utcNow), ct);
                     if (claimed == 1)
                     {
                         seller.LastWeeklySummaryAt = utcNow;
-                        await SendWeeklySummaryAsync(seller, weeklyDueUtc, ct);
+                        await SendWeeklySummaryAsync(seller, weekEndUtc, ct);
                         // Once a week: keep a copy of the records outside the bot. Only inside the window: a late reminder is noise, so it is not kept.
                         if (await WithinServiceWindowAsync(seller, ct)) await ReplyAsync(seller, MessageTemplates.Get("scheduled.export.reminder"), ct);
                     }
@@ -202,6 +204,15 @@ public partial class ConversationEngine
         seller.Session.ContextJson = ctx.ToJson();
         foreach (var notice in notices)
             await ReplyAsync(seller, MessageTemplates.Get("scheduled.003", notice), ct);
+    }
+
+    /// <summary>Checked before the week is claimed, so a seller who is mid-chat now can still get the summary on a later tick.</summary>
+    private async Task<bool> WeeklySummaryWantedAsync(Seller seller, DateTime weekEndUtc, DateTime utcNow, CancellationToken ct)
+    {
+        var since = weekEndUtc.AddDays(-7); // the same range the summary reports on
+        if (!await _db.Orders.AnyAsync(o => o.SellerId == seller.Id && o.CreatedAt >= since && o.CreatedAt < weekEndUtc, ct)) return false;
+        var chattingSince = utcNow.AddMinutes(-15);
+        return !await _db.MessageLogs.AnyAsync(m => m.Phone == seller.WhatsAppPhoneNumber && m.Direction == "inbound" && m.CreatedAt > chattingSince, ct);
     }
 
     private async Task SendWeeklySummaryAsync(Seller seller, DateTime weekEndUtc, CancellationToken ct)

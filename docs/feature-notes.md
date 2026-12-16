@@ -10,7 +10,7 @@ SQL Server migration status is NOT tracked here; check it with `dotnet ef migrat
   approved template; SMS has no provider — SMS sends are recorded as `not_configured`.
 - Subscription "paid" is trusted on the seller's word and fires a founder alert to verify manually;
   there is no payment verification.
-- Proactive messages (weekly summary Sunday 9:00 PKT, trial-ending reminder) come from
+- Proactive messages (weekly summary Sunday 19:00-24:00 PKT, once per Pakistan week, skipped with no orders in the week or a seller message in the last 15 minutes and never sent in the week a shop joins or resets; trial-ending reminder) come from
   `ScheduledMessagesService`; outside WhatsApp's 24h window Meta rejects free-form text. The weekly summary
   then sends the approved `weekly_summary` template (`WhatsAppTemplates:weekly`, 2 params: order count, total) and
   is kept for the seller's next message only if that send fails. The trial-ending reminder still reaches only

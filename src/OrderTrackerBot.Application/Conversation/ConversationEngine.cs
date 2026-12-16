@@ -689,7 +689,7 @@ public partial class ConversationEngine
 
         if (seller is null)
         {
-            seller = new Seller { WhatsAppPhoneNumber = phone };
+            seller = new Seller { WhatsAppPhoneNumber = phone, LastWeeklySummaryAt = DateTime.UtcNow }; // no weekly summary in the week the shop joins
             seller.Session = new ConversationSession { State = ConversationState.Idle };
             _db.Sellers.Add(seller);
             await _db.SaveChangesAsync(ct);

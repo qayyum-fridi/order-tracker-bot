@@ -64,8 +64,8 @@ public static class SellerAccountReset
         seller.SalesTaxRate = 0;
         seller.Ntn = null;
         seller.Strn = null;
-        seller.LastWeeklySummaryAt = null;
-        seller.TrialReminderSentAt = null;
+        // Marked as done for this week, so a reset never re-sends the weekly summary. TrialReminderSentAt stays: the trial is not reset.
+        seller.LastWeeklySummaryAt = DateTime.UtcNow;
         seller.OnboardingComplete = false;
         seller.PreferredLanguage = Lang.RomanUrdu;
     }

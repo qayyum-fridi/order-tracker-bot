@@ -3257,18 +3257,35 @@ public class MockupFeatureTests : IDisposable
         Assert.DoesNotContain(_sent, m => m.Contains("ki payment mil gayi"));
     }
 
+    /// <summary>The weekly summary needs an order in the week; returns a Sunday evening it may go out on.</summary>
+    private static async Task<DateTime> ReadyForWeeklySummaryAsync(OrderTrackerBot.Infrastructure.Persistence.AppDbContext db, params OrderTrackerBot.Domain.Entities.Seller[] sellers)
+    {
+        var sunday = WeeklySummaryScheduleTests.SundayEveningUtc();
+        foreach (var s in sellers)
+        {
+            s.CreatedAt = DateTime.UtcNow.AddDays(-20);
+            s.LastWeeklySummaryAt = null;
+            var customer = new OrderTrackerBot.Domain.Entities.Customer { SellerId = s.Id, Name = "Sara" };
+            db.Customers.Add(customer);
+            await db.SaveChangesAsync();
+            db.Orders.Add(new OrderTrackerBot.Domain.Entities.Order { SellerId = s.Id, CustomerId = customer.Id, CreatedAt = sunday.AddDays(-2) });
+        }
+        await db.SaveChangesAsync();
+        return sunday;
+    }
+
     [Fact]
     public async Task ScheduledJobs_SendWeeklySummaryOnce_AndTrialReminder()
     {
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
         var seller = await db.Sellers.FirstAsync();
-        seller.CreatedAt = DateTime.UtcNow.AddDays(-20);
-        seller.TrialEndsAt = DateTime.UtcNow.AddDays(1.5);
+        var sunday = await ReadyForWeeklySummaryAsync(db, seller);
+        seller.TrialEndsAt = sunday.AddDays(1.5);
         await db.SaveChangesAsync();
 
-        await engine.RunScheduledJobsAsync(DateTime.UtcNow);
-        await engine.RunScheduledJobsAsync(DateTime.UtcNow);
+        await engine.RunScheduledJobsAsync(sunday);
+        await engine.RunScheduledJobsAsync(sunday);
 
         Assert.Single(_sent, m => m.Contains("Weekly Summary — Ayesha Collections"));
         Assert.Single(_buttons, b => b.Body.Contains("free trial") && b.Body.Contains("khatam ho raha hai"));
@@ -3280,12 +3297,12 @@ public class MockupFeatureTests : IDisposable
         using var db = _dbFactory.CreateContext();
         await OnboardAsync(db);
         var seller = await db.Sellers.FirstAsync();
-        seller.CreatedAt = DateTime.UtcNow.AddDays(-20);
+        var sunday = await ReadyForWeeklySummaryAsync(db, seller);
         foreach (var log in db.MessageLogs.Where(m => m.Phone == Phone && m.Direction == "inbound")) log.CreatedAt = DateTime.UtcNow.AddDays(-2);
         await db.SaveChangesAsync();
         var engine = new ConversationEngine(db, _ai.Object, _sender.Object, _founderAlerts.Object);
 
-        await engine.RunScheduledJobsAsync(DateTime.UtcNow);
+        await engine.RunScheduledJobsAsync(sunday);
 
         Assert.DoesNotContain(_sent, m => m.Contains("Weekly Summary — Ayesha Collections"));
         Assert.Single(SessionContextData.FromJson(seller.Session!.ContextJson).PendingNotices!);
@@ -3302,22 +3319,23 @@ public class MockupFeatureTests : IDisposable
         using var db = _dbFactory.CreateContext();
         await OnboardAsync(db);
         var first = await db.Sellers.FirstAsync();
-        first.CreatedAt = DateTime.UtcNow.AddDays(-20);
         const string otherPhone = "923009998888";
-        db.Sellers.Add(new OrderTrackerBot.Domain.Entities.Seller
+        var second = new OrderTrackerBot.Domain.Entities.Seller
         {
             WhatsAppPhoneNumber = otherPhone, BusinessName = "Second Shop", OnboardingComplete = true, CreatedAt = DateTime.UtcNow.AddDays(-20),
             Session = new OrderTrackerBot.Domain.Entities.ConversationSession { State = ConversationState.Idle }
-        });
+        };
+        db.Sellers.Add(second);
         // The second shop wrote to the bot recently, so WhatsApp's 24-hour window is open for its weekly summary.
         db.MessageLogs.Add(new MessageLog { Phone = otherPhone, Direction = "inbound", RawText = "hello" });
         await db.SaveChangesAsync();
+        var sunday = await ReadyForWeeklySummaryAsync(db, first, second);
         _sender.Setup(s => s.SendTextMessageAsync(Phone, It.Is<string>(t => t.Contains("Weekly Summary")), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new HttpRequestException("WhatsApp down"));
         var issues = new Mock<IIssueReporter>();
         var engine = new ConversationEngine(db, _ai.Object, _sender.Object, _founderAlerts.Object, issues: issues.Object);
 
-        await engine.RunScheduledJobsAsync(DateTime.UtcNow);
+        await engine.RunScheduledJobsAsync(sunday);
 
         _sender.Verify(s => s.SendTextMessageAsync(otherPhone, It.Is<string>(t => t.Contains("Weekly Summary — Second Shop")), It.IsAny<CancellationToken>()), Times.Once);
         issues.Verify(i => i.ReportAsync(IssueCodes.ScheduledJobFailed, Phone, It.IsAny<string?>(), It.IsAny<HttpRequestException>(), It.IsAny<CancellationToken>()), Times.Once);
