@@ -16,6 +16,9 @@ namespace OrderTrackerBot.Api;
 public sealed class WebhookWorkerService : BackgroundService
 {
     private static readonly TimeSpan MessageTimeout = TimeSpan.FromMinutes(3);
+    // A voice note is a download, one transcription and a few short model calls (each capped well under 30 s): past this it is stuck, and holding the
+    // seller's lane would delay their next message (a Save tap) by the rest of MessageTimeout.
+    private static readonly TimeSpan VoiceMessageTimeout = TimeSpan.FromSeconds(90);
 
     private readonly WebhookWorkQueue _queue;
     private readonly WebhookInbox _inbox;
@@ -122,7 +125,7 @@ public sealed class WebhookWorkerService : BackgroundService
             var gate = scope.ServiceProvider.GetRequiredService<WebhookMessageGate>();
             if (gate.IsBusy(work.From) && ShouldSayWaiting(work.From))
                 await engine.SendWaitingNoticeAsync(work.From, CancellationToken.None);
-            await gate.RunOnceAsync(work.From, work.MessageId, () => { timeout.CancelAfter(MessageTimeout); return work.Handle(engine, ct); }, ct);
+            await gate.RunOnceAsync(work.From, work.MessageId, () => { timeout.CancelAfter(work.FailureCode.Code == IssueCodes.VoiceNoteFailed.Code ? VoiceMessageTimeout : MessageTimeout); return work.Handle(engine, ct); }, ct);
             if (clock.ElapsedMilliseconds > 3000)
                 _logger.LogWarning("Slow WhatsApp message from {From}: handled in {Ms} ms", work.From, clock.ElapsedMilliseconds);
             else
