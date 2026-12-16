@@ -108,7 +108,9 @@ public sealed class WebhookWorkerService : BackgroundService
     private async Task ProcessAsync(WebhookWork work)
     {
         // Not tied to the app-stopping token: the message in hand is finished (bounded by its own timeout) before the lane stops.
-        using var timeout = new CancellationTokenSource(MessageTimeout);
+        // The message's own time (MessageTimeout) starts when it gets the sender's lock, not when it was queued: behind a slow note of the same seller it
+        // would otherwise lose part of its budget (or all of it) while it only waited. The wait itself is still bounded.
+        using var timeout = new CancellationTokenSource(MessageTimeout + MessageTimeout);
         var ct = timeout.Token;
         using var scope = _scopes.CreateScope();
         var engine = scope.ServiceProvider.GetRequiredService<ConversationEngine>();
@@ -120,7 +122,7 @@ public sealed class WebhookWorkerService : BackgroundService
             var gate = scope.ServiceProvider.GetRequiredService<WebhookMessageGate>();
             if (gate.IsBusy(work.From) && ShouldSayWaiting(work.From))
                 await engine.SendWaitingNoticeAsync(work.From, CancellationToken.None);
-            await gate.RunOnceAsync(work.From, work.MessageId, () => work.Handle(engine, ct), ct);
+            await gate.RunOnceAsync(work.From, work.MessageId, () => { timeout.CancelAfter(MessageTimeout); return work.Handle(engine, ct); }, ct);
             if (clock.ElapsedMilliseconds > 3000)
                 _logger.LogWarning("Slow WhatsApp message from {From}: handled in {Ms} ms", work.From, clock.ElapsedMilliseconds);
             else
