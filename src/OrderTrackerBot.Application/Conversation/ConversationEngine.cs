@@ -429,6 +429,12 @@ public partial class ConversationEngine
             return;
         }
 
+        if (await TrySaveDeferredShopNameAsync(seller, session, message, ct))
+        {
+            await PersistAsync(session, ctx, ct);
+            return;
+        }
+
         // The order named after "kis order ka advance?": the kept amount joins it as the existing advance command (ConversationEngine.PendingAdvance.cs).
         if (ctx.PendingAdvance is not null && session.State == ConversationState.Idle && await TakePendingAdvanceAsync(seller, ctx, message, ct) is { } advanceCommand)
             message = advanceCommand;

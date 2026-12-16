@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using OrderTrackerBot.Application.Formatting;
 using OrderTrackerBot.Application.Templates;
@@ -186,7 +187,14 @@ public partial class ConversationEngine
 
         if (choice is "baad mein karein" or "baad mein karunga" or "baad mein" or "skip")
         {
-            await ReplyAsync(seller, MessageTemplates.Get("business.name.later"), ct);
+            await DeferSetupAsync(seller, session, ctx, ct);
+            return true;
+        }
+
+        if (IsOnboardingGreeting(message))
+        {
+            await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber,
+                MessageTemplates.Get(SalamWords.IsMatch(ButtonWords(message)) ? "business.name.greeting.salam" : "business.name.greeting"), BusinessNameButtons, ct);
             return true;
         }
 
@@ -206,6 +214,42 @@ public partial class ConversationEngine
         }
 
         return false;
+    }
+
+    // Matched on ButtonWords, and only during setup: in CommandParser a greeting is silent, and "assalam o alaikum" after setup should still get a reply.
+    private static readonly Regex GreetingWords = new(
+        @"^(?:hi|hello|hey|aoa|(?:as+)?\s*sala+m(?:\s*u?\s*o?\s*a?laikum)?|(?:السلام|اسلام)\s+علیکم|سلام|ہیلو)(?:\s+(?:ji|jee|bhai|جی|بھائی))?$", RegexOptions.Compiled);
+    private static readonly Regex SalamWords = new(@"sala+m|^aoa|سلام|علیکم", RegexOptions.Compiled);
+
+    private static bool IsOnboardingGreeting(string message) => GreetingWords.IsMatch(ButtonWords(message));
+
+    /// <summary>"Baad mein karein": setup ends without a shop name and the trial starts, as when an order is sent during setup.</summary>
+    private async Task DeferSetupAsync(Seller seller, ConversationSession session, SessionContextData ctx, CancellationToken ct)
+    {
+        seller.OnboardingComplete = true;
+        StartTrial(seller);
+        SetState(session, ConversationState.Idle);
+        ctx.PendingShopName = null;
+        ctx.ReturnToShopName = false;
+        var text = MessageTemplates.Get("business.name.later");
+        if (TrialStartedText(seller).Trim() is { Length: > 0 } trial) text += "\n\n" + trial;
+        await ReplyAsync(seller, text, ct);
+    }
+
+    // Only the labelled form ("dukaan ka naam: Ali Clothing"), so no ordinary message is taken as a name.
+    private static readonly Regex ShopNameLine = new(
+        @"^(?:(?:dukaan|dukan|shop|business)(?:\s+ka)?\s+(?:naam|name)|(?:دکان|دوکان|کاروبار)(?:\s+کا)?\s+نام)\s*[:：]\s*(?<name>.+?)\s*$",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>The shop name added after setup was deferred. Only while no name is saved.</summary>
+    private async Task<bool> TrySaveDeferredShopNameAsync(Seller seller, ConversationSession session, string message, CancellationToken ct)
+    {
+        if (session.State != ConversationState.Idle || !seller.OnboardingComplete || !string.IsNullOrWhiteSpace(seller.BusinessName)) return false;
+        var match = ShopNameLine.Match(message.Trim());
+        if (!match.Success || !match.Groups["name"].Value.Any(char.IsLetter)) return false;
+        seller.BusinessName = FitShopName(match.Groups["name"].Value);
+        await ReplyAsync(seller, MessageTemplates.Get("business.name.saved", seller.BusinessName), ct);
+        return true;
     }
 
     /// <summary>
@@ -234,7 +278,7 @@ public partial class ConversationEngine
     private static bool IsTypedShopName(string message)
     {
         var words = ButtonWords(message);
-        return message.Any(char.IsLetter) && words.Contains(' ') && !message.Contains('?') && !message.Contains('؟')
+        return message.Any(char.IsLetter) && words.Contains(' ') && !IsOnboardingGreeting(message) && !message.Contains('?') && !message.Contains('؟')
                && !ButtonLikeOnboardingWords.Contains(words) && !StartChoiceAnswerWords.Contains(words) && !AcknowledgementWords.Contains(words)
                && !words.Contains("setup") && !words.Contains("guide") && !words.Contains("language") && !words.Contains("purana") && !words.Contains("import")
                && !IsLanguageButton(message) && !CommandParser.IsAffirmative(message) && !CommandParser.IsNegative(message)

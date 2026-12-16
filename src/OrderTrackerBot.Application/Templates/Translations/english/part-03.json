@@ -64,7 +64,7 @@
   "business.name.confirm": "Is your shop name \"{0}\"?\n\nType Yes or tap below. If not, type your shop name again.",
   "business.name.confirm.yes": "Yes",
   "business.name.confirm.no": "No",
-  "business.name.later": "ℹ️ Okay. Whenever you are ready, send your business name.",
+  "business.name.later": "ℹ️ Okay, we will set up later. Send an order or type \"menu\".\n\nTo add your shop name, type:\nshop name: Ali Clothing",
   "business.setup.summary": "⚙️ Business Setup — {0}\n📍 City: {1}\n🏷️ Type: {2}\n📸 Instagram: {3}\n💳 Payment: {4}\n🌐 Language: {5}\n\nWhat would you like to update?",
   "payment.method.prompt": "💳 Send the new payment method (e.g. \"easypaisa, 0300-1234567\")",
   "payment.method.format": "The format is: \"easypaisa, 0300-1234567\" (jazzcash / easypaisa / bank).",

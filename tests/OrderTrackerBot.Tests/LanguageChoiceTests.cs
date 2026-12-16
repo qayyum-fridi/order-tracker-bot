@@ -225,10 +225,10 @@ public class LanguageChoiceTests : IDisposable
     [InlineData("Change Language", ConversationState.OnboardingLanguage)]
     [InlineData("زبان تبدیل کریں", ConversationState.OnboardingLanguage)]
     [InlineData("Language badlein", ConversationState.OnboardingLanguage)]
-    [InlineData("Baad mein karein", ConversationState.OnboardingBusinessName)]
-    [InlineData("Set Up Later", ConversationState.OnboardingBusinessName)]
-    [InlineData("بعد میں کروں گا", ConversationState.OnboardingBusinessName)]
-    [InlineData("Baad mein karunga", ConversationState.OnboardingBusinessName)]
+    [InlineData("Baad mein karein", ConversationState.Idle)]
+    [InlineData("Set Up Later", ConversationState.Idle)]
+    [InlineData("بعد میں کروں گا", ConversationState.Idle)]
+    [InlineData("Baad mein karunga", ConversationState.Idle)]
     public async Task ShopNameButton_DoesItsAction_AndIsNotTheShopName(string tapped, ConversationState expected)
     {
         await SendAsync("hi", "Roman Urdu", "Setup shuru karein", tapped);
@@ -245,7 +245,6 @@ public class LanguageChoiceTests : IDisposable
     [InlineData("ok")]
     [InlineData("haan")]
     [InlineData("Hello")]
-    [InlineData("skip")]
     [InlineData("orders today")]
     public async Task ChatOrCommandAtTheShopNameQuestion_IsNotSaved(string typed)
     {
