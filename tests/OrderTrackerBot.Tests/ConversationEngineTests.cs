@@ -2757,8 +2757,9 @@ public class ConversationEngineTests : IDisposable
         Assert.DoesNotContain(_sentMessages, m => m.Contains("Barae meherbani 1 ya 2"));
         Assert.Equal(ConversationState.AwaitingDuplicateOrderConfirmation, (await db.Sessions.FirstAsync()).State);
 
-        // The duplicate prompt is still open afterward — "1" still saves the second order.
+        // The duplicate prompt is still open afterward — "1" opens the slip, and YES saves the second order.
         await engine.HandleIncomingMessageAsync(Phone, "1", default);
+        await engine.HandleIncomingMessageAsync(Phone, "yes", default);
         Assert.Equal(2, await db.Orders.CountAsync());
     }
 

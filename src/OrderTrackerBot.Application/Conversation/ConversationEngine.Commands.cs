@@ -956,7 +956,7 @@ public partial class ConversationEngine
             var cash = await SummariseCashAsync(seller, open, _clock.GetUtcNow().UtcDateTime, ct);
             lines.Add($"💵 Drawer mein hona chahiye: {Formatters.Money(cash.Expected)}");
         }
-        else lines.Add("💵 Drawer band hai (kholne ke liye: drawer open 5000)");
+        else if (!IsCutCommandText("drawer open 5000")) lines.Add("💵 Drawer band hai (kholne ke liye: drawer open 5000)");
 
         lines.AddRange(await DayTipsAsync(seller, orders, start, ct));
         return ("\n" + string.Join("\n", lines) + "\n", open is not null, verdict);
@@ -1850,7 +1850,7 @@ public partial class ConversationEngine
                 : "\nSales reports se yeh order nikal diya gaya hai.";
         if (newStatus == OrderStatus.Shipped && string.IsNullOrEmpty(order.TrackingNumber))
             reply += MessageTemplates.Get("commands.status.tracking");
-        if (newStatus == OrderStatus.Shipped)
+        if (newStatus == OrderStatus.Shipped && !IsCutCommandText($"label {order.Id}"))
             reply += MessageTemplates.Get("commands.status.label", order.Id);
 
         var askCodCollected = newStatus == OrderStatus.Delivered && order.PaymentMethod == OrderPaymentMethod.Cod && order.PaymentStatus == PaymentStatus.Unpaid;
@@ -1916,7 +1916,7 @@ public partial class ConversationEngine
         var lines = orders.Skip(paging.Skip).Take(paging.Take)
             .Select((o, i) => Formatters.OrderLine(paging.Skip + i + 1, o, seller.TimeZoneId ?? SellerClock.DefaultTimeZoneId) + (o.AmountPaid > 0 ? $", baqi {Formatters.Money(OrderMoney.Balance(o))}" : ", unpaid"));
         await ReplyOrderPageAsync(seller,
-            MessageTemplates.Get("commands.032", orders.Count, string.Join("\n", lines), Formatters.Money(orders.Sum(OrderMoney.Balance))), paging, ct);
+            MessageTemplates.Get(IsCutCommandText("payment link 1") ? "commands.unpaid.nolink" : "commands.032", orders.Count, string.Join("\n", lines), Formatters.Money(orders.Sum(OrderMoney.Balance))), paging, ct);
         // Each order on this page as a tap that marks it paid.
         var paidPage = orders.Skip(paging.Skip).Take(paging.Take).ToList();
         ctx.PaidPickOrderIds = paidPage.Take(PickerUnpaid).Select(o => o.Id).ToList();

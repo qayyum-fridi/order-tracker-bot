@@ -10,7 +10,7 @@ using Xunit;
 
 namespace OrderTrackerBot.Tests;
 
-// The "same order again?" question has two taps: save the new order / cancel it ("1" / "2" still work). A bare YES / NO never saves.
+// The "same order again?" question has two taps: it is a new order / cancel it ("1" / "2" still work). "New order" only opens the normal slip: the save still needs its own YES. A bare YES / NO never saves.
 public class DuplicateOrderYesNoTests : IDisposable
 {
     private const string Phone = "923001234567";
@@ -77,22 +77,51 @@ public class DuplicateOrderYesNoTests : IDisposable
     }
 
     [Theory]
-    [InlineData("✅ Naya, save karein", 2)]
-    [InlineData("1", 2)]
-    [InlineData("❌ Galti, cancel", 1)]
-    [InlineData("2", 1)]
-    [InlineData("pehla", 2)]
-    [InlineData("1️⃣", 2)]
-    [InlineData("doosra", 1)]
-    public async Task DuplicateQuestion_SaveTapSaves_CancelTapCancels(string answer, int orders)
+    [InlineData("✅ Naya order hai")]
+    [InlineData("1")]
+    [InlineData("pehla")]
+    [InlineData("1️⃣")]
+    public async Task DuplicateQuestion_NewOrder_ShowsTheSlip_AndSavesOnlyAfterYes(string answer)
     {
         var (engine, db) = await DuplicateAsync();
         using var _ = db;
         _text.Clear();
+        _buttonBodies.Clear();
         await engine.HandleIncomingMessageAsync(Phone, answer, default);
 
-        Assert.Equal(orders, await db.Orders.CountAsync());
-        Assert.DoesNotContain(_text, m => m.Contains("likh kar jawab dein"));
+        Assert.Equal(1, await db.Orders.CountAsync());
+        Assert.Equal(ConversationState.AwaitingOrderConfirmation, db.Sessions.Single().State);
+        Assert.Contains(_buttonBodies.Concat(_text), m => m.Contains("Sara Khan") && m.Contains("3,600"));
+
+        await engine.HandleIncomingMessageAsync(Phone, "yes", default);
+        Assert.Equal(2, await db.Orders.CountAsync());
+        Assert.Equal(ConversationState.Idle, db.Sessions.Single().State);
+    }
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("✅ Naya order hai")]
+    public async Task DuplicateQuestion_TheAnswerSentTwice_StillSavesNothing(string answer)
+    {
+        var (engine, db) = await DuplicateAsync();
+        using var _ = db;
+        await engine.HandleIncomingMessageAsync(Phone, answer, default);
+        await engine.HandleIncomingMessageAsync(Phone, answer, default);
+
+        Assert.Equal(1, await db.Orders.CountAsync());
+    }
+
+    [Theory]
+    [InlineData("❌ Galti, cancel")]
+    [InlineData("2")]
+    [InlineData("doosra")]
+    public async Task DuplicateQuestion_CancelTapCancels(string answer)
+    {
+        var (engine, db) = await DuplicateAsync();
+        using var _ = db;
+        await engine.HandleIncomingMessageAsync(Phone, answer, default);
+
+        Assert.Equal(1, await db.Orders.CountAsync());
         Assert.Equal(ConversationState.Idle, db.Sessions.Single().State);
     }
 

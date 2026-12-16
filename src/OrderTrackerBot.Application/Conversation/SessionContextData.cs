@@ -64,6 +64,8 @@ public sealed class PendingOrderData
     public decimal Subtotal { get; set; }
     public decimal Total { get; set; }
     public int? DuplicateOfOrderId { get; set; }
+    /// <summary>The seller said this is a new order despite the similar one, so the duplicate question is not asked again for this draft.</summary>
+    public bool DuplicateAccepted { get; set; }
     /// <summary>Instagram comment lead this order converts (screen 5d-7); marked converted when the order is saved.</summary>
     public int? CommentLeadId { get; set; }
     public int? CommentLeadNumber { get; set; }

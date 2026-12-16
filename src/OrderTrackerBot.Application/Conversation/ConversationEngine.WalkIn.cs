@@ -149,7 +149,7 @@ public sealed partial class ConversationEngine
 
         var customer = matches[0];
         ctx.OrderForCustomer = new OrderForCustomerData { Name = customer.Name, Phone = customer.Phone, Address = customer.Address, At = DateTime.UtcNow };
-        var prompt = MessageTemplates.Get("walk-in.005", customer.Name, Industry(seller).MainName, Industry(seller).SimpleProductName, Industry(seller).MainLine);
+        var prompt = MessageTemplates.Get(string.IsNullOrWhiteSpace(customer.Phone) || string.IsNullOrWhiteSpace(customer.Address) ? "walk-in.items" : "walk-in.005", customer.Name, Industry(seller).MainName, Industry(seller).SimpleProductName, Industry(seller).MainLine);
         var usual = _features.SuggestionButtons ? await UsualItemsAsync(seller, customer, ct) : new List<ProductSuggestion>();
         ctx.ProductSuggestions = usual.Count > 0 ? usual : ctx.ProductSuggestions;
         if (usual.Count == 0)

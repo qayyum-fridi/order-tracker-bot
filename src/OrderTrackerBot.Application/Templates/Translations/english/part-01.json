@@ -31,6 +31,7 @@
   "commands.030": "✅ Payment for Order #{0} has been received.",
   "sale-record.001": "ℹ️ If this sale already happened, record it by typing: \"walkin {0} 1\" (shop sale) or \"Sara, {0} 1\" (customer order). For a question, type it plainly, e.g. \"aaj kitna bika\".",
   "commands.031": "There is no unpaid order.",
+  "commands.unpaid.nolink": "💸 Unpaid Orders ({0}):\n\n{1}\n\nTotal pending: {2}",
   "commands.032": "💸 Unpaid Orders ({0}):\n\n{1}\n\nTotal pending: {2}\n\nYou can send the link with \"payment link 1\".",
   "catalog.price.changed": "✅ {0} is already in the catalog — price changed: {1} → {2}{3}",
   "commands.033": "✅ {0} price updated: {1}{2}",

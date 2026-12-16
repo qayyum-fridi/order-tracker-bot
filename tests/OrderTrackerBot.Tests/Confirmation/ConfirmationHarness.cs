@@ -158,8 +158,12 @@ public sealed class ConfirmationHarness : IDisposable
     {
         await SendAsync($"ORDER Shirt {quantity}");
         await SendAsync("yes");
-        // A second order for the same buyer is first checked as a possible duplicate ("1" = save it anyway).
-        if ((await SessionAsync()).State == ConversationState.AwaitingDuplicateOrderConfirmation) await SendAsync("1");
+        // A second order for the same buyer is first checked as a possible duplicate ("1" = it is new, show the slip).
+        if ((await SessionAsync()).State == ConversationState.AwaitingDuplicateOrderConfirmation)
+        {
+            await SendAsync("1");
+            await SendAsync("yes");
+        }
     }
 
     public async Task<(ConversationState State, SessionContextData Ctx)> SessionAsync()

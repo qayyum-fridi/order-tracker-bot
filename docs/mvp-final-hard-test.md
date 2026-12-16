@@ -66,7 +66,7 @@ Order numbers below assume a fresh shop. If yours differ, use the number the bot
 | 1.19 | `Nida, 2 leather jacket, 03461234567, Saddar` | Says product is not in catalog or asks price. Never invents a price | |
 | 1.20 | `Amna, 1 lawn suit, 03471234567, Cantt`, and on the slip send `nahi 2 kar do` | Slip updates to 2 x, **Rs.7,000** | |
 | 1.21 | Tap Save **twice, fast** | One order only | |
-| 1.22 | Send the same order text again | Warns it looks like a duplicate. You should still **see the slip with the total before it saves** (suspected bug, see bottom) | |
+| 1.22 | Send the same order text again | Warns it looks like a duplicate. Tap **Naya order hai**: the slip with the total appears, and nothing is saved until you tap Save | |
 
 ### E. Life of an order
 
@@ -143,12 +143,12 @@ Order numbers below assume a fresh shop. If yours differ, use the number the bot
 
 ---
 
-## Check these especially
+## Re-check these especially
 
-Seen on 2026-12-16 while this test was being prepared (Roman Urdu clothing shop, current working tree):
+Found on 2026-12-16 and fixed the same day. Confirm on the real bot after you deploy:
 
-1. After `mark 1 shipped` the bot says `Parcel label chahiye? label 1 likhein`, but `label 1` answers "feature abhi available nahi hai".
-2. `aaj ka hisaab` says `drawer open 5000`, but that command is off too.
-3. `Paisa lena hai` says `payment link 1`, also off.
-4. When the duplicate-order warning appears, tapping **Naya, save karein** saved the order straight away. The slip with the new quantity and total was never shown. (Step 1.22.)
-5. A customer added with only a name ("Sara") is followed by `Phone/address pehle se saved hain`, though neither is saved.
+1. After `mark 1 shipped` there is no `label 1` suggestion.
+2. `aaj ka hisaab` has no `drawer open 5000` line.
+3. `Paisa lena hai` has no `payment link 1` line.
+4. Duplicate-order warning, then **Naya order hai**: the slip is shown first; the order saves only after Save. (Step 1.22.)
+5. `order for <name>` for a customer with no phone or address does not say they are already saved.

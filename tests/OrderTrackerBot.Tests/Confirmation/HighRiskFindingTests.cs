@@ -87,7 +87,7 @@ internal static class HighRisk
         h.ClearSent();
         await h.SendAsync("ORDER Shirt 1");
         Assert.Equal(ConversationState.AwaitingDuplicateOrderConfirmation, (await h.SessionAsync()).State);
-        Assert.Equal(new[] { "✅ Naya, save karein", "❌ Galti, cancel" }, h.ButtonSets.Last());
+        Assert.Equal(new[] { "✅ Naya order hai", "❌ Galti, cancel" }, h.ButtonSets.Last());
     }
 }
 
@@ -152,8 +152,10 @@ public class HighRiskDefectTests : IDisposable
     {
         await HighRisk.OpenDuplicateQuestionAsync(_h);
 
-        await _h.SendAsync("✅ Naya, save karein");
+        await _h.SendAsync("✅ Naya order hai");
+        Assert.Equal(1, await _h.OrderCountAsync()); // the slip comes first
 
+        await _h.SendAsync("yes");
         Assert.Equal(2, await _h.OrderCountAsync());
     }
 

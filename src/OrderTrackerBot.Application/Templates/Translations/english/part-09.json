@@ -32,6 +32,7 @@
   "walk-in.002": "A customer named \"{0}\" is not saved. Write the order for a new customer directly, like: {1}: {2} 2, 03001234567",
   "walk-in.003": "{0}\n\n🔁 {1}'s previous items — one tap adds 1:",
   "walk-in.004": "order for {0}",
+  "walk-in.items": "📝 Order for {0} — write the items, like:\n{1} 2, {2}\nor: {3}",
   "walk-in.005": "📝 Order for {0} — write the items, like:\n{1} 2, {2}\nor: {3}\n(Phone and address are already saved.)",
   "email.002": "✅ {0} sent by email to: {1}",
   "email.003": "⚠️ The email could not be sent. Please try again a little later.",

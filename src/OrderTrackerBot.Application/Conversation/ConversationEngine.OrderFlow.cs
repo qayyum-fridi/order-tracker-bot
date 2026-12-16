@@ -635,7 +635,7 @@ public partial class ConversationEngine
         MergeSameProductLines(pending);
         await ApplyDiscountAsync(seller, pending, ct);
 
-        var duplicate = pending.PaidInFull || pending.CustomerName == WalkInCustomer ? null : await FindPossibleDuplicateAsync(seller, pending, ct); // two counter buyers may buy the same thing
+        var duplicate = pending.PaidInFull || pending.DuplicateAccepted || pending.CustomerName == WalkInCustomer ? null : await FindPossibleDuplicateAsync(seller, pending, ct); // two counter buyers may buy the same thing
         if (duplicate is not null)
         {
             pending.DuplicateOfOrderId = duplicate.Id;
@@ -2039,8 +2039,8 @@ public partial class ConversationEngine
             await OfferFieldsButtonAsync(seller, ctx, CustomFieldEntity.Order, order.Id, $"Order #{order.Id}", ct);
     }
 
-    /// <summary>Taps for "same order again?": the first saves the new order, the second cancels it. Labels fit 20 characters.</summary>
-    internal static readonly string[] DuplicateButtonLabels = { "✅ Naya, save karein", "❌ Galti, cancel" };
+    /// <summary>Taps for "same order again?": the first opens the new order's slip (saved only by its own YES), the second cancels it. Labels fit 20 characters.</summary>
+    internal static readonly string[] DuplicateButtonLabels = { "✅ Naya order hai", "❌ Galti, cancel" };
 
     private Task AskDuplicateAsync(Seller seller, string text, CancellationToken ct)
     {
@@ -2060,18 +2060,9 @@ public partial class ConversationEngine
         if (answer is null && (CommandParser.IsNegative(choice) || CancelWords.Contains(choice) || StopPhrase.IsMatch(choice))) answer = 2;
         if (answer == 1)
         {
-            var pending = ctx.PendingOrder!;
-            ctx.PendingOrder = null;
-            SetState(session, ConversationState.Idle);
-            if (await StockShortfallReplyAsync(seller, new[] { pending }, ct) is { } stockShort)
-            {
-                await ReplyAsync(seller, stockShort, ct);
-                return;
-            }
-            var order = await SaveOrderFromDraftAsync(seller, pending, ct);
-            await ReplyAsync(seller, SavedText(seller, order, pending), ct);
-            await SendOrderActionButtonsAsync(seller, order, ct);
-            await AfterOrderSavedAsync(seller, session, ctx, order, ct);
+            // "It is new" is not "save it": the seller has not seen the items or the total yet, so the normal slip comes next.
+            ctx.PendingOrder!.DuplicateAccepted = true;
+            await ContinueResolvingDraftAsync(seller, session, ctx, ct);
             return;
         }
 
