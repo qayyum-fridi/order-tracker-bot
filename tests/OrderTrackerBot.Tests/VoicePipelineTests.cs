@@ -108,7 +108,10 @@ public class VoicePipelineTests : IDisposable
 
         await SpeakAsync("is product ka rang badal do aur doosra product bhi dikhao");
 
-        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(30), $"took {clock.Elapsed}; interpreter calls={_turn.Invocations.Count(i => i.Method.Name == \"UnderstandAsync\")}; ai={string.Join(\",\", _ai.Invocations.Select(i => i.Method.Name))}; sent={string.Join(\" | \", _sent.Select(m => m.Length > 40 ? m[..40] : m))}");
+        var understood = _turn.Invocations.Count(i => i.Method.Name == "UnderstandAsync");
+        var aiCalls = string.Join(",", _ai.Invocations.Select(i => i.Method.Name));
+        var sentHead = string.Join(" | ", _sent.Select(m => m.Length > 40 ? m[..40] : m));
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(30), $"took {clock.Elapsed}; interpreter calls={understood}; ai={aiCalls}; sent={sentHead}");
         Assert.Contains(_sent, m => m == MessageTemplates.Get("voice-confirm.timeout"));
         Assert.DoesNotContain(_sent, m => m.Contains("OTB-") || m.Contains("\"start\""));
         using var db = _dbFactory.CreateContext();
