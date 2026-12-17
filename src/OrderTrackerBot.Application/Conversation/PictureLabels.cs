@@ -47,7 +47,9 @@ public static class PictureLabels
         var tokens = Tokens(message);
         if (tokens.Length is 0 or > 6) return false;
         var rest = tokens.Where(t => !Filler.Contains(t)).ToArray();
-        if (rest.Length != 1 || !Words.TryGetValue(rest[0], out var found)) return false;
+        // Several words count only when every one names the same type ("Hisaab / register").
+        if (rest.Length == 0 || !Words.TryGetValue(rest[0], out var found)
+            || !rest.All(t => Words.TryGetValue(t, out var other) && other == found)) return false;
         kind = found;
         return true;
     }

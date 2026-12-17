@@ -294,6 +294,76 @@ public class RoznamchaTests : IDisposable
         _ai.Verify(a => a.ReadPictureAsync("ledger", It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    // Live bug: with AI-first on, the tap's label went to the turn interpreter before the picture-label handler and was answered as small talk.
+    private async Task<(ConversationEngine Engine, Mock<ITurnInterpreter> Turn)> RegisterPickerWithAiFirstAsync(AppDbContext db)
+    {
+        await OnboardAsync(db);
+        var turn = new Mock<ITurnInterpreter>();
+        turn.Setup(t => t.UnderstandAsync(It.IsAny<TurnContext>(), It.IsAny<string>(), It.IsAny<AiImageInput?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((TurnContext _, string _, AiImageInput? image, CancellationToken _) =>
+                new TurnAction { Action = image is null ? TurnAction.HelpOrChat : TurnAction.RegisterPage });
+        var engine = new ConversationEngine(db, _ai.Object, _sender.Object, Mock.Of<IFounderAlertNotifier>(), media: _media.Object,
+            features: new FeatureOptions { ModelFirst = "on", AiFirst = "on" }, turn: turn.Object);
+        await engine.HandleImageMessageAsync(Phone, "page-1", null, default);
+        Assert.Contains(_buttons, b => b.SequenceEqual(new[] { "📒 Roznamcha", "💸 Kharcha", "🧾 Order mein" }));
+        _sent.Clear();
+        _buttons.Clear();
+        return (engine, turn);
+    }
+
+    [Theory]
+    [InlineData("📒 Roznamcha")]
+    [InlineData("Roznamcha")]
+    [InlineData("Hisaab")]
+    [InlineData("📒 Hisaab / register")]
+    [InlineData("Hisaab / register")]
+    public async Task With_ai_first_on_a_roznamcha_tap_reads_the_ledger_and_is_not_small_talk(string tap)
+    {
+        _ai.Setup(a => a.ReadPictureAsync("ledger", It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => LivePage(""));
+        using var db = _dbFactory.CreateContext();
+        var (engine, turn) = await RegisterPickerWithAiFirstAsync(db);
+
+        await engine.HandleIncomingMessageAsync(Phone, tap, default);
+
+        _ai.Verify(a => a.ReadPictureAsync("ledger", It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()), Times.Once);
+        turn.Verify(t => t.UnderstandAsync(It.IsAny<TurnContext>(), It.IsAny<string>(), null, It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Contains(_sent, m => m.Contains("lawn suit"));
+        Assert.Contains(_sent, m => m.Contains("expense 130 bijli"));
+        Assert.DoesNotContain(_sent, m => m.Contains("dukaan ka hisaab rakhta"));
+    }
+
+    [Fact]
+    public async Task With_ai_first_on_the_kharcha_tap_reads_only_the_expense_rows()
+    {
+        _ai.Setup(a => a.ReadPictureAsync("ledger", It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => LivePage(""));
+        using var db = _dbFactory.CreateContext();
+        var (engine, turn) = await RegisterPickerWithAiFirstAsync(db);
+
+        await engine.HandleIncomingMessageAsync(Phone, "💸 Kharcha", default);
+
+        _ai.Verify(a => a.ReadPictureAsync("ledger", It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()), Times.Once);
+        _ai.Verify(a => a.ReadPictureAsync("expense", It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()), Times.Never);
+        turn.Verify(t => t.UnderstandAsync(It.IsAny<TurnContext>(), It.IsAny<string>(), null, It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Contains(_sent, m => m.Contains("expense 130 bijli"));
+        Assert.DoesNotContain(_sent, m => m.Contains("lawn suit"));
+    }
+
+    [Fact]
+    public async Task With_ai_first_on_the_order_tap_hits_the_register_guard()
+    {
+        using var db = _dbFactory.CreateContext();
+        var (engine, turn) = await RegisterPickerWithAiFirstAsync(db);
+
+        await engine.HandleIncomingMessageAsync(Phone, "🧾 Order mein", default);
+
+        _ai.Verify(a => a.AnalyzeImageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()), Times.Once);
+        turn.Verify(t => t.UnderstandAsync(It.IsAny<TurnContext>(), It.IsAny<string>(), null, It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Equal(new[] { "📒 Roznamcha", "💸 Kharcha" }, Assert.Single(_buttons));
+        Assert.Equal(0, await db.Orders.CountAsync());
+    }
+
     [Fact]
     public async Task Order_tap_on_a_register_asks_again_without_the_order_button()
     {

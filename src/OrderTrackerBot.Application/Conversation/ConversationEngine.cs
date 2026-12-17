@@ -493,7 +493,7 @@ public partial class ConversationEngine
             SetState(session, ConversationState.Idle);
 
         // AI-first: free text goes to the turn interpreter before the keyword layers below. Taps and bare yes / no / number answers stay deterministic.
-        if (UsesAiFirst(seller, message) && await TryModelFirstAsync(seller, session, ctx, message, ct, parkOnly: HasOpenPrompt(session.State, ctx), aiFirst: true))
+        if (UsesAiFirst(seller, message) && !AnswersPictureLabelQuestion(session, ctx, message) && await TryModelFirstAsync(seller, session, ctx, message, ct, parkOnly: HasOpenPrompt(session.State, ctx), aiFirst: true))
         {
             await PersistAsync(session, ctx, ct);
             return;

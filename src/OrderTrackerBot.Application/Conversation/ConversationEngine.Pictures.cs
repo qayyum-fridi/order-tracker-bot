@@ -38,6 +38,12 @@ public partial class ConversationEngine
         ctx.PendingPictureIsRegister = false;
     }
 
+    /// <summary>A type word or a type button's label while a remembered picture waits for it: read by the label handler, never by the turn interpreter.</summary>
+    private static bool AnswersPictureLabelQuestion(ConversationSession session, SessionContextData ctx, string message) =>
+        ctx.PendingPictureMediaIds is { Count: > 0 }
+        && session.State is ConversationState.Idle or ConversationState.AwaitingClarificationChoice
+        && (PictureLabels.TryParseReply(message, out _) || PictureTypeChoices.Any(c => c.Label.Equals(message.Trim(), StringComparison.OrdinalIgnoreCase)));
+
     /// <summary>True when fresh remembered pictures exist and <paramref name="message"/> is only a type word: they are then read as that type.</summary>
     private async Task<bool> TryHandlePictureLabelAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
