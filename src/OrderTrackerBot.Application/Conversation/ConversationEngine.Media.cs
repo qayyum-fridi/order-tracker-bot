@@ -1532,6 +1532,7 @@ public partial class ConversationEngine
                 await SendChoicesAsync(fromPhoneNumber, MessageTemplates.Get("voice-confirm.038"),
                     PictureTypeChoices.Where(c => c.Value != pictureKind).Select(c => new ChoiceOption(c.Label, c.Value)).ToList(), ct);
             }
+            ForgetAnsweredPictures(ctx, mediaId);
             await PersistAsync(session, ctx, ct);
             await RunAutoStepAsync(fromPhoneNumber, ct);
             return;
@@ -1558,6 +1559,7 @@ public partial class ConversationEngine
             && await TryModelFirstAsync(seller, session, ctx, caption ?? "", ct,
                 image: new AiImageInput(media.Value.Bytes, media.Value.MimeType, caption), fromScreenshot: true, mediaId: mediaId))
         {
+            ForgetAnsweredPictures(ctx, mediaId);
             await PersistAsync(session, ctx, ct);
             return;
         }
@@ -1609,6 +1611,7 @@ public partial class ConversationEngine
         else
             await HandleAnalysisAsync(seller, session, ctx, analysis, catalog, fromScreenshot: true, ct);
 
+        ForgetAnsweredPictures(ctx, mediaId);
         await PersistAsync(session, ctx, ct);
     }
 

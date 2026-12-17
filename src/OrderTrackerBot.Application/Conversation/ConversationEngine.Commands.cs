@@ -133,17 +133,18 @@ public partial class ConversationEngine
             })
         };
 
-    // Catalog help answers with reply buttons instead of a list (WhatsApp allows one or the other on a message).
+    // An empty catalog answers with the help text and reply buttons instead of a list (WhatsApp allows one or the other on a message).
     private static readonly string[] CatalogMenuButtons = { "📋 Catalog dekhein", "➕ Naya product", "📋 Menu" };
 
-    private async Task HandleMenuCategoryAsync(Seller seller, string category, CancellationToken ct)
+    private async Task HandleMenuCategoryAsync(Seller seller, SessionContextData ctx, string category, CancellationToken ct)
     {
         if (category == "catalog")
         {
-            var hasProducts = await _db.Products.AnyAsync(p => p.SellerId == seller.Id && p.IsActive, ct);
-            await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber,
-                MessageTemplates.Get(hasProducts ? "menu.catalog" : "menu.catalog.empty", MenuBodyArgs("menu.catalog", Industry(seller))),
-                CatalogMenuButtons, ct);
+            if (await _db.Products.AnyAsync(p => p.SellerId == seller.Id && p.IsActive, ct))
+                await HandleCatalogAsync(seller, ctx, null, ct);
+            else
+                await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber,
+                    MessageTemplates.Get("menu.catalog.empty", MenuBodyArgs("menu.catalog", Industry(seller))), CatalogMenuButtons, ct);
             return;
         }
         var (title, bodyKey, rows) = MenuCategories[category];
@@ -548,7 +549,7 @@ public partial class ConversationEngine
                 await _sender.SendListMessageAsync(seller.WhatsAppPhoneNumber, MenuTextFor(seller), "Menu kholein", VisibleSections(MainMenuSections), ct);
                 return;
             case CommandKind.MenuCategory:
-                await HandleMenuCategoryAsync(seller, cmd.Text!, ct);
+                await HandleMenuCategoryAsync(seller, ctx, cmd.Text!, ct);
                 return;
             case CommandKind.CustomerList:
                 if (cmd.Text is not null) await HandleCustomersByPeriodAsync(seller, ctx, cmd.Text, ct);

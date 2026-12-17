@@ -53,6 +53,113 @@ public class PhotoIdleButtonTests : IDisposable
             It.Is<IReadOnlyList<string>>(b => b.SequenceEqual(ConversationEngine.PhotoIdleButtons)), It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    // Live: a picture left waiting for its type word earlier in the chat read "[📋 Catalog]" as "this picture is a product list".
+    private static async Task LeavePictureWaitingAsync(AppDbContext db)
+    {
+        var session = db.Sessions.Single();
+        var ctx = SessionContextData.FromJson(session.ContextJson);
+        ctx.PendingPictureMediaIds = new List<string> { "media-old" };
+        ctx.PendingPictureAt = DateTime.UtcNow;
+        session.ContextJson = ctx.ToJson();
+        await db.SaveChangesAsync();
+    }
+
+    private static List<string>? WaitingPictures(AppDbContext db) =>
+        SessionContextData.FromJson(db.Sessions.Single().ContextJson).PendingPictureMediaIds;
+
+    [Theory]
+    [InlineData("✅ Save")]
+    [InlineData("❌ Cancel")]
+    public async Task ProductCardAnswer_SavedOrCanceled_ForgetsTheWaitingPicture(string answer)
+    {
+        using var db = _dbFactory.CreateContext();
+        await OnboardAsync(db);
+        var engine = new ConversationEngine(db, _ai.Object, _sender.Object, _founderAlerts.Object, media: _media.Object,
+            features: new FeatureOptions { ProductConfirmation = true });
+        await engine.HandleIncomingMessageAsync(Phone, "add product: Khaddar Shawl - 1800", default);
+        Assert.NotNull(SessionContextData.FromJson(db.Sessions.Single().ContextJson).PendingProductJson);
+        await LeavePictureWaitingAsync(db);
+
+        await engine.HandleIncomingMessageAsync(Phone, answer, default);
+
+        Assert.Null(WaitingPictures(db));
+    }
+
+    [Theory]
+    [InlineData("📋 Catalog")]
+    [InlineData("orders today")]
+    public async Task NavigationTapOrNewCommand_IsNeverReadAsTheWaitingPicturesType(string message)
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = await OnboardAsync(db);
+        await LeavePictureWaitingAsync(db);
+        _sender.Invocations.Clear();
+
+        await engine.HandleIncomingMessageAsync(Phone, message, default);
+
+        _media.Verify(m => m.DownloadAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        _ai.Verify(a => a.ReadPictureAsync(It.IsAny<string>(), It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Null(WaitingPictures(db));
+        if (message == "📋 Catalog")
+            Assert.Contains(_sender.Invocations, i => i.Arguments.OfType<string>().Any(a => a.Contains("Aapka Product Catalog")));
+    }
+
+    [Theory]
+    [InlineData("catalog")]
+    [InlineData("products")]
+    [InlineData("Products ki list")]
+    public async Task AnswerToThePhotoTypeQuestion_StillReadsThePictureAsProducts(string answer)
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = await OnboardAsync(db);
+        await engine.HandleImageMessageAsync(Phone, "media-1", null, default);
+        _ai.Invocations.Clear();
+
+        await engine.HandleIncomingMessageAsync(Phone, answer, default);
+
+        _ai.Verify(a => a.ReadPictureAsync("products", It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("order")]
+    public async Task ANewerPictureThatWasAnswered_ForgetsTheOlderWaitingOne(string? caption)
+    {
+        _ai.Setup(a => a.AnalyzeImageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiMessageAnalysis
+            {
+                Intent = "new_order", IsOrderAttempt = true,
+                Order = new AiOrderDraft { CustomerName = "Ayesha", Phone = "03001234567", Items = { new AiOrderItemDraft { ProductName = "Lawn Suit", Quantity = 1 } } }
+            });
+        using var db = _dbFactory.CreateContext();
+        var engine = await OnboardAsync(db);
+        await LeavePictureWaitingAsync(db);
+
+        await engine.HandleImageMessageAsync(Phone, "media-new", caption, default);
+
+        Assert.Null(WaitingPictures(db));
+    }
+
+    [Fact]
+    public async Task CancelingAParkedPictureReading_ForgetsTheWaitingPicture()
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = await OnboardAsync(db);
+        await LeavePictureWaitingAsync(db);
+        var session = db.Sessions.Single();
+        var ctx = SessionContextData.FromJson(session.ContextJson);
+        ctx.PendingVoiceSteps = new List<string> { "expense 500 chai" };
+        ctx.PendingVoiceFromPicture = true;
+        ctx.PendingVoiceParkedAt = DateTime.UtcNow;
+        session.ContextJson = ctx.ToJson();
+        session.State = OrderTrackerBot.Domain.Enums.ConversationState.AwaitingVoiceConfirmation;
+        await db.SaveChangesAsync();
+
+        await engine.HandleIncomingMessageAsync(Phone, ConversationEngine.NoButtonLabel, default);
+
+        Assert.Null(WaitingPictures(db));
+    }
+
     [Fact]
     public void Photo_buttons_fit_whatsapp_title_limit()
     {

@@ -323,6 +323,7 @@ public partial class ConversationEngine
         // A product line waiting for YES: saved on YES, dropped on NO (see ConversationEngine.ProductConfirm.cs).
         if (await TryHandlePendingProductAsync(seller, ctx, message, ct))
         {
+            if (ctx.PendingProductJson is null) ForgetPictures(ctx); // saved or canceled
             await PersistAsync(session, ctx, ct); // the saved products and the cleared pending state must reach the database
             return;
         }
@@ -491,6 +492,9 @@ public partial class ConversationEngine
         // A draft state with no draft behind it (left by an earlier turn) would answer every message as if an order were waiting.
         if (session.State is ConversationState.AwaitingOrderConfirmation or ConversationState.AwaitingOrderMissingFields && ctx.PendingOrder is null)
             SetState(session, ConversationState.Idle);
+
+        // Before anything below can read the message as the waiting picture's type.
+        if (LeavesPictureQuestion(ctx, message)) ForgetPictures(ctx);
 
         // AI-first: free text goes to the turn interpreter before the keyword layers below. Taps and bare yes / no / number answers stay deterministic.
         if (UsesAiFirst(seller, message) && !AnswersPictureLabelQuestion(session, ctx, message) && await TryModelFirstAsync(seller, session, ctx, message, ct, parkOnly: HasOpenPrompt(session.State, ctx), aiFirst: true))

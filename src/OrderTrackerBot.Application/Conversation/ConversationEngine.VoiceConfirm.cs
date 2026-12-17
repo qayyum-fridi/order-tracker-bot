@@ -239,6 +239,7 @@ public partial class ConversationEngine
         var fromPicture = ctx.PendingVoiceFromPicture;
         ctx.PendingVoiceYesLabel = null;
         ctx.PendingVoiceFromPicture = false;
+        if (fromPicture) ForgetPictures(ctx);
         ctx.PendingVoiceSteps = null;
         ctx.PendingVoiceParkedAt = null;
         ctx.PendingVoiceSentAt = null;

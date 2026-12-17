@@ -38,6 +38,33 @@ public partial class ConversationEngine
         ctx.PendingPictureIsRegister = false;
     }
 
+    private static void ForgetPictures(SessionContextData ctx)
+    {
+        ctx.PendingPictureMediaIds = null;
+        ctx.PendingPictureAt = null;
+        ctx.PendingPictureIsRegister = false;
+    }
+
+    /// <summary>A newer picture that the bot answered closes the question about the older ones; one it asked about joins them.</summary>
+    private static void ForgetAnsweredPictures(SessionContextData ctx, string mediaId)
+    {
+        if (ctx.PendingPictureMediaIds?.Contains(mediaId) != true) ForgetPictures(ctx);
+    }
+
+    /// <summary>
+    /// A message that starts something else instead of answering "what is this picture?": a command that is not a type word, or a 📋 navigation
+    /// tap ("📋 Catalog" would otherwise read as the type word "catalog"; no type button carries that icon).
+    /// </summary>
+    private static bool LeavesPictureQuestion(SessionContextData ctx, string message)
+    {
+        if (ctx.PendingPictureMediaIds is not { Count: > 0 }) return false;
+        var text = message.Trim();
+        if (text.StartsWith("📋", StringComparison.Ordinal)) return true;
+        return !PictureLabels.TryParseReply(text, out _)
+            && !PictureTypeChoices.Any(c => c.Label.Equals(text, StringComparison.OrdinalIgnoreCase))
+            && CommandParser.TryParse(text) is not null;
+    }
+
     /// <summary>A type word or a type button's label while a remembered picture waits for it: read by the label handler, never by the turn interpreter.</summary>
     private static bool AnswersPictureLabelQuestion(ConversationSession session, SessionContextData ctx, string message) =>
         ctx.PendingPictureMediaIds is { Count: > 0 }
