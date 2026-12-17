@@ -197,7 +197,8 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- register_page: the picture is a page of the shop's daily register or cash book (روزنامچہ / roznamcha / کھاتہ / khata, printed or handwritten: a multi-row tabular or ruled page with 4 or more separate line-item entries and amounts, often " +
         "with تفصیل آمدن and تفصیل خرچ halves and amounts written like 130/-). Urdu pages read right to left: آمدن (income) is usually the right half, خرچ (expenses) the left; ٹوٹل / کل / بقایا rows are totals, not entries. It is always the ONLY action, never record_expense, create_order or add_product from its lines. " +
         "One bill or receipt, one customer's order, a price list or a product page is not a register_page. " +
-        "A single physical product, medicine or cosmetic box, garment, packaged item or barcode with no multi-row ledger table is NEVER a register_page, whatever is printed on it.\n";
+        "A single physical product, medicine or cosmetic box, garment, packaged item or barcode with no multi-row ledger table is NEVER a register_page, whatever is printed on it. " +
+        "For register_page set ledger_rows to the number of separate line-item rows with an amount you can see; for every other action set it to null.\n";
 
     // Sent only while the bot is waiting on a question, so a message with nothing open gets the request it always got.
     private const string MidFlowPrompt =
@@ -630,6 +631,11 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
                 }),
             },
         });
+        if (picture)
+        {
+            ((JsonObject)actionSchema["properties"]!)["ledger_rows"] = NullableNumber();
+            ((JsonArray)actionSchema["required"]!).Add("ledger_rows");
+        }
         var root = Obj(new JsonObject
         {
             ["actions"] = new JsonObject { ["type"] = "array", ["items"] = actionSchema },
