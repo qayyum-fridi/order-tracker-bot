@@ -165,6 +165,12 @@ public class PhotoIdleButtonTests : IDisposable
     [Fact]
     public async Task OrderCaption_SkipsTheQuestion_AndReadsTheOrder()
     {
+        _ai.Setup(a => a.AnalyzeImageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiMessageAnalysis
+            {
+                Intent = "new_order", IsOrderAttempt = true,
+                Order = new AiOrderDraft { CustomerName = "Ayesha", Phone = "03001234567", Items = { new AiOrderItemDraft { ProductName = "Lawn Suit", Quantity = 1 } } }
+            });
         using var db = _dbFactory.CreateContext();
         var engine = await OnboardAsync(db);
 
