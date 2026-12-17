@@ -52,6 +52,7 @@ public partial class ConversationEngine
         _spokenAnswer = null;
         _voiceHeard = null;
         var inboundBefore = await NewestInboundLogIdAsync(fromPhoneNumber, ct);
+        var pictureWait = PictureWaitKey(SessionContextData.FromJson(sender.Session?.ContextJson));
         _voiceStageMs.Clear();
         // One ceiling over the whole note: any call that has no stage budget of its own (a later fallback read) is still cut off, never left waiting on the worker.
         using var whole = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -81,6 +82,7 @@ public partial class ConversationEngine
             await _db.SaveChangesAsync(ct);
         }
         // A voice note that answered the open question lets a parked request (or the rest of a multi-request message) run now.
+        await EndPictureWaitAsync(fromPhoneNumber, pictureWait, _voiceHeard, ct);
         await DrainModelQueueAsync(fromPhoneNumber, ct);
         await TrackMissesAsync(fromPhoneNumber, ct);
         await SpeakReplyAsync(fromPhoneNumber, ct);
@@ -1393,7 +1395,7 @@ public partial class ConversationEngine
                 "Waiting for yes or no on the order draft just shown; a change such as \"delivery 300\" or \"advance 500\" is also valid." + DraftEditSituation(ctx),
             ConversationState.AwaitingOrderMissingFields when ctx.PendingMissingField == "Phone" =>
                 "Waiting for the buyer's phone number. It is optional: the seller can give the number or skip it, and the order is saved without it.",
-            ConversationState.AwaitingOrderMissingFields => $"Waiting for a missing order detail ({ctx.PendingMissingField ?? "customer name or phone"}).",
+            ConversationState.AwaitingOrderMissingFields => $"Waiting for a missing order detail: {MissingFieldForModel(ctx.PendingMissingField)}.",
             ConversationState.AwaitingCancelConfirmation or ConversationState.AwaitingBulkStatusConfirmation or ConversationState.AwaitingDuplicateOrderConfirmation
                 or ConversationState.AwaitingCodCollectedConfirmation or ConversationState.AwaitingResetConfirmation or ConversationState.AwaitingDeleteCustomerConfirmation
                 or ConversationState.AwaitingLoyaltyDiscountConfirmation or ConversationState.AwaitingMultiOrderConfirmation
@@ -1410,7 +1412,7 @@ public partial class ConversationEngine
             ConversationState.AwaitingClarificationChoice or ConversationState.AwaitingOrderGroupingChoice or ConversationState.AwaitingRuntimeFilterChoice
                 or ConversationState.AwaitingBroadcastAudienceChoice or ConversationState.AwaitingBroadcastChannelChoice or ConversationState.AwaitingReceiptOrderChoice
                 or ConversationState.AwaitingSupportQueryPick => "Waiting for a numbered choice.",
-            _ => $"The bot is in the step \"{state}\" and expects a short typed answer."
+            _ => "The bot asked the seller a question and expects a short typed answer."
         };
 
         // Whether the question can be passed over, and whether it is a YES / NO: the same rules the dispatcher applies.
@@ -1578,7 +1580,7 @@ public partial class ConversationEngine
             SetState(session, priorState);
             await ReplyAsync(seller, MessageTemplates.Get("media.011"), ct);
         }
-        else if (analysis.LooksLikeLedger)
+        else if (analysis.LooksLikeLedger && IsLedgerSized(analysis.LedgerRows))
         {
             // A register page, not one customer's order: one vision call is enough. Offer the expense / ledger reads, never a price-list re-read or an order.
             await AskLedgerPictureAsync(seller, ctx, mediaId, ct);

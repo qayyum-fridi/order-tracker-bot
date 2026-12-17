@@ -112,6 +112,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
             "(instagram|whatsapp|tiktok|facebook|referral, only when evident) are optional. " +
             "Set is_ambiguous_item_grouping=true only when 2+ distinct items for ONE customer are named in a way that could mean either separate " +
             "orders or one combined order (e.g. \"2 suits, red and blue, for Ayesha\"). " +
+            "ledger_rows is the number of separate line-item rows with an amount that you can see on such a page, and null when looks_like_ledger is false. " +
             "looks_like_ledger is true ONLY when the image clearly shows a multi-row tabular or ruled register, notebook page or expense list with 4 or more separate line-item rows and amounts (a handwritten roznamcha, a khata book, a multi-line expense list), with no buyers. " +
             "If the image shows a single physical product, medicine or cosmetic box, garment, packaged item or barcode without a multi-row ledger table, looks_like_ledger MUST be false; printed text, prices, codes or numbers on a product or its box are not ledger rows. A page listing one or more customers with the items each is buying is new_order (one entry in orders per customer), never a ledger, even with no heading; false for everything else. " +
             "If the input is a payment receipt, set intent=unclear, is_order_attempt=false and fill receipt (amount, provider, transaction id). " +
@@ -1023,6 +1024,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
             IsOrderAttempt = root.TryGetProperty("is_order_attempt", out var isOrder) && isOrder.GetBoolean(),
             IsAmbiguousItemGrouping = root.TryGetProperty("is_ambiguous_item_grouping", out var ambEl) && ambEl.GetBoolean(),
             LooksLikeLedger = root.TryGetProperty("looks_like_ledger", out var ledgerEl) && ledgerEl.ValueKind == JsonValueKind.True,
+            LedgerRows = root.TryGetProperty("ledger_rows", out var rowsEl) && rowsEl.ValueKind == JsonValueKind.Number && rowsEl.TryGetInt32(out var rows) ? rows : null,
             ClarificationQuestion = GetNullableString(root, "clarification_question"),
             ClarificationOptions = options.Select(FriendlyOption).ToList(),
             Order = orders.FirstOrDefault(),
@@ -1164,6 +1166,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
             ["is_order_attempt"] = new JsonObject { ["type"] = "boolean" },
             ["is_ambiguous_item_grouping"] = new JsonObject { ["type"] = "boolean" },
             ["looks_like_ledger"] = new JsonObject { ["type"] = "boolean" },
+            ["ledger_rows"] = new JsonObject { ["type"] = new JsonArray { "integer", "null" } },
             ["clarification_question"] = NullableString(),
             ["clarification_options"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "string" } },
             ["orders"] = new JsonObject { ["type"] = "array", ["items"] = orderSchema },

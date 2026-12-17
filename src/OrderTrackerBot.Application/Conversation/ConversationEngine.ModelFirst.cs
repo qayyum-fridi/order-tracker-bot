@@ -113,9 +113,10 @@ public partial class ConversationEngine
             action is null ? 0 : 1 + action.Also.Count, message.Length, action is null ? "" : string.Join(",", new[] { action.Action }.Concat(action.Also.Select(a => a.Action))));
         if (_features.ModelFirst != "on") return false;
         // A register page: none of its rows is run as an expense, order or product. The seller picks how it is read.
-        if (action is not null && action.Also.Prepend(action).Any(a => a.Action == TurnAction.RegisterPage))
+        if (action is not null && action.Also.Prepend(action).FirstOrDefault(a => a.Action == TurnAction.RegisterPage) is { } register)
         {
-            if (image is null) return false;
+            // Too few rows for a register: the picture reader below reads it instead.
+            if (image is null || !IsLedgerSized(register.LedgerRows)) return false;
             await AskLedgerPictureAsync(seller, ctx, mediaId ?? "", ct);
             return true;
         }
@@ -139,7 +140,8 @@ public partial class ConversationEngine
             && action.Also.Any(a => RequestActions.Contains(a.Action)))
             return await RunAnswerThenQueueAsync(seller, session, ctx, action, message, fromVoice, beforeRun, ct);
         action = DropCopiedQuestions(action, context.RecentExchanges);
-        RepairNamesCopiedFromChat(action, message, context.RecentExchanges);
+        // Not for a picture: its product name is read off the image, so a word the bot has said before is no sign it was copied.
+        if (image is null) RepairNamesCopiedFromChat(action, message, context.RecentExchanges);
 
         // A picture the model cannot place as a core job (a menu / price list, a catalog page) is read by the picture flow below, which can
         // extract product rows. Answering "not my job" here would drop the photo. Typed text keeps its replies.

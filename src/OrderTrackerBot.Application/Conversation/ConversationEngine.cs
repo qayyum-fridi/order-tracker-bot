@@ -138,6 +138,8 @@ public partial class ConversationEngine
             await HandleIncomingCoreAsync(fromPhoneNumber, rawMessage, ct);
             return;
         }
+        rawMessage = UndecorateTap(scopedSeller, rawMessage);
+        var pictureWait = await BeginPictureWaitAsync(scopedSeller, rawMessage, ct);
         await ReportCutOffQueuedTurnAsync(fromPhoneNumber, ct);
         await LearnFromMissTapAsync(fromPhoneNumber, rawMessage, ct);
         _confirmedCommand = false;
@@ -154,6 +156,7 @@ public partial class ConversationEngine
         var answeredDraft = IsOrderDraftState((await LoadOrCreateSellerAsync(fromPhoneNumber, ct)).Session!.State);
         _draftPutOnHold = false;
         await HandleIncomingCoreAsync(fromPhoneNumber, rawMessage, ct);
+        await EndPictureWaitAsync(fromPhoneNumber, pictureWait, rawMessage, ct);
         if (_draftPutOnHold) await HoldParkedVoiceStepsAsync(fromPhoneNumber, ct);
         // The rest of a multi-request message runs once any question it opened has been answered.
         await DrainModelQueueAsync(fromPhoneNumber, ct);
@@ -763,6 +766,23 @@ public partial class ConversationEngine
     public Task SendChangedRecordNoticeAsync(string fromPhoneNumber, CancellationToken ct = default) =>
         _sender.SendTextMessageAsync(fromPhoneNumber, MessageTemplates.Get("guided.gateway.stale"), ct);
 
+    /// <summary>
+    /// Run after a message failed or timed out (OTB-1001..1005), in a fresh scope: whatever half-finished question the failure left behind is closed,
+    /// so the next message is read normally. An unsaved order or product draft is the seller's work and stays, as does setup still in progress.
+    /// </summary>
+    public async Task RecoverAfterFailureAsync(string fromPhoneNumber, CancellationToken ct = default)
+    {
+        var seller = await _db.Sellers.Include(s => s.Session).FirstOrDefaultAsync(s => s.WhatsAppPhoneNumber == fromPhoneNumber, ct);
+        if (seller?.Session is not { } session || !seller.OnboardingComplete) return;
+        var ctx = SessionContextData.FromJson(session.ContextJson);
+        if (!HasUnsavedWork(session.State, ctx))
+        {
+            ctx.ClearTransientState();
+            SetState(session, ConversationState.Idle);
+        }
+        await PersistAsync(session, ctx, ct);
+    }
+
     public Task SendSystemErrorAsync(string fromPhoneNumber, string? issueCode = null, CancellationToken ct = default) =>
         _sender.SendTextMessageAsync(fromPhoneNumber,
             MessageTemplates.Get("engine.003", (issueCode is null ? "" : $"\n\nSupport ko batana ho to yeh code bataein: {issueCode}")), ct);
@@ -1061,6 +1081,7 @@ public partial class ConversationEngine
         else ctx.PickAskedAt = null;
         if (session.State == ConversationState.AwaitingModelStatusConfirmation) ctx.ModelConfirmAskedAt ??= _clock.GetUtcNow().UtcDateTime;
         else ctx.ModelConfirmAskedAt = null;
+        ctx.ClearClosedQuestions(session.State);
         session.ContextJson = ctx.ToJson();
         session.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(ct);

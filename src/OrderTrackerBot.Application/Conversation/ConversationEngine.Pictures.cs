@@ -43,6 +43,7 @@ public partial class ConversationEngine
         ctx.PendingPictureMediaIds = null;
         ctx.PendingPictureAt = null;
         ctx.PendingPictureIsRegister = false;
+        ctx.PendingPicturePromptId = null;
     }
 
     /// <summary>A newer picture that the bot answered closes the question about the older ones; one it asked about joins them.</summary>
@@ -63,6 +64,44 @@ public partial class ConversationEngine
         return !PictureLabels.TryParseReply(text, out _)
             && !PictureTypeChoices.Any(c => c.Label.Equals(text, StringComparison.OrdinalIgnoreCase))
             && CommandParser.TryParse(text) is not null;
+    }
+
+    // A remembered picture waits for exactly one thing: the seller's next message saying what it is. Anything else they do ends the wait.
+    private static string? PictureWaitKey(SessionContextData ctx) =>
+        ctx.PendingPictureMediaIds is { Count: > 0 } ids ? $"{ctx.PendingPictureAt:O}|{string.Join('|', ids)}" : null;
+
+    /// <summary>A button title (it starts with an icon) that is not one of the photo prompt's own: "📋 Catalog" from another message, never the word "catalog".</summary>
+    private static bool IsForeignButtonTitle(string message)
+    {
+        var text = message.Trim();
+        if (text.Length == 0 || System.Text.Rune.GetUnicodeCategory(text.EnumerateRunes().First()) != UnicodeCategory.OtherSymbol) return false;
+        // "📒 Hisaab" is the ledger button's earlier label: it is still on messages already delivered.
+        return !PhotoIdleButtons.Concat(LedgerPhotoButtons).Append("📒 Hisaab").Concat(PictureTypeChoices.Select(c => c.Label))
+            .Any(own => ButtonWords(own) == ButtonWords(text));
+    }
+
+    /// <summary>Before a text message is read: a foreign button ends the wait at once. Returns what is waiting, for <see cref="EndPictureWaitAsync"/>.</summary>
+    private async Task<string?> BeginPictureWaitAsync(Seller seller, string rawMessage, CancellationToken ct)
+    {
+        if (seller.Session is not { } session || !SessionContextData.IsReadable(session.ContextJson)) return null;
+        var ctx = SessionContextData.FromJson(session.ContextJson);
+        if (PictureWaitKey(ctx) is not { } key) return null;
+        if (!IsForeignButtonTitle(rawMessage ?? "")) return key;
+        ForgetPictures(ctx);
+        await PersistAsync(session, ctx, ct);
+        return null;
+    }
+
+    /// <summary>After the message: the same pictures still waiting means it was not their label. A "what do I do?" or an open pick question keeps them.</summary>
+    private async Task EndPictureWaitAsync(string fromPhoneNumber, string? waited, string? message, CancellationToken ct)
+    {
+        if (waited is null || message is not null && CommandParser.IsGuidanceRequest(message)) return;
+        var seller = await LoadOrCreateSellerAsync(fromPhoneNumber, ct);
+        if (seller.Session is not { } session || session.State == ConversationState.AwaitingClarificationChoice) return;
+        var ctx = SessionContextData.FromJson(session.ContextJson);
+        if (PictureWaitKey(ctx) != waited) return;
+        ForgetPictures(ctx);
+        await PersistAsync(session, ctx, ct);
     }
 
     /// <summary>A type word or a type button's label while a remembered picture waits for it: read by the label handler, never by the turn interpreter.</summary>
@@ -194,13 +233,17 @@ public partial class ConversationEngine
     /// <summary>A picture read as an order that is really a register page: the reader said so, or it found many item rows and no customer name, phone or address in any of its orders.</summary>
     internal static bool LooksLikeRegisterPage(AiMessageAnalysis analysis)
     {
-        if (analysis.LooksLikeLedger) return true;
+        if (analysis.LooksLikeLedger) return IsLedgerSized(analysis.LedgerRows);
         var orders = analysis.AdditionalOrders.Prepend(analysis.Order).OfType<AiOrderDraft>().ToList();
         return orders.Any(o => o.Items.Count > MaxItemsWithoutCustomer)
             && orders.All(o => string.IsNullOrWhiteSpace(o.CustomerName) && string.IsNullOrWhiteSpace(o.Phone) && string.IsNullOrWhiteSpace(o.Address));
     }
 
     private const int MaxItemsWithoutCustomer = 3;
+
+    /// <summary>A register has several entries. A reader that counted fewer was looking at a product or a box, whatever it flagged; no count = the flag stands.</summary>
+    internal static bool IsLedgerSized(int? rows) => rows is null or >= MinLedgerRows;
+    internal const int MinLedgerRows = 4;
 
     private static bool CanParkPictureSteps(ConversationSession session, SessionContextData ctx) =>
         session.State == ConversationState.Idle
