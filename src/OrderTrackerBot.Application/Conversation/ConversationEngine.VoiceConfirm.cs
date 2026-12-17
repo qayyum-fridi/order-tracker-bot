@@ -165,8 +165,8 @@ public partial class ConversationEngine
         await RunVoiceStepsAsync(fromPhoneNumber, rest, restSentAt, ct);
     }
 
-    /// <summary>A parked YES is valid for this long; after that the seller must say the instruction again.</summary>
-    private static readonly TimeSpan VoiceConfirmWindow = TimeSpan.FromMinutes(10);
+    /// <summary>A parked YES is valid for this long (a busy shopkeeper may answer much later); after that the seller must send it again.</summary>
+    private static readonly TimeSpan VoiceConfirmWindow = TimeSpan.FromHours(2);
 
     private async Task<int> NewestActionLogIdAsync(int sellerId, CancellationToken ct) =>
         await _db.ActionLogs.Where(l => l.SellerId == sellerId).MaxAsync(l => (int?)l.Id, ct) ?? 0;
@@ -237,6 +237,18 @@ public partial class ConversationEngine
         var parkedSentAt = ctx.PendingVoiceSentAt;
         var yesLabel = ctx.PendingVoiceYesLabel;
         var fromPicture = ctx.PendingVoiceFromPicture;
+
+        // A tapped button comes back as its (possibly translated) label: map it to the label that was sent, then compare.
+        var message = _translator.RestoreButtonLabel((rawMessage ?? "").Trim()).Trim();
+        var tappedYes = yesLabel is not null && string.Equals(message, yesLabel, StringComparison.OrdinalIgnoreCase);
+        var tappedNo = string.Equals(message, NoButtonLabel, StringComparison.OrdinalIgnoreCase);
+        var saysYes = steps is { Count: > 0 } && (tappedYes || CommandParser.IsAffirmative(message));
+
+        // Judged before anything is cleared: the YES approves what was read out, against the orders as they were then.
+        // Too old, or a newer entry was recorded meanwhile: nothing runs, and the seller is told which of the two it was.
+        var expired = parkedAt is null || DateTime.UtcNow - parkedAt.Value > VoiceConfirmWindow;
+        var superseded = saysYes && !expired && parkedLogId != await NewestActionLogIdAsync(seller.Id, ct);
+
         ctx.PendingVoiceYesLabel = null;
         ctx.PendingVoiceFromPicture = false;
         if (fromPicture) ForgetPictures(ctx);
@@ -246,29 +258,23 @@ public partial class ConversationEngine
         SetState(session, ConversationState.Idle);
         await PersistAsync(session, ctx, ct);
 
-        // A tapped button comes back as its (possibly translated) label: map it to the label that was sent, then compare.
-        var message = _translator.RestoreButtonLabel((rawMessage ?? "").Trim()).Trim();
-        var tappedYes = yesLabel is not null && string.Equals(message, yesLabel, StringComparison.OrdinalIgnoreCase);
-        var tappedNo = string.Equals(message, NoButtonLabel, StringComparison.OrdinalIgnoreCase);
-        if (steps is { Count: > 0 } && (tappedYes || CommandParser.IsAffirmative(message)))
+        if (saysYes)
         {
-            // The YES approves what was read out, against the orders as they were then. Too old, or anything changed meanwhile: drop it, and say which.
-            var expired = parkedAt is null || DateTime.UtcNow - parkedAt.Value > VoiceConfirmWindow;
-            if (expired || parkedLogId != await NewestActionLogIdAsync(seller.Id, ct))
+            if (expired || superseded)
             {
                 await _sender.SendTextMessageAsync(fromPhoneNumber, expired
-                    ? MessageTemplates.Get("voice-confirm.040", steps.Count, (int)VoiceConfirmWindow.TotalMinutes, string.Join("\n", steps.Select(s => $"• {s}")))
+                    ? MessageTemplates.Get("voice-confirm.040")
                     : MessageTemplates.Get("voice-confirm.002"), ct);
                 await _db.SaveChangesAsync(ct);
                 return true;
             }
 
-            if (fromPicture && steps.Count == 1 && CommandParser.TryParse(steps[0])?.Kind == CommandKind.Expense)
+            if (fromPicture && steps!.Count == 1 && CommandParser.TryParse(steps[0])?.Kind == CommandKind.Expense)
                 await RecordExpenseConfirmAsync(seller, yes: true, ct);
-            if (fromPicture && steps.Count > 1 && steps.All(IsDatedExpenseStep))
+            if (fromPicture && steps!.Count > 1 && steps.All(IsDatedExpenseStep))
                 await RunLedgerBatchAsync(seller, fromPhoneNumber, steps, parkedSentAt, ct);
             else
-                await RunVoiceStepsAsync(fromPhoneNumber, steps, parkedSentAt, ct);
+                await RunVoiceStepsAsync(fromPhoneNumber, steps!, parkedSentAt, ct);
             return true;
         }
 

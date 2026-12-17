@@ -304,11 +304,11 @@ public class ParkAndSpokenTests : IDisposable
     }
 
     [Fact]
-    public async Task APickQuestionOlderThanTenMinutes_IsDropped_SoANewVoiceRequestRunsInsteadOfBeingParked()
+    public async Task APickQuestionOlderThanThirtyMinutes_IsDropped_SoANewVoiceRequestRunsInsteadOfBeingParked()
     {
         var (db, _, speak) = await ShopAsync();
         using var _db = db;
-        await WaitForPickAsync(db, askedMinutesAgo: 11);
+        await WaitForPickAsync(db, askedMinutesAgo: 31);
         const string note = "acha suno Bilal ka number ab 03001112222 kar do";
         _model[note] = new TurnAction { Action = TurnAction.EditCustomer, CustomerName = "Bilal", Field = "phone", Value = "03001112222" };
 
@@ -332,11 +332,11 @@ public class ParkAndSpokenTests : IDisposable
         Assert.Equal(answer, ConversationEngine.LooksLikeAnswer(message));
 
     [Fact]
-    public async Task APickQuestionOlderThanTenMinutes_TakesTheStaleParkedRequestsWithIt_AndTheNewMessageRunsAlone()
+    public async Task APickQuestionOlderThanThirtyMinutes_TakesTheStaleParkedRequestsWithIt_AndTheNewMessageRunsAlone()
     {
         var (db, _, speak) = await ShopAsync();
         using var _db = db;
-        await WaitForPickAsync(db, askedMinutesAgo: 11);
+        await WaitForPickAsync(db, askedMinutesAgo: 31);
         var session = await db.Sessions.SingleAsync();
         var stale = SessionContextData.FromJson(session.ContextJson);
         stale.ModelQueue.Add(new QueuedModelTurn(

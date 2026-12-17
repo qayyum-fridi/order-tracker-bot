@@ -84,11 +84,11 @@ public partial class ConversationEngine
     }
 
     /// <summary>A 1 / 2 pick question older than this is dropped: the seller has moved on, and every new request would otherwise be parked behind it.</summary>
-    private static readonly TimeSpan PickQuestionExpiry = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan PickQuestionExpiry = TimeSpan.FromMinutes(30);
 
     /// <summary>
     /// Drops an open pick question (<see cref="ConversationState.AwaitingClarificationChoice"/>) that was asked more than <see cref="PickQuestionExpiry"/> ago.
-    /// Requests parked behind it are dropped with it (they get the same 10-minute limit): the seller's new message runs on its own. True when it was dropped.
+    /// Requests parked behind it are dropped with it (they get the same limit): the seller's new message runs on its own. True when it was dropped.
     /// </summary>
     private async Task<bool> DropExpiredPickQuestionAsync(Seller seller, ConversationSession session, SessionContextData ctx, CancellationToken ct)
     {

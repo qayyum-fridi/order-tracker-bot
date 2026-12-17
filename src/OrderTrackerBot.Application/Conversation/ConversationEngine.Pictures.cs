@@ -17,7 +17,7 @@ namespace OrderTrackerBot.Application.Conversation;
 // them all; labelled ones add their command to the steps already waiting for the same YES.
 public partial class ConversationEngine
 {
-    private static readonly TimeSpan PictureLabelWindow = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan PictureLabelWindow = TimeSpan.FromMinutes(30);
 
     /// <summary>Pictures a single label covers, and steps one YES covers.</summary>
     internal const int MaxPendingPictures = 5;
@@ -232,7 +232,11 @@ public partial class ConversationEngine
     {
         if (_features.VoiceAck) await ReplyAsync(seller, MessageTemplates.Get("voice-confirm.037"), ct);
         var reading = await _ai.ReadPictureAsync(PictureLabels.Ledger, new AiImageInput(media.Bytes, media.MimeType, string.IsNullOrWhiteSpace(note) ? null : note), ct);
-        var rows = BuildLedgerSteps(reading, DateTime.UtcNow);
+        var skipped = new List<string>();
+        var rows = BuildLedgerSteps(reading, DateTime.UtcNow, skipped);
+        // A row left out for its date is named, never dropped silently.
+        if (skipped.Count > 0)
+            await ReplyAsync(seller, MessageTemplates.Get("voice-confirm.041", skipped.Count, ExpenseDates.MaxDaysBack, string.Join("\n", skipped.Take(8).Select(x => "• " + x))), ct);
         var steps = new List<string>();
         var doubtful = new HashSet<string>();
         foreach (var (step, isDoubtful) in rows)
@@ -268,7 +272,7 @@ public partial class ConversationEngine
     /// A row with a blank date cell takes the page's header date, or today (marked) when the page shows none. A row without a readable amount,
     /// or whose own written date is impossible, is left out.
     /// </summary>
-    internal static List<(string Step, bool Doubtful)> BuildLedgerSteps(AiPictureReading? reading, DateTime utcNow)
+    internal static List<(string Step, bool Doubtful)> BuildLedgerSteps(AiPictureReading? reading, DateTime utcNow, List<string>? skipped = null)
     {
         var steps = new List<(string, bool)>();
         var pageHasDate = ExpenseDates.TryResolve(reading?.PageDate, utcNow, out var pageDay);
@@ -279,7 +283,11 @@ public partial class ConversationEngine
             var day = pageDay;
             var assumedToday = false;
             if (string.IsNullOrWhiteSpace(entry.Date)) assumedToday = !pageHasDate;
-            else if (!ExpenseDates.TryResolve(entry.Date, utcNow, out day)) continue;
+            else if (!ExpenseDates.TryResolve(entry.Date, utcNow, out day))
+            {
+                skipped?.Add($"{amount.ToString("0.##", CultureInfo.InvariantCulture)} {CleanPictureText(entry.Note, 40)} ({CleanPictureText(entry.Date, 20)})".Replace("  ", " "));
+                continue;
+            }
             var step = $"expense {amount.ToString("0.##", CultureInfo.InvariantCulture)} {CleanPictureText(entry.Note, 40)} on {day:dd/MM/yyyy}".Replace("  ", " ");
             if (CommandParser.TryParse(step) is not { Kind: CommandKind.Expense, Text2: not null }) continue;
             steps.Add((step, assumedToday || entry.Confidence is < DoubtfulConfidence));
