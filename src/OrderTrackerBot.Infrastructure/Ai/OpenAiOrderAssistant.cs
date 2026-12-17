@@ -820,7 +820,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
                    "note": what the line is for in at most 4 words (Urdu script or Roman Urdu as written, or "[غیر واضح]"), or null,
                    "confidence": 0 to 1, how sure you are of the amount and its column (low for blur, unclear digits, or when it is unclear which sub-column is the rupee amount)}]}
 
-                Read both halves, top to bottom, at most 15 entries per column. A blank تاریخ cell is normal: still return the row. Skip every summary row: totals and balances (ٹوٹل، میزان، کل، بقایا، total, balance, carried forward) are never line items. Skip empty lines. If an amount cannot be read, skip that line. Never repeat one amount or note to fill space.
+                Read both halves, top to bottom, at most 15 entries per column. A blank تاریخ cell is normal: still return the row. Skip every summary row: totals and balances (ٹوٹل، میزان، کل، بقایا، total, balance, carried forward) are never line items. Skip empty lines. If an amount cannot be read, skip that line. Never repeat one amount or note to fill space: two different handwritten lines never get the same guessed word (for example پینٹ on every row); when a line is unclear give "[غیر واضح]" for that line instead of reusing another line's word.
                 """,
             "customer" => "a customer's details (a visiting card, a chat or a written note). Return {\"name\": the customer's name or null, \"phone\": digits only or null, \"address\": street/area or null, \"city\": the city or null}.",
             _ => null

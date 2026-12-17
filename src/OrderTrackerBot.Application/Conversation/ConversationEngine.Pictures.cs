@@ -330,6 +330,7 @@ public partial class ConversationEngine
         var steps = new List<(string, bool)>();
         var pageHasDate = ExpenseDates.TryResolve(reading?.PageDate, utcNow, out var pageDay);
         if (!pageHasDate) pageDay = SellerClock.LocalToday(null, utcNow);
+        var guessed = RepeatedGuessNotes(reading);
         foreach (var entry in reading?.Entries ?? new List<AiLedgerEntry>())
         {
             if (entry.Income || entry.Amount is not { } amount || amount <= 0) continue;
@@ -337,12 +338,25 @@ public partial class ConversationEngine
             var assumedToday = false;
             if (string.IsNullOrWhiteSpace(entry.Date)) assumedToday = !pageHasDate;
             else if (!ExpenseDates.TryResolve(entry.Date, utcNow, out day)) continue;
-            var step = $"expense {amount.ToString("0.##", CultureInfo.InvariantCulture)} {LedgerNote(entry.Note)} on {day:dd/MM/yyyy}".Replace("  ", " ");
+            var step = $"expense {amount.ToString("0.##", CultureInfo.InvariantCulture)} {(guessed.Contains(LedgerNote(entry.Note)) ? "" : LedgerNote(entry.Note))} on {day:dd/MM/yyyy}".Replace("  ", " ");
             if (CommandParser.TryParse(step) is not { Kind: CommandKind.Expense, Text2: not null }) continue;
             steps.Add((step, assumedToday || entry.Confidence is < DoubtfulConfidence));
             if (steps.Count == MaxLedgerSteps) break;
         }
         return steps;
+    }
+
+    /// <summary>
+    /// One note on 3+ money-out rows and on at least half of them is the reader repeating a guess for lines it could not read, not three identical lines:
+    /// such a note is dropped from every row (the amounts stay), so it is never saved as a name.
+    /// </summary>
+    private static HashSet<string> RepeatedGuessNotes(AiPictureReading? reading)
+    {
+        var notes = (reading?.Entries ?? new List<AiLedgerEntry>()).Where(e => !e.Income && e.Amount is > 0)
+            .Select(e => LedgerNote(e.Note)).Where(n => n.Length > 0).ToList();
+        var total = (reading?.Entries ?? new List<AiLedgerEntry>()).Count(e => !e.Income && e.Amount is > 0);
+        return notes.GroupBy(n => n, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() >= 3 && g.Count() * 2 >= total)
+            .Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>Below this the reader was not sure of a row: the list shows it with a mark. Display only; YES is still needed for every row.</summary>
