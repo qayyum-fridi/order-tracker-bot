@@ -17,7 +17,7 @@ namespace OrderTrackerBot.Application.Conversation;
 // them all; labelled ones add their command to the steps already waiting for the same YES.
 public partial class ConversationEngine
 {
-    private static readonly TimeSpan PictureLabelWindow = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan PictureLabelWindow = TimeSpan.FromHours(2);
 
     /// <summary>Pictures a single label covers, and steps one YES covers.</summary>
     internal const int MaxPendingPictures = 5;

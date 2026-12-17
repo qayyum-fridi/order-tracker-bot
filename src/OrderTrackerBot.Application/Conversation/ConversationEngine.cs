@@ -220,7 +220,7 @@ public partial class ConversationEngine
         _logger?.LogInformation("NotUnderstood path={Path} state={State} length={Length}", path, state, text.Length);
     }
 
-    private static readonly TimeSpan DraftExpiry = TimeSpan.FromMinutes(20);
+    private static readonly TimeSpan DraftExpiry = TimeSpan.FromHours(2);
 
     private async Task HandleIncomingCoreAsync(string fromPhoneNumber, string rawMessage, CancellationToken ct)
     {

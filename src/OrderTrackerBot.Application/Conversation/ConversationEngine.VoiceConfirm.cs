@@ -1,4 +1,4 @@
-using OrderTrackerBot.Application.Formatting;
+﻿using OrderTrackerBot.Application.Formatting;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using OrderTrackerBot.Domain.Entities;
@@ -150,7 +150,7 @@ public partial class ConversationEngine
         if (ctx.PendingVoiceContinue is not { Count: > 0 } rest || session.State != ConversationState.Idle) return;
 
         // Steps parked long ago belong to an old note: a draft answered much later must not replay them.
-        var stale = ctx.PendingVoiceContinueAt is null || DateTime.UtcNow - ctx.PendingVoiceContinueAt.Value > VoiceConfirmWindow;
+        var stale = ctx.PendingVoiceContinueAt is null || DateTime.UtcNow - ctx.PendingVoiceContinueAt.Value > VoiceContinueWindow;
         var restSentAt = ctx.PendingVoiceContinueSentAt;
         ctx.PendingVoiceContinue = null;
         ctx.PendingVoiceContinueAt = null;
@@ -166,7 +166,8 @@ public partial class ConversationEngine
     }
 
     /// <summary>A parked YES is valid for this long; after that the seller must say the instruction again.</summary>
-    private static readonly TimeSpan VoiceConfirmWindow = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan VoiceConfirmWindow = TimeSpan.FromHours(2);
+    private static readonly TimeSpan VoiceContinueWindow = TimeSpan.FromMinutes(10);
 
     private async Task<int> NewestActionLogIdAsync(int sellerId, CancellationToken ct) =>
         await _db.ActionLogs.Where(l => l.SellerId == sellerId).MaxAsync(l => (int?)l.Id, ct) ?? 0;
@@ -253,12 +254,19 @@ public partial class ConversationEngine
         if (steps is { Count: > 0 } && (tappedYes || CommandParser.IsAffirmative(message)))
         {
             // The YES approves what was read out, against the orders as they were then. If time passed or anything changed meanwhile, drop it.
-            var stale = parkedAt is null || DateTime.UtcNow - parkedAt.Value > VoiceConfirmWindow
-                        || parkedLogId != await NewestActionLogIdAsync(seller.Id, ct);
-            if (stale)
+            var timedOut = parkedAt is null || DateTime.UtcNow - parkedAt.Value > VoiceConfirmWindow;
+            var superseded = !timedOut && parkedLogId != await NewestActionLogIdAsync(seller.Id, ct);
+            if (timedOut || superseded)
             {
-                await _sender.SendTextMessageAsync(fromPhoneNumber,
-                    MessageTemplates.Get("voice-confirm.002"), ct);
+                // Timed out: nothing newer happened, say it expired. Superseded: a newer action was started, and the wording matches what was waiting (a scan is never an "order").
+                var key = (timedOut, fromPicture) switch
+                {
+                    (true, true) => "photo.expired",
+                    (true, false) => "voice-confirm.expired",
+                    (false, true) => "photo.superseded",
+                    _ => "voice-confirm.002",
+                };
+                await _sender.SendTextMessageAsync(fromPhoneNumber, MessageTemplates.Get(key), ct);
                 await _db.SaveChangesAsync(ct);
                 return true;
             }
