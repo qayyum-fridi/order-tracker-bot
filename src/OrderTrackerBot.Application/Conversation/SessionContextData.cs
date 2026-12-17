@@ -481,6 +481,8 @@ public sealed class ModelEditData
     public int? CustomerId { get; set; }
     /// <summary>edit_product / delete_product / restore_product: the one product the question named; the change is applied to it by id after YES.</summary>
     public int? ProductId { get; set; }
+    /// <summary>add_picture_product_duplicate: the catalog listings the warning named; "update" applies to these by id.</summary>
+    public List<int> ProductIds { get; set; } = new();
     public int? ItemNo { get; set; }
     /// <summary>edit_order: the "edit order" instructions to run after YES, one per line ("1 = 3", "remove 2", "add Shirt 1").</summary>
     public List<string> Lines { get; set; } = new();

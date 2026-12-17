@@ -1443,6 +1443,11 @@ public partial class ConversationEngine
         ctx.ModelStatusValue = null;
         var edit = ctx.ModelEdit;
         ctx.ModelEdit = null;
+        if (edit is { Kind: PictureDuplicateKind })
+        {
+            await HandlePictureDuplicateAsync(seller, session, ctx, edit, message, ct);
+            return;
+        }
         if (edit is not null && CommandParser.IsAffirmative(message))
         {
             if (edit.Kind == HeldNegatedKind && edit.Held is { } held)

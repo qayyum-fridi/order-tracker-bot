@@ -4,5 +4,10 @@
   "picture-product.003": "ℹ️ Theek hai, screenshot se padhi details save nahi ki. Sahi line bhej dein to usay save kar dunga.",
   "picture-product.004": "❌ Yeh line samajh nahi aayi: {0}. Naam, price aur details dobara likhein.",
   "picture-product.005": "❓ Screenshot mein product ka naam saaf nahi dikha. Naam aur price likh dein, jaise: \"Naam - 1800\".",
-  "picture-product.006": "❓ Yeh category list mein nahi hai: {0}. YES likhein to ye category bhi ban jayegi, phir products save honge."
+  "picture-product.006": "❓ Yeh category list mein nahi hai: {0}. YES likhein to ye category bhi ban jayegi, phir products save honge.",
+  "picture-product.007": "⚠️ Yeh product pehle se catalog mein maujood hai: {0} ({1}).",
+  "picture-product.008": "Screenshot se padha gaya:\n{0}\n\nBarae meherbani neeche se chunein: usi product ki price / details update karein, alag product banayein, ya cancel karein.",
+  "picture-product.009": "❓ Barae meherbani neeche se chunein: update karein, alag product banayein, ya cancel karein.",
+  "picture-product.010": "✅ Update ho gaya, naya product nahi bana:\n{0}",
+  "picture-product.011": "ℹ️ Yeh product ab catalog mein nahi mila, is liye kuch save nahi kiya. Screenshot dobara bhej dein."
 }
