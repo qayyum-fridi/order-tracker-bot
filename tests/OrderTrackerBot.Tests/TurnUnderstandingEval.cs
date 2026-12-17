@@ -63,6 +63,11 @@ public partial class TurnUnderstandingEval
 
     internal static readonly Case[] Cases =
     {
+        // product first, then the quantity, then the buyer: a new order, never a shipped status (live failure, voice test line 26)
+        new("shawl paanch Sara ko ja rahi hain", new[] { Order }, a => Buyer(a, "Sara")),
+        new("lawn suit do Ali ko jayenge", new[] { Order }, a => Buyer(a, "Ali")),
+        // a price cut said as "N kam, M ki kar do" is one price edit to M, never a status change (live failure, voice test line 27)
+        new("shawl ab paanch sau kam, satrah sau ki kar do", new[] { TurnAction.EditProduct }, a => Product(a, 1700, "shawl")),
         // a seller who does not say "product / price / stock"; "naya maal aaya" is a new product or a restock depending on the catalog
         new("Chiffon ka dupatta hai, baara sau ka, das pade hain", new[] { TurnAction.AddProduct }, a => Product(a, 1200, "dupatta") && a.Products[0].Stock == 10, Voice: true),
         new("Naya maal aaya hai, chiffon dupatta, qeemat baara sau rupay, das adad", new[] { TurnAction.AddProduct }, a => Product(a, 1200, "dupatta") && a.Products[0].Stock == 10, Voice: true),

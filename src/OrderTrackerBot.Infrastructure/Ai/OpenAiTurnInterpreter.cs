@@ -41,6 +41,8 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- update_status: an order that ALREADY exists was shipped, delivered, returned or put back to pending ('order 2 bhej diya', 'Ali ka order nikal gaya', " +
         "'teen number pohnch gaya'); give order_id or customer_name and status. Only when NO product or quantity is named. A message that names a PRODUCT is NEVER this: " +
         "'<customer> ko <number> <product> bhej do / bhej dein / bhejni hain / likh do / chahiye' and 'Ali ka order, do shawl ...' are NEW orders (create_order), even with the word bhej. " +
+        "The same holds when the PRODUCT comes first: '[[sample]] paanch Sara ko ja rahi hain', '[[sample2]] do Ali ko jayenge', '<product> <number> <customer> ko ja rahi hain / bhejni hain / dena hai' " +
+        "name a product and a quantity, so they are NEW orders (create_order) even though 'ja rahi hain' sounds like 'is being shipped'. " +
         "The number before the product is a quantity, never an order number.\n" +
         "- cancel_order: cancel an order; give order_id or customer_name. 'order delete kar do', 'order khatam kar do', 'order radd karo' are cancel_order. " +
         "The owner may put an order aside in soft words ('rehne dein', 'chhor do', 'koi zaroorat nahi', 'mat banao', 'drop it') about an order they point at ('kal wala order', 'Ali ka order'): that is cancel_order, " +
@@ -88,7 +90,8 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- set_stock: the stock figure of an EXISTING product is corrected, not added to. '[[sample]] ka stock 100 kar do', 'ginti ke baad [[sample]] 75 hain' = products [name, stock = the new total], value 'set'. " +
         "'stock mein se 5 kam karo', '[[sample]] 5 kam kar do' = stock 5, value 'reduce'. The number to take off is the one said, never 1: '[[sample]] ke stock mein se 5 kam karein' = products [name '[[sample]]', stock 5], value 'reduce'. Damaged or lost pieces are record_loss. A stock figure with no product named is clarify. The count goes in products[0].stock, never in orders.\n" +
         "- edit_product: an existing product's price changes; put its name and the NEW price in products. '[[sample2]] ka rate 800', 'Bag ka daam 2200', '[[sample]] ki qeemat 1500 kar do' " +
-        "are edit_product. add_product only when the product name is NEW to the shop.\n" +
+        "are edit_product. A price said as a cut ('[[sample]] ab paanch sau kam, satrah sau ki kar do') is ONE edit_product whose price is the NEW price said last (1700): " +
+        "'kar do' / 'ab' with a product and a price is never update_status, and no other entry is added beside it. add_product only when the product name is NEW to the shop.\n" +
         "- show_catalog: show their products.\n" +
         "- delete_product: take an EXISTING product off their list ('[[sample2]] ab nahi bechti, list se hata do', '[[sample]] catalog se nikal do', '[[sample]] band kar do', " +
         "'remove [[sample]]', 'شرٹ کو لسٹ سے ہٹا دو'). Put only its name in products. Old orders keep it. Never for an order and never for stock running out.\n" +

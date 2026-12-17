@@ -266,4 +266,13 @@ public class MergeOrderActionsTests
         ConversationEngine.RepairNamesCopiedFromChat(a, "khaddar shaal hai", new[] { "Bot: 3 Piece Lawn Suit - 3500" });
         Assert.Equal("Khaddar Shawl", a.Products[0].Name);
     }
+
+    [Fact]
+    public void Dupatta_line_sarhay_chay_sau_is_repaired_to_650()
+    {
+        var a = new TurnAction { Action = TurnAction.AddProduct };
+        a.Products.Add(new AiNewProduct { Name = "dupatta", Price = 600, Stock = 30 });
+        ConversationEngine.RepairSpokenPrices(a, "dupatta sarhay chay sau, tees adad, khareed abhi yaad nahi");
+        Assert.Equal(650, a.Products[0].Price);
+    }
 }

@@ -108,8 +108,8 @@ public partial class ConversationEngine
             ? await VoiceStageAsync("TurnInterpretMs", VoiceRetryStageBudget, t => Trace.AiAsync(() => _turnInterpreter.UnderstandAsync(context, message, image, t)), ct)
             : await Trace.AiAsync(() => _turnInterpreter.UnderstandAsync(context, message, image, ct));
         // Metadata only: the message holds customer names and phone numbers, so its text is never logged.
-        _logger?.LogInformation("ModelFirst {Mode}: action={Action} actions={Count} length={Length}", _features.ModelFirst, action?.Action ?? "none",
-            action is null ? 0 : 1 + action.Also.Count, message.Length);
+        _logger?.LogInformation("ModelFirst {Mode}: action={Action} actions={Count} length={Length} all={All}", _features.ModelFirst, action?.Action ?? "none",
+            action is null ? 0 : 1 + action.Also.Count, message.Length, action is null ? "" : string.Join(",", new[] { action.Action }.Concat(action.Also.Select(a => a.Action))));
         if (_features.ModelFirst != "on") return false;
         if (action is not null) VerifyOrderReferences(action, message, context.OrderIds);
         // Lost or upset: help for the step they are on. Nothing changes, so it is answered at any step.
