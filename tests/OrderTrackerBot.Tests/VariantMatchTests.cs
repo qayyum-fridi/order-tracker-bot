@@ -103,7 +103,7 @@ public class VariantMatchTests : IDisposable
         _picture = PageProduct();
 
         await sendPicture();
-        Assert.Contains(_sent, m => m.StartsWith(MessageTemplates.Get("variant.match.one", "Khaddar Suit", "Green").Split('"')[0]));
+        Assert.Contains(_sent, m => m.StartsWith(MessageTemplates.Get("variant.match.one", "Green").Split('{')[0]));
         Assert.Equal(new[] { $"~{suitId}", "~new" }, _rowIds.Where(id => id.StartsWith('~')));
         Assert.Single(await db.Products.ToListAsync());   // nothing saved yet
 
@@ -132,6 +132,60 @@ public class VariantMatchTests : IDisposable
         await type("yes");
 
         Assert.Contains(await db.Products.AsNoTracking().ToListAsync(), p => p.Name.Contains("KHADDAR SUIT") && p.Price == 6990);
+    }
+
+    [Theory]
+    [InlineData("~5")]
+    [InlineData("~new")]
+    [InlineData("%12")]
+    public void GuidedTapTokens_AreDeterministic_NeverSentToTheInterpreter(string tap) =>
+        Assert.True(ConversationEngine.IsDeterministicAnswer(tap));
+
+    [Theory]
+    [InlineData("haan")]
+    [InlineData("yes")]
+    public async Task TypedYes_PicksTheOnlyCatalogProduct_AndAddsTheColourVariant(string reply)
+    {
+        var (db, sendPicture, type, _) = await ShopAsync();
+        using var _db = db;
+        _picture = PageProduct("Black");
+
+        await sendPicture();
+        await type(reply);   // answers the variant question
+        await type("yes");   // the usual confirmation
+
+        var suits = await db.Products.AsNoTracking().Where(p => p.IsActive).OrderBy(p => p.Id).ToListAsync();
+        Assert.Equal(2, suits.Count);
+        Assert.All(suits, p => Assert.Equal("Khaddar Suit", p.Name));
+        Assert.Equal("Black", suits[1].Color);
+        Assert.DoesNotContain(_sent, m => m.Contains("milte julte"));
+    }
+
+    [Theory]
+    [InlineData("nahi")]
+    [InlineData("naya")]
+    [InlineData("new product")]
+    public async Task TypedNo_OrNaya_KeepsThePagesOwnName(string reply)
+    {
+        var (db, sendPicture, type, _) = await ShopAsync();
+        using var _db = db;
+        _picture = PageProduct("Black");
+
+        await sendPicture();
+        await type(reply);
+        await type("yes");
+
+        Assert.Contains(await db.Products.AsNoTracking().ToListAsync(), p => p.Name.Contains("KHADDAR SUIT") && p.Price == 6990);
+    }
+
+    [Fact]
+    public async Task RowTitles_FitTheListLimit_AndTellExistingFromNew()
+    {
+        var (db, sendPicture, _, _) = await ShopAsync();
+        using var _db = db;
+        _picture = PageProduct("Black");
+        await sendPicture();
+        Assert.Contains(_sent, m => m.Contains("✅ Khaddar Suit") && m.Contains("Naya product"));
     }
 
     [Fact]
