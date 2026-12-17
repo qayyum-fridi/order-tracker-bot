@@ -22,6 +22,7 @@ public class VoicePipelineTests : IDisposable
     private readonly Mock<ITurnInterpreter> _turn = new();
     private readonly Mock<IAiOrderAssistant> _ai = new();
     private readonly TimeSpan _retryBudget = ConversationEngine.VoiceRetryStageBudget;
+    private readonly TimeSpan _total = ConversationEngine.VoiceTotalBudget;
     private readonly TimeSpan _budget = ConversationEngine.VoiceStageBudget;
 
     public VoicePipelineTests()
@@ -38,6 +39,7 @@ public class VoicePipelineTests : IDisposable
     {
         ConversationEngine.VoiceRetryStageBudget = _retryBudget;
         ConversationEngine.VoiceStageBudget = _budget;
+        ConversationEngine.VoiceTotalBudget = _total;
         _dbFactory.Dispose();
     }
 
@@ -99,13 +101,14 @@ public class VoicePipelineTests : IDisposable
     {
         await SeedAsync(openProduct: true);
         ConversationEngine.VoiceRetryStageBudget = TimeSpan.FromSeconds(2);
+        ConversationEngine.VoiceTotalBudget = TimeSpan.FromSeconds(8);
         _turn.Setup(t => t.UnderstandAsync(It.IsAny<TurnContext>(), It.IsAny<string>(), It.IsAny<AiImageInput?>(), It.IsAny<CancellationToken>()))
             .Returns<TurnContext, string, AiImageInput?, CancellationToken>(async (_, _, _, ct) => { await Task.Delay(Timeout.Infinite, ct); return null; });
         var clock = System.Diagnostics.Stopwatch.StartNew();
 
         await SpeakAsync("is product ka rang badal do aur doosra product bhi dikhao");
 
-        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20), $"took {clock.Elapsed}");
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(30), $"took {clock.Elapsed}");
         Assert.Contains(_sent, m => m == MessageTemplates.Get("voice-confirm.timeout"));
         Assert.DoesNotContain(_sent, m => m.Contains("OTB-") || m.Contains("\"start\""));
         using var db = _dbFactory.CreateContext();

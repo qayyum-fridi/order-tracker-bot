@@ -53,9 +53,16 @@ public partial class ConversationEngine
         _voiceHeard = null;
         var inboundBefore = await NewestInboundLogIdAsync(fromPhoneNumber, ct);
         _voiceStageMs.Clear();
+        // One ceiling over the whole note: any call that has no stage budget of its own (a later fallback read) is still cut off, never left waiting on the worker.
+        using var whole = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        whole.CancelAfter(VoiceTotalBudget);
         try
         {
-            await HandleAudioCoreAsync(fromPhoneNumber, mediaId, messageId, replyToId, ct);
+            try { await HandleAudioCoreAsync(fromPhoneNumber, mediaId, messageId, replyToId, whole.Token); }
+            catch (OperationCanceledException ex) when (!ct.IsCancellationRequested && whole.IsCancellationRequested)
+            {
+                throw new VoiceStageTimeoutException("VoiceTotal", handling.ElapsedMilliseconds, ex);
+            }
         }
         catch (VoiceStageTimeoutException timeout)
         {
@@ -137,6 +144,9 @@ public partial class ConversationEngine
     internal static TimeSpan VoiceStageBudget = TimeSpan.FromSeconds(15);
     /// <summary>Budget for a stage that may retry once (transcription, turn interpretation): two attempts of 15 s plus the pause between them.</summary>
     internal static TimeSpan VoiceRetryStageBudget = TimeSpan.FromSeconds(31);
+
+    /// <summary>The whole voice note, download to save. Under the worker's 90 s cap, so the seller gets the timeout reply, not OTB-1005.</summary>
+    internal static TimeSpan VoiceTotalBudget = TimeSpan.FromSeconds(80);
 
     /// <summary>A voice stage that ran past its budget. Carries which stage, so a timeout is never reported as a bare cancellation.</summary>
     internal sealed class VoiceStageTimeoutException : TimeoutException
