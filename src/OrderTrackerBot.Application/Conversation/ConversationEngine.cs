@@ -470,6 +470,15 @@ public partial class ConversationEngine
             return;
         }
 
+        // The taps of the "already in the catalog" warning on a product screenshot: read here, before AI-first and the AI yes / no reading could take them.
+        if (session.State == ConversationState.AwaitingModelStatusConfirmation && ctx.ModelEdit?.Kind == PictureDuplicateKind
+            && PictureDuplicateChoice(message) is not null)
+        {
+            await HandleModelStatusConfirmationAsync(seller, session, ctx, message, ct);
+            await PersistAsync(session, ctx, ct);
+            return;
+        }
+
         // An order draft left waiting for a long time is dropped: a phone or name sent hours later must not be taken as its answer.
         if (session.State is ConversationState.AwaitingOrderConfirmation or ConversationState.AwaitingOrderMissingFields
                 or ConversationState.AwaitingOrderGroupingChoice or ConversationState.AwaitingMultiOrderConfirmation

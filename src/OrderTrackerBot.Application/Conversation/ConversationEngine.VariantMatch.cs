@@ -76,10 +76,14 @@ public partial class ConversationEngine
     private async Task RunVariantPickAsync(Seller seller, ConversationSession session, SessionContextData ctx, QueuedModelTurn turn, string pick, CancellationToken ct)
     {
         var action = turn.Action;
+        var picked = false;
         if (pick != "~new" && int.TryParse(pick[1..], out var id)
             && await _db.Products.FirstOrDefaultAsync(p => p.Id == id && p.SellerId == seller.Id && p.IsActive, ct) is { } existing)
+        {
             action = WithProductName(action, existing.Name);
-        await ProposeScreenshotProductsAsync(seller, session, ctx, action, ct, askVariant: false);
+            picked = true;   // the seller just said it is a colour / size of that product: no "already in the catalog" warning on top
+        }
+        await ProposeScreenshotProductsAsync(seller, session, ctx, action, ct, askVariant: false, checkDuplicate: !picked);
     }
 
     /// <summary>The same screenshot product under another name; every other detail (price, colour, sizes, fabric ...) is kept as read.</summary>
