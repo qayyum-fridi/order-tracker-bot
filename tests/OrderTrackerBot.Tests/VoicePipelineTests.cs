@@ -20,6 +20,17 @@ public class VoicePipelineTests : IDisposable
     private readonly List<string> _sent = new();
     private readonly Mock<IWhatsAppSender> _sender = new();
     private readonly Mock<ITurnInterpreter> _turn = new();
+    private readonly List<string> _logs = new();
+
+    private sealed class ListLog : Microsoft.Extensions.Logging.ILogger<ConversationEngine>
+    {
+        private readonly List<string> _into;
+        public ListLog(List<string> into) => _into = into;
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        { if (logLevel >= Microsoft.Extensions.Logging.LogLevel.Warning) _into.Add(formatter(state, exception)); }
+    }
     private readonly Mock<IAiOrderAssistant> _ai = new();
     private readonly TimeSpan _retryBudget = ConversationEngine.VoiceRetryStageBudget;
     private readonly TimeSpan _total = ConversationEngine.VoiceTotalBudget;
@@ -51,7 +62,7 @@ public class VoicePipelineTests : IDisposable
         transcriber.SetupGet(t => t.IsConfigured).Returns(true);
         transcriber.Setup(t => t.TranscribeAsync(It.IsAny<byte[]>(), "audio/ogg", It.IsAny<IReadOnlyList<string>?>(), It.IsAny<CancellationToken>())).ReturnsAsync(transcript);
         return new ConversationEngine(db, _ai.Object, _sender.Object, Mock.Of<IFounderAlertNotifier>(), media: media.Object, transcriber: transcriber.Object,
-            turn: _turn.Object, features: new FeatureOptions { ModelFirst = "on", VoiceAck = false, ProductConfirmation = true, ShortcutButtons = false, SuggestionButtons = false });
+            turn: _turn.Object, logger: new ListLog(_logs), features: new FeatureOptions { ModelFirst = "on", VoiceAck = false, ProductConfirmation = true, ShortcutButtons = false, SuggestionButtons = false });
     }
 
     private async Task SeedAsync(bool openProduct, bool withCatalog = false)
@@ -111,7 +122,7 @@ public class VoicePipelineTests : IDisposable
         var understood = _turn.Invocations.Count(i => i.Method.Name == "UnderstandAsync");
         var aiCalls = string.Join(",", _ai.Invocations.Select(i => i.Method.Name));
         var sentHead = string.Join(" | ", _sent.Select(m => m.Length > 40 ? m[..40] : m));
-        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(30), $"took {clock.Elapsed}; interpreter calls={understood}; ai={aiCalls}; sent={sentHead}");
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(30), $"took {clock.Elapsed}; interpreter calls={understood}; ai={aiCalls}; sent={sentHead}; logs={string.Join(" || ", _logs)}");
         Assert.Contains(_sent, m => m == MessageTemplates.Get("voice-confirm.timeout"));
         Assert.DoesNotContain(_sent, m => m.Contains("OTB-") || m.Contains("\"start\""));
         using var db = _dbFactory.CreateContext();
