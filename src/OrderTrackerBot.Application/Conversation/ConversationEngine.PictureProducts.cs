@@ -46,10 +46,8 @@ public partial class ConversationEngine
             await ReplyAsync(seller, MessageTemplates.Get("picture-product.002", withoutPrice.Name), ct);
             return;
         }
-        // One listing per standard size (same name, colour and price; size is what tells them apart).
-        var lines = action.Products.SelectMany(p => p.Sizes.Count == 0
-            ? new[] { ScreenshotProductLine(p) }
-            : p.Sizes.Select(size => ScreenshotProductLine(p, size))).ToList();
+        // One line per product; its sizes and colours are split into listings when the line is saved.
+        var lines = action.Products.Select(ScreenshotProductLine).ToList();
 
         // A category the seller has not created yet is asked about in the same confirmation; YES creates it, then saves the products.
         var newCategories = new List<string>();
@@ -63,26 +61,27 @@ public partial class ConversationEngine
         await AskYesNoAsync(seller, question + MessageTemplates.Get("picture-product.001", string.Join("\n", lines)), ct);
     }
 
-    /// <summary>One typed product line: "Name - price, cost X, stock N, color C, size S, sku K, category G, fabric: F, ...".</summary>
-    internal static string ScreenshotProductLine(AiNewProduct product, string? size = null)
+    /// <summary>One typed product line: "Name - price, cost X, stock N, color C, sizes S/M/L, category G, fabric: F, site sku: K, ...".</summary>
+    internal static string ScreenshotProductLine(AiNewProduct product)
     {
         var parts = new List<string>();
         if (product.Cost is { } cost) parts.Add($"cost {cost.ToString("0.##", CultureInfo.InvariantCulture)}");
-        // The stock on the page is for all sizes together, so it is not put on one size's listing.
-        if (product.Stock is { } stock && size is null) parts.Add($"stock {stock}");
-        if (size is not null) parts.Add($"size {size}");
-        if (product.Colors.Count > 0) parts.Add($"color {string.Join(" / ", product.Colors)}");
+        // The stock on the page is for all sizes and colours together, so it is not put on a variant's listing.
+        if (product.Stock is { } stock && product.Sizes.Count == 0 && product.Colors.Count <= 1) parts.Add($"stock {stock}");
+        if (product.Colors.Count > 0) parts.Add($"{(product.Colors.Count == 1 ? "color" : "colors")} {string.Join("/", product.Colors)}");
+        if (product.Sizes.Count > 0) parts.Add($"{(product.Sizes.Count == 1 ? "size" : "sizes")} {string.Join("/", product.Sizes)}");
         foreach (var (key, value) in product.Attributes)
         {
             if (string.IsNullOrWhiteSpace(value)) continue;
             var name = key.Trim().ToLowerInvariant();
-            // The site's own SKU is not copied: the shop gives its own code.
-            if (name is "price" or "stock" or "cost" or "sku" || (name == "color" && product.Colors.Count > 0)) continue;
-            if (name == "size" && (size is not null || product.Sizes.Count > 0)) continue;
+            if (name is "price" or "stock" or "cost" || (name is "color" or "colour" && product.Colors.Count > 0)) continue;
+            if (name == "size" && product.Sizes.Count > 0) continue;
             parts.Add(name switch
             {
                 "colour" => $"color {value.Trim()}",
-                "size" or "category" or "sku" => $"{name} {value.Trim()}",
+                "size" or "category" => $"{name} {value.Trim()}",
+                // Kept as a detail: a typed "sku" is the barcode, and every size of the product would then share one barcode.
+                "sku" or "product id" => $"site sku: {value.Trim()}",
                 _ => $"{key.Trim()}: {value.Trim()}",
             });
         }
@@ -109,7 +108,10 @@ public partial class ConversationEngine
                 await ReplyAsync(seller, MessageTemplates.Get("picture-product.004", line), ct);
                 continue;
             }
-            await HandleAddProductAsync(seller, parsed, ct, offerNext: lines.Count == 1);
+            var listings = ExpandSizes(parsed.Product!).ToList();
+            foreach (var listing in listings)
+                await HandleAddProductAsync(seller, new ParsedCommand { Kind = CommandKind.AddProduct, Product = listing }, ct,
+                    offerNext: lines.Count == 1 && listings.Count == 1);
         }
     }
 }

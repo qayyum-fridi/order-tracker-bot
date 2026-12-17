@@ -103,6 +103,13 @@ internal sealed class HardShopHarness : IDisposable
     /// <summary>A picture read by the picture pipeline (no understanding call), as in PictureIntentAcceptanceTests.</summary>
     public Task Photo(string? caption = null) => Engine(modelFirst: false).HandleImageMessageAsync(Phone, "photo-1", caption);
 
+    /// <summary>An uncaptioned picture read by the understanding call.</summary>
+    public Task Screenshot(TurnAction understood)
+    {
+        Model[""] = understood;
+        return Engine().HandleImageMessageAsync(Phone, "shot-1", null);
+    }
+
     public Task<Order> OrderById(int id) => Db.Orders.AsNoTracking().Include(o => o.Items).Include(o => o.Customer).SingleAsync(o => o.Id == id);
     public Task<int> OrderCount() => Db.Orders.CountAsync();
     public ConversationState State => Seller.Session!.State;

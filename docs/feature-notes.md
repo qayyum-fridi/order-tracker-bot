@@ -230,6 +230,10 @@ SQL Server migration status is NOT tracked here; check it with `dotnet ef migrat
   `stock`, `losses`, price tiers) get the list instead of the first match. "Polo Shirt white" / "Polo Shirt (white)" name one variant. Order lines keep the
   variant in their name ("Polo Shirt (white)"). The forms path (`ConversationEngine.Forms.cs`) already keys on colour + size. Imported variants (`NameImportVariants`) are still names with the
   variant inside, not Size/Color values. Size/Color columns already existed: no migration.
+- Product screenshot variants (`ConversationEngine.PictureProducts.cs`, picture rule in `OpenAiTurnInterpreter`): one confirmation line per product
+  (`Basic Hijab - 1990, color Burgundy, sizes S/M/L, site sku: HDABV1026011`); YES splits it into one listing per colour / size with `ExpandSizes`. Page stock is left
+  off when there are sizes or several colours. The page's SKU / product ID is the attribute `site sku`, never `Barcode` (all sizes would share one barcode);
+  `stitching` is a plain attribute. Not done: numeric sizes (36, 38: dropped by `StandardSizes`), knowing which colour x size pairs really exist (all are made).
 - Dashboard login link (`clientlogin.codelink`, `DashboardOptions`, `Dashboard:Url` / env `Dashboard__Url`): the WhatsApp "login" reply adds the
   dashboard address as a plain https link (tappable in WhatsApp). Unset, empty, non-https or not absolute = the code goes out without a link. The code
   never goes into the link. No dashboard address is set in the repo: set it per deployment.

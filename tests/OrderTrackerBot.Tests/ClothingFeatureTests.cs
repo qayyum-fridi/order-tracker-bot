@@ -50,11 +50,11 @@ public class ClothingFeatureTests
         Assert.Equal(unit, product!.UnitType);
     }
 
-    // The screenshot line: one line per size, the site SKU never copied, the old price kept as a detail, the current price saved.
+    // The screenshot line: sizes on one line, the site SKU kept as a detail, the old price kept as a detail, the current price saved.
     [Fact]
     public void ScreenshotLine_OneSize_KeepsTheListingSimple() =>
         Assert.Equal("Knit Abaya Set - 9490, size M",
-            ConversationEngine.ScreenshotProductLine(new AiNewProduct { Name = "Knit Abaya Set", Price = 9490, Sizes = new List<string> { "S", "M" } }, "M"));
+            ConversationEngine.ScreenshotProductLine(new AiNewProduct { Name = "Knit Abaya Set", Price = 9490, Sizes = new List<string> { "M" } }));
 
     [Fact]
     public void ScreenshotLine_CrossedOutPrice_SavesTheLowerPrice() =>
@@ -62,8 +62,8 @@ public class ClothingFeatureTests
             ConversationEngine.ScreenshotProductLine(new AiNewProduct { Name = "Beige Lawn 3PC", Price = 11990, OldPrice = 7194 }));
 
     [Fact]
-    public void ScreenshotLine_SiteSkuIsDropped() =>
-        Assert.Equal("Knit Abaya Set - 9490",
+    public void ScreenshotLine_SiteSkuIsADetail() =>
+        Assert.Equal("Knit Abaya Set - 9490, site sku: ABBAYAV92611_999",
             ConversationEngine.ScreenshotProductLine(new AiNewProduct { Name = "Knit Abaya Set", Price = 9490, Attributes = new Dictionary<string, string> { ["sku"] = "ABBAYAV92611_999" } }));
 
     // Standard size list: common spellings map to the standard size; unknown words are dropped, never guessed.
