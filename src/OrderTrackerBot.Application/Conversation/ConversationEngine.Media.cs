@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using OrderTrackerBot.Application.Ai;
@@ -1492,6 +1492,18 @@ public partial class ConversationEngine
             }
             await PersistAsync(session, ctx, ct);
             return;
+        }
+
+        // Branding pictures are saved as sent; every other picture is checked and shrunk before a vision call.
+        if (!CommandParser.TryParseBrandingCaption(caption, out _))
+        {
+            if (await PrepareImageAsync(seller, media.Value, askRetake: true, ct) is not { } prepared)
+            {
+                RefundUsage(fromPhoneNumber, MediaKind.Image);
+                await PersistAsync(session, ctx, ct);
+                return;
+            }
+            media = prepared;
         }
 
         // A picture captioned "logo" / "banner" is receipt branding, not an order screenshot.

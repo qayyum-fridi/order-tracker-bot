@@ -31,6 +31,7 @@ public partial class ConversationEngine
     private readonly IFounderAlertNotifier _founderAlerts;
     private readonly BillingOptions _billing;
     private readonly IWhatsAppMediaClient? _media;
+    private readonly IImagePreprocessor? _images;
     private readonly IInstagramClient _instagram;
     private readonly ICatalogSheetImporter? _catalogSheets;
     private readonly IReceiptPdfGenerator? _receiptPdf;
@@ -68,7 +69,7 @@ public partial class ConversationEngine
         INewSellerNotifier? newSellers = null, MediaRateLimiter? mediaLimiter = null, TimeProvider? clock = null,
         IMerchantEmailSender? emailSender = null, Microsoft.Extensions.Logging.ILogger<ConversationEngine>? logger = null, BuildInfo? build = null,
         DashboardOptions? dashboard = null, SupportOptions? support = null, ITurnInterpreter? turn = null, ISpeechSynthesizer? speech = null,
-        Semantics.SemanticIndex? semantics = null, ISellerDataCache? sellerCache = null)
+        Semantics.SemanticIndex? semantics = null, ISellerDataCache? sellerCache = null, IImagePreprocessor? images = null)
     {
         _turnInterpreter = turn;
         _sellerCache = sellerCache;
@@ -90,6 +91,7 @@ public partial class ConversationEngine
         _founderAlerts = founderAlerts;
         _billing = billing ?? new BillingOptions();
         _media = media;
+        _images = images;
         _instagram = instagram ?? new NullInstagramClient();
         _catalogSheets = catalogSheets;
         _receiptPdf = receiptPdf;

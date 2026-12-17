@@ -1,5 +1,7 @@
 {
   "photo.001": "📸 *Tasveer bhej kar kaam aasan karein!*\nPhoto ke saath neeche bas ek lafz likh dein:\n\n🧾 Customer ka order screenshot → *order*\n📦 Product page ya rate list → *products*\n💸 Bill ya petrol ki parchi → *kharcha*\n📒 Roznamcha (kharcha page) → *roznamcha*\n👷 Mulazim ki tankhwah → *tankhwah*\n📇 Visiting card / contact → *customer*\n\n💡 *Tip:* Saaf roshni mein seedhi photo bhejein, aur *YES* dabane se pehle amount zaroor check kar lein.",
+  "photo.retake.blur": "📷 Tasveer dhundli hai, is liye saaf parhi nahi jaa sakti. Barae meherbani kaghaz seedha rakh kar, camera hila-e baghair dobara photo bhejein.",
+  "photo.retake.dark": "📷 Tasveer bohat andheri hai, is liye saaf parhi nahi jaa sakti. Barae meherbani roshni mein dobara photo bhejein.",
   "photo.ledger.income": "💰 Aamdan (آمدن) — sirf dikhaya hai, save nahi hoga:\n{0}\nKul: {1}\nSale record karni ho to us ka order likhein.",
   "photo.002": "👥 Customers ki list ki photo\n\nTips:\n1. Poori list ek photo mein frame ho\n2. Roshni achhi ho, kaghaz seedha ho, dhundla na ho\n3. Naam aur phone number saaf parhe jaa sakein\n4. Ek page = ek photo\n\nAb photo bhejein. Bot list dikhayega; YES likhne tak kuch save nahi hoga.",
   "photo.003": "📦 Products ki price list ki photo\n\nTips:\n1. Naam aur price saaf dikhein\n2. Cost bhi likha ho to woh bhi dikhayein\n3. Ek page = ek photo\n\nAb photo bhejein. Bot list dikhayega; YES likhne tak kuch save nahi hoga.",

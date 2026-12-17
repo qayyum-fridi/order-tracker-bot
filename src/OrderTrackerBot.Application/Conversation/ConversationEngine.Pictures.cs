@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using OrderTrackerBot.Application.Ai;
@@ -152,6 +152,7 @@ public partial class ConversationEngine
                 break;
             }
             var media = _media is null ? null : await _media.DownloadAsync(id, ct);
+            if (media is not null && await PrepareImageAsync(seller, media.Value, askRetake: false, ct) is { } shrunk) media = shrunk;
             if (media is null) { failed++; continue; }
             if (kind == PictureLabels.Order)
             {
@@ -228,6 +229,19 @@ public partial class ConversationEngine
         }
         await ParkPictureStepsAsync(seller, session, ctx, kind, step is null ? new List<string>() : new List<string> { step }, step is null ? 1 : 0, ct, doubtful);
         return step is null;
+    }
+
+    /// <summary>
+    /// Shrinks an oversized picture before the paid vision call. A blurry or dark one is not sent: the seller is asked once for a clearer photo (null result).
+    /// Without a preprocessor the picture goes on unchanged.
+    /// </summary>
+    private async Task<(byte[] Bytes, string MimeType)?> PrepareImageAsync(Seller seller, (byte[] Bytes, string MimeType) media, bool askRetake, CancellationToken ct)
+    {
+        if (_images is null) return media;
+        var prepared = _images.Prepare(media.Bytes, media.MimeType);
+        if (prepared.Problem == Abstractions.ImageProblem.None) return (prepared.Bytes, prepared.MimeType);
+        if (askRetake) await ReplyAsync(seller, MessageTemplates.Get(prepared.Problem == Abstractions.ImageProblem.TooDark ? "photo.retake.dark" : "photo.retake.blur"), ct);
+        return null;
     }
 
     /// <summary>A picture read as an order that is really a register page: the reader said so, or it found many item rows and no customer name, phone or address in any of its orders.</summary>
