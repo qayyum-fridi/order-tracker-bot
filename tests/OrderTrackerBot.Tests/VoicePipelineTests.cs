@@ -13,6 +13,10 @@ namespace OrderTrackerBot.Tests;
 
 // The voice turn after the transcript is in: no AI call for a plain yes / no, one call for a messy note, and a stage that runs out of time fails fast
 // with its name and leaves the seller and the open draft as they were.
+// Runs alone: these tests set the engine's static voice budgets, and the timeout test needs its timers to fire on time,
+// which they do not (minutes late) while the parallel suite keeps the thread pool busy.
+[CollectionDefinition(nameof(VoicePipelineTests), DisableParallelization = true)]
+[Collection(nameof(VoicePipelineTests))]
 public class VoicePipelineTests : IDisposable
 {
     private const string Phone = "923001234567";

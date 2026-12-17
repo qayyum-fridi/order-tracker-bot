@@ -136,7 +136,7 @@ public class CrossFlowRegressionTests : IDisposable
         ModelReadsPictureAs(ProductPicture("LAWN - SUIT", 3500));
         await engine.HandleImageMessageAsync(Phone, "dup", null, default);
 
-        Assert.True(_sent.Any(m => m.Contains("pehle se catalog mein")), string.Join("\n---\n", _sent));
+        Assert.Contains(_sent, m => m.Contains("pehle se catalog mein"));
         Assert.Equal(1, await db.Products.CountAsync());
     }
 
