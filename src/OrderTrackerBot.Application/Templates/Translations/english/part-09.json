@@ -138,6 +138,7 @@
   "supplier.015": "↩️ Reverted — {0}'s product supplier put back to its earlier state.",
   "voice-confirm.001": "⚠️ The order edit could not start (order not found?) — the remaining steps were not run. Try again with the order number.",
   "voice-confirm.002": "⚠️ That was an old statement; the order has changed in the meantime. Nothing was run — say it again or send it in writing.",
+  "voice-confirm.040": "⏱️ These {0} items were older than {1} minutes, so nothing was saved:\n{2}\nSend the photo again or type them.",
   "voice-confirm.003": "👍 Okay, nothing has changed.",
   "voice-confirm.004": "⚠️ An order draft is open right now, so these remaining steps did not run: {0}. They will run once the draft is saved or cancelled.",
   "voice-confirm.005": "⚠️ The remaining steps that change money or an order were not run, because an order draft is open. Send them again with YES.",

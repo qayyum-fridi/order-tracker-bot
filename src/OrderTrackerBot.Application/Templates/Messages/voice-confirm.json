@@ -3,6 +3,7 @@
   "model-amount.002": "❓ Yeh baat mujhe saaf nahi mili. Barae meherbani poori baat dobara likhein ya bolein.",
   "voice-confirm.001": "⚠️ Order edit shuru nahi ho saka (order nahi mila?) — baqi steps nahi chalaye. Order number ke saath dobara koshish karein.",
   "voice-confirm.002": "⚠️ Yeh purani baat thi, is dauran order badal chuka hai. Kuch nahi chalaya — dobara bolein ya likh kar bhejein.",
+  "voice-confirm.040": "⏱️ Yeh {0} {1} minute se zyada purane the, is liye kuch save nahi hua:\n{2}\nDobara photo bhejein ya likh kar bhejein.",
   "voice-confirm.003": "👍 Theek hai, kuch nahi badla.",
   "voice-confirm.004": "⚠️ Order ka parchi abhi khula hai, is liye yeh baqi steps abhi nahi chale: {0}. Parchi Save ya Cancel karein to yeh chalenge.",
   "voice-confirm.005": "⚠️ Paise ya order badalne wale baqi steps abhi nahi chalaye, kyunki order ka parchi khula hai. Unhe YES ke saath dobara bhejein.",

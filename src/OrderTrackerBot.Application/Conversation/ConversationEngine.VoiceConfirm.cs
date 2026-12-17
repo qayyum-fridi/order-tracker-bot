@@ -252,13 +252,13 @@ public partial class ConversationEngine
         var tappedNo = string.Equals(message, NoButtonLabel, StringComparison.OrdinalIgnoreCase);
         if (steps is { Count: > 0 } && (tappedYes || CommandParser.IsAffirmative(message)))
         {
-            // The YES approves what was read out, against the orders as they were then. If time passed or anything changed meanwhile, drop it.
-            var stale = parkedAt is null || DateTime.UtcNow - parkedAt.Value > VoiceConfirmWindow
-                        || parkedLogId != await NewestActionLogIdAsync(seller.Id, ct);
-            if (stale)
+            // The YES approves what was read out, against the orders as they were then. Too old, or anything changed meanwhile: drop it, and say which.
+            var expired = parkedAt is null || DateTime.UtcNow - parkedAt.Value > VoiceConfirmWindow;
+            if (expired || parkedLogId != await NewestActionLogIdAsync(seller.Id, ct))
             {
-                await _sender.SendTextMessageAsync(fromPhoneNumber,
-                    MessageTemplates.Get("voice-confirm.002"), ct);
+                await _sender.SendTextMessageAsync(fromPhoneNumber, expired
+                    ? MessageTemplates.Get("voice-confirm.040", steps.Count, (int)VoiceConfirmWindow.TotalMinutes, string.Join("\n", steps.Select(s => $"• {s}")))
+                    : MessageTemplates.Get("voice-confirm.002"), ct);
                 await _db.SaveChangesAsync(ct);
                 return true;
             }

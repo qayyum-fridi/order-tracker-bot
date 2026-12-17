@@ -2445,7 +2445,7 @@ public class MockupFeatureTests : IDisposable
         await db.SaveChangesAsync();
         await voice.HandleIncomingMessageAsync(Phone, "haan", default);
 
-        Assert.Contains(_sent, m => m.Contains("purani baat thi"));
+        Assert.Contains(_sent, m => m.Contains("10 minute se zyada purane"));
         Assert.Equal(1800m, (await db.OrderItems.AsNoTracking().FirstAsync(i => i.OrderId == order.Id)).UnitPrice);
     }
 
