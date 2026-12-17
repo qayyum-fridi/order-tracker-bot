@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using OrderTrackerBot.Application.Ai;
+using OrderTrackerBot.Application.Formatting;
+using OrderTrackerBot.Application.Time;
 using OrderTrackerBot.Application.Templates;
 using OrderTrackerBot.Domain.Entities;
 using OrderTrackerBot.Domain.Enums;
@@ -22,6 +24,7 @@ public partial class ConversationEngine
     private const int MaxPictureSteps = 10;
     /// <summary>One ledger page: the YES list must fit one interactive body (1024 characters), and the reader returns at most this many rows.</summary>
     internal const int MaxLedgerSteps = 15;
+    internal const string LedgerSaveLabel = "✅ Save";
 
     /// <summary>Remembers an unlabelled picture for the next type word; pictures older than the window are forgotten.</summary>
     private void RememberPicture(SessionContextData ctx, string mediaId)
@@ -32,6 +35,7 @@ public partial class ConversationEngine
         ids.Add(mediaId);
         ctx.PendingPictureMediaIds = ids.TakeLast(MaxPendingPictures).ToList();
         ctx.PendingPictureAt = now;
+        ctx.PendingPictureIsRegister = false;
     }
 
     /// <summary>True when fresh remembered pictures exist and <paramref name="message"/> is only a type word: they are then read as that type.</summary>
@@ -46,6 +50,9 @@ public partial class ConversationEngine
         }
         if (!PictureLabels.TryParseReply(message, out var kind)) return false;
 
+        // "Kharcha" for a register page means its خرچ rows; for any other picture it is one bill.
+        var kharchaRowsOnly = kind == PictureLabels.Expense && ctx.PendingPictureIsRegister;
+        if (kharchaRowsOnly) kind = PictureLabels.Ledger;
         ctx.PendingPictureMediaIds = null;
         ctx.PendingPictureAt = null;
         if (kind == PictureLabels.Other)
@@ -64,6 +71,7 @@ public partial class ConversationEngine
         var steps = new List<string>();
         var doubtful = new HashSet<string>();
         var failed = 0;
+        var income = new List<AiLedgerEntry>();
         foreach (var id in ids)
         {
             if (!TryTakeUsage(seller, seller.WhatsAppPhoneNumber, MediaKind.Image, out var decision, out var wait))
@@ -80,13 +88,16 @@ public partial class ConversationEngine
             }
             if (kind == PictureLabels.Ledger)
             {
-                var (ledgerSteps, ledgerDoubtful) = await ReadLedgerStepsAsync(seller, "", media.Value, ct);
-                if (ledgerSteps.Count == 0) failed++; else { steps.AddRange(ledgerSteps); doubtful.UnionWith(ledgerDoubtful); }
+                var (ledgerSteps, ledgerDoubtful, ledgerIncome) = await ReadLedgerStepsAsync(seller, "", media.Value, ct);
+                if (!kharchaRowsOnly) income.AddRange(ledgerIncome);
+                if (ledgerSteps.Count > 0) { steps.AddRange(ledgerSteps); doubtful.UnionWith(ledgerDoubtful); }
+                else if (kharchaRowsOnly || ledgerIncome.Count == 0) failed++;
                 continue;
             }
             var (step, stepDoubtful) = await ReadPictureStepAsync(seller, kind, "", media.Value, ct);
             if (step is null) failed++; else { steps.Add(step); doubtful.UnionWith(stepDoubtful); }
         }
+        await ShowLedgerIncomeAsync(seller, income, ct);
         await ParkPictureStepsAsync(seller, session, ctx, kind, steps, failed, ct, doubtful);
         return true;
     }
@@ -112,7 +123,7 @@ public partial class ConversationEngine
             else if (LooksLikeRegisterPage(analysis))
             {
                 // Many unrelated rows and no customer: this is a ledger page, not one order. Nothing is saved; the seller picks what to read.
-                await AskLedgerPictureAsync(seller, ctx, mediaId ?? "", ct);
+                await AskLedgerPictureAsync(seller, ctx, mediaId ?? "", ct, offerOrder: false);
             }
             else await HandleAnalysisAsync(seller, session, ctx, analysis, catalog, fromScreenshot: true, ct);
             return false;
@@ -127,9 +138,11 @@ public partial class ConversationEngine
 
         if (kind == PictureLabels.Ledger)
         {
-            var (ledgerSteps, ledgerDoubtful) = await ReadLedgerStepsAsync(seller, note, media, ct);
-            await ParkPictureStepsAsync(seller, session, ctx, kind, ledgerSteps, ledgerSteps.Count == 0 ? 1 : 0, ct, ledgerDoubtful);
-            return ledgerSteps.Count == 0;
+            var (ledgerSteps, ledgerDoubtful, ledgerIncome) = await ReadLedgerStepsAsync(seller, note, media, ct);
+            await ShowLedgerIncomeAsync(seller, ledgerIncome, ct);
+            var nothingRead = ledgerSteps.Count == 0 && ledgerIncome.Count == 0;
+            await ParkPictureStepsAsync(seller, session, ctx, kind, ledgerSteps, nothingRead ? 1 : 0, ct, ledgerDoubtful);
+            return nothingRead;
         }
 
         var (step, doubtful) = await ReadPictureStepAsync(seller, kind, note, media, ct);
@@ -145,10 +158,14 @@ public partial class ConversationEngine
         return step is null;
     }
 
-    /// <summary>A picture read as an order that is really a register page: the reader said so, or it found many item rows and no customer name or phone.</summary>
-    internal static bool LooksLikeRegisterPage(AiMessageAnalysis analysis) =>
-        analysis.LooksLikeLedger
-        || (analysis.Order is { } o && o.Items.Count > MaxItemsWithoutCustomer && string.IsNullOrWhiteSpace(o.CustomerName) && string.IsNullOrWhiteSpace(o.Phone));
+    /// <summary>A picture read as an order that is really a register page: the reader said so, or it found many item rows and no customer name, phone or address in any of its orders.</summary>
+    internal static bool LooksLikeRegisterPage(AiMessageAnalysis analysis)
+    {
+        if (analysis.LooksLikeLedger) return true;
+        var orders = analysis.AdditionalOrders.Prepend(analysis.Order).OfType<AiOrderDraft>().ToList();
+        return orders.Any(o => o.Items.Count > MaxItemsWithoutCustomer)
+            && orders.All(o => string.IsNullOrWhiteSpace(o.CustomerName) && string.IsNullOrWhiteSpace(o.Phone) && string.IsNullOrWhiteSpace(o.Address));
+    }
 
     private const int MaxItemsWithoutCustomer = 3;
 
@@ -166,9 +183,10 @@ public partial class ConversationEngine
     /// <summary>A picture that read as nothing under another type is tried as a ledger page (one extra read, only after a failure). True when rows were found and parked behind YES.</summary>
     private async Task<bool> TryReadAsLedgerAsync(Seller seller, ConversationSession session, SessionContextData ctx, (byte[] Bytes, string MimeType) media, CancellationToken ct)
     {
-        var (steps, doubtful) = await ReadLedgerStepsAsync(seller, "", media, ct);
+        var (steps, doubtful, income) = await ReadLedgerStepsAsync(seller, "", media, ct);
         if (steps.Count == 0) return false;
         await ReplyAsync(seller, MessageTemplates.Get("voice-confirm.039"), ct);
+        await ShowLedgerIncomeAsync(seller, income, ct);
         await ParkPictureStepsAsync(seller, session, ctx, PictureLabels.Ledger, steps, 0, ct, doubtful);
         return true;
     }
@@ -177,7 +195,7 @@ public partial class ConversationEngine
     /// A ledger page: one dated expense command per row of its money-out column, behind one YES. A row an earlier save already holds
     /// (same day, amount and note) is left out, so the same page sent twice is not booked twice.
     /// </summary>
-    private async Task<(List<string> Steps, HashSet<string> Doubtful)> ReadLedgerStepsAsync(Seller seller, string note, (byte[] Bytes, string MimeType) media, CancellationToken ct)
+    private async Task<(List<string> Steps, HashSet<string> Doubtful, List<AiLedgerEntry> Income)> ReadLedgerStepsAsync(Seller seller, string note, (byte[] Bytes, string MimeType) media, CancellationToken ct)
     {
         if (_features.VoiceAck) await ReplyAsync(seller, MessageTemplates.Get("voice-confirm.037"), ct);
         var reading = await _ai.ReadPictureAsync(PictureLabels.Ledger, new AiImageInput(media.Bytes, media.MimeType, string.IsNullOrWhiteSpace(note) ? null : note), ct);
@@ -190,7 +208,16 @@ public partial class ConversationEngine
             steps.Add(step);
             if (isDoubtful) doubtful.Add(step);
         }
-        return (steps, doubtful);
+        var income = (reading?.Entries ?? new List<AiLedgerEntry>()).Where(e => e.Income && e.Amount is > 0).Take(MaxLedgerSteps).ToList();
+        return (steps, doubtful, income);
+    }
+
+    /// <summary>The page's آمدن rows, as their own message before the YES. They are shown only: sales are recorded from orders, so none is saved.</summary>
+    private async Task ShowLedgerIncomeAsync(Seller seller, IReadOnlyList<AiLedgerEntry> income, CancellationToken ct)
+    {
+        if (income.Count == 0) return;
+        var lines = string.Join("\n", income.Select(e => $"• {Formatters.Money(e.Amount!.Value)} {CleanPictureText(e.Note, 40)}".TrimEnd()));
+        await ReplyAsync(seller, MessageTemplates.Get("photo.ledger.income", lines, Formatters.Money(income.Sum(e => e.Amount!.Value))), ct);
     }
 
     private async Task<bool> LedgerRowAlreadySavedAsync(Seller seller, string step, CancellationToken ct)
@@ -203,16 +230,26 @@ public partial class ConversationEngine
         return await _db.Expenses.AsNoTracking().AnyAsync(x => x.SellerId == seller.Id && x.CreatedAt >= start && x.CreatedAt < end && x.Amount == amount && x.Note == text, ct);
     }
 
-    /// <summary>The expense commands of a ledger reading ("expense 500 chai on 28/11/2026"), each with whether the reader was unsure of it. Rows without a readable amount or date are left out.</summary>
+    /// <summary>
+    /// The expense commands of a ledger reading's money-out rows ("expense 500 chai on 28/11/2026"), each with whether it needs a second look.
+    /// A row with a blank date cell takes the page's header date, or today (marked) when the page shows none. A row without a readable amount,
+    /// or whose own written date is impossible, is left out.
+    /// </summary>
     internal static List<(string Step, bool Doubtful)> BuildLedgerSteps(AiPictureReading? reading, DateTime utcNow)
     {
         var steps = new List<(string, bool)>();
+        var pageHasDate = ExpenseDates.TryResolve(reading?.PageDate, utcNow, out var pageDay);
+        if (!pageHasDate) pageDay = SellerClock.LocalToday(null, utcNow);
         foreach (var entry in reading?.Entries ?? new List<AiLedgerEntry>())
         {
-            if (entry.Amount is not { } amount || amount <= 0 || !ExpenseDates.TryResolve(entry.Date, utcNow, out var day)) continue;
+            if (entry.Income || entry.Amount is not { } amount || amount <= 0) continue;
+            var day = pageDay;
+            var assumedToday = false;
+            if (string.IsNullOrWhiteSpace(entry.Date)) assumedToday = !pageHasDate;
+            else if (!ExpenseDates.TryResolve(entry.Date, utcNow, out day)) continue;
             var step = $"expense {amount.ToString("0.##", CultureInfo.InvariantCulture)} {CleanPictureText(entry.Note, 40)} on {day:dd/MM/yyyy}".Replace("  ", " ");
             if (CommandParser.TryParse(step) is not { Kind: CommandKind.Expense, Text2: not null }) continue;
-            steps.Add((step, entry.Confidence is < DoubtfulConfidence));
+            steps.Add((step, assumedToday || entry.Confidence is < DoubtfulConfidence));
             if (steps.Count == MaxLedgerSteps) break;
         }
         return steps;
@@ -299,7 +336,7 @@ public partial class ConversationEngine
 
         ctx.PendingVoiceSteps = all;
         ctx.PendingVoiceFromPicture = true;
-        ctx.PendingVoiceYesLabel = YesButtonLabel(all);
+        ctx.PendingVoiceYesLabel = kind == PictureLabels.Ledger ? LedgerSaveLabel : YesButtonLabel(all);
         ctx.PendingVoiceParkedAt = DateTime.UtcNow;
         ctx.PendingVoiceSentAt = _sentAtUtc;
         ctx.PendingVoiceLogId = await NewestActionLogIdAsync(seller.Id, ct);

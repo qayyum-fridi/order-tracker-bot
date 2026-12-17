@@ -1556,7 +1556,7 @@ public partial class ConversationEngine
         // Features:ModelFirst: the picture is read by the one understanding call first. When its action is not one of the core jobs, the picture reader below answers.
         if (_features.ModelFirst is "shadow" or "on"
             && await TryModelFirstAsync(seller, session, ctx, caption ?? "", ct,
-                image: new AiImageInput(media.Value.Bytes, media.Value.MimeType, caption), fromScreenshot: true))
+                image: new AiImageInput(media.Value.Bytes, media.Value.MimeType, caption), fromScreenshot: true, mediaId: mediaId))
         {
             await PersistAsync(session, ctx, ct);
             return;
@@ -1621,21 +1621,25 @@ public partial class ConversationEngine
     };
 
     /// <summary>
-    /// Three taps for an uncaptioned photo sent while idle. Labels stay in code (each one is read by PictureLabels: "naya" and "mein" are filler, "cancel" is Other),
-    /// and each is at most 20 characters for WhatsApp.
+    /// Three taps (WhatsApp's maximum) for an uncaptioned photo the reader could not place (often a product photo); "roznamcha" is typed. Labels stay in code (each one is read by
+    /// PictureLabels: "naya" and "mein" are filler), and each is at most 20 characters for WhatsApp.
     /// </summary>
     internal static readonly string[] PhotoIdleButtons = { "📦 Naya product", "🧾 Order mein", "💸 Kharcha" };
 
-    /// <summary>Taps for a picture that looks like a ledger page. Each is a type word PictureLabels reads ("kharcha" = expense, "hisaab" = ledger); at most 20 characters.</summary>
-    internal static readonly string[] LedgerPhotoButtons = { "💸 Kharcha", "📒 Hisaab" };
+    /// <summary>Taps for a picture that looks like a register page. After an "Order" tap has already found a register, the order tap is not offered again.</summary>
+    internal static readonly string[] LedgerPhotoButtons = { "📒 Roznamcha", "💸 Kharcha", "🧾 Order mein" };
 
     /// <summary>The page is a multi-entry register: say so, keep the picture for one tap, and save nothing.</summary>
-    private async Task AskLedgerPictureAsync(Seller seller, SessionContextData ctx, string mediaId, CancellationToken ct)
+    private async Task AskLedgerPictureAsync(Seller seller, SessionContextData ctx, string mediaId, CancellationToken ct, bool offerOrder = true)
     {
-        if (!string.IsNullOrEmpty(mediaId)) RememberPicture(ctx, mediaId);
+        if (!string.IsNullOrEmpty(mediaId))
+        {
+            RememberPicture(ctx, mediaId);
+            ctx.PendingPictureIsRegister = true;
+        }
         var body = MessageTemplates.Get("voice-confirm.060");
         _lastReply = body;
-        await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, body, LedgerPhotoButtons, ct);
+        await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, body, offerOrder ? LedgerPhotoButtons : LedgerPhotoButtons[..2], ct);
     }
 
     private async Task SendPhotoIdleButtonsAsync(string phone, string body, CancellationToken ct)

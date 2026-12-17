@@ -99,6 +99,35 @@ public class PhotoIdleButtonTests : IDisposable
         Assert.Empty(db.Orders);
     }
 
+    // Live false positive: one COVANCE-H box on fabric, no caption, was answered as a roznamcha page. With ModelFirst on, the picture
+    // passes through the turn call first; when that does not place it, Call #1 decides.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SingleProductBox_NotALedger_GetsTheProductPicker(bool modelFirst)
+    {
+        _ai.Setup(a => a.AnalyzeImageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiMessageAnalysis { Intent = "unclear", LooksLikeLedger = false });
+        using var db = _dbFactory.CreateContext();
+        var engine = await OnboardAsync(db);
+        if (modelFirst)
+        {
+            var turn = new Mock<ITurnInterpreter>();
+            turn.Setup(t => t.UnderstandAsync(It.IsAny<TurnContext>(), It.IsAny<string>(), It.IsAny<AiImageInput?>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new TurnAction { Action = TurnAction.OutOfScope });
+            engine = new ConversationEngine(db, _ai.Object, _sender.Object, _founderAlerts.Object, media: _media.Object,
+                features: new FeatureOptions { ModelFirst = "on" }, turn: turn.Object);
+        }
+        _sender.Invocations.Clear();
+
+        await engine.HandleImageMessageAsync(Phone, "media-box", null, default);
+
+        _sender.Verify(s => s.SendButtonsMessageAsync(Phone, It.IsAny<string>(),
+            It.Is<IReadOnlyList<string>>(b => b.Contains("📒 Roznamcha")), It.IsAny<CancellationToken>()), Times.Never);
+        _sender.Verify(s => s.SendButtonsMessageAsync(Phone, It.IsAny<string>(),
+            It.Is<IReadOnlyList<string>>(b => b.SequenceEqual(new[] { "📦 Naya product", "🧾 Order mein", "💸 Kharcha" })), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     [Fact]
     public async Task LedgerPage_HisaabTap_ReadsTheSamePictureAsALedger()
     {
@@ -131,8 +160,9 @@ public class PhotoIdleButtonTests : IDisposable
 
         await engine.HandleIncomingMessageAsync(Phone, "🧾 Order mein", default);
 
+        // The order tap was just tried and found a register, so it is not offered again.
         _sender.Verify(s => s.SendButtonsMessageAsync(Phone, It.Is<string>(b => b.Contains("roznamcha")),
-            It.Is<IReadOnlyList<string>>(b => b.SequenceEqual(ConversationEngine.LedgerPhotoButtons)), It.IsAny<CancellationToken>()), Times.Once);
+            It.Is<IReadOnlyList<string>>(b => b.SequenceEqual(new[] { "📒 Roznamcha", "💸 Kharcha" })), It.IsAny<CancellationToken>()), Times.Once);
         Assert.Empty(db.Orders);
     }
 
@@ -144,6 +174,38 @@ public class PhotoIdleButtonTests : IDisposable
         Assert.True(ConversationEngine.LooksLikeRegisterPage(new AiMessageAnalysis { Order = Draft(8, null, null) }));
         Assert.False(ConversationEngine.LooksLikeRegisterPage(new AiMessageAnalysis { Order = Draft(8, "Ayesha", null) }));
         Assert.False(ConversationEngine.LooksLikeRegisterPage(new AiMessageAnalysis { Order = Draft(2, null, null) }));
+    }
+
+    [Fact]
+    public void RegisterPage_Detection_AnAddressOrAnyNamedCustomerOnThePageMeansOrders()
+    {
+        AiOrderDraft Draft(int n, string? name, string? address = null) => new() { CustomerName = name, Address = address, Items = Enumerable.Range(1, n).Select(i => new AiOrderItemDraft { ProductName = $"x{i}" }).ToList() };
+        Assert.False(ConversationEngine.LooksLikeRegisterPage(new AiMessageAnalysis { Order = Draft(4, null, "House 5 Gulberg Lahore") }));
+        Assert.False(ConversationEngine.LooksLikeRegisterPage(new AiMessageAnalysis { Order = Draft(4, null), AdditionalOrders = { Draft(1, "Sara") } }));
+        Assert.True(ConversationEngine.LooksLikeRegisterPage(new AiMessageAnalysis { Order = Draft(1, null), AdditionalOrders = { Draft(5, null) } }));
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("Ayesha", false)]
+    public async Task ModelFirst_CreateOrderFromAPicture_GoesToTheLedgerReaderOnlyWhenItLooksLikeARegister(string? customer, bool register)
+    {
+        _ai.Setup(a => a.AnalyzeImageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiMessageAnalysis { Intent = "unclear", LooksLikeLedger = true });
+        using var db = _dbFactory.CreateContext();
+        await OnboardAsync(db);
+        var order = new AiOrderDraft { CustomerName = customer, Items = Enumerable.Range(1, 8).Select(_ => new AiOrderItemDraft { ProductName = "Lawn Suit", Quantity = 1 }).ToList() };
+        var turn = new Mock<ITurnInterpreter>();
+        turn.Setup(t => t.UnderstandAsync(It.IsAny<TurnContext>(), It.IsAny<string>(), It.IsAny<AiImageInput?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TurnAction { Action = TurnAction.CreateOrder, Score = 10, Orders = { order } });
+        var engine = new ConversationEngine(db, _ai.Object, _sender.Object, _founderAlerts.Object, media: _media.Object,
+            features: new FeatureOptions { ModelFirst = "on" }, turn: turn.Object);
+
+        await engine.HandleImageMessageAsync(Phone, "media-mf", null, default);
+
+        _ai.Verify(a => a.AnalyzeImageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()), register ? Times.Once() : Times.Never());
+        _sender.Verify(s => s.SendButtonsMessageAsync(Phone, It.Is<string>(b => b.Contains("roznamcha")),
+            It.Is<IReadOnlyList<string>>(b => b.SequenceEqual(ConversationEngine.LedgerPhotoButtons)), It.IsAny<CancellationToken>()), register ? Times.Once() : Times.Never());
     }
 
     [Theory]

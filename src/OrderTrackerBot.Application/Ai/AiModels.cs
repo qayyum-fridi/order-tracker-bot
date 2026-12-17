@@ -274,12 +274,16 @@ public sealed class AiPictureReading
     public string? City { get; set; }
     /// <summary>For a price list: every item with a clear price (Cost only when the picture shows what it cost).</summary>
     public List<AiPictureProduct> Products { get; set; } = new();
-    /// <summary>For a ledger / cash-book page: the expense rows (the money-out column only).</summary>
+    /// <summary>For a ledger / cash-book page: the date written once in the page header ("30/11/26"), for rows with a blank date cell.</summary>
+    public string? PageDate { get; set; }
+    /// <summary>For a ledger / cash-book page: its rows, both columns (see <see cref="AiLedgerEntry.Income"/>).</summary>
     public List<AiLedgerEntry> Entries { get; set; } = new();
 }
 
 public sealed class AiLedgerEntry
 {
+    /// <summary>A money-in (آمدن) row. It is shown to the seller and never saved; only money-out (خرچ) rows become expenses.</summary>
+    public bool Income { get; set; }
     /// <summary>The date as written on the page ("28/11", "28/11/2026"), day first; null when the row has none.</summary>
     public string? Date { get; set; }
     public decimal? Amount { get; set; }

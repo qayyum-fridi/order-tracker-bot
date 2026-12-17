@@ -192,6 +192,13 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "MESSY TEXT: typos and misspellings are the same words ('shrt' = [[sample]], 'odr' = order, 'cathalog' = catalog, 'shiped' = shipped); read the meaning. " +
         "Emoji carry no meaning on their own (📦, ✅, 🙏, 👍): ignore them and read the words.\n";
 
+    // Sent only with a picture; a typed message or voice note cannot be a register page.
+    private const string RegisterPagePrompt =
+        "- register_page: the picture is a page of the shop's daily register or cash book (روزنامچہ / roznamcha / کھاتہ / khata, printed or handwritten: a multi-row tabular or ruled page with 4 or more separate line-item entries and amounts, often " +
+        "with تفصیل آمدن and تفصیل خرچ halves and amounts written like 130/-). It is always the ONLY action, never record_expense, create_order or add_product from its lines. " +
+        "One bill or receipt, one customer's order, a price list or a product page is not a register_page. " +
+        "A single physical product, medicine or cosmetic box, garment, packaged item or barcode with no multi-row ledger table is NEVER a register_page, whatever is printed on it.\n";
+
     // Sent only while the bot is waiting on a question, so a message with nothing open gets the request it always got.
     private const string MidFlowPrompt =
         "MID-FLOW: the owner may express intent in any mix of Urdu script, Roman Urdu, Punjabi or English, with unseen slang, indirect phrasing or speech-to-text typos. " +
@@ -231,7 +238,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         var catalog = context.Catalog.Count == 0 ? "(no products yet)"
             : string.Join("\n", context.Catalog.Select(c => $"- {c.Name}: Rs.{c.Price}"));
         var midFlow = context.Situation is { Length: > 0 };
-        var system = Prompt + (midFlow ? MidFlowPrompt : "") + (context.ActiveDraft is null ? "" : DraftPrompt) + SurenessPrompt +
+        var system = Prompt + (image is null ? "" : RegisterPagePrompt) + (midFlow ? MidFlowPrompt : "") + (context.ActiveDraft is null ? "" : DraftPrompt) + SurenessPrompt +
             $"\n\nToday: {PakistanToday():yyyy-MM-dd}. Shop: {context.BusinessName}. Shop type: {context.ShopType ?? "not set"}. Shop kind: {SellerIndustry.Current.Title}. Units they sell in: {SellerIndustry.Current.Token("units")}. It has {context.CatalogSize} products in all; the list below is the likely part." +
             $"\nLikely products:\n{catalog}" +
             (context.KnownCustomers.Count > 0 ? "\nCustomers: " + string.Join("; ", context.KnownCustomers) : "") +
@@ -258,7 +265,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
                     new JsonObject { ["role"] = "system", ["content"] = SellerIndustry.Fill(system) },
                     new JsonObject { ["role"] = "user", ["content"] = UserContent(text, image) }
                 },
-                ["response_format"] = Schema(midFlow),
+                ["response_format"] = Schema(midFlow, picture: image is not null),
                 // One action and its fields fit well inside this; a runaway answer ends here instead of holding the reply back.
                 ["max_completion_tokens"] = MaxCompletionTokens
             };
@@ -527,9 +534,10 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         ["enum"] = new JsonArray(values.Select(v => (JsonNode?)JsonValue.Create(v)).Append(null).ToArray()),
     };
 
-    private static JsonObject Schema(bool midFlow)
+    private static JsonObject Schema(bool midFlow, bool picture = false)
     {
         var actionNames = TurnAction.All
+            .Where(a => picture || a != TurnAction.RegisterPage)
             .Where(a => midFlow || a is not (TurnAction.ProvideField or TurnAction.SkipField or TurnAction.ConfirmAction or TurnAction.RejectAction))
             .ToArray();
         var item = Obj(new JsonObject

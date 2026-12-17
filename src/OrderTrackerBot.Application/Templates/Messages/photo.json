@@ -1,5 +1,6 @@
 {
-  "photo.001": "📷 Photo import\n\nKis cheez ki photo bhejni hai? Neeche se chunein.\n\nPhoto bhejne ke baad bot pehle dikhayega, aap YES likhein tab save hoga. Kuch bhi save hone se pehle aap dekh sakte hain.",
+  "photo.001": "📸 *Tasveer bhej kar kaam aasan karein!*\nPhoto ke saath neeche bas ek lafz likh dein:\n\n🧾 Customer ka order screenshot → *order*\n📦 Product page ya rate list → *products*\n💸 Bill ya petrol ki parchi → *kharcha*\n📒 Roznamcha (kharcha page) → *roznamcha*\n👷 Mulazim ki tankhwah → *tankhwah*\n📇 Visiting card / contact → *customer*\n\n💡 *Tip:* Saaf roshni mein seedhi photo bhejein, aur *YES* dabane se pehle amount zaroor check kar lein.",
+  "photo.ledger.income": "💰 Aamdan (آمدن) — sirf dikhaya hai, save nahi hoga:\n{0}\nKul: {1}\nSale record karni ho to us ka order likhein.",
   "photo.002": "👥 Customers ki list ki photo\n\nTips:\n1. Poori list ek photo mein frame ho\n2. Roshni achhi ho, kaghaz seedha ho, dhundla na ho\n3. Naam aur phone number saaf parhe jaa sakein\n4. Ek page = ek photo\n\nAb photo bhejein. Bot list dikhayega; YES likhne tak kuch save nahi hoga.",
   "photo.003": "📦 Products ki price list ki photo\n\nTips:\n1. Naam aur price saaf dikhein\n2. Cost bhi likha ho to woh bhi dikhayein\n3. Ek page = ek photo\n\nAb photo bhejein. Bot list dikhayega; YES likhne tak kuch save nahi hoga.",
   "photo.004": "👷 Tankhwah ki list ki photo\n\nTips:\n1. Naam aur raqam saaf dikhein\n2. Ek page = ek photo\n\nAb photo bhejein. Bot list dikhayega; YES likhne tak kuch save nahi hoga.",

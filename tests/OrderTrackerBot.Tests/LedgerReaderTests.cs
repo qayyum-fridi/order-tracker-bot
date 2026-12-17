@@ -35,7 +35,7 @@ public class LedgerReaderTests
     {
         var reading = new AiPictureReading
         {
-            Entries = { Row(null, 100, "a"), Row("31/02", 100, "b"), Row("5/12/2026", 100, "future"), Row("1/1/2020", 100, "old"), Row("30/11", null, "c"), Row("30/11", 0, "d"), Row("30/11", 50, "ok") }
+            Entries = { Row("31/02", 100, "b"), Row("5/12/2026", 100, "future"), Row("1/1/2020", 100, "old"), Row("30/11", null, "c"), Row("30/11", 0, "d"), Row("30/11", 50, "ok") }
         };
 
         var steps = ConversationEngine.BuildLedgerSteps(reading, Now);

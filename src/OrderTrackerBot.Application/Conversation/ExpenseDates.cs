@@ -16,7 +16,7 @@ public static class ExpenseDates
     public static bool TryResolve(string? typed, DateTime utcNow, out DateTime localDate)
     {
         localDate = default;
-        if (typed is null || Shape.Match(typed.Trim()) is not { Success: true } m) return false;
+        if (typed is null || Shape.Match(AsciiDigits(typed.Trim())) is not { Success: true } m) return false;
         var today = SellerClock.LocalToday(null, utcNow);
         var day = int.Parse(m.Groups["d"].Value, CultureInfo.InvariantCulture);
         var month = int.Parse(m.Groups["m"].Value, CultureInfo.InvariantCulture);
@@ -37,6 +37,10 @@ public static class ExpenseDates
         localDate = date;
         return true;
     }
+
+    // \d also matches Urdu and Arabic-Indic digits (a handwritten page's header date), which int.Parse refuses.
+    private static string AsciiDigits(string text) =>
+        string.Concat(text.Select(c => char.IsDigit(c) ? (char)('0' + (int)char.GetNumericValue(c)) : c));
 
     private static bool IsValid(int year, int month, int day) =>
         year is >= 2000 and <= 2100 && month is >= 1 and <= 12 && day >= 1 && day <= DateTime.DaysInMonth(year, month);

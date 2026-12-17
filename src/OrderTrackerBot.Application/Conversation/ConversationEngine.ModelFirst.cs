@@ -94,7 +94,8 @@ public partial class ConversationEngine
         || text.Length <= 20 && CommandParser.TryParse(text) is not null;
 
     private async Task<bool> TryModelFirstAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct,
-        bool fromVoice = false, AiImageInput? image = null, bool fromScreenshot = false, Func<Task>? beforeRun = null, bool parkOnly = false, bool aiFirst = false)
+        bool fromVoice = false, AiImageInput? image = null, bool fromScreenshot = false, Func<Task>? beforeRun = null, bool parkOnly = false, bool aiFirst = false,
+        string? mediaId = null)
     {
         message = InputTextNormalizer.Normalize(message);
         if (_turnInterpreter is null || _features.ModelFirst is not ("shadow" or "on")) return false;
@@ -111,6 +112,13 @@ public partial class ConversationEngine
         _logger?.LogInformation("ModelFirst {Mode}: action={Action} actions={Count} length={Length} all={All}", _features.ModelFirst, action?.Action ?? "none",
             action is null ? 0 : 1 + action.Also.Count, message.Length, action is null ? "" : string.Join(",", new[] { action.Action }.Concat(action.Also.Select(a => a.Action))));
         if (_features.ModelFirst != "on") return false;
+        // A register page: none of its rows is run as an expense, order or product. The seller picks how it is read.
+        if (action is not null && action.Also.Prepend(action).Any(a => a.Action == TurnAction.RegisterPage))
+        {
+            if (image is null) return false;
+            await AskLedgerPictureAsync(seller, ctx, mediaId ?? "", ct);
+            return true;
+        }
         if (action is not null) VerifyOrderReferences(action, message, context.OrderIds);
         // Lost or upset: help for the step they are on. Nothing changes, so it is answered at any step.
         if (action is { Action: TurnAction.Confused, Also.Count: 0 } && image is null)
@@ -137,6 +145,13 @@ public partial class ConversationEngine
         // extract product rows. Answering "not my job" here would drop the photo. Typed text keeps its replies.
         if (image is not null && action.Action is TurnAction.OutOfScope or TurnAction.Clarify or TurnAction.HelpOrChat && action.Also.Count == 0)
             return false;
+        // This call has no ledger rule, so a register page can come back as an order. The picture reader below has one and decides.
+        if (image is not null)
+        {
+            var orders = action.Also.Prepend(action).Where(a => a.Action == TurnAction.CreateOrder).SelectMany(a => a.Orders).ToList();
+            if (LooksLikeRegisterPage(new AiMessageAnalysis { Order = orders.FirstOrDefault(), AdditionalOrders = orders.Skip(1).ToList() }))
+                return false;
+        }
 
         // The actions offered in an open "which one?" question are the context the candidates are checked against (Stage 3, context feature).
         var offered = ctx.ActionChoice?.Options.Select(o => o.Action).ToList();

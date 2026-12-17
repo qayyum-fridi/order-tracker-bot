@@ -402,6 +402,8 @@ public sealed class SessionContextData
     /// <summary>The last pictures (up to 5) sent without a type word, and when the newest came (UTC): a following "expense" / "wages" / "customer" message labels them all.</summary>
     public List<string>? PendingPictureMediaIds { get; set; }
     public DateTime? PendingPictureAt { get; set; }
+    /// <summary>The newest remembered picture was recognised as a register page, so "kharcha" reads its money-out rows instead of one bill.</summary>
+    public bool PendingPictureIsRegister { get; set; }
     /// <summary>True while the steps waiting for YES were read from pictures, so more labelled pictures may be added to the same YES (never to a voice note's steps).</summary>
     public bool PendingVoiceFromPicture { get; set; }
     /// <summary>The text of the "yes" button that came with the waiting steps (it names the amount or order), so a tap on it counts as YES.</summary>

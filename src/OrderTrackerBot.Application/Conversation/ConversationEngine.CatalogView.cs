@@ -1,5 +1,7 @@
+using OrderTrackerBot.Application.Abstractions;
 using OrderTrackerBot.Application.Formatting;
 using OrderTrackerBot.Domain.Entities;
+using OrderTrackerBot.Domain.Enums;
 using OrderTrackerBot.Application.Templates;
 
 namespace OrderTrackerBot.Application.Conversation;
@@ -133,7 +135,7 @@ public sealed partial class ConversationEngine
                 lastMain = row.Main; lastSub = row.Sub;
             }
             var p = row.Product;
-            lines.Add($"{first + i + 1} {Formatters.Isolate(Formatters.ProductLabel(p))} - {Formatters.Money(p.Price)}" + (p.StockQty is { } q ? $" (stock {q})" : ""));
+            lines.Add($"{first + i + 1}. {Formatters.Isolate(Formatters.ProductLabel(p))} - {Formatters.Money(p.Price)}" + (p.StockQty is { } q ? $" (stock {q})" : ""));
             if (fieldText.TryGetValue(p.Id, out var fieldParts)) lines.Add($"   🏷️ {string.Join(" · ", fieldParts)}");
         }
 
@@ -157,7 +159,14 @@ public sealed partial class ConversationEngine
 
         if (pages == 1)
         {
-            await ReplyAsync(seller, text, ct);
+            // The follow-up buttons ride on the catalog itself; without them the generic quick-actions bar would follow as a second message.
+            if (text.Length <= 1024 && _features.ShortcutButtons && !ctx.ShortcutsOff && seller.Session?.State == ConversationState.Idle)
+            {
+                if (PromptScope.Current is { } scope) scope.Suppressed = true; // like the bar: answers no question, so it never replaces an open prompt
+                var language = seller.PreferredLanguage;
+                await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, text, new[] { "🛍️ Add product", ShortcutLabels(language)[1], MenuLabel(language) }, ct);
+            }
+            else await ReplyAsync(seller, text, ct);
             return;
         }
 

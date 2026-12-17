@@ -2301,6 +2301,25 @@ public class ConversationEngineTests : IDisposable
     }
 
     [Fact]
+    public async Task Catalog_OnePage_CarriesItsButtons_WithoutASecondQuickActionsMessage()
+    {
+        using var db = _dbFactory.CreateContext();
+        await OnboardSellerAsync(db);
+        var seller = await db.Sellers.SingleAsync(s => s.WhatsAppPhoneNumber == Phone);
+        db.Products.Add(new Product { SellerId = seller.Id, Name = "3 Piece Suit", Price = 4500, IsActive = true });
+        await db.SaveChangesAsync();
+        var engine = CreateShortcutEngine(db);
+        _sender.Invocations.Clear();
+
+        await engine.HandleIncomingMessageAsync(Phone, "catalog", default);
+
+        _sender.Verify(s => s.SendButtonsMessageAsync(Phone, It.Is<string>(b => b.Contains("Aapka Product Catalog (3 products)") && b.Contains("\n1. ")),
+            It.Is<IReadOnlyList<string>>(l => l.SequenceEqual(new[] { "🛍️ Add product", "➕ Naya order", "📋 Menu" })), It.IsAny<CancellationToken>()), Times.Once);
+        _sender.Verify(s => s.SendButtonsMessageAsync(Phone, It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>()), Times.Once);
+        _sender.Verify(s => s.SendTextMessageAsync(Phone, It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task ShortcutBar_NotSentAfterMenuOrWhileSomethingIsPending()
     {
         using var db = _dbFactory.CreateContext();

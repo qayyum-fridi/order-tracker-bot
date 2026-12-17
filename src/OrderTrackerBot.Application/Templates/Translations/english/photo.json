@@ -1,5 +1,6 @@
 {
-  "photo.001": "📷 Photo import\n\nWhat do you want to photograph? Choose below.\n\nAfter you send the photo, the bot shows what it read first. Nothing is saved until you reply YES.",
+  "photo.001": "📸 *Send a photo and save yourself the typing!*\nJust write one of these words with the photo:\n\n🧾 Customer's order screenshot → *order*\n📦 Product page or rate list → *products*\n💸 Bill or petrol receipt → *expense*\n📒 Daybook (expense page) → *ledger*\n👷 Staff wages → *wages*\n📇 Visiting card / contact → *customer*\n\n💡 *Tip:* Take the photo straight on, in good light, and check the amount before you press *YES*.",
+  "photo.ledger.income": "💰 Income (آمدن): shown only, it will not be saved:\n{0}\nTotal: {1}\nTo record a sale, write its order.",
   "photo.002": "👥 Customers list photo\n\nTips:\n1. The whole list is inside the frame\n2. Good light, paper flat, not blurred\n3. Names and phone numbers are clear to read\n4. One page = one photo\n\nNow send the photo. The bot shows the list; nothing is saved until you reply YES.",
   "photo.003": "📦 Products price list photo\n\nTips:\n1. Names and prices are clear\n2. Include the cost if it is written\n3. One page = one photo\n\nNow send the photo. The bot shows the list; nothing is saved until you reply YES.",
   "photo.004": "👷 Wages list photo\n\nTips:\n1. Names and amounts are clear\n2. One page = one photo\n\nNow send the photo. The bot shows the list; nothing is saved until you reply YES.",
