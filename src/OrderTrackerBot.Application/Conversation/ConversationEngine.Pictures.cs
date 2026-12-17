@@ -249,7 +249,7 @@ public partial class ConversationEngine
     private async Task ShowLedgerIncomeAsync(Seller seller, IReadOnlyList<AiLedgerEntry> income, CancellationToken ct)
     {
         if (income.Count == 0) return;
-        var lines = string.Join("\n", income.Select(e => $"• {Formatters.Money(e.Amount!.Value)} {CleanPictureText(e.Note, 40)}".TrimEnd()));
+        var lines = string.Join("\n", income.Select(e => $"• {Formatters.Money(e.Amount!.Value)} {LedgerNote(e.Note)}".TrimEnd()));
         await ReplyAsync(seller, MessageTemplates.Get("photo.ledger.income", lines, Formatters.Money(income.Sum(e => e.Amount!.Value))), ct);
     }
 
@@ -280,7 +280,7 @@ public partial class ConversationEngine
             var assumedToday = false;
             if (string.IsNullOrWhiteSpace(entry.Date)) assumedToday = !pageHasDate;
             else if (!ExpenseDates.TryResolve(entry.Date, utcNow, out day)) continue;
-            var step = $"expense {amount.ToString("0.##", CultureInfo.InvariantCulture)} {CleanPictureText(entry.Note, 40)} on {day:dd/MM/yyyy}".Replace("  ", " ");
+            var step = $"expense {amount.ToString("0.##", CultureInfo.InvariantCulture)} {LedgerNote(entry.Note)} on {day:dd/MM/yyyy}".Replace("  ", " ");
             if (CommandParser.TryParse(step) is not { Kind: CommandKind.Expense, Text2: not null }) continue;
             steps.Add((step, assumedToday || entry.Confidence is < DoubtfulConfidence));
             if (steps.Count == MaxLedgerSteps) break;
@@ -400,6 +400,15 @@ public partial class ConversationEngine
         PictureLabels.Products => $"{SellerIndustry.Current.SimpleProductName} - 3500, cost 2400",
         _ => "customer add Sara, Model Town Lahore, 03001234567",
     };
+
+    // A ledger note the reader could not read ("[غیر واضح]") or filled with a generic placeholder ("آئٹم", "item") says nothing: it is left blank, never saved as a name.
+    private static readonly Regex NoNote = new(@"^(?:غیر واضح|آئٹم|ائٹم|items?|unclear|illegible|unknown)$", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    private static string LedgerNote(string? note)
+    {
+        var cleaned = CleanPictureText(note, 40);
+        return NoNote.IsMatch(cleaned) ? "" : cleaned;
+    }
 
     private static readonly Regex NotWordChars = new(@"[^\p{L}\p{N} .'-]+", RegexOptions.Compiled);
 

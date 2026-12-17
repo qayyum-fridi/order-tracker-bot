@@ -15,6 +15,16 @@ public class LedgerReaderTests
         new() { Date = date, Amount = amount, Note = note, Confidence = confidence };
 
     [Fact]
+    public void Illegible_or_generic_notes_are_left_blank_not_saved_as_names()
+    {
+        var reading = new AiPictureReading { Entries = { Row("30/11", 80, "[غیر واضح]"), Row("30/11", 90, "آئٹم"), Row("30/11", 100, "آئل") } };
+
+        var steps = ConversationEngine.BuildLedgerSteps(reading, Now).Select(s => s.Step).ToList();
+
+        Assert.Equal(new[] { "expense 80 on 30/11/2026", "expense 90 on 30/11/2026", "expense 100 آئل on 30/11/2026" }, steps);
+    }
+
+    [Fact]
     public void Each_row_becomes_a_dated_expense_command_that_parses()
     {
         var reading = new AiPictureReading { Entries = { Row("30/11", 120, "chai"), Row("30/11/2026", 1250, null) } };

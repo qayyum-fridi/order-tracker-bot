@@ -195,7 +195,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
     // Sent only with a picture; a typed message or voice note cannot be a register page.
     private const string RegisterPagePrompt =
         "- register_page: the picture is a page of the shop's daily register or cash book (روزنامچہ / roznamcha / کھاتہ / khata, printed or handwritten: a multi-row tabular or ruled page with 4 or more separate line-item entries and amounts, often " +
-        "with تفصیل آمدن and تفصیل خرچ halves and amounts written like 130/-). It is always the ONLY action, never record_expense, create_order or add_product from its lines. " +
+        "with تفصیل آمدن and تفصیل خرچ halves and amounts written like 130/-). Urdu pages read right to left: آمدن (income) is usually the right half, خرچ (expenses) the left; ٹوٹل / کل / بقایا rows are totals, not entries. It is always the ONLY action, never record_expense, create_order or add_product from its lines. " +
         "One bill or receipt, one customer's order, a price list or a product page is not a register_page. " +
         "A single physical product, medicine or cosmetic box, garment, packaged item or barcode with no multi-row ledger table is NEVER a register_page, whatever is printed on it.\n";
 
@@ -207,6 +207,9 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "value = the clean value only, without the words around it; spoken number words in any dialect become digits; when numbered choices are listed, " +
         "an ordinal or descriptive pick ('the first one', 'pehla wala', 'dooja', 'doosri wali') is that option's NUMBER as a digit ('1', '2'), never the option's text ('doosri' = 2, even when option 2 is called 'blue').\n" +
         "- A bare refusal or hesitation at a question that must be answered ('nahi yaar', 'no', 'hmm nahi') carries no detail and no clear wish to abort: return clarify (ask in one short line whether to go on or stop), never confused, never a cancel.\n" +
+        "- A detail the owner says they do not have ('number nahi hai', 'phone nahi', 'address maloom nahi', 'price baad mein') is simply absent: leave that field null and carry on with the rest of the message; it is never a cancel, never reject_action and never a reason to drop the open draft. " +
+        "Shop spending (kharcha: rent, bijli, petrol, supplies the shop paid for) is record_expense, never an order; money coming in from a buyer for goods is an order or payment, never an expense. " +
+        "Do not rely on fixed keywords: judge by who pays whom and for what, in any mix of Roman Urdu, Urdu script and English.\n" +
         "- skip_field: the situation says the question is optional or may be skipped, and the owner does not have it, does not know it, puts it off or wants to move on. " +
         "Deferring or lacking a detail is NEVER reject_action or cancel_order. If a required answer is put off the same way, still return skip_field; the bot explains that it is needed.\n" +
         "- confirm_action: the situation is a confirmation, and the owner agrees, approves or is ready to proceed. A doubt, a condition or a change is not agreement.\n" +

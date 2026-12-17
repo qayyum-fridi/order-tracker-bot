@@ -805,19 +805,21 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
 
                 Layout:
                 - The page date is usually written ONCE, in the header next to روزنامچہ (for example 30/11/26). The تاریخ cell of each row is usually blank.
-                - تفصیل آمدن (income / sales) is usually the right half of the page and تفصیل خرچ (expenses) the left half. Use the printed or written headings to decide, not the position.
+                - Urdu is read right to left. تفصیل آمدن (آمدن / income / sales) is usually the RIGHT half of the page and تفصیل خرچ (خرچ / expenses) the LEFT half, split by the centre crease. Use the printed or written headings first, position second; never mix rows across the crease.
                 - Amounts are written with a /- suffix: 130/- is 130, 1,550/- is 1550. Digits may be Urdu (۱۳۰) or English. The /- is not a digit, a 1 or a 7.
                 - A half often has two number sub-columns, such as 40/- | 130/-. One is often a small page, folio or quantity number. Return ONE amount per line item: the main rupee amount of that line. Never add the two, never join their digits, never make two entries from one line.
+                - Ignore circled reference numbers, page numbers and margin codes or scribbles (a circled 100, a side code like DDBSY): they are not line amounts.
+                - Handwriting is often hard to read. For each line transcribe the closest word you can in Urdu script or Roman Urdu (for example آئل، سامان، بولٹ، پائپ، ٹیوب، چائے، کرایہ). If a line's words are truly illegible write "[غیر واضح]" as its note. Never replace an unreadable word with a generic placeholder such as "آئٹم" / "item".
 
                 Return:
                 {"page_date": the header date, day first, in English digits, like "30/11/26", or null if none is visible,
                  "entries": [{"column": "kharch" or "aamdan",
                    "date": the date written in THIS row's own تاریخ cell or at the head of its block of rows, else null (do not copy page_date here),
                    "amount": the main rupee amount as a plain number, no commas and no /-,
-                   "note": what the line is for in at most 4 words, Latin script, or null,
+                   "note": what the line is for in at most 4 words (Urdu script or Roman Urdu as written, or "[غیر واضح]"), or null,
                    "confidence": 0 to 1, how sure you are of the amount and its column (low for blur, unclear digits, or when it is unclear which sub-column is the rupee amount)}]}
 
-                Read both halves, top to bottom, at most 15 entries per column. A blank تاریخ cell is normal: still return the row. Skip totals, balances carried forward (میزان، کل، بقایا) and empty lines. If an amount cannot be read, skip that line. Never repeat one amount or note to fill space.
+                Read both halves, top to bottom, at most 15 entries per column. A blank تاریخ cell is normal: still return the row. Skip every summary row: totals and balances (ٹوٹل، میزان، کل، بقایا، total, balance, carried forward) are never line items. Skip empty lines. If an amount cannot be read, skip that line. Never repeat one amount or note to fill space.
                 """,
             "customer" => "a customer's details (a visiting card, a chat or a written note). Return {\"name\": the customer's name or null, \"phone\": digits only or null, \"address\": street/area or null, \"city\": the city or null}.",
             _ => null
