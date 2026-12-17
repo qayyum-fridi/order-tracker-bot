@@ -26,7 +26,14 @@ internal static class OpenAiRetry
                 };
                 request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", options.ApiKey);
                 if (model is not null) request.Options.Set(AiUsageHandler.ModelKey, model);
-                var response = await http.SendAsync(request, cancellationToken);
+                HttpResponseMessage response;
+                try { response = await http.SendAsync(request, cancellationToken); }
+                // The HttpClient's own timeout surfaces as a TaskCanceledException although nobody cancelled. Callers that stand down only on a real
+                // cancellation (and the worker, which turns any exception into OTB-1005) must see a timeout, not a cancellation. A stalled call is not retried.
+                catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+                {
+                    throw new TimeoutException($"OpenAI {path} did not answer within the client timeout.", ex);
+                }
                 if (response.IsSuccessStatusCode) return response;
 
                 var status = response.StatusCode;

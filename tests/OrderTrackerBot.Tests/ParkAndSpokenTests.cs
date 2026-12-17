@@ -694,6 +694,42 @@ public class ParkAndSpokenTests : IDisposable
         Assert.False(await db.Products.AnyAsync(p => p.Name == "Lawn Suit"));
     }
 
+    // Live 10:06 PM: "pehle product ko save karna hai" (no figure said) was answered "saaf nahi mili: 1200", a price the model had made up.
+    [Fact]
+    public async Task ASentenceWithNoFigure_NeverEchoesAFigureTheModelMadeUp_AndExplainsHowToAddAProduct()
+    {
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        const string message = "پہلے پروڈکٹ کو سیو کرنا ہے";
+        _model[message] = new TurnAction { Action = TurnAction.AddProduct, Products = { new AiNewProduct { Name = "Cotton Suit", Price = 1200 } } };
+
+        await type(message);
+
+        Assert.DoesNotContain(_sent, m => m.Contains("1200") || m.Contains("saaf nahi mili:"));
+        Assert.Contains(_sent, m => m.StartsWith("Abhi koi product draft mein nahi hai."));
+        Assert.False(await db.Products.AnyAsync(p => p.Name == "Cotton Suit"));
+    }
+
+    [Fact]
+    public async Task SaveThatProduct_WithNoCardOpen_ShowsTheProductTypedEarlier_ForSaveOrCancel()
+    {
+        _confirmProducts = true; // the typed line must wait on a Save card (and be cancelled), not be saved straight away
+        var (db, type, _) = await ShopAsync();
+        using var _db = db;
+        const string typed = "Cotton Suit - 2400";
+        const string ask = "پہلے پروڈکٹ کو سیو کرنا ہے";
+        _model[ask] = new TurnAction { Action = TurnAction.AddProduct, Products = { new AiNewProduct { Name = "Cotton Suit", Price = 1200 } } };
+
+        await type(typed);
+        await type("cancel");
+        _sent.Clear();
+        await type(ask);
+
+        Assert.DoesNotContain(_sent, m => m.Contains("1200") || m.StartsWith("Abhi koi product draft mein nahi hai."));
+        Assert.Contains(_sent, m => m.Contains("Cotton Suit") && m.Contains("2,400"));
+        Assert.False(await db.Products.AnyAsync(p => p.Name == "Cotton Suit"));
+    }
+
     [Fact]
     public async Task AFigureThatCannotBeRepaired_IsAskedAbout_NotOfferedForYes()
     {

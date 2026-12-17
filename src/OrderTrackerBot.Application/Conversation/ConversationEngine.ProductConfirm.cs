@@ -44,6 +44,36 @@ public partial class ConversationEngine
         if (costAsk is not null) await ReplyAsync(seller, costAsk, ct);
     }
 
+    /// <summary>
+    /// "Pehle product ko save karna hai" with no card open: the product the seller typed or dictated a moment ago and never saved. Looks at the last few
+    /// inbound messages from the past two hours; takes the newest one whose every line is a product line and whose names are not in the catalog yet
+    /// (so a product that was already saved, or cancelled and re-added, is not offered again). Null when there is none.
+    /// </summary>
+    private async Task<List<ProductLine>?> RecentUnsavedProductLinesAsync(Seller seller, CancellationToken ct)
+    {
+        var since = _clock.GetUtcNow().UtcDateTime.AddHours(-2);
+        var texts = await _db.MessageLogs.AsNoTracking()
+            .Where(m => m.Phone == seller.WhatsAppPhoneNumber && m.Direction == "inbound" && m.CreatedAt >= since)
+            .OrderByDescending(m => m.Id).Take(8).Select(m => m.RawText).ToListAsync(ct);
+        if (texts.Count == 0) return null;
+        var saved = (await _db.Products.AsNoTracking().Where(p => p.SellerId == seller.Id).Select(p => p.Name).ToListAsync(ct))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var text in texts)
+        {
+            // A voice note is logged as "[voice <id>] <transcript>".
+            var body = System.Text.RegularExpressions.Regex.Replace(text, @"^\[voice [^\]]*\]\s*", "");
+            var rows = body.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var lines = new List<ProductLine>();
+            foreach (var row in rows)
+            {
+                if (!CommandParser.TryParseProductLine(row, out ProductLine? line) || line is null) { lines.Clear(); break; }
+                lines.Add(line);
+            }
+            if (lines.Count > 0 && lines.Count <= 10 && lines.All(l => !saved.Contains(l.Name.Trim()))) return lines;
+        }
+        return null;
+    }
+
     private static readonly System.Text.RegularExpressions.Regex SizeListSplit = new(@"\s*(?:/|,|\+|&|\band\b|\baur\b|\s)\s*",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
 
@@ -256,6 +286,8 @@ public partial class ConversationEngine
             return true;
         }
         if (await TryUnderstandTypedAsync(seller, seller.Session!, ctx, message, ct)) return true;
+        // A read that was cut off (time ran out, the turn was cancelled) says nothing about the card: it stays open, never dropped for a failure.
+        ct.ThrowIfCancellationRequested();
         ctx.PendingProductJson = null;
         // Anything else drops the waiting product: say so, so a later "yes" is not taken for a save. A new product line shows its own preview instead.
         if (CommandParser.TryParse(message) is not { Kind: CommandKind.AddProduct })

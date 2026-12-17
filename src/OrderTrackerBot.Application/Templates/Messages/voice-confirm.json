@@ -1,4 +1,6 @@
 {
+  "model-product.nodraft": "Abhi koi product draft mein nahi hai. Naya product add karne ke liye naam aur qeemat likhein, misaal: {0}",
+  "model-amount.002": "❓ Yeh baat mujhe saaf nahi mili. Barae meherbani poori baat dobara likhein ya bolein.",
   "voice-confirm.001": "⚠️ Order edit shuru nahi ho saka (order nahi mila?) — baqi steps nahi chalaye. Order number ke saath dobara koshish karein.",
   "voice-confirm.002": "⚠️ Yeh purani baat thi, is dauran order badal chuka hai. Kuch nahi chalaya — dobara bolein ya likh kar bhejein.",
   "voice-confirm.003": "👍 Theek hai, kuch nahi badla.",
@@ -40,7 +42,8 @@
   "voice-confirm.030": "ℹ️ Mumkin hai aap ki baat durust na suni gayi ho. Barae meherbani upar \"Samjha\" dekh kar tasdeeq karein.",
   "voice-confirm.038": "👇 Sahi qism chun lein, main yehi tasveer dobara parh leta hoon (dobara bhejne ki zaroorat nahi).",
   "voice-confirm.039": "ℹ️ Yeh products ki list nahi, hisaab ka register lagta hai, is liye is mein se kharche parhe hain.",
-  "voice-confirm.029": "📷 Yeh tasveer kis kaam ki hai? Neeche se chunein.\n📦 Naya product: catalog mein save hogi (naam aur price poochhunga).\n🧾 Order mein: is tasveer se order banega.",
+  "voice-confirm.029": "📷 Yeh tasveer kis kaam ki hai? Neeche se chunein.\n📦 Naya product: catalog mein save hogi (naam aur price poochhunga).\n🧾 Order mein: is tasveer se order banega.\n💸 Kharcha: bill ya kharcha likha jayega.\nIgnore karna ho to cancel likh dein.",
+  "voice-confirm.060": "📒 Yeh tasveer hisaab / roznamcha ke page jaisi lagti hai, kisi ek customer ka order nahi. Maine kuch save nahi kiya.\n💸 Kharcha: sirf kharcha (خرچ) wali rows parhunga.\n📒 Hisaab: poora page register ki tarah parhunga.\nKisi ek customer ka order banana ho to sirf us order ki tasveer (crop) bhejein. Ignore karna ho to cancel likh dein.",
   "voice-confirm.028": "🙏 Aap ki baat theek se samajh nahi aayi. Neeche se chunein, ya chhota sa jumla bolein/likhein, jaise:\n{0}\n\nRoz ke kaam ke liye \"rozana\" likhein, hadood ke liye \"limits\".",
   "voice-confirm.027": "ℹ️ {0} tasveer mein se maloomat saaf nahi parhi gayi, woh shamil nahi ki gayin.",
   "voice-confirm.026": "⚠️ Tasveer download nahi ho saki. Barae meherbani dobara bhejein.",

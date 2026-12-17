@@ -87,7 +87,7 @@ public partial class ConversationEngine
     }
 
     private static bool IsTapLabel(string text) =>
-        Array.IndexOf(ConfirmButtonLabels, text) >= 0 || text is ClashFinishTap or ClashDiscardTap or CancelDraftTap or KeepDraftTap or SkipDetailTap
+        Array.IndexOf(ConfirmButtonLabels, text) >= 0 || text is ClashFinishTap or ClashCompleteTap or ClashDiscardTap or CancelDraftTap or KeepDraftTap or SkipDetailTap
             or GuidedCancelTap or LoopExitTap or LoopMenuTap or RegressYesTap or RegressNoTap or StuckCancelTap or StuckSkipTap
         || ActionLabels.Values.Contains(text, StringComparer.OrdinalIgnoreCase) || LegacyActionLabels.Contains(text)
         // Quick-bar and suggestion buttons arrive as their label: at most 20 characters, and they parse as a command (the CLAUDE.md rule for SuggestNext).
@@ -104,7 +104,9 @@ public partial class ConversationEngine
         var catalog = await LoadCatalogAsync(seller, ct);
         var context = await BuildTurnContextAsync(seller, ctx, catalog, message, fromVoice, null, ct);
 
-        var action = await Trace.AiAsync(() => _turnInterpreter.UnderstandAsync(context, message, image, ct));
+        var action = fromVoice
+            ? await VoiceStageAsync("TurnInterpretMs", VoiceRetryStageBudget, t => Trace.AiAsync(() => _turnInterpreter.UnderstandAsync(context, message, image, t)), ct)
+            : await Trace.AiAsync(() => _turnInterpreter.UnderstandAsync(context, message, image, ct));
         // Metadata only: the message holds customer names and phone numbers, so its text is never logged.
         _logger?.LogInformation("ModelFirst {Mode}: action={Action} actions={Count} length={Length}", _features.ModelFirst, action?.Action ?? "none",
             action is null ? 0 : 1 + action.Also.Count, message.Length);
@@ -152,7 +154,7 @@ public partial class ConversationEngine
             if (beforeRun is not null) await beforeRun();
             ctx.ClashRequest = new QueuedModelTurn(Plain(action), message);
             await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("clash.askrequest", message.Length > 40 ? message[..40] + "…" : message),
-                new[] { new ChoiceOption(ClashFinishTap, ClashFinishTap), new ChoiceOption(ClashDiscardTap, ClashDiscardTap) }, ct);
+                ClashChoices(session.State), ct);
             return true;
         }
         if (parkOnly && image is null && LeavesPickForRequest(seller, session.State, ctx, action, message))
@@ -803,6 +805,21 @@ public partial class ConversationEngine
             {
                 var costProduct = action.Products.FirstOrDefault()?.Name;
                 await ReplyAsync(seller, MessageTemplates.Get("model-cost.001", costProduct ?? "product"), ct);
+                return true;
+            }
+            // The seller said no figure at all: the figure the model came up with is not theirs, so it is never echoed back ("saaf nahi mili: 1200").
+            if (SaidNumbers(message).Count == 0)
+            {
+                // "Pehle product ko save karna hai": with no card open, the product typed a moment ago is shown for Save / Cancel. Nothing is saved here.
+                if (action.Action == TurnAction.AddProduct && ctx.PendingProductJson is null && !HasUnsavedWork(session.State, ctx)
+                    && await RecentUnsavedProductLinesAsync(seller, ct) is { } recovered)
+                {
+                    await AskProductConfirmationAsync(seller, ctx, recovered, ct);
+                    return true;
+                }
+                await ReplyAsync(seller, action.Action == TurnAction.AddProduct
+                    ? MessageTemplates.Get("model-product.nodraft", IndustryProfiles.Resolve(seller.BusinessType).CostLine)
+                    : MessageTemplates.Get("model-amount.002"), ct);
                 return true;
             }
             await ReplyAsync(seller, MessageTemplates.Get("model-amount.001", string.Join(", ", unquoted)), ct);

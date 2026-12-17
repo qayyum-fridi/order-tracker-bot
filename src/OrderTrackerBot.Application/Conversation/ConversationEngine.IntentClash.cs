@@ -14,6 +14,12 @@ public partial class ConversationEngine
 {
     // Taps of the clash question. The engine matches these labels, so they stay in code (<= 20 chars).
     internal const string ClashFinishTap = "Pehle order save";
+    // Same tap while the draft is still missing details (not yet at the Save screen): "save" would be misleading there.
+    internal const string ClashCompleteTap = "Order mukammal";
+    internal static string ClashFinishLabel(ConversationState state) => state == ConversationState.AwaitingOrderConfirmation ? ClashFinishTap : ClashCompleteTap;
+    internal static bool IsClashFinishTap(string text) => text is ClashFinishTap or ClashCompleteTap;
+    internal static ChoiceOption[] ClashChoices(ConversationState state) =>
+        new[] { new ChoiceOption(ClashFinishLabel(state), ClashFinishLabel(state)), new ChoiceOption(ClashDiscardTap, ClashDiscardTap) };
     internal const string ClashDiscardTap = "Order discard karo";
     // Taps under the "this is still pending" guidance (<= 20 chars: WhatsApp's button limit).
     internal const string RegressYesTap = "Haan, wapas karein";
@@ -138,11 +144,15 @@ public partial class ConversationEngine
         if (ctx.ClashText is { } heldText)
         {
             if (!HasUnsavedWork(session.State, ctx)) ctx.ClashText = null;
-            else if (trimmed == ClashFinishTap)
+            else if (IsClashFinishTap(trimmed))
             {
                 // The draft goes on: its own question is asked again. The held message is not run later, the seller sends it again after saving.
                 ctx.ClashText = null;
                 await ReplyAsync(seller, MessageTemplates.Get("clash.orderfinish", GuidanceFor(session.State, ctx, seller)), ct);
+                // A choice question (product / variant / price / delivery) is asked again with its own buttons, so the seller can tap right away.
+                if (session.State == ConversationState.AwaitingOrderMissingFields && ctx.PendingOrder is not null
+                    && ctx.PendingMissingField is "ProductChoice" or "VariantChoice" or "PriceChoice" or "DeliveryChoice")
+                    await ContinueResolvingDraftAsync(seller, session, ctx, ct);
                 return true;
             }
             else if (trimmed == ClashDiscardTap)
@@ -162,7 +172,7 @@ public partial class ConversationEngine
                 // Still the same question: the draft is untouched. A plain answer to the draft's own step goes on to it; anything else asks again.
                 if (IsFieldAnswer(session.State, ctx, trimmed)) { ctx.ClashText = null; return false; }
                 await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("clash.askorder"),
-                    new[] { new ChoiceOption(ClashFinishTap, ClashFinishTap), new ChoiceOption(ClashDiscardTap, ClashDiscardTap) }, ct);
+                    ClashChoices(session.State), ct);
                 return true;
             }
         }
@@ -170,7 +180,7 @@ public partial class ConversationEngine
         if (ctx.ClashRequest is { } held)
         {
             if (!HasUnsavedWork(session.State, ctx)) { ctx.ClashRequest = null; }
-            else if (trimmed == ClashFinishTap)
+            else if (IsClashFinishTap(trimmed))
             {
                 // Run it once the draft is saved (or dropped): DrainModelQueueAsync starts it when the session is idle again.
                 ctx.ModelQueue.Add(held);
@@ -194,7 +204,7 @@ public partial class ConversationEngine
             {
                 // Anything else leaves the question open: the draft is untouched and the request stays held.
                 if (!TryReadCreateCustomer(trimmed, out _, out _) && !CommandParser.IsNegative(trimmed) && !CommandParser.IsAffirmative(trimmed)) return false;
-                await AskClashAsync(seller, held.Action.Customer?.Name ?? "", ct);
+                await AskClashAsync(seller, session, held.Action.Customer?.Name ?? "", ct);
                 return true;
             }
         }
@@ -205,7 +215,7 @@ public partial class ConversationEngine
         {
             ctx.ClashText = message;
             await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("clash.askorder"),
-                new[] { new ChoiceOption(ClashFinishTap, ClashFinishTap), new ChoiceOption(ClashDiscardTap, ClashDiscardTap) }, ct);
+                ClashChoices(session.State), ct);
             return true;
         }
 
@@ -221,7 +231,7 @@ public partial class ConversationEngine
 
         var action = new TurnAction { Action = TurnAction.AddCustomer, Customer = new AiNewCustomer { Name = name, Phone = phone } };
         ctx.ClashRequest = new QueuedModelTurn(action, message);
-        await AskClashAsync(seller, action.Customer!.Name, ct);
+        await AskClashAsync(seller, session, action.Customer!.Name, ct);
         return true;
     }
 
@@ -239,7 +249,7 @@ public partial class ConversationEngine
         if (state != ConversationState.AwaitingOrderMissingFields) return true;
         var tap = text.Trim();
         // The taps of the bot's own questions are answers, whatever they look like.
-        if (tap is CancelDraftTap or KeepDraftTap or SkipDetailTap or ClashFinishTap or ClashDiscardTap or StuckCancelTap or StuckSkipTap || Array.IndexOf(ConfirmButtonLabels, tap) >= 0) return true;
+        if (tap is CancelDraftTap or KeepDraftTap or SkipDetailTap or ClashFinishTap or ClashCompleteTap or ClashDiscardTap or StuckCancelTap or StuckSkipTap || Array.IndexOf(ConfirmButtonLabels, tap) >= 0) return true;
         if (IsPlainAnswer(ctx, text) || CancelWords.Contains(text.Trim())) return true;
         switch (ctx.PendingMissingField)
         {
@@ -247,6 +257,8 @@ public partial class ConversationEngine
                 return SpokenNumbers.PriceAmount(text) is not null || decimal.TryParse(text.Replace("Rs.", "", StringComparison.OrdinalIgnoreCase).Replace(",", ""),
                     System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out _);
             case "ProductChoice":
+                // The suggestion taps ("Silk Suit Rs.8500", "➕ Naya product") answer this question; with a price in them they would otherwise read as a new order.
+                if (tap == NewProductButtonTitle || ctx.ProductSuggestions?.Any(s => s.Title == tap) == true) return true;
                 return Regex.IsMatch(text, @"^\s*[12](?:\s|$)") || ChoiceAnswer.Parse(text) is not null;
             case "VariantChoice" or "PriceChoice" or "DeliveryChoice":
                 return ChoiceAnswer.Parse(text) is not null || SpokenNumbers.PriceAmount(text) is not null;
@@ -359,7 +371,7 @@ public partial class ConversationEngine
         return true;
     }
 
-    private async Task AskClashAsync(Seller seller, string name, CancellationToken ct) =>
+    private async Task AskClashAsync(Seller seller, ConversationSession session, string name, CancellationToken ct) =>
         await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("clash.ask", name),
-            new[] { new ChoiceOption(ClashFinishTap, ClashFinishTap), new ChoiceOption(ClashDiscardTap, ClashDiscardTap) }, ct);
+            ClashChoices(session.State), ct);
 }

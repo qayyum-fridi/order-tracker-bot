@@ -257,6 +257,8 @@ public class TurnDecisionTests
     [InlineData(ConversationState.AwaitingOrderConfirmation, "haan lekin delivery 300", "")]   // another word: the rewrite decides
     [InlineData(ConversationState.AwaitingOrderConfirmation, "theek hai ruko", "")]
     [InlineData(ConversationState.Idle, "haan kar do", "")]                                      // nothing is waiting on a yes
+    [InlineData(ConversationState.AwaitingOrderConfirmation, "حصے سیو کر دو", "yes")]            // Whisper's "اسے سیو کر دو"
+    [InlineData(ConversationState.AwaitingOrderConfirmation, "اسے محفوظ کر دو.", "yes")]
     public void EverydayYesNoPhrases_AreReadLocally_OnlyWhileAYesNoWaits(ConversationState state, string transcript, string expected)
     {
         var found = ConversationEngine.TryLocalYesNo(state, transcript, out var step);
@@ -264,6 +266,37 @@ public class TurnDecisionTests
         Assert.Equal(expected.Length > 0, found);
         Assert.Equal(expected, step);
     }
+
+    [Fact]
+    public void IdleGuidance_NeverSendsASetUpSellerBackToStart()
+    {
+        var ready = new OrderTrackerBot.Domain.Entities.Seller { WhatsAppPhoneNumber = "923001234567", OnboardingComplete = true };
+        var fresh = new OrderTrackerBot.Domain.Entities.Seller { WhatsAppPhoneNumber = "923001234567", OnboardingComplete = false };
+
+        Assert.DoesNotContain("\"start\"", ConversationEngine.GuidanceFor(ConversationState.Idle, new SessionContextData(), ready));
+        Assert.Contains("\"start\"", ConversationEngine.GuidanceFor(ConversationState.Idle, new SessionContextData(), fresh));
+        Assert.Contains("save", ConversationEngine.GuidanceFor(ConversationState.Idle, new SessionContextData { PendingProductJson = "[]" }, ready));
+    }
+
+    // Live 10:09 PM: a long sentence about the open card ended in "سیو کرو" and got no answer.
+    [Theory]
+    [InlineData("یہ پروڈکٹ جو بھی ابھی میرے سامنے کھلا ہے اس کو سیو کرو۔", "yes")]
+    [InlineData("is product ko save kar do", "yes")]
+    [InlineData("اسے سیو نہیں کرنا", null)]
+    [InlineData("save mat karo", null)]
+    [InlineData("اس کو سیو کرو قیمت 3000", null)]
+    [InlineData("kuch aur likho", null)]
+    public void SpokenProductAnswer_ReadsALongSaveSentence_ButNotARefusalOrAFigure(string transcript, string? expected) =>
+        Assert.Equal(expected, ConversationEngine.SpokenProductAnswer(transcript));
+
+    [Theory]
+    [InlineData("حصے سیو کر دو.", "yes")]
+    [InlineData("اسے سیو کر دو", "yes")]
+    [InlineData("سیو کریں", "yes")]
+    [InlineData("اسے محفوظ کر دو", "yes")]
+    [InlineData("ہاں", "yes")]
+    public void SpokenProductAnswer_ReadsUrduSaveWords_WithoutTheModel(string transcript, string expected) =>
+        Assert.Equal(expected, ConversationEngine.SpokenProductAnswer(transcript));
 
     [Theory]
     [InlineData("ik hazaar", 1000)]

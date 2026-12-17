@@ -44,7 +44,9 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
             {
                 ["type"] = "text",
                 ["text"] = "The seller forwarded this screenshot. It is either a customer's order (Instagram/TikTok/WhatsApp/Facebook " +
-                           "DM or comment) or a payment receipt (JazzCash/Easypaisa/bank transfer)." +
+                           "DM or comment) or a payment receipt (JazzCash/Easypaisa/bank transfer). It may instead be a handwritten or printed shop ledger, " +
+                           "cash book or daily accounts page (روزنامچہ / کھاتہ / تفصیل آمدن / تفصیل خرچ: many unrelated dated rows with income and expense columns): " +
+                           "then set looks_like_ledger=true, intent=unclear, is_order_attempt=false and leave orders empty; never turn its rows into an order or invent a customer." +
                            (string.IsNullOrWhiteSpace(image.Caption) ? "" : $" Seller's caption: {image.Caption}")
             },
             new JsonObject { ["type"] = "image_url", ["image_url"] = new JsonObject { ["url"] = dataUrl } }
@@ -108,6 +110,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
             "(instagram|whatsapp|tiktok|facebook|referral, only when evident) are optional. " +
             "Set is_ambiguous_item_grouping=true only when 2+ distinct items for ONE customer are named in a way that could mean either separate " +
             "orders or one combined order (e.g. \"2 suits, red and blue, for Ayesha\"). " +
+            "looks_like_ledger is true only for a ledger / cash-book / daily accounts page with many unrelated rows and no single customer; false for everything else. " +
             "If the input is a payment receipt, set intent=unclear, is_order_attempt=false and fill receipt (amount, provider, transaction id). " +
             "If the message is unclear, or could mean several different things the bot can do, set is_order_attempt=false and return a short Roman Urdu " +
             "clarification_question with 2-4 short clarification_options the seller can pick. Think of what the seller most plausibly wants: every different bot action " +
@@ -980,6 +983,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
             Intent = GetNullableString(root, "intent") ?? "",
             IsOrderAttempt = root.TryGetProperty("is_order_attempt", out var isOrder) && isOrder.GetBoolean(),
             IsAmbiguousItemGrouping = root.TryGetProperty("is_ambiguous_item_grouping", out var ambEl) && ambEl.GetBoolean(),
+            LooksLikeLedger = root.TryGetProperty("looks_like_ledger", out var ledgerEl) && ledgerEl.ValueKind == JsonValueKind.True,
             ClarificationQuestion = GetNullableString(root, "clarification_question"),
             ClarificationOptions = options.Select(FriendlyOption).ToList(),
             Order = orders.FirstOrDefault(),
@@ -1120,6 +1124,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
             }, nullable: true),
             ["is_order_attempt"] = new JsonObject { ["type"] = "boolean" },
             ["is_ambiguous_item_grouping"] = new JsonObject { ["type"] = "boolean" },
+            ["looks_like_ledger"] = new JsonObject { ["type"] = "boolean" },
             ["clarification_question"] = NullableString(),
             ["clarification_options"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "string" } },
             ["orders"] = new JsonObject { ["type"] = "array", ["items"] = orderSchema },

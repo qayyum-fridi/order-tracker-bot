@@ -52,7 +52,28 @@ public partial class ConversationEngine
         _spokenAnswer = null;
         _voiceHeard = null;
         var inboundBefore = await NewestInboundLogIdAsync(fromPhoneNumber, ct);
-        await HandleAudioCoreAsync(fromPhoneNumber, mediaId, messageId, replyToId, ct);
+        _voiceStageMs.Clear();
+        // One ceiling over the whole note: any call that has no stage budget of its own (a later fallback read) is still cut off, never left waiting on the worker.
+        using var whole = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        whole.CancelAfter(VoiceTotalBudget);
+        try
+        {
+            try { await HandleAudioCoreAsync(fromPhoneNumber, mediaId, messageId, replyToId, whole.Token); }
+            catch (OperationCanceledException ex) when (!ct.IsCancellationRequested && whole.IsCancellationRequested)
+            {
+                throw new VoiceStageTimeoutException("VoiceTotal", handling.ElapsedMilliseconds, ex);
+            }
+        }
+        catch (VoiceStageTimeoutException timeout)
+        {
+            // Exactly which stage ran out, how long it took, and for whom: never a bare TaskCanceledException. Nothing about the seller or an open draft is changed.
+            _logger?.LogError(timeout, "Voice note: stage {Stage} timed out after {ElapsedMs} ms for seller {SellerId} ({Inner}); stages so far: {Stages}",
+                timeout.Stage, timeout.ElapsedMs, sender.Id, timeout.InnerException?.Message, string.Join(", ", _voiceStageMs.Select(kv => $"{kv.Key}={kv.Value}")));
+            RefundUsage(fromPhoneNumber, MediaKind.Voice);
+            var after = await LoadOrCreateSellerAsync(fromPhoneNumber, ct);
+            await SendChoicesAsync(fromPhoneNumber, MessageTemplates.Get("voice-confirm.timeout"), VoiceFallbackFor(after).ToList(), ct);
+            await _db.SaveChangesAsync(ct);
+        }
         // Only a note whose steps ran as text has been logged as inbound by now. Every other one is logged here, or it would not open the 24-hour window.
         if (await NewestInboundLogIdAsync(fromPhoneNumber, ct) == inboundBefore)
         {
@@ -119,6 +140,60 @@ public partial class ConversationEngine
         audio.Length > MaxVoiceHardBytes
         || (AudioInfo.OggOpusSeconds(audio) is { } seconds ? seconds > MaxVoiceSeconds : audio.Length > MaxVoiceBytes);
 
+    /// <summary>Budget for a stage that makes one AI call and is never retried (the rewrite).</summary>
+    internal static TimeSpan VoiceStageBudget = TimeSpan.FromSeconds(15);
+    /// <summary>Budget for a stage that may retry once (transcription, turn interpretation): two attempts of 15 s plus the pause between them.</summary>
+    internal static TimeSpan VoiceRetryStageBudget = TimeSpan.FromSeconds(31);
+
+    /// <summary>The whole voice note, download to save. Under the worker's 90 s cap, so the seller gets the timeout reply, not OTB-1005.</summary>
+    internal static TimeSpan VoiceTotalBudget = TimeSpan.FromSeconds(80);
+
+    /// <summary>A voice stage that ran past its budget. Carries which stage, so a timeout is never reported as a bare cancellation.</summary>
+    internal sealed class VoiceStageTimeoutException : TimeoutException
+    {
+        public string Stage { get; }
+        public long ElapsedMs { get; }
+        public VoiceStageTimeoutException(string stage, long elapsedMs, Exception inner)
+            : base($"Voice stage {stage} did not finish in {elapsedMs} ms: {inner.Message}", inner) { Stage = stage; ElapsedMs = elapsedMs; }
+    }
+
+    private readonly Dictionary<string, long> _voiceStageMs = new();
+
+    /// <summary>Runs one voice stage with its own time budget and timer. The time is recorded under <paramref name="stage"/>; running out of it throws <see cref="VoiceStageTimeoutException"/>.</summary>
+    private async Task<T> VoiceStageAsync<T>(string stage, TimeSpan budget, Func<CancellationToken, Task<T>> run, CancellationToken ct)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(budget);
+        try
+        {
+            return await run(limit.Token);
+        }
+        catch (OperationCanceledException ex) when (!ct.IsCancellationRequested)
+        {
+            throw new VoiceStageTimeoutException(stage, clock.ElapsedMilliseconds, ex);
+        }
+        finally
+        {
+            _voiceStageMs[stage] = clock.ElapsedMilliseconds;
+        }
+    }
+
+    /// <summary>
+    /// What a voice note means with no AI call at all: a numbered pick, a language, a read-only command, a spoken "ok" or a spoken yes / no while one waits.
+    /// These are the same rules InterpretVoiceAsync applies, run before the model so a seller's "haan kar do" never waits on it. Null = the note needs reading.
+    /// </summary>
+    private string? TryFastVoiceStep(Seller seller, string transcript)
+    {
+        var state = seller.Session!.State;
+        if (IsSmallTalkOnly(transcript)) return null;
+        if (NumberedChoiceStates.Contains(state) && SpokenNumbers.ChoiceNumber(transcript) is { } pick) return pick.ToString();
+        if (state is ConversationState.OnboardingLanguage or ConversationState.AwaitingLanguageChoice && Lang.TryResolve(transcript, out _)) return transcript;
+        if (CommandParser.TryParse(transcript) is { } readOnly && ReadOnlyVoiceCommands.Contains(readOnly.Kind)) return transcript;
+        if (ExplicitYesStates.Contains(state) && SpokenAgreementOnly.IsMatch(transcript)) return "ok";
+        return TryLocalYesNo(state, transcript, out var yesNo) ? yesNo : null;
+    }
+
     /// <summary>SHA-256 of the audio being handled now (set by HandleAudioCoreAsync), recorded only when the note made actions.</summary>
     private string? _lastAudioHash;
 
@@ -157,7 +232,7 @@ public partial class ConversationEngine
 
         if (_features.VoiceAck) await _sender.SendTextMessageAsync(fromPhoneNumber, MessageTemplates.Get("media.ack"), ct);
         var voiceClock = System.Diagnostics.Stopwatch.StartNew();
-        var media = _media is null ? null : await _media.DownloadAsync(mediaId, ct);
+        var media = _media is null ? null : await VoiceStageAsync("AudioDownloadMs", VoiceStageBudget, t => _media.DownloadAsync(mediaId, t), ct);
         var downloadMs = voiceClock.ElapsedMilliseconds;
         if (media is null)
             _logger?.LogWarning("Voice note: media {MediaId} was not downloaded ({Reason}); the seller gets the 'not understood' reply",
@@ -187,7 +262,7 @@ public partial class ConversationEngine
         var catalog = media is null ? null : await LoadCatalogAsync(seller, ct);
         var vocabulary = catalog is null ? null : await BuildVoiceVocabularyAsync(seller, catalog, ct);
         var vocabularyMs = voiceClock.ElapsedMilliseconds - vocabularyStartMs;
-        var transcription = media is null ? Task.FromResult<string?>(null) : _transcriber.TranscribeAsync(media.Value.Bytes, media.Value.MimeType, vocabulary, ct);
+        var transcription = media is null ? Task.FromResult<string?>(null) : VoiceStageAsync("WhisperTranscribeMs", VoiceRetryStageBudget, t => _transcriber.TranscribeAsync(media.Value.Bytes, media.Value.MimeType, vocabulary, t), ct);
         var prefetch = catalog is null ? null : await LoadVoiceContextAsync(seller, catalog, ct);
         var text = await transcription;
         // An amount word the bot cannot read refuses the whole note. The speech model may have misheard it, so a second model (when one is set up)
@@ -196,7 +271,7 @@ public partial class ConversationEngine
         {
             UnknownNumberWordLog.Record(SpokenNumbers.UnknownAmountWords(text));
             VoiceStats.Record("second_opinion_asked");
-            var second = await _transcriber.TranscribeSecondOpinionAsync(heardAudio.Bytes, heardAudio.MimeType, vocabulary, ct);
+            var second = await VoiceStageAsync("WhisperSecondOpinionMs", VoiceRetryStageBudget, t => _transcriber.TranscribeSecondOpinionAsync(heardAudio.Bytes, heardAudio.MimeType, vocabulary, t), ct);
             if (second is not null && SpokenNumbers.UnknownAmountWords(second).Count == 0)
             {
                 _logger?.LogInformation("Voice note: the second speech model read every amount word the first one could not");
@@ -251,6 +326,15 @@ public partial class ConversationEngine
             return;
         }
 
+        // Rules first, no AI: a spoken yes / no / ok at an open question, a numbered pick, a language, a plain read-only command.
+        if (TryFastVoiceStep(seller, text) is { } fastStep)
+        {
+            VoiceStats.Record("fast_path");
+            await _sender.SendTextMessageAsync(fromPhoneNumber, heard, ct);
+            await RunVoiceStepsAsync(fromPhoneNumber, new[] { fastStep }, _sentAtUtc, ct);
+            return;
+        }
+
         // Features:ModelFirst: the transcript is read by the one understanding call. The echo is sent only when that call's action is going to run.
         if (_features.ModelFirst is "shadow" or "on")
         {
@@ -258,7 +342,10 @@ public partial class ConversationEngine
             if (await TryModelFirstAsync(seller, seller.Session!, modelCtx, text, ct, fromVoice: true,
                     beforeRun: () => _sender.SendTextMessageAsync(fromPhoneNumber, heard, ct)))
             {
+                var saveClock = System.Diagnostics.Stopwatch.StartNew();
                 await PersistAsync(seller.Session!, modelCtx, ct);
+                _voiceStageMs["DbSaveMs"] = saveClock.ElapsedMilliseconds;
+                _logger?.LogInformation("Voice note stages (model-first): {Stages}", string.Join(", ", _voiceStageMs.Select(kv => $"{kv.Key}={kv.Value}")));
                 return;
             }
         }
@@ -269,7 +356,7 @@ public partial class ConversationEngine
         _voiceChatRemark = false;
         var decision = joined.All(c => char.IsDigit(c) || c == '+') && IsPlausiblePhone(joined)
             ? TurnDecision.Execute(new[] { joined })
-            : await InterpretVoiceAsync(seller, text, ct, prefetch);
+            : await VoiceStageAsync("VoiceRewriteMs", VoiceStageBudget, t => InterpretVoiceAsync(seller, text, t, prefetch), ct);
         // The rewrite left nothing to run while idle ("naya product" said aloud): the intent catalog may still place the sentence.
         if (decision.Steps.Count == 0 && decision.Kind != DecisionKind.Reject && !_voiceChatRemark && seller.Session!.State == ConversationState.Idle
             && await RouteIntentAsync(text, ct, seller) is { } routed)
@@ -344,6 +431,7 @@ public partial class ConversationEngine
             await ParkVoiceStepsAsync(fromPhoneNumber, seller, decision.Steps, $"{heard}{understood}\n\n{decision.Message}", ct);
             return;
         }
+        _logger?.LogInformation("Voice note stages: {Stages}", string.Join(", ", _voiceStageMs.Select(kv => $"{kv.Key}={kv.Value}")));
         _logger?.LogInformation("Voice note: download {DownloadMs} ms, vocabulary {VocabularyMs} ms, up to transcript {TranscribedMs} ms, understood {TotalMs} ms (audio {Bytes} bytes, transcript {Words} words, decision {Kind})",
             downloadMs, vocabularyMs, transcribedMs, voiceClock.ElapsedMilliseconds, media?.Bytes.Length ?? 0, text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length, decision.Kind);
         IReadOnlyList<string> steps = decision.Steps;
@@ -597,6 +685,7 @@ public partial class ConversationEngine
         "haan kar do", "han kar do", "ji kar do", "jee kar do", "haan ji", "han ji", "ji haan", "ji han", "jee haan", "bilkul", "bilkul kar do", "theek hai", "thik hai",
         "theek hai kar do", "thik hai kar do", "ok kar do", "okay kar do", "kar do", "kardo", "sahi hai", "yes please", "ہاں کر دو", "جی کر دو", "جی ہاں", "ہاں جی", "بالکل",
         "ٹھیک ہے", "ٹھیک ہے کر دو", "کر دو", "کردو", "صحیح ہے",
+        "سیو کر دو", "سیو کردو", "سیو کریں", "محفوظ کر دو", "محفوظ کردو", "محفوظ کریں",
     };
 
     private static readonly HashSet<string> SpokenNo = new(StringComparer.OrdinalIgnoreCase)
@@ -619,13 +708,22 @@ public partial class ConversationEngine
         if (CommandParser.IsAffirmative(text) || CommandParser.ProductSaveYes.IsMatch(text)) return "yes";
         if (CommandParser.IsNegative(text)) return "no";
         if (PendingPriceOrStock.IsMatch(text)) return text; // "price 3800": runs as typed, so the corrected product is shown again
-        return TryLocalYesNo(transcript, out var step) ? step : null;
+        if (TryLocalYesNo(transcript, out var step)) return step;
+        // A longer sentence about the card in front of them ("یہ پروڈکٹ جو ابھی کھلا ہے اس کو سیو کرو"): the save verb, with no refusal and no figure, is the answer.
+        // Only the product screen reads it (a product save is not money-changing); a figure or a refusal word sends it to the normal reading.
+        return text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length <= 14 && !text.Any(char.IsDigit)
+            && SpokenSaveVerb.IsMatch(text) && !SpokenRefusal.IsMatch(text) ? "yes" : null;
     }
+
+    private static readonly Regex SpokenSaveVerb = new(@"(?:سیو|محفوظ|save)\s*(?:کر|kar)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex SpokenRefusal = new(@"نہیں|مت\b|نہ\s|کینسل|منسوخ|ڈیلیٹ|ہٹا|\b(?:nahi|nahin|mat|cancel|delete|remove|na)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static bool TryLocalYesNo(string transcript, out string step)
     {
         step = "";
         var text = Regex.Replace(transcript.Trim().Trim('.', '!', '?', '،', '۔', ' ').ToLowerInvariant(), @"\s+", " ");
+        // "اسے سیو کر دو" is often written "حصے سیو کر دو" by the speech model: the leading pronoun carries no meaning here.
+        text = Regex.Replace(text, @"^(?:اسے|حصے|اس)\s+(?=(?:سیو|محفوظ)\s)", "");
         if (text.Length == 0 || text.Split(' ').Length > 3) return false;
         if (SpokenYes.Contains(text)) { step = "yes"; return true; }
         if (SpokenNo.Contains(text)) { step = "no"; return true; }
@@ -1422,7 +1520,7 @@ public partial class ConversationEngine
             // Replies are held while the named type is tried: a register sent as "Products" is then read as a ledger instead, without a failure message first.
             var held = _batchReplies = new List<string>();
             bool readFailed;
-            try { readFailed = await ApplyPictureLabelAsync(seller, session, ctx, pictureKind, pictureNote, media.Value, ct); }
+            try { readFailed = await ApplyPictureLabelAsync(seller, session, ctx, pictureKind, pictureNote, media.Value, ct, mediaId); }
             finally { _batchReplies = null; }
             if (readFailed && pictureKind == PictureLabels.Products && await TryReadAsLedgerAsync(seller, session, ctx, media.Value, ct))
                 held.Clear();
@@ -1478,6 +1576,11 @@ public partial class ConversationEngine
             SetState(session, priorState);
             await ReplyAsync(seller, MessageTemplates.Get("media.011"), ct);
         }
+        else if (analysis.LooksLikeLedger)
+        {
+            // A register page, not one customer's order: one vision call is enough. Offer the expense / ledger reads, never a price-list re-read or an order.
+            await AskLedgerPictureAsync(seller, ctx, mediaId, ct);
+        }
         else if (analysis.Order is null && analysis.Intent is "unclear" or "off_topic")
         {
             // Not an order or a payment receipt. A menu / price list is the usual case: read it as one, and when 3 or more priced rows come out, show them for YES.
@@ -1521,7 +1624,19 @@ public partial class ConversationEngine
     /// Three taps for an uncaptioned photo sent while idle. Labels stay in code (each one is read by PictureLabels: "naya" and "mein" are filler, "cancel" is Other),
     /// and each is at most 20 characters for WhatsApp.
     /// </summary>
-    internal static readonly string[] PhotoIdleButtons = { "📦 Naya product", "🧾 Order mein", "❌ Cancel" };
+    internal static readonly string[] PhotoIdleButtons = { "📦 Naya product", "🧾 Order mein", "💸 Kharcha" };
+
+    /// <summary>Taps for a picture that looks like a ledger page. Each is a type word PictureLabels reads ("kharcha" = expense, "hisaab" = ledger); at most 20 characters.</summary>
+    internal static readonly string[] LedgerPhotoButtons = { "💸 Kharcha", "📒 Hisaab" };
+
+    /// <summary>The page is a multi-entry register: say so, keep the picture for one tap, and save nothing.</summary>
+    private async Task AskLedgerPictureAsync(Seller seller, SessionContextData ctx, string mediaId, CancellationToken ct)
+    {
+        if (!string.IsNullOrEmpty(mediaId)) RememberPicture(ctx, mediaId);
+        var body = MessageTemplates.Get("voice-confirm.060");
+        _lastReply = body;
+        await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, body, LedgerPhotoButtons, ct);
+    }
 
     private async Task SendPhotoIdleButtonsAsync(string phone, string body, CancellationToken ct)
     {

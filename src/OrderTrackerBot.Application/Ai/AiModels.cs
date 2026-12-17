@@ -89,6 +89,8 @@ public sealed class AiMessageAnalysis
     public AiPaymentReceipt? Receipt { get; init; }
     /// <summary>True when the message named 2+ items in a way that could mean separate orders or one combined order (spec screen 3).</summary>
     public bool IsAmbiguousItemGrouping { get; init; }
+    /// <summary>True when a picture is a handwritten / printed ledger, cash-book or daily accounts page (many unrelated dated rows, income and expense columns), not one customer's order or a receipt.</summary>
+    public bool LooksLikeLedger { get; init; }
     public string? ClarificationQuestion { get; init; }
     public List<string> ClarificationOptions { get; init; } = new();
 }

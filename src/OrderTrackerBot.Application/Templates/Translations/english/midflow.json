@@ -1,4 +1,13 @@
 {
+  "voice-confirm.timeout": "⏱️ The answer is taking too long, so your voice note could not be finished. Nothing was saved and your work is as it was. Please send it again, or type it.",
+  "guidance.idle.product": "The product is not saved yet. Write \"save\" or tap Save to keep it, or write \"cancel\" to drop it.",
+  "guidance.idle.ready": "Write an order, add a product, or write \"menu\".",
+  "midflow.field.name": "customer name",
+  "midflow.field.phone": "customer phone number",
+  "midflow.field.address": "delivery address",
+  "midflow.field.price": "product price",
+  "midflow.field.product": "product name",
+  "midflow.field.choice": "pick one of the buttons below",
   "midflow.cancelask": "🙏 Do you want to cancel this? Everything is still safe.",
   "midflow.required": "🙏 This detail is required and cannot be skipped.\n{0}",
   "midflow.kept": "✅ Okay, nothing was removed. Answer the earlier question, or type \"cancel\".",

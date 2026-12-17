@@ -2441,7 +2441,7 @@ public static class CommandParser
     // The product screen asks "Sahi hai to Save dabayein": these everyday ways to agree also save a waiting product. Only that screen uses them
     // (a product save is not money-changing); elsewhere "theek hai" stays an acknowledgement.
     internal static readonly Regex ProductSaveYes = new(
-        @"^(save(\s+(karo|kar\s+do|kardo|kijiye|kar\s+dijiye))?|sahi\s+hai|theek\s+hai|thik\s+hai|kar\s+do|kardo|bilkul|yes\s+please|ٹھیک\s+ہے|صحیح\s+ہے|محفوظ\s+کریں)[.!]*$", Opts);
+        @"^(save(\s+(karo|kar\s+do|kardo|kijiye|kar\s+dijiye))?|sahi\s+hai|theek\s+hai|thik\s+hai|kar\s+do|kardo|bilkul|yes\s+please|ٹھیک\s+ہے|صحیح\s+ہے|(?:(?:اسے|حصے|اس|یہ)\s+)?(?:سیو|محفوظ)\s+(?:کر\s*دو|کر\s*دیں|کریں|کیجیے|کیجئے))[.!]*$", Opts);
     // Agreement that is not an explicit yes: "ok", "theek hai", a thumb or a tick. It never saves anything.
     private static readonly Regex Acknowledgement = new(@"^(ok|okay|theek\s+hai|thik\s+hai|👍\S*|✅)[.!]*$", Opts);
 
