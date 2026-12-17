@@ -286,6 +286,8 @@ public partial class ConversationEngine
             return true;
         }
         if (await TryUnderstandTypedAsync(seller, seller.Session!, ctx, message, ct)) return true;
+        // A read that was cut off (time ran out, the turn was cancelled) says nothing about the card: it stays open, never dropped for a failure.
+        ct.ThrowIfCancellationRequested();
         ctx.PendingProductJson = null;
         // Anything else drops the waiting product: say so, so a later "yes" is not taken for a save. A new product line shows its own preview instead.
         if (CommandParser.TryParse(message) is not { Kind: CommandKind.AddProduct })
