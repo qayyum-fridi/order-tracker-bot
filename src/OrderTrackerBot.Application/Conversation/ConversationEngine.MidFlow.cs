@@ -95,7 +95,8 @@ public partial class ConversationEngine
             || IsPlausiblePhone(JoinSpacedPhones(text)) || Array.IndexOf(ConfirmButtonLabels, text) >= 0
             || CommandParser.TryParseProductLine(text, out ProductLine? _)
             || ctx.PendingMissingField == "Phone" && PhoneLaterWords.IsMatch(text)
-            || ctx.ClarificationOptions?.Contains(text, StringComparer.OrdinalIgnoreCase) == true;
+            || ctx.ClarificationOptions?.Contains(text, StringComparer.OrdinalIgnoreCase) == true
+            || ctx.ClarificationOptions is { } open && VariantReplyPick(open, text) is not null;
     }
 
     private static bool OpensWithOwnYes(string message) =>
