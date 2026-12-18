@@ -94,6 +94,7 @@ public static class DependencyInjection
         services.AddHttpClient<IFounderAlertNotifier, FounderAlertNotifier>();
         services.AddHttpClient<IIssueReporter, IssueReporter>(c => c.Timeout = TimeSpan.FromSeconds(5));
         services.AddHttpClient<IWhatsAppMediaClient, WhatsAppMediaClient>();
+        services.AddSingleton<IImagePreprocessor, Media.SkiaImagePreprocessor>();
         services.AddHttpClient<ICatalogSheetImporter, CatalogSheetImporter>();
         services.AddHttpClient<InstagramClient>();
         services.AddScoped<IInstagramClient>(sp => sp.GetRequiredService<InstagramClient>());

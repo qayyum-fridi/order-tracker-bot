@@ -652,7 +652,7 @@ public partial class ConversationEngine
                 await HandleCustomerPartPaymentAsync(seller, session, ctx, cmd, ct);
                 return;
             case CommandKind.CustomerPaid:
-                await HandleCustomerPaidAsync(seller, ctx, cmd.Text!, ct);
+                await HandleCustomerPaidAsync(seller, session, ctx, cmd.Text!, ct);
                 return;
             case CommandKind.NewCustomerOrder:
                 await StartNewCustomerOrderAsync(seller, ctx, ct);

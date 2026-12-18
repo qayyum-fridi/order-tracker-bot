@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using OrderTrackerBot.Application.Ai;
@@ -17,7 +17,7 @@ namespace OrderTrackerBot.Application.Conversation;
 // them all; labelled ones add their command to the steps already waiting for the same YES.
 public partial class ConversationEngine
 {
-    private static readonly TimeSpan PictureLabelWindow = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan PictureLabelWindow = TimeSpan.FromHours(2);
 
     /// <summary>Pictures a single label covers, and steps one YES covers.</summary>
     internal const int MaxPendingPictures = 5;
@@ -43,6 +43,7 @@ public partial class ConversationEngine
         ctx.PendingPictureMediaIds = null;
         ctx.PendingPictureAt = null;
         ctx.PendingPictureIsRegister = false;
+        ctx.PendingPicturePromptId = null;
     }
 
     /// <summary>A newer picture that the bot answered closes the question about the older ones; one it asked about joins them.</summary>
@@ -63,6 +64,44 @@ public partial class ConversationEngine
         return !PictureLabels.TryParseReply(text, out _)
             && !PictureTypeChoices.Any(c => c.Label.Equals(text, StringComparison.OrdinalIgnoreCase))
             && CommandParser.TryParse(text) is not null;
+    }
+
+    // A remembered picture waits for exactly one thing: the seller's next message saying what it is. Anything else they do ends the wait.
+    private static string? PictureWaitKey(SessionContextData ctx) =>
+        ctx.PendingPictureMediaIds is { Count: > 0 } ids ? $"{ctx.PendingPictureAt:O}|{string.Join('|', ids)}" : null;
+
+    /// <summary>A button title (it starts with an icon) that is not one of the photo prompt's own: "📋 Catalog" from another message, never the word "catalog".</summary>
+    private static bool IsForeignButtonTitle(string message)
+    {
+        var text = message.Trim();
+        if (text.Length == 0 || System.Text.Rune.GetUnicodeCategory(text.EnumerateRunes().First()) != UnicodeCategory.OtherSymbol) return false;
+        // "📒 Hisaab" is the ledger button's earlier label: it is still on messages already delivered.
+        return !PhotoIdleButtons.Concat(LedgerPhotoButtons).Append("📒 Hisaab").Concat(PictureTypeChoices.Select(c => c.Label))
+            .Any(own => ButtonWords(own) == ButtonWords(text));
+    }
+
+    /// <summary>Before a text message is read: a foreign button ends the wait at once. Returns what is waiting, for <see cref="EndPictureWaitAsync"/>.</summary>
+    private async Task<string?> BeginPictureWaitAsync(Seller seller, string rawMessage, CancellationToken ct)
+    {
+        if (seller.Session is not { } session || !SessionContextData.IsReadable(session.ContextJson)) return null;
+        var ctx = SessionContextData.FromJson(session.ContextJson);
+        if (PictureWaitKey(ctx) is not { } key) return null;
+        if (!IsForeignButtonTitle(rawMessage ?? "")) return key;
+        ForgetPictures(ctx);
+        await PersistAsync(session, ctx, ct);
+        return null;
+    }
+
+    /// <summary>After the message: the same pictures still waiting means it was not their label. A "what do I do?" or an open pick question keeps them.</summary>
+    private async Task EndPictureWaitAsync(string fromPhoneNumber, string? waited, string? message, CancellationToken ct)
+    {
+        if (waited is null || message is not null && CommandParser.IsGuidanceRequest(message)) return;
+        var seller = await LoadOrCreateSellerAsync(fromPhoneNumber, ct);
+        if (seller.Session is not { } session || session.State == ConversationState.AwaitingClarificationChoice) return;
+        var ctx = SessionContextData.FromJson(session.ContextJson);
+        if (PictureWaitKey(ctx) != waited) return;
+        ForgetPictures(ctx);
+        await PersistAsync(session, ctx, ct);
     }
 
     /// <summary>A type word or a type button's label while a remembered picture waits for it: read by the label handler, never by the turn interpreter.</summary>
@@ -122,6 +161,7 @@ public partial class ConversationEngine
                 break;
             }
             var media = _media is null ? null : await _media.DownloadAsync(id, ct);
+            if (media is not null && await PrepareImageAsync(seller, media.Value, askRetake: false, ct) is { } shrunk) media = shrunk;
             if (media is null) { failed++; continue; }
             if (kind == PictureLabels.Order)
             {
@@ -200,16 +240,33 @@ public partial class ConversationEngine
         return step is null;
     }
 
+    /// <summary>
+    /// Shrinks an oversized picture before the paid vision call. A blurry or dark one is not sent: the seller is asked once for a clearer photo (null result).
+    /// Without a preprocessor the picture goes on unchanged.
+    /// </summary>
+    private async Task<(byte[] Bytes, string MimeType)?> PrepareImageAsync(Seller seller, (byte[] Bytes, string MimeType) media, bool askRetake, CancellationToken ct)
+    {
+        if (_images is null) return media;
+        var prepared = _images.Prepare(media.Bytes, media.MimeType);
+        if (prepared.Problem == Abstractions.ImageProblem.None) return (prepared.Bytes, prepared.MimeType);
+        if (askRetake) await ReplyAsync(seller, MessageTemplates.Get(prepared.Problem == Abstractions.ImageProblem.TooDark ? "photo.retake.dark" : "photo.retake.blur"), ct);
+        return null;
+    }
+
     /// <summary>A picture read as an order that is really a register page: the reader said so, or it found many item rows and no customer name, phone or address in any of its orders.</summary>
     internal static bool LooksLikeRegisterPage(AiMessageAnalysis analysis)
     {
-        if (analysis.LooksLikeLedger) return true;
+        if (analysis.LooksLikeLedger) return IsLedgerSized(analysis.LedgerRows);
         var orders = analysis.AdditionalOrders.Prepend(analysis.Order).OfType<AiOrderDraft>().ToList();
         return orders.Any(o => o.Items.Count > MaxItemsWithoutCustomer)
             && orders.All(o => string.IsNullOrWhiteSpace(o.CustomerName) && string.IsNullOrWhiteSpace(o.Phone) && string.IsNullOrWhiteSpace(o.Address));
     }
 
     private const int MaxItemsWithoutCustomer = 3;
+
+    /// <summary>A register has several entries. A reader that counted fewer was looking at a product or a box, whatever it flagged; no count = the flag stands.</summary>
+    internal static bool IsLedgerSized(int? rows) => rows is null or >= MinLedgerRows;
+    internal const int MinLedgerRows = 4;
 
     private static bool CanParkPictureSteps(ConversationSession session, SessionContextData ctx) =>
         session.State == ConversationState.Idle
@@ -243,7 +300,11 @@ public partial class ConversationEngine
         if (_features.VoiceAck) await ReplyAsync(seller, MessageTemplates.Get("voice-confirm.037"), ct);
         await ChargeHeavyReadAsync(seller, ct);
         var reading = await _ai.ReadPictureAsync(PictureLabels.Ledger, new AiImageInput(media.Bytes, media.MimeType, string.IsNullOrWhiteSpace(note) ? null : note), ct);
-        var rows = BuildLedgerSteps(reading, DateTime.UtcNow);
+        var skipped = new List<string>();
+        var rows = BuildLedgerSteps(reading, DateTime.UtcNow, skipped);
+        // A row left out for its date is named, never dropped silently.
+        if (skipped.Count > 0)
+            await ReplyAsync(seller, MessageTemplates.Get("voice-confirm.041", skipped.Count, ExpenseDates.MaxDaysBack, string.Join("\n", skipped.Take(8).Select(x => "• " + x))), ct);
         var steps = new List<string>();
         var doubtful = new HashSet<string>();
         foreach (var (step, isDoubtful) in rows)
@@ -260,7 +321,7 @@ public partial class ConversationEngine
     private async Task ShowLedgerIncomeAsync(Seller seller, IReadOnlyList<AiLedgerEntry> income, CancellationToken ct)
     {
         if (income.Count == 0) return;
-        var lines = string.Join("\n", income.Select(e => $"• {Formatters.Money(e.Amount!.Value)} {CleanPictureText(e.Note, 40)}".TrimEnd()));
+        var lines = string.Join("\n", income.Select(e => $"• {Formatters.Money(e.Amount!.Value)} {LedgerNote(e.Note)}".TrimEnd()));
         await ReplyAsync(seller, MessageTemplates.Get("photo.ledger.income", lines, Formatters.Money(income.Sum(e => e.Amount!.Value))), ct);
     }
 
@@ -279,24 +340,42 @@ public partial class ConversationEngine
     /// A row with a blank date cell takes the page's header date, or today (marked) when the page shows none. A row without a readable amount,
     /// or whose own written date is impossible, is left out.
     /// </summary>
-    internal static List<(string Step, bool Doubtful)> BuildLedgerSteps(AiPictureReading? reading, DateTime utcNow)
+    internal static List<(string Step, bool Doubtful)> BuildLedgerSteps(AiPictureReading? reading, DateTime utcNow, List<string>? skipped = null)
     {
         var steps = new List<(string, bool)>();
         var pageHasDate = ExpenseDates.TryResolve(reading?.PageDate, utcNow, out var pageDay);
         if (!pageHasDate) pageDay = SellerClock.LocalToday(null, utcNow);
+        var guessed = RepeatedGuessNotes(reading);
         foreach (var entry in reading?.Entries ?? new List<AiLedgerEntry>())
         {
             if (entry.Income || entry.Amount is not { } amount || amount <= 0) continue;
             var day = pageDay;
             var assumedToday = false;
             if (string.IsNullOrWhiteSpace(entry.Date)) assumedToday = !pageHasDate;
-            else if (!ExpenseDates.TryResolve(entry.Date, utcNow, out day)) continue;
-            var step = $"expense {amount.ToString("0.##", CultureInfo.InvariantCulture)} {CleanPictureText(entry.Note, 40)} on {day:dd/MM/yyyy}".Replace("  ", " ");
+            else if (!ExpenseDates.TryResolve(entry.Date, utcNow, out day))
+            {
+                skipped?.Add($"{amount.ToString("0.##", CultureInfo.InvariantCulture)} {CleanPictureText(entry.Note, 40)} ({entry.Date.Trim()[..Math.Min(entry.Date.Trim().Length, 20)]})".Replace("  ", " "));
+                continue;
+            }
+            var step = $"expense {amount.ToString("0.##", CultureInfo.InvariantCulture)} {(guessed.Contains(LedgerNote(entry.Note)) ? "" : LedgerNote(entry.Note))} on {day:dd/MM/yyyy}".Replace("  ", " ");
             if (CommandParser.TryParse(step) is not { Kind: CommandKind.Expense, Text2: not null }) continue;
             steps.Add((step, assumedToday || entry.Confidence is < DoubtfulConfidence));
             if (steps.Count == MaxLedgerSteps) break;
         }
         return steps;
+    }
+
+    /// <summary>
+    /// One note on 3+ money-out rows and on at least half of them is the reader repeating a guess for lines it could not read, not three identical lines:
+    /// such a note is dropped from every row (the amounts stay), so it is never saved as a name.
+    /// </summary>
+    private static HashSet<string> RepeatedGuessNotes(AiPictureReading? reading)
+    {
+        var notes = (reading?.Entries ?? new List<AiLedgerEntry>()).Where(e => !e.Income && e.Amount is > 0)
+            .Select(e => LedgerNote(e.Note)).Where(n => n.Length > 0).ToList();
+        var total = (reading?.Entries ?? new List<AiLedgerEntry>()).Count(e => !e.Income && e.Amount is > 0);
+        return notes.GroupBy(n => n, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() >= 3 && g.Count() * 2 >= total)
+            .Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>Below this the reader was not sure of a row: the list shows it with a mark. Display only; YES is still needed for every row.</summary>
@@ -411,6 +490,15 @@ public partial class ConversationEngine
         PictureLabels.Products => $"{SellerIndustry.Current.SimpleProductName} - 3500, cost 2400",
         _ => "customer add Sara, Model Town Lahore, 03001234567",
     };
+
+    // A ledger note the reader could not read ("[غیر واضح]") or filled with a generic placeholder ("آئٹم", "item") says nothing: it is left blank, never saved as a name.
+    private static readonly Regex NoNote = new(@"^(?:غیر واضح|آئٹم|ائٹم|items?|unclear|illegible|unknown)$", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    private static string LedgerNote(string? note)
+    {
+        var cleaned = CleanPictureText(note, 40);
+        return NoNote.IsMatch(cleaned) ? "" : cleaned;
+    }
 
     private static readonly Regex NotWordChars = new(@"[^\p{L}\p{N} .'-]+", RegexOptions.Compiled);
 

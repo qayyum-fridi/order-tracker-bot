@@ -112,6 +112,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
             "(instagram|whatsapp|tiktok|facebook|referral, only when evident) are optional. " +
             "Set is_ambiguous_item_grouping=true only when 2+ distinct items for ONE customer are named in a way that could mean either separate " +
             "orders or one combined order (e.g. \"2 suits, red and blue, for Ayesha\"). " +
+            "ledger_rows is the number of separate line-item rows with an amount that you can see on such a page, and null when looks_like_ledger is false. " +
             "looks_like_ledger is true ONLY when the image clearly shows a multi-row tabular or ruled register, notebook page or expense list with 4 or more separate line-item rows and amounts (a handwritten roznamcha, a khata book, a multi-line expense list), with no buyers. " +
             "If the image shows a single physical product, medicine or cosmetic box, garment, packaged item or barcode without a multi-row ledger table, looks_like_ledger MUST be false; printed text, prices, codes or numbers on a product or its box are not ledger rows. A page listing one or more customers with the items each is buying is new_order (one entry in orders per customer), never a ledger, even with no heading; false for everything else. " +
             "If the input is a payment receipt, set intent=unclear, is_order_attempt=false and fill receipt (amount, provider, transaction id). " +
@@ -805,19 +806,21 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
 
                 Layout:
                 - The page date is usually written ONCE, in the header next to روزنامچہ (for example 30/11/26). The تاریخ cell of each row is usually blank.
-                - تفصیل آمدن (income / sales) is usually the right half of the page and تفصیل خرچ (expenses) the left half. Use the printed or written headings to decide, not the position.
+                - Urdu is read right to left. تفصیل آمدن (آمدن / income / sales) is usually the RIGHT half of the page and تفصیل خرچ (خرچ / expenses) the LEFT half, split by the centre crease. Use the printed or written headings first, position second; never mix rows across the crease.
                 - Amounts are written with a /- suffix: 130/- is 130, 1,550/- is 1550. Digits may be Urdu (۱۳۰) or English. The /- is not a digit, a 1 or a 7.
                 - A half often has two number sub-columns, such as 40/- | 130/-. One is often a small page, folio or quantity number. Return ONE amount per line item: the main rupee amount of that line. Never add the two, never join their digits, never make two entries from one line.
+                - Ignore circled reference numbers, page numbers and margin codes or scribbles (a circled 100, a side code like DDBSY): they are not line amounts.
+                - Handwriting is often hard to read. For each line transcribe the closest word you can in Urdu script or Roman Urdu (for example آئل، سامان، بولٹ، پائپ، ٹیوب، چائے، کرایہ). If a line's words are truly illegible write "[غیر واضح]" as its note. Never replace an unreadable word with a generic placeholder such as "آئٹم" / "item".
 
                 Return:
                 {"page_date": the header date, day first, in English digits, like "30/11/26", or null if none is visible,
                  "entries": [{"column": "kharch" or "aamdan",
                    "date": the date written in THIS row's own تاریخ cell or at the head of its block of rows, else null (do not copy page_date here),
                    "amount": the main rupee amount as a plain number, no commas and no /-,
-                   "note": what the line is for in at most 4 words, Latin script, or null,
+                   "note": what the line is for in at most 4 words (Urdu script or Roman Urdu as written, or "[غیر واضح]"), or null,
                    "confidence": 0 to 1, how sure you are of the amount and its column (low for blur, unclear digits, or when it is unclear which sub-column is the rupee amount)}]}
 
-                Read both halves, top to bottom, at most 15 entries per column. A blank تاریخ cell is normal: still return the row. Skip totals, balances carried forward (میزان، کل، بقایا) and empty lines. If an amount cannot be read, skip that line. Never repeat one amount or note to fill space.
+                Read both halves, top to bottom, at most 15 entries per column. A blank تاریخ cell is normal: still return the row. Skip every summary row: totals and balances (ٹوٹل، میزان، کل، بقایا، total, balance, carried forward) are never line items. Skip empty lines. If an amount cannot be read, skip that line. Never repeat one amount or note to fill space: two different handwritten lines never get the same guessed word (for example پینٹ on every row); when a line is unclear give "[غیر واضح]" for that line instead of reusing another line's word.
                 """,
             "customer" => "a customer's details (a visiting card, a chat or a written note). Return {\"name\": the customer's name or null, \"phone\": digits only or null, \"address\": street/area or null, \"city\": the city or null}.",
             _ => null
@@ -1023,6 +1026,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
             IsOrderAttempt = root.TryGetProperty("is_order_attempt", out var isOrder) && isOrder.GetBoolean(),
             IsAmbiguousItemGrouping = root.TryGetProperty("is_ambiguous_item_grouping", out var ambEl) && ambEl.GetBoolean(),
             LooksLikeLedger = root.TryGetProperty("looks_like_ledger", out var ledgerEl) && ledgerEl.ValueKind == JsonValueKind.True,
+            LedgerRows = root.TryGetProperty("ledger_rows", out var rowsEl) && rowsEl.ValueKind == JsonValueKind.Number && rowsEl.TryGetInt32(out var rows) ? rows : null,
             ClarificationQuestion = GetNullableString(root, "clarification_question"),
             ClarificationOptions = options.Select(FriendlyOption).ToList(),
             Order = orders.FirstOrDefault(),
@@ -1164,6 +1168,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
             ["is_order_attempt"] = new JsonObject { ["type"] = "boolean" },
             ["is_ambiguous_item_grouping"] = new JsonObject { ["type"] = "boolean" },
             ["looks_like_ledger"] = new JsonObject { ["type"] = "boolean" },
+            ["ledger_rows"] = new JsonObject { ["type"] = new JsonArray { "integer", "null" } },
             ["clarification_question"] = NullableString(),
             ["clarification_options"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "string" } },
             ["orders"] = new JsonObject { ["type"] = "array", ["items"] = orderSchema },
