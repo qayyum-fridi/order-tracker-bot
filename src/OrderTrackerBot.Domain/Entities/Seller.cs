@@ -48,6 +48,12 @@ public class Seller
     public DateTime? SubscriptionActiveUntil { get; set; }
     public DateTime? TrialReminderSentAt { get; set; }
     public DateTime? LastWeeklySummaryAt { get; set; }
+    /// <summary>UTC instant of the Pakistan-time month that <see cref="ImagesUsed"/> counts. A different month resets the count (lazily, on the next picture).</summary>
+    public DateTime? ImagePeriodStart { get; set; }
+    /// <summary>Image units used in the current month: 1 per picture, 3 for a picture that needed a price-list or register read.</summary>
+    public int ImagesUsed { get; set; }
+    /// <summary>When the 80% notice was sent for the current month; null = not sent yet.</summary>
+    public DateTime? ImageQuotaWarnedAt { get; set; }
     /// <summary>SHA-256 of the client dashboard bearer token (null = none issued). The token itself is never stored.</summary>
     public string? ClientApiTokenHash { get; set; }
     /// <summary>Salted SHA-256 of the WhatsApp login code waiting for this seller (null = none). Cleared on use.</summary>

@@ -786,7 +786,7 @@ public partial class ConversationEngine
             if (image is not null && action.Products.Count >= MinAutoPriceListRows && CanParkPictureSteps(session, ctx)
                 && TryTakeUsage(seller, seller.WhatsAppPhoneNumber, MediaKind.Image, out _, out _))
             {
-                var listReading = await _ai.ReadPictureAsync(PictureLabels.Products, image, ct);
+                var listReading = await ReadPriceListAsync(seller, image, ct);
                 await ApplyAliasesToReadingAsync(seller, listReading, ct);
                 var listStep = IsRealPriceList(listReading) ? BuildPictureStep(PictureLabels.Products, listReading, "") : null;
                 if (listStep is not null && listStep.Split('\n').Length >= MinAutoPriceListRows)

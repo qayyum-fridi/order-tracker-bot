@@ -1465,18 +1465,34 @@ public partial class ConversationEngine
             return;
         }
 
-        // Receipt logo/banner pictures are not paid AI calls, so only order/receipt screenshots count towards the hourly cap.
-        if (!CommandParser.TryParseBrandingCaption(caption, out _)
-            && !TryTakeUsage(seller, fromPhoneNumber, MediaKind.Image, out var imageDecision, out var imageWait))
+        // Receipt logo/banner pictures are not paid AI calls, so only order/receipt screenshots count towards the hourly cap and the monthly quota.
+        // Both are checked before the download: a refused picture costs nothing.
+        var isBranding = CommandParser.TryParseBrandingCaption(caption, out _);
+        _quotaMediaId = mediaId;
+        _quotaCtx = ctx;
+        var quotaTaken = false;
+        if (!isBranding)
         {
-            await ReplyAsync(seller, UsageLimitText(seller, MediaKind.Image, imageDecision, imageWait), ct);
-            await PersistAsync(session, ctx, ct);
-            return;
+            if (!TryTakeImageQuota(seller, ctx, mediaId, out quotaTaken, out var quotaRefusal))
+            {
+                await ReplyAsync(seller, quotaRefusal!, ct);
+                await PersistAsync(session, ctx, ct);
+                return;
+            }
+            if (!TryTakeUsage(seller, fromPhoneNumber, MediaKind.Image, out var imageDecision, out var imageWait))
+            {
+                if (quotaTaken) RefundImageQuota(seller, ctx, mediaId);
+                await ReplyAsync(seller, UsageLimitText(seller, MediaKind.Image, imageDecision, imageWait), ct);
+                await PersistAsync(session, ctx, ct);
+                return;
+            }
+            if (quotaTaken) await WarnImageQuotaAsync(seller, ct);
         }
 
         var media = _media is null ? null : await _media.DownloadAsync(mediaId, ct);
         if (media is null)
         {
+            if (!isBranding && quotaTaken) RefundImageQuota(seller, ctx, mediaId);
             if (_media is null)
                 await HandleUnsupportedMediaAsync(fromPhoneNumber, "image", ct);
             else
@@ -1504,6 +1520,7 @@ public partial class ConversationEngine
         if (IsQuestionCaption(caption))
         {
             RefundUsage(fromPhoneNumber, MediaKind.Image);
+            RefundImageQuota(seller, ctx, mediaId);
             await ReplyAsync(seller, MessageTemplates.Get("media.009"), ct);
             await PersistAsync(session, ctx, ct);
             return;
@@ -1590,7 +1607,7 @@ public partial class ConversationEngine
             // A photo the seller already called an order ("photo orders", caption "order") is never re-read as a price list.
             var sellerSaidOrder = orderPhotoChosen || (PictureLabels.TryParseCaption(caption, out var sayKind, out _) && sayKind == PictureLabels.Order);
             // The extra read is paid, so it takes a use like any other picture read; over the cap it is skipped and the type buttons are asked.
-            var priceListReading = sellerSaidOrder || !TryTakeUsage(seller, fromPhoneNumber, MediaKind.Image, out _, out _) ? null : await _ai.ReadPictureAsync(PictureLabels.Products, new AiImageInput(media.Value.Bytes, media.Value.MimeType, caption), ct);
+            var priceListReading = sellerSaidOrder || !TryTakeUsage(seller, fromPhoneNumber, MediaKind.Image, out _, out _) ? null : await ReadPriceListAsync(seller, new AiImageInput(media.Value.Bytes, media.Value.MimeType, caption), ct);
             await ApplyAliasesToReadingAsync(seller, priceListReading, ct);
             var priceListStep = IsRealPriceList(priceListReading) ? BuildPictureStep(PictureLabels.Products, priceListReading, "") : null;
             if (priceListStep is not null && priceListStep.Split('\n').Length >= MinAutoPriceListRows && CanParkPictureSteps(session, ctx))

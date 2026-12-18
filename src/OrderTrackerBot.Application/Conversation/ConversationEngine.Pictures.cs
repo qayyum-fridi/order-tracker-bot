@@ -107,8 +107,17 @@ public partial class ConversationEngine
         var income = new List<AiLedgerEntry>();
         foreach (var id in ids)
         {
+            // A picture already charged when it arrived is not charged again for the tap that labels it.
+            _quotaMediaId = id;
+            _quotaCtx = ctx;
+            if (!TryTakeImageQuota(seller, ctx, id, out var quotaCharged, out var quotaRefusal))
+            {
+                await ReplyAsync(seller, quotaRefusal!, ct);
+                break;
+            }
             if (!TryTakeUsage(seller, seller.WhatsAppPhoneNumber, MediaKind.Image, out var decision, out var wait))
             {
+                if (quotaCharged) RefundImageQuota(seller, ctx, id);
                 await ReplyAsync(seller, UsageLimitText(seller, MediaKind.Image, decision, wait), ct);
                 break;
             }
@@ -208,6 +217,7 @@ public partial class ConversationEngine
 
     private async Task<(string? Step, HashSet<string> Doubtful)> ReadPictureStepAsync(Seller seller, string kind, string note, (byte[] Bytes, string MimeType) media, CancellationToken ct)
     {
+        if (kind == PictureLabels.Products) await ChargeHeavyReadAsync(seller, ct);
         var reading = await _ai.ReadPictureAsync(kind, new AiImageInput(media.Bytes, media.MimeType, string.IsNullOrWhiteSpace(note) ? null : note), ct);
         if (kind == PictureLabels.Products) await ApplyAliasesToReadingAsync(seller, reading, ct);
         return (BuildPictureStep(kind, reading, note), DoubtfulPictureLines(kind, reading));
@@ -231,6 +241,7 @@ public partial class ConversationEngine
     private async Task<(List<string> Steps, HashSet<string> Doubtful, List<AiLedgerEntry> Income)> ReadLedgerStepsAsync(Seller seller, string note, (byte[] Bytes, string MimeType) media, CancellationToken ct)
     {
         if (_features.VoiceAck) await ReplyAsync(seller, MessageTemplates.Get("voice-confirm.037"), ct);
+        await ChargeHeavyReadAsync(seller, ct);
         var reading = await _ai.ReadPictureAsync(PictureLabels.Ledger, new AiImageInput(media.Bytes, media.MimeType, string.IsNullOrWhiteSpace(note) ? null : note), ct);
         var rows = BuildLedgerSteps(reading, DateTime.UtcNow);
         var steps = new List<string>();

@@ -2,5 +2,8 @@
   "usage.001": "⏳ Is ghante ke {0} text messages poore ho gaye hain.\n{1} minute baad dobara likhein.",
   "usage.002": "🎤 Ek ghante mein {0} voice notes ki limit poori ho gayi.\n{1} minute baad dobara bhejein, ya abhi text mein likh dein.",
   "usage.003": "📷 Ek ghante mein {0} screenshots ki limit poori ho gayi.\n{1} minute baad dobara bhejein, ya abhi order text mein likh dein.",
-  "usage.004": "⏳ Is ghante ki AI hadd (${0}) poori ho gayi hai.\n{1} minute baad dobara likhein."
+  "usage.004": "⏳ Is ghante ki AI hadd (${0}) poori ho gayi hai.\n{1} minute baad dobara likhein.",
+  "usage.005": "📷 Is mahine ki {0} screenshots mein se {1} istemal ho chuki hain, {2} baqi hain.\nZyada screenshots ke liye 'subscribe' likhein.\nText aur voice orders pehle ki tarah chalte rahenge.",
+  "usage.006": "📷 Is mahine ki {0} screenshots ki hadd poori ho gayi hai.\nAap abhi order text ya voice note mein bhej sakte hain, woh pehle ki tarah chalega.\nZyada screenshots ke liye 'subscribe' likhein (Pro: Rs.{1}). Nayi hadd {2} se shuru hogi.",
+  "usage.007": "📷 Is mahine ki {0} screenshots ki hadd poori ho gayi hai.\nAap abhi order text ya voice note mein bhej sakte hain, woh pehle ki tarah chalega.\nMazeed screenshots ke liye 'support' likhein. Nayi hadd {1} se shuru hogi."
 }

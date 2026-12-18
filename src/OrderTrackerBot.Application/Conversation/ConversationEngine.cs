@@ -68,8 +68,9 @@ public partial class ConversationEngine
         INewSellerNotifier? newSellers = null, MediaRateLimiter? mediaLimiter = null, TimeProvider? clock = null,
         IMerchantEmailSender? emailSender = null, Microsoft.Extensions.Logging.ILogger<ConversationEngine>? logger = null, BuildInfo? build = null,
         DashboardOptions? dashboard = null, SupportOptions? support = null, ITurnInterpreter? turn = null, ISpeechSynthesizer? speech = null,
-        Semantics.SemanticIndex? semantics = null, ISellerDataCache? sellerCache = null)
+        Semantics.SemanticIndex? semantics = null, ISellerDataCache? sellerCache = null, ImageQuotaOptions? imageQuota = null)
     {
+        _imageQuota = imageQuota;
         _turnInterpreter = turn;
         _sellerCache = sellerCache;
         _speech = speech;

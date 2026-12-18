@@ -1794,6 +1794,15 @@ namespace OrderTrackerBot.Infrastructure.Persistence.Migrations
                     b.Property<string>("Email")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime?>("ImagePeriodStart")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ImageQuotaWarnedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ImagesUsed")
+                        .HasColumnType("int");
+
                     b.Property<string>("InstagramHandle")
                         .HasColumnType("nvarchar(max)");
 

@@ -43,6 +43,7 @@ public static class DependencyInjection
         // Hourly caps on paid voice-note / screenshot calls (per seller, in memory). 0 = unlimited.
         services.AddSingleton(configuration.GetSection(MediaLimitOptions.SectionName).Get<MediaLimitOptions>() ?? new MediaLimitOptions());
         services.AddSingleton<MediaRateLimiter>();
+        services.AddSingleton(configuration.GetSection(ImageQuotaOptions.SectionName).Get<ImageQuotaOptions>() ?? new ImageQuotaOptions());
 
         // Google Drive backups: Sqlite only, and only when switched on with complete credentials (see README "Backups").
         services.Configure<BackupOptions>(configuration.GetSection(BackupOptions.SectionName));

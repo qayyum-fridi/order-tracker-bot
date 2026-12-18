@@ -147,5 +147,8 @@
   "usage.001": "⏳ The {0} text messages for this hour are used up.\nPlease write again in {1} minutes.",
   "usage.002": "🎤 The limit of {0} voice notes for one hour is used up.\nSend again in {1} minutes, or write it as text now.",
   "usage.003": "📷 The limit of {0} screenshots for one hour is used up.\nSend again in {1} minutes, or write the order as text now.",
-  "usage.004": "⏳ This hour's AI limit (${0}) is used up.\nWrite again in {1} minutes."
+  "usage.004": "⏳ This hour's AI limit (${0}) is used up.\nWrite again in {1} minutes.",
+  "usage.005": "📷 {1} of this month's {0} screenshots are used, {2} left.\nWrite 'subscribe' for more screenshots.\nText and voice orders keep working as before.",
+  "usage.006": "📷 This month's limit of {0} screenshots is used up.\nYou can still send the order as text or a voice note, and it works as before.\nWrite 'subscribe' for more screenshots (Pro: Rs.{1}). The new limit starts on {2}.",
+  "usage.007": "📷 This month's limit of {0} screenshots is used up.\nYou can still send the order as text or a voice note, and it works as before.\nWrite 'support' for more screenshots. The new limit starts on {1}."
 }
