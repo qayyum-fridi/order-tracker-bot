@@ -39,7 +39,7 @@
   "order-flow.033": "Samajh nahi aaya. Discount banana ho to \"create discount\" likhein, ya \"menu\" kholein.",
   "order-flow.034": "📞 Customer ka phone number bhi bata dein.\n\nCustomer ka phone number enter karein, taake zaroorat par unse rabta kiya ja sake.\n\nMisal: 03001234567\n\nAgar phone number abhi available nahi hai, to \"skip\" likhein. Aap ise baad mein add kar sakte hain.\n\nCurrent order cancel karne ke liye \"cancel\" likhein.",
   "order-flow.phonemany": "{0} ka phone number bhi bataiye? Is ke baad {1} aur order bhi hain: aap sab ke numbers isi order mein, ek ke baad ek, ek saath bhi bhej sakte hain.",
-  "order-flow.draftexpired": "ℹ️ Aapka pichla adhoora order 20 minute se zyada purana ho gaya tha, is liye use cancel kar diya gaya. Barae meherbani order dobara bhejein.",
+  "order-flow.draftexpired": "ℹ️ Aapka pichla adhoora order 2 ghante se zyada purana ho gaya tha, is liye use cancel kar diya gaya. Barae meherbani order dobara bhejein.",
   "order-flow.unitmismatch": "\"{0}\" catalog mein \"{1}\" ke hisaab se hai, \"{2}\" ke hisaab se nahi. Barae meherbani \"{1}\" mein likhein (jaise 2 {0}), ya product ki unit badal dein.",
   "order-flow.badquantity": "\"{0}\" ki quantity {1} sahi nahi lagti. Quantity 1 se {2} tak honi chahiye. Barae meherbani order dobara likhein (jaise: Ali 2 {0}).",
   "order-flow.stockshort": "Stock kam hai, is liye order save nahi hua:\n{0}\nBarae meherbani quantity kam kar ke order dobara likhein, ya pehle stock update karein (jaise: stock {1} 10) aur phir order bhejein.",

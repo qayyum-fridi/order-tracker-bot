@@ -2440,12 +2440,12 @@ public class MockupFeatureTests : IDisposable
         await voice.HandleAudioMessageAsync(Phone, "voice-ctx");
         var session = await db.Sessions.FirstAsync();
         var ctx = SessionContextData.FromJson(session.ContextJson);
-        ctx.PendingVoiceParkedAt = DateTime.UtcNow.AddHours(-1);
+        ctx.PendingVoiceParkedAt = DateTime.UtcNow.AddHours(-3);
         session.ContextJson = ctx.ToJson();
         await db.SaveChangesAsync();
         await voice.HandleIncomingMessageAsync(Phone, "haan", default);
 
-        Assert.Contains(_sent, m => m.Contains("purani baat thi"));
+        Assert.Contains(_sent, m => m.Contains("expire ho gayi"));
         Assert.Equal(1800m, (await db.OrderItems.AsNoTracking().FirstAsync(i => i.OrderId == order.Id)).UnitPrice);
     }
 

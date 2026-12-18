@@ -1,4 +1,4 @@
-using Moq;
+﻿using Moq;
 using OrderTrackerBot.Application.Abstractions;
 using OrderTrackerBot.Application.Ai;
 using OrderTrackerBot.Application.Conversation;
@@ -18,10 +18,12 @@ public class PhotoIdleButtonTests : IDisposable
     private readonly Mock<IWhatsAppSender> _sender = new();
     private readonly Mock<IFounderAlertNotifier> _founderAlerts = new();
     private readonly Mock<IWhatsAppMediaClient> _media = new();
+    private readonly List<string> _sent = new();
 
     public PhotoIdleButtonTests()
     {
-        _sender.Setup(s => s.SendTextMessageAsync(Phone, It.IsAny<string>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        _sender.Setup(s => s.SendTextMessageAsync(Phone, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, CancellationToken>((_, t, _) => _sent.Add(t)).Returns(Task.CompletedTask);
         _sender.Setup(s => s.SendButtonsMessageAsync(Phone, It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
         _sender.Setup(s => s.SendListMessageAsync(Phone, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<MenuSection>>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
         _ai.Setup(a => a.AnalyzeImageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()))
@@ -158,6 +160,73 @@ public class PhotoIdleButtonTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, ConversationEngine.NoButtonLabel, default);
 
         Assert.Null(WaitingPictures(db));
+    }
+
+    [Fact]
+    public async Task Yes_on_a_timed_out_picture_list_says_it_expired()
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = await OnboardAsync(db);
+        await LeavePictureWaitingAsync(db);
+        var session = db.Sessions.Single();
+        var ctx = SessionContextData.FromJson(session.ContextJson);
+        ctx.PendingVoiceSteps = new List<string> { "expense 500 chai" };
+        ctx.PendingVoiceFromPicture = true;
+        ctx.PendingVoiceParkedAt = DateTime.UtcNow.AddHours(-3);
+        session.ContextJson = ctx.ToJson();
+        session.State = OrderTrackerBot.Domain.Enums.ConversationState.AwaitingVoiceConfirmation;
+        await db.SaveChangesAsync();
+
+        await engine.HandleIncomingMessageAsync(Phone, "yes", default);
+
+        Assert.Contains(_sent, m => m.Contains("Waqt guzarne ki wajah se yeh tasveer wali list expire"));
+        Assert.DoesNotContain(_sent, m => m.Contains("order badal chuka"));
+        Assert.Null(WaitingPictures(db));
+        Assert.Equal(OrderTrackerBot.Domain.Enums.ConversationState.Idle, db.Sessions.Single().State);
+        Assert.Null(SessionContextData.FromJson(db.Sessions.Single().ContextJson).PendingVoiceSteps);
+    }
+
+    [Fact]
+    public async Task A_picture_list_inside_two_hours_is_still_saved_by_yes()
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = await OnboardAsync(db);
+        var session = db.Sessions.Single();
+        var ctx = SessionContextData.FromJson(session.ContextJson);
+        ctx.PendingVoiceSteps = new List<string> { "expense 500 chai on 01/12/2026", "expense 700 petrol on 01/12/2026" };
+        ctx.PendingVoiceFromPicture = true;
+        ctx.PendingVoiceParkedAt = DateTime.UtcNow.AddMinutes(-100);
+        session.ContextJson = ctx.ToJson();
+        session.State = OrderTrackerBot.Domain.Enums.ConversationState.AwaitingVoiceConfirmation;
+        await db.SaveChangesAsync();
+
+        await engine.HandleIncomingMessageAsync(Phone, "yes", default);
+
+        Assert.DoesNotContain(_sent, m => m.Contains("expire ho gayi") || m.Contains("naya kaam ho chuka"));
+    }
+
+    [Fact]
+    public async Task Yes_on_a_picture_list_replaced_by_a_newer_action_says_so_without_calling_it_an_order()
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = await OnboardAsync(db);
+        var session = db.Sessions.Single();
+        var sellerId = db.Sellers.Single().Id;
+        var ctx = SessionContextData.FromJson(session.ContextJson);
+        ctx.PendingVoiceSteps = new List<string> { "expense 500 chai on 01/12/2026" };
+        ctx.PendingVoiceFromPicture = true;
+        ctx.PendingVoiceParkedAt = DateTime.UtcNow.AddMinutes(-5);
+        ctx.PendingVoiceLogId = 0;
+        session.ContextJson = ctx.ToJson();
+        session.State = OrderTrackerBot.Domain.Enums.ConversationState.AwaitingVoiceConfirmation;
+        db.ActionLogs.Add(new OrderTrackerBot.Domain.Entities.ActionLog { SellerId = sellerId, ActionType = OrderTrackerBot.Domain.Enums.ActionType.OrderCreated, PayloadJson = "{}" });
+        await db.SaveChangesAsync();
+
+        await engine.HandleIncomingMessageAsync(Phone, "yes", default);
+
+        Assert.Contains(_sent, m => m.Contains("naya kaam shuru ho gaya") && m.Contains("tasveer"));
+        Assert.DoesNotContain(_sent, m => m.Contains("order badal chuka"));
+        Assert.Equal(OrderTrackerBot.Domain.Enums.ConversationState.Idle, db.Sessions.Single().State);
     }
 
     [Fact]
