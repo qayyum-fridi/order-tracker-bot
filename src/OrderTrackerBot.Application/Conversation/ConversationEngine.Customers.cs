@@ -112,22 +112,30 @@ public partial class ConversationEngine
         await OfferFieldsButtonAsync(seller, ctx, CustomFieldEntity.Customer, customer.Id, customer.Name, ct);
     }
 
-    private async Task<Customer?> FindCustomerAsync(Seller seller, SessionContextData ctx, string text, int? number, CancellationToken ct)
+    /// <summary>
+    /// The customer a name, phone or list number points at. One match is returned as before; several matches are returned as <c>Several</c> (name and phone are
+    /// shown to the seller to pick), never resolved to the lowest Id or the busiest customer. An exact name / phone wins over partial matches, as in ReferenceResolver.
+    /// </summary>
+    private async Task<(Customer? One, List<Customer> Several)> FindCustomerAsync(Seller seller, SessionContextData ctx, string text, int? number, CancellationToken ct)
     {
+        var none = new List<Customer>();
         if (number is { } n && ctx.LastListCustomerIds is { } ids && n >= 1 && n <= ids.Count)
-            return await SellerCustomers(seller).FirstOrDefaultAsync(c => c.Id == ids[n - 1], ct);
+            return (await SellerCustomers(seller).FirstOrDefaultAsync(c => c.Id == ids[n - 1], ct), none);
 
         var wanted = text.ToLower();
         var live = _db.Customers.Where(c => c.SellerId == seller.Id && c.DeletedAt == null);
-        // An exact name/phone wins; otherwise the partial match with the most active orders. Both are decided in SQL.
-        var id = await live.Where(c => c.Name.ToLower() == wanted || c.Phone == text)
-                     .OrderBy(c => c.Id).Select(c => (int?)c.Id).FirstOrDefaultAsync(ct)
-                 ?? await live.Where(c => c.Name.ToLower().Contains(wanted))
-                     .OrderByDescending(c => c.Orders.Count(o => o.Status != OrderStatus.Cancelled && o.Status != OrderStatus.Returned))
-                     .ThenBy(c => c.Id).Select(c => (int?)c.Id).FirstOrDefaultAsync(ct);
-        if (id is { } found) return await SellerCustomers(seller).FirstOrDefaultAsync(c => c.Id == found, ct);
-        return _features?.SemanticMatching == true ? await SemanticCustomerMatchAsync(seller, text, ct) : null;
+        var matches = await live.Where(c => c.Name.ToLower() == wanted || c.Phone == text).OrderBy(c => c.Id).Take(GuidedChoiceLimit).ToListAsync(ct);
+        if (matches.Count == 0)
+            matches = await live.Where(c => c.Name.ToLower().Contains(wanted))
+                .OrderByDescending(c => c.Orders.Count(o => o.Status != OrderStatus.Cancelled && o.Status != OrderStatus.Returned))
+                .ThenBy(c => c.Id).Take(GuidedChoiceLimit).ToListAsync(ct);
+        if (matches.Count > 1) return (null, matches);
+        if (matches.Count == 1) return (await SellerCustomers(seller).FirstOrDefaultAsync(c => c.Id == matches[0].Id, ct), none);
+        return (_features?.SemanticMatching == true ? await SemanticCustomerMatchAsync(seller, text, ct) : null, none);
     }
+
+    /// <summary>"Ali Raza · 0300…": the customer as a seller tells duplicates apart (name alone is not enough).</summary>
+    private static string CustomerChoiceLabel(Customer c) => string.IsNullOrWhiteSpace(c.Phone) ? c.Name : $"{c.Name} · {c.Phone}";
 
     // "remove customer list" / "delete all customers": a whole list is never deleted; say how to remove one customer instead.
     private static readonly HashSet<string> BulkCustomerWords = new(StringComparer.OrdinalIgnoreCase) { "list", "lists", "all", "sab", "customers", "customer", "saare", "sabhi" };
@@ -141,7 +149,15 @@ public partial class ConversationEngine
             return;
         }
 
-        var customer = await FindCustomerAsync(seller, ctx, cmd.Text!, cmd.Number, ct);
+        var (customer, several) = await FindCustomerAsync(seller, ctx, cmd.Text!, cmd.Number, ct);
+        if (several.Count > 1)
+        {
+            // The numbers answer "delete customer 2" (FindCustomerAsync reads them from this list); nothing is deleted until one is chosen.
+            ctx.LastListCustomerIds = several.Select(c => c.Id).ToList();
+            await ReplyAsync(seller, MessageTemplates.Get("customers.013", cmd.Text!.Trim(), several.Count,
+                string.Join("\n", several.Select((c, i) => $"{i + 1}. {CustomerChoiceLabel(c)}"))), ct);
+            return;
+        }
         if (customer is null)
         {
             await ReplyAsync(seller, MessageTemplates.Get("customers.003", cmd.Text), ct);

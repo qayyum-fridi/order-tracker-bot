@@ -35,7 +35,7 @@ public partial class ConversationEngine
             .Where(o => o.SellerId == seller.Id && o.PaymentStatus != PaymentStatus.Paid && o.Status != OrderStatus.Cancelled && o.Status != OrderStatus.Returned)
             .OrderByDescending(o => o.CreatedAt).ThenByDescending(o => o.Id).Take(GuidedChoiceLimit).ToListAsync(ct);
         var question = MessageTemplates.Get("order-notes.advance.which", Formatters.Money(amount));
-        var options = orders.Select(o => new ChoiceOption(OrderChoiceLabel(o), "#" + o.Id)).ToList();
+        var options = OrderChoiceOptions(orders);
         await SendChoicesAsync(seller.WhatsAppPhoneNumber, question, options, ct);
         return true;
     }
