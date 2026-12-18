@@ -195,6 +195,7 @@
   "data-lists.002": "📉 Losses ({0}):\n{1}\n\nTotal loss: {2}",
   "data-lists.003": "ℹ️ No wages recorded for {0}.",
   "data-lists.004": "👷 Wages ({0}):\n{1}\n\nTotal: {2}",
+  "customers.dup": "❓ There are {1} customers named \"{0}\":\n{2}\n\nWhich one? Write its number, like \"{3} 2\".",
   "customers.012": "⚠️ The whole customer list cannot be deleted at once.\n\n• To delete one customer: \"delete customer Sara\"\n• To see the list: \"customer list\"\n• To undo a list that was just imported, write \"undo\" right after the import.",
   "catalog-view.013": "\n\nType \"add product\" to add a new product, or send it directly: {0}\nTo change a product's details, type: edit product: {0}",
   "catalog-view.014": "🛍️ Your Product Catalog ({0}):\n{1}"

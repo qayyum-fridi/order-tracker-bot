@@ -10,5 +10,6 @@
   "customers.009": "🔍 \"{0}\" se koi customer nahi mila.",
   "customers.010": "🔍 {0} customer mila{1}:\n\n{2}\n\n\"customer {3}\" likh kar full detail dekhein.",
   "customers.011": " (partial match \"{0}\")",
+  "customers.dup": "❓ \"{0}\" naam ke {1} customers hain:\n{2}\n\nKaun sa? Number likhein, jaise \"{3} 2\".",
   "customers.012": "⚠️ Poori customer list ek saath delete nahi hoti.\n\n• Ek customer delete karne ke liye: \"delete customer Sara\"\n• List dekhne ke liye: \"customer list\"\n• Abhi import ki gayi list wapas karni ho to import ke foran baad \"undo\" likhein."
 }
