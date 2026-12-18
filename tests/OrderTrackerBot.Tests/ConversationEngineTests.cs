@@ -941,6 +941,8 @@ public class ConversationEngineTests : IDisposable
         var seller = db.Sellers.Single(s => s.WhatsAppPhoneNumber == Phone);
         var grocery = IndustryProfiles.ByKey("grocery");
         seller.BusinessType = grocery.Title;
+        // With saved products "menu catalog" lists them; the kind-specific examples are shown while the catalog is empty.
+        foreach (var product in db.Products.Where(p => p.SellerId == seller.Id)) product.IsActive = false;
         await db.SaveChangesAsync();
         var engine = CreateEngine(db);
 
