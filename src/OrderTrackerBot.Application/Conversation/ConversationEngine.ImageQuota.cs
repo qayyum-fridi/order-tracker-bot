@@ -17,11 +17,11 @@ public sealed class ImageQuotaOptions
     /// <summary>The seller is warned once a month when this share of the quota is used.</summary>
     public const int WarnPercent = 80;
 
-    public int Trial { get; set; } = 30;
-    public int Basic { get; set; } = 50;
-    public int Pro { get; set; } = 150;
+    public int Trial { get; set; } = 20;
+    public int Basic { get; set; } = 30;
+    public int Pro { get; set; } = 80;
     /// <summary>Sellers who are not billed (the free tier, or billing off).</summary>
-    public int Free { get; set; } = 50;
+    public int Free { get; set; } = 30;
 }
 
 // Monthly picture quota. Checked in the same place as the hourly cap, before the picture is downloaded, so a refused picture costs nothing.
