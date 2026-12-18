@@ -9,7 +9,8 @@ namespace OrderTrackerBot.Application.Conversation;
 /// the answer carried no usage; <paramref name="EstimatedUsd"/> is null when tokens or the model's configured rate are unknown.
 /// </summary>
 public sealed record AiApiCall(
-    string Endpoint, string? Model, int Ms, int StatusCode, int? PromptTokens, int? CompletionTokens, decimal? EstimatedUsd);
+    string Endpoint, string? Model, int Ms, int StatusCode, int? PromptTokens, int? CompletionTokens, decimal? EstimatedUsd,
+    string? MediaId = null, string? Kind = null);
 
 /// <summary>
 /// Stage 9. What one message did while it was handled: AI calls and time, questions asked back, the chosen action, the last stage and the
@@ -18,6 +19,23 @@ public sealed record AiApiCall(
 public sealed class ConversationTrace
 {
     private static readonly AsyncLocal<ConversationTrace?> Ambient = new();
+    private static readonly AsyncLocal<string?> AmbientAiKind = new();
+
+    /// <summary>
+    /// The picture call the current HTTP attempt belongs to: "read:&lt;kind&gt;", "analyze" or "understand". Null for a text or voice call.
+    /// Set by the call site with <see cref="TagAiKind"/>, read by the AI HTTP handler.
+    /// </summary>
+    public static string? CurrentAiKind => AmbientAiKind.Value;
+
+    /// <summary>Marks the AI calls made inside the scope as a picture call of this kind. Dispose to clear it.</summary>
+    public static IDisposable TagAiKind(string kind) => new KindScope(kind);
+
+    private sealed class KindScope : IDisposable
+    {
+        private readonly string? _previous;
+        public KindScope(string kind) { _previous = AmbientAiKind.Value; AmbientAiKind.Value = kind; }
+        public void Dispose() => AmbientAiKind.Value = _previous;
+    }
 
     /// <summary>
     /// The trace of the message being handled on this async flow, set by the worker. The AI HTTP handler records every attempt here, so
@@ -41,6 +59,10 @@ public sealed class ConversationTrace
     public int AiMs { get; private set; }
     public int ClarificationCount { get; private set; }
     public int? SellerId { get; private set; }
+    /// <summary>The WhatsApp media id of the picture this message is reading. The last picture downloaded for the message wins.</summary>
+    public string? MediaId { get; private set; }
+
+    public void SetMedia(string mediaId) => MediaId = mediaId.Length > 128 ? mediaId[..128] : mediaId;
 
     /// <summary>Every HTTP attempt to the AI provider during this message, retries and failures included.</summary>
     public IReadOnlyList<AiApiCall> ApiCalls { get { lock (_apiCalls) return _apiCalls.ToList(); } }
@@ -55,6 +77,7 @@ public sealed class ConversationTrace
     {
         TraceId = TraceId, SellerId = SellerId, CreatedAt = now, Endpoint = c.Endpoint, Model = c.Model, Ms = c.Ms, StatusCode = c.StatusCode,
         PromptTokens = c.PromptTokens, CompletionTokens = c.CompletionTokens, EstimatedUsd = c.EstimatedUsd,
+        MediaId = c.MediaId, Kind = c.Kind,
     }).ToList();
 
     /// <summary>Stage 9 phase 1 (voice): the planned steps and the conflicts ActionPlanner found. Action names, entity keys and effects only.</summary>

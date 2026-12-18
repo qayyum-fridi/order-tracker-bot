@@ -37,6 +37,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
 
     public Task<AiMessageAnalysis> AnalyzeImageAsync(AiAnalysisContext context, AiImageInput image, CancellationToken cancellationToken = default)
     {
+        using var picture = ConversationTrace.TagAiKind("analyze");
         var dataUrl = $"data:{image.MimeType};base64,{Convert.ToBase64String(image.Bytes)}";
         var content = new JsonArray
         {
@@ -784,6 +785,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
     /// <summary>A plain single-turn completion; null when AI is unavailable or fails (every caller has a non-AI fallback).</summary>
     public async Task<AiPictureReading?> ReadPictureAsync(string kind, AiImageInput image, CancellationToken cancellationToken = default)
     {
+        using var picture = ConversationTrace.TagAiKind("read:" + kind);
         var reading = await ReadPictureOnceAsync(kind, image, kind == "products" ? _options.ProductReadModel : null, cancellationToken);
         // The menu model can repeat rows until the answer is cut off, which leaves unreadable JSON. Such a read is tried once more on the default model.
         if (reading is null && kind == "products" && !string.Equals(_options.ProductReadModel, _options.Model, StringComparison.OrdinalIgnoreCase))

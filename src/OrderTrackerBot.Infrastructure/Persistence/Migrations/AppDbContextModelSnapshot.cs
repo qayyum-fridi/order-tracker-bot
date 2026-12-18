@@ -79,6 +79,14 @@ namespace OrderTrackerBot.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 8)
                         .HasColumnType("decimal(18,8)");
 
+                    b.Property<string>("Kind")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("MediaId")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
                     b.Property<string>("Model")
                         .HasMaxLength(60)
                         .HasColumnType("nvarchar(60)");
@@ -103,6 +111,8 @@ namespace OrderTrackerBot.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedAt");
+
+                    b.HasIndex("MediaId");
 
                     b.HasIndex("TraceId");
 
