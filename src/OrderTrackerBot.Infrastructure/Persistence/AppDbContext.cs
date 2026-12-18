@@ -148,8 +148,11 @@ public class AppDbContext : DbContext, IAppDbContext
             e.Property(c => c.Endpoint).HasMaxLength(60);
             e.Property(c => c.Model).HasMaxLength(60);
             e.Property(c => c.EstimatedUsd).HasPrecision(18, 8);
+            e.Property(c => c.MediaId).HasMaxLength(128);
+            e.Property(c => c.Kind).HasMaxLength(32);
             e.HasIndex(c => c.CreatedAt);
             e.HasIndex(c => c.TraceId);
+            e.HasIndex(c => c.MediaId);
         });
         modelBuilder.Entity<UnknownNumberWord>(e => { e.HasIndex(w => w.Word).IsUnique(); e.Property(w => w.Word).HasMaxLength(40); });
         modelBuilder.Entity<RouterDecision>(e =>

@@ -1477,6 +1477,7 @@ public partial class ConversationEngine
         }
 
         var media = _media is null ? null : await _media.DownloadAsync(mediaId, ct);
+        Trace.SetMedia(mediaId);
         if (media is null)
         {
             if (_media is null)

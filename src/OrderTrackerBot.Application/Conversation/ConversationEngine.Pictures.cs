@@ -152,6 +152,7 @@ public partial class ConversationEngine
                 break;
             }
             var media = _media is null ? null : await _media.DownloadAsync(id, ct);
+            Trace.SetMedia(id);
             if (media is not null && await PrepareImageAsync(seller, media.Value, askRetake: false, ct) is { } shrunk) media = shrunk;
             if (media is null) { failed++; continue; }
             if (kind == PictureLabels.Order)

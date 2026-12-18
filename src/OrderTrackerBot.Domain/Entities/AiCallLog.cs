@@ -22,4 +22,8 @@ public class AiCallLog
     public int? CompletionTokens { get; set; }
     /// <summary>Tokens × the configured rate for the model. An estimate, not the billed amount. Null when tokens or the model's rate are unknown.</summary>
     public decimal? EstimatedUsd { get; set; }
+    /// <summary>The WhatsApp media id of the picture this call read. Null for text and voice calls.</summary>
+    public string? MediaId { get; set; }
+    /// <summary>What a picture call did: "read:&lt;kind&gt;", "analyze" or "understand". Null for text and voice calls.</summary>
+    public string? Kind { get; set; }
 }
