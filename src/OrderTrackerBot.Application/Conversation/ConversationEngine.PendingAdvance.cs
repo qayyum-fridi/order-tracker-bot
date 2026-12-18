@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using OrderTrackerBot.Application.Templates;
 using OrderTrackerBot.Domain.Entities;
 using System.Text.RegularExpressions;
@@ -35,7 +35,8 @@ public partial class ConversationEngine
             .Where(o => o.SellerId == seller.Id && o.PaymentStatus != PaymentStatus.Paid && o.Status != OrderStatus.Cancelled && o.Status != OrderStatus.Returned)
             .OrderByDescending(o => o.CreatedAt).ThenByDescending(o => o.Id).Take(GuidedChoiceLimit).ToListAsync(ct);
         var question = MessageTemplates.Get("order-notes.advance.which", Formatters.Money(amount));
-        var options = orders.Select(o => new ChoiceOption(OrderChoiceLabel(o), "#" + o.Id)).ToList();
+        var withPhone = OrdersNeedPhone(orders);
+        var options = orders.Select(o => new ChoiceOption(OrderChoiceLabel(o, withPhone), "#" + o.Id)).ToList();
         await SendChoicesAsync(seller.WhatsAppPhoneNumber, question, options, ct);
         return true;
     }

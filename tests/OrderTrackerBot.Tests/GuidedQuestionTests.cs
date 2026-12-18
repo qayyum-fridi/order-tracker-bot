@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Moq;
 using OrderTrackerBot.Application.Abstractions;
 using OrderTrackerBot.Application.Ai;
@@ -124,6 +124,118 @@ public class GuidedQuestionTests : IDisposable
 
         Assert.Equal(OrderStatus.Shipped, await StatusOf(db, _aliRazaId));
         Assert.Equal(OrderStatus.Pending, await StatusOf(db, _aliHassanId));
+    }
+
+    private static async Task<(int First, int Second)> AddTwoUsmansAsync(AppDbContext db, bool orderForSecondOnly)
+    {
+        var sellerId = (await db.Sellers.SingleAsync()).Id;
+        var shirt = await db.Products.FirstAsync();
+        var a = new Customer { SellerId = sellerId, Name = "Usman", Phone = "03001111111" };
+        var b = new Customer { SellerId = sellerId, Name = "Usman", Phone = "03002222222" };
+        db.Customers.AddRange(a, b);
+        await db.SaveChangesAsync();
+        foreach (var c in orderForSecondOnly ? new[] { b } : new[] { a, b })
+        {
+            var order = new Order { SellerId = sellerId, CustomerId = c.Id, CreatedAt = DateTime.UtcNow, Subtotal = 1800, Total = 1800 };
+            order.Items.Add(new OrderItem { ProductId = shirt.Id, ProductNameSnapshot = "Shirt", UnitPrice = 1800, Quantity = 1 });
+            db.Orders.Add(order);
+        }
+        await db.SaveChangesAsync();
+        return (a.Id, b.Id);
+    }
+
+    [Fact]
+    public async Task CancelForTwoCustomersNamedUsman_AsksWhichCustomerFirst_NeverTakesTheOnlyOpenOrder()
+    {
+        var (db, say) = await ShopAsync();
+        using var _ = db;
+        var (first, second) = await AddTwoUsmansAsync(db, orderForSecondOnly: true);
+        _model["Usman ka order cancel karo"] = new TurnAction { Action = TurnAction.CancelOrder, CustomerName = "Usman" };
+
+        await say("Usman ka order cancel karo");
+
+        Assert.Contains(_sent, m => m.Contains("2 customer hain"));
+        Assert.Contains($"@{first}", _rowIds);
+        Assert.Contains($"@{second}", _rowIds);
+        Assert.Equal(OrderStatus.Pending, await StatusOf(db, second));   // not run, not even asked as an order question yet
+
+        await say($"@{second}");   // the seller names which Usman
+        await say("yes");
+
+        Assert.Equal(OrderStatus.Cancelled, await StatusOf(db, second));
+    }
+
+    [Fact]
+    public async Task PaymentForTwoCustomersNamedUsman_AsksWhichCustomer_AndThePickedOneIsPaid()
+    {
+        var (db, say) = await ShopAsync();
+        using var _ = db;
+        var (first, second) = await AddTwoUsmansAsync(db, orderForSecondOnly: false);
+        _model["Usman ne 500 diye"] = new TurnAction { Action = TurnAction.RecordPayment, CustomerName = "Usman", Amount = 500 };
+
+        await say("Usman ne 500 diye");
+        Assert.Contains(_sent, m => m.Contains("2 customer hain"));
+        Assert.Contains($"@{first}", _rowIds);
+        Assert.Contains($"@{second}", _rowIds);
+
+        await say($"@{first}");
+        await say("yes");
+
+        var paidFirst = await db.Orders.AsNoTracking().SingleAsync(o => o.CustomerId == first);
+        var paidSecond = await db.Orders.AsNoTracking().SingleAsync(o => o.CustomerId == second);
+        Assert.Equal(500m, paidFirst.AmountPaid);
+        Assert.Equal(0m, paidSecond.AmountPaid);
+    }
+
+    [Fact]
+    public async Task DeleteCustomerForTwoUsmans_ListsThemWithPhones_AndANumberPicksOne()
+    {
+        var (db, say) = await ShopAsync();
+        using var _ = db;
+        var (_, second) = await AddTwoUsmansAsync(db, orderForSecondOnly: false);
+
+        await say("delete customer Usman");
+
+        Assert.Contains(_sent, m => m.Contains("1. Usman (03001111111)") && m.Contains("2. Usman (03002222222)"));
+        Assert.Equal(ConversationState.Idle, (await db.Sessions.AsNoTracking().SingleAsync()).State);
+        Assert.False(await db.Customers.AnyAsync(c => c.DeletedAt != null));
+
+        await say("delete customer 2");
+
+        Assert.Equal(ConversationState.AwaitingDeleteCustomerConfirmation, (await db.Sessions.AsNoTracking().SingleAsync()).State);
+        Assert.Equal(second, SessionContextData.FromJson((await db.Sessions.AsNoTracking().SingleAsync()).ContextJson).DeleteCustomerId);
+    }
+
+    [Fact]
+    public async Task DeleteCustomerForAPartialNameOfTwoDifferentCustomers_ListsThemInsteadOfPickingTheBusier()
+    {
+        var (db, say) = await ShopAsync();
+        using var _ = db;
+
+        await say("delete customer Ali");
+
+        Assert.Contains(_sent, m => m.Contains("2 customers hain") && m.Contains("Ali Raza (03331112233)") && m.Contains("Ali Hassan (03451234567)"));
+        Assert.Equal(ConversationState.Idle, (await db.Sessions.AsNoTracking().SingleAsync()).State);
+    }
+
+    [Fact]
+    public async Task DeleteCustomerWithOneExactNameStillGoesStraightToTheConfirmation()
+    {
+        var (db, say) = await ShopAsync();
+        using var _ = db;
+
+        await say("delete customer Sara Khan");
+
+        Assert.Equal(ConversationState.AwaitingDeleteCustomerConfirmation, (await db.Sessions.AsNoTracking().SingleAsync()).State);
+    }
+
+    [Fact]
+    public void OrderListsShowPhonesOnlyWhenTwoCustomersShareAName()
+    {
+        Order Of(int id, int customerId, string name) => new() { Id = id, CustomerId = customerId, Customer = new Customer { Id = customerId, Name = name, Phone = "0300" + customerId } };
+
+        Assert.True(ConversationEngine.OrdersNeedPhone(new[] { Of(1, 10, "Usman"), Of(2, 11, "usman") }));
+        Assert.False(ConversationEngine.OrdersNeedPhone(new[] { Of(1, 10, "Usman"), Of(2, 10, "Usman"), Of(3, 12, "Sara") }));
     }
 
     [Fact]

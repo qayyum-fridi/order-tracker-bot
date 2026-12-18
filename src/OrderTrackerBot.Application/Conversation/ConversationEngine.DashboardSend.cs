@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using OrderTrackerBot.Application.Formatting;
 using OrderTrackerBot.Application.Templates;
@@ -95,12 +95,15 @@ public partial class ConversationEngine
             .Where(o => o.SellerId == seller.Id && o.CreatedAt >= startUtc && o.CreatedAt < endUtc)
             .Select(o => new { o.Status, o.Total }).ToListAsync(ct);
         var sales = orders.Where(o => o.Status != OrderStatus.Cancelled && o.Status != OrderStatus.Returned).ToList();
-        var revenue = sales.Sum(o => o.Total);
-        var average = sales.Count == 0 ? 0 : revenue / sales.Count;
+        var gross = sales.Sum(o => o.Total);
+        var average = sales.Count == 0 ? 0 : gross / sales.Count;   // the average order is of real orders; a counter return is not one
+        var counterReturns = await CounterReturnsInRangeAsync(seller, startUtc, endUtc, ct);
+        var revenue = gross - counterReturns.Amount;
 
         var text = MessageTemplates.Get("dashsend.report", start.ToString("dd MMM yyyy", CultureInfo.InvariantCulture),
             end.ToString("dd MMM yyyy", CultureInfo.InvariantCulture), sales.Count, Formatters.Money(revenue), Formatters.Money(average),
-            orders.Count(o => o.Status == OrderStatus.Cancelled), orders.Count(o => o.Status == OrderStatus.Returned));
+            orders.Count(o => o.Status == OrderStatus.Cancelled), orders.Count(o => o.Status == OrderStatus.Returned),
+            counterReturns.Count > 0 ? MessageTemplates.Get("dashsend.report.returns", counterReturns.Count, Formatters.Money(counterReturns.Amount)) : "");
         await _sender.SendTextMessageAsync(seller.WhatsAppPhoneNumber, text, ct);
         return new DashboardSendResult(true, "report-sent");
     }
