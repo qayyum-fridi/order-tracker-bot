@@ -155,7 +155,7 @@ public class DuplicateCustomerTests : IDisposable
         Assert.Equal(OrderStatus.Pending, await StatusOf(db, people[0].Id));
         Assert.Equal(OrderStatus.Pending, await StatusOf(db, people[1].Id));
 
-        await say("2");   // the second customer: only that customer's order is the one meant
+        await say($"@{people[1].Id}");   // tap Ali Hassan: only that customer's order is the one meant
         await say("yes");
 
         Assert.Equal(OrderStatus.Pending, await StatusOf(db, people[0].Id));
@@ -171,7 +171,7 @@ public class DuplicateCustomerTests : IDisposable
 
         await say("Ali Raza ka order cancel karo");
         Assert.Contains("03001111111", Assert.Single(_sent));
-        await say("1");
+        await say($"@{people[0].Id}");
         await say("yes");
 
         Assert.Equal(OrderStatus.Cancelled, await StatusOf(db, people[0].Id));

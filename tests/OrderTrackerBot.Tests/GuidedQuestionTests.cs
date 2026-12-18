@@ -103,27 +103,27 @@ public class GuidedQuestionTests : IDisposable
     }
 
     [Fact]
-    public async Task StatusForANameThatFitsTwoCustomers_ListsTheirOrders_AndTheTappedOneChanges()
+    public async Task StatusForANameThatFitsTwoCustomers_AsksWhichCustomer_ThenTheirOrderChanges()
     {
         var (db, say) = await ShopAsync();
         using var _ = db;
         _model["Ali wala parcel courier ko de diya"] = new TurnAction { Action = TurnAction.UpdateStatus, CustomerName = "Ali", Status = "shipped" };
-        var raza = await OrderOf(db, _aliRazaId);
-        var hassan = await OrderOf(db, _aliHassanId);
-        var sara = await OrderOf(db, _saraId);
 
         await say("Ali wala parcel courier ko de diya");
-        Assert.Contains(_sent, m => m.StartsWith("❓ Kis order ko"));
-        Assert.Contains($"#{raza}", _rowIds);
-        Assert.Contains($"#{hassan}", _rowIds);
-        Assert.DoesNotContain($"#{sara}", _rowIds);
+        // Two customers fit "Ali": they are asked about first, never mixed into one order list.
+        Assert.Contains(_sent, m => m.StartsWith("❓ \"Ali\" naam ke 2 customer"));
+        Assert.Contains($"@{_aliRazaId}", _rowIds);
+        Assert.Contains($"@{_aliHassanId}", _rowIds);
+        Assert.DoesNotContain($"@{_saraId}", _rowIds);
+        Assert.Equal(OrderStatus.Pending, await StatusOf(db, _aliRazaId));
 
-        await say($"#{raza}");   // the tapped row
+        await say($"@{_aliRazaId}");   // the tapped row; that customer has one order, so it is the one meant
         Assert.Equal(OrderStatus.Pending, await StatusOf(db, _aliRazaId));
         await say("yes");
 
         Assert.Equal(OrderStatus.Shipped, await StatusOf(db, _aliRazaId));
         Assert.Equal(OrderStatus.Pending, await StatusOf(db, _aliHassanId));
+        Assert.Equal(OrderStatus.Pending, await StatusOf(db, _saraId));
     }
 
     [Fact]
