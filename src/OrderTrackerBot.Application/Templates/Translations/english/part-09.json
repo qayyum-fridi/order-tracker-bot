@@ -139,6 +139,7 @@
   "voice-confirm.001": "⚠️ The order edit could not start (order not found?) — the remaining steps were not run. Try again with the order number.",
   "voice-confirm.expired": "⚠️ This request has expired because time passed. Please write it again or send a voice note.",
   "voice-confirm.002": "⚠️ That was an old statement; a newer action was done in the meantime. Nothing was run — say it again or send it in writing.",
+  "voice-confirm.041": "⚠️ {0} row(s) were skipped because their date is invalid, in the future, or older than {1} days:\n{2}\nType them separately, for example \"expense 500 chai on 28/11\".",
   "voice-confirm.003": "👍 Okay, nothing has changed.",
   "voice-confirm.004": "⚠️ An order draft is open right now, so these remaining steps did not run: {0}. They will run once the draft is saved or cancelled.",
   "voice-confirm.005": "⚠️ The remaining steps that change money or an order were not run, because an order draft is open. Send them again with YES.",

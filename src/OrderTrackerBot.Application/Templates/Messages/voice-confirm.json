@@ -4,6 +4,7 @@
   "voice-confirm.001": "⚠️ Order edit shuru nahi ho saka (order nahi mila?) — baqi steps nahi chalaye. Order number ke saath dobara koshish karein.",
   "voice-confirm.expired": "⚠️ Waqt guzarne ki wajah se yeh request expire ho gayi hai. Barae meherbani dobara likhein ya voice note bhejein.",
   "voice-confirm.002": "⚠️ Yeh purani baat thi, is dauran naya kaam ho chuka hai. Kuch nahi chalaya — dobara bolein ya likh kar bhejein.",
+  "voice-confirm.041": "⚠️ Yeh {0} row(s) chhor di gayin kyunke unki tareekh galat, aane wali ya {1} din se purani hai:\n{2}\nIn ko alag se likh kar bhejein, masalan \"expense 500 chai on 28/11\".",
   "voice-confirm.003": "👍 Theek hai, kuch nahi badla.",
   "voice-confirm.004": "⚠️ Order ka parchi abhi khula hai, is liye yeh baqi steps abhi nahi chale: {0}. Parchi Save ya Cancel karein to yeh chalenge.",
   "voice-confirm.005": "⚠️ Paise ya order badalne wale baqi steps abhi nahi chalaye, kyunki order ka parchi khula hai. Unhe YES ke saath dobara bhejein.",

@@ -289,7 +289,11 @@ public partial class ConversationEngine
     {
         if (_features.VoiceAck) await ReplyAsync(seller, MessageTemplates.Get("voice-confirm.037"), ct);
         var reading = await _ai.ReadPictureAsync(PictureLabels.Ledger, new AiImageInput(media.Bytes, media.MimeType, string.IsNullOrWhiteSpace(note) ? null : note), ct);
-        var rows = BuildLedgerSteps(reading, DateTime.UtcNow);
+        var skipped = new List<string>();
+        var rows = BuildLedgerSteps(reading, DateTime.UtcNow, skipped);
+        // A row left out for its date is named, never dropped silently.
+        if (skipped.Count > 0)
+            await ReplyAsync(seller, MessageTemplates.Get("voice-confirm.041", skipped.Count, ExpenseDates.MaxDaysBack, string.Join("\n", skipped.Take(8).Select(x => "• " + x))), ct);
         var steps = new List<string>();
         var doubtful = new HashSet<string>();
         foreach (var (step, isDoubtful) in rows)
@@ -325,7 +329,7 @@ public partial class ConversationEngine
     /// A row with a blank date cell takes the page's header date, or today (marked) when the page shows none. A row without a readable amount,
     /// or whose own written date is impossible, is left out.
     /// </summary>
-    internal static List<(string Step, bool Doubtful)> BuildLedgerSteps(AiPictureReading? reading, DateTime utcNow)
+    internal static List<(string Step, bool Doubtful)> BuildLedgerSteps(AiPictureReading? reading, DateTime utcNow, List<string>? skipped = null)
     {
         var steps = new List<(string, bool)>();
         var pageHasDate = ExpenseDates.TryResolve(reading?.PageDate, utcNow, out var pageDay);
@@ -337,7 +341,11 @@ public partial class ConversationEngine
             var day = pageDay;
             var assumedToday = false;
             if (string.IsNullOrWhiteSpace(entry.Date)) assumedToday = !pageHasDate;
-            else if (!ExpenseDates.TryResolve(entry.Date, utcNow, out day)) continue;
+            else if (!ExpenseDates.TryResolve(entry.Date, utcNow, out day))
+            {
+                skipped?.Add($"{amount.ToString("0.##", CultureInfo.InvariantCulture)} {CleanPictureText(entry.Note, 40)} ({entry.Date.Trim()[..Math.Min(entry.Date.Trim().Length, 20)]})".Replace("  ", " "));
+                continue;
+            }
             var step = $"expense {amount.ToString("0.##", CultureInfo.InvariantCulture)} {(guessed.Contains(LedgerNote(entry.Note)) ? "" : LedgerNote(entry.Note))} on {day:dd/MM/yyyy}".Replace("  ", " ");
             if (CommandParser.TryParse(step) is not { Kind: CommandKind.Expense, Text2: not null }) continue;
             steps.Add((step, assumedToday || entry.Confidence is < DoubtfulConfidence));

@@ -7,6 +7,8 @@ using Moq;
 using OrderTrackerBot.Application.Abstractions;
 using OrderTrackerBot.Application.Ai;
 using OrderTrackerBot.Application.Conversation;
+using OrderTrackerBot.Domain.Entities;
+using OrderTrackerBot.Domain.Enums;
 using OrderTrackerBot.Infrastructure.Ai;
 using OrderTrackerBot.Infrastructure.Persistence;
 using OrderTrackerBot.Tests.Confirmation;
@@ -377,6 +379,147 @@ public class RoznamchaTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "🧾 Order mein", default);
 
         Assert.Equal(new[] { "📒 Roznamcha", "💸 Kharcha" }, Assert.Single(_buttons));
+    }
+
+    // ---- confirmation window, superseded Save, skipped rows, report parity ----
+
+    private static string Dmy(DateTime d) => d.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Sends a register photo and taps Roznamcha: the rows now wait behind "✅ Save".</summary>
+    private async Task<ConversationEngine> ParkRegisterAsync(AppDbContext db, AiPictureReading reading)
+    {
+        _ai.Setup(a => a.ReadPictureAsync("ledger", It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>())).ReturnsAsync(reading);
+        var engine = await OnboardAsync(db);
+        await engine.HandleImageMessageAsync(Phone, "page-1", null, default);
+        await engine.HandleIncomingMessageAsync(Phone, "📒 Roznamcha", default);
+        Assert.Equal("✅ Save", _buttons[^1][0]);
+        _sent.Clear();
+        return engine;
+    }
+
+    private static async Task AgeParkedListAsync(AppDbContext db, TimeSpan age)
+    {
+        var session = await db.Sessions.FirstAsync();
+        var ctx = SessionContextData.FromJson(session.ContextJson);
+        ctx.PendingVoiceParkedAt = DateTime.UtcNow - age;
+        session.ContextJson = ctx.ToJson();
+        await db.SaveChangesAsync();
+    }
+
+    private static AiPictureReading TwoRows(DateTime day) => new() { PageDate = Dmy(day), Entries = { Kharch(40, "chai"), Kharch(130, "bijli") } };
+
+    [Fact]
+    public async Task Ledger_save_still_works_36_minutes_later()
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = await ParkRegisterAsync(db, TwoRows(SellerClockToday()));
+        await AgeParkedListAsync(db, TimeSpan.FromMinutes(36));
+
+        await engine.HandleIncomingMessageAsync(Phone, "✅ Save", default);
+
+        Assert.Equal(new[] { 40m, 130m }, (await db.Expenses.Select(e => e.Amount).ToListAsync()).OrderBy(a => a));
+    }
+
+    [Fact]
+    public async Task Ledger_save_after_the_window_saves_nothing_and_says_it_timed_out()
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = await ParkRegisterAsync(db, TwoRows(SellerClockToday()));
+        await AgeParkedListAsync(db, TimeSpan.FromHours(2) + TimeSpan.FromMinutes(1));
+
+        await engine.HandleIncomingMessageAsync(Phone, "✅ Save", default);
+
+        Assert.Equal(0, await db.Expenses.CountAsync());
+        Assert.Contains(_sent, m => m.Contains("expire ho gayi hai") && m.Contains("dobara bhejein"));
+        Assert.DoesNotContain(_sent, m => m.Contains("order badal"));
+        Assert.Equal(ConversationState.Idle, (await db.Sessions.AsNoTracking().FirstAsync()).State);
+    }
+
+    [Fact]
+    public async Task Ledger_save_after_a_newer_entry_says_it_was_superseded_not_that_an_order_changed()
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = await ParkRegisterAsync(db, TwoRows(SellerClockToday()));
+        var seller = await db.Sellers.FirstAsync();
+        db.ActionLogs.Add(new ActionLog { SellerId = seller.Id, ActionType = ActionType.ExpenseAdded, PayloadJson = "{}" });
+        await db.SaveChangesAsync();
+
+        await engine.HandleIncomingMessageAsync(Phone, "✅ Save", default);
+
+        Assert.Equal(0, await db.Expenses.CountAsync());
+        Assert.Contains(_sent, m => m.Contains("naya kaam shuru ho gaya") && m.Contains("tasveer dobara bhejein"));
+        Assert.DoesNotContain(_sent, m => m.Contains("order badal"));
+    }
+
+    [Fact]
+    public void Rows_skipped_for_their_date_are_returned_with_the_reason_data()
+    {
+        var reading = new AiPictureReading
+        {
+            PageDate = "30/11/2026",
+            Entries = { Kharch(40, "chai", "31/02"), Kharch(50, "safai", "18/12/2026"), Kharch(60, "purani", "01/01/2025"), Kharch(130, "bijli", "30/11/2026") }
+        };
+        var skipped = new List<string>();
+
+        var steps = ConversationEngine.BuildLedgerSteps(reading, Now, skipped);
+
+        Assert.Equal("expense 130 bijli on 30/11/2026", Assert.Single(steps).Step);
+        Assert.Equal(new[] { "40 chai (31/02)", "50 safai (18/12/2026)", "60 purani (01/01/2025)" }, skipped);
+    }
+
+    [Fact]
+    public async Task A_register_row_with_an_unusable_date_is_named_in_a_warning_before_the_save_list()
+    {
+        var reading = TwoRows(SellerClockToday());
+        reading.Entries.Add(Kharch(75, "safai", "31/02"));
+        using var db = _dbFactory.CreateContext();
+        _ai.Setup(a => a.ReadPictureAsync("ledger", It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>())).ReturnsAsync(reading);
+        var engine = await OnboardAsync(db);
+        await engine.HandleImageMessageAsync(Phone, "page-1", null, default);
+        _sent.Clear();
+
+        await engine.HandleIncomingMessageAsync(Phone, "📒 Roznamcha", default);
+
+        var warning = Assert.Single(_sent, m => m.Contains("chhor di gayin"));
+        Assert.Contains("75 safai (31/02)", warning);
+        Assert.Contains(_sent, m => m.Contains("expense 130 bijli on"));
+    }
+
+    [Fact]
+    public async Task Register_rows_text_expenses_and_the_daily_summary_and_monthly_net_agree()
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = await ParkRegisterAsync(db, TwoRows(SellerClockToday()));
+        await engine.HandleIncomingMessageAsync(Phone, "✅ Save", default);
+        await engine.HandleIncomingMessageAsync(Phone, "expense 200 rent", default);
+        _sent.Clear();
+
+        await engine.HandleIncomingMessageAsync(Phone, "aaj ka hisaab", default);
+        Assert.Contains(_sent, m => m.Contains("Kharcha: Rs.370 (3 entries"));
+        _sent.Clear();
+
+        await engine.HandleIncomingMessageAsync(Phone, "monthly net", default);
+        Assert.Contains(_sent, m => m.Contains("Kharcha: Rs.370 (3)"));
+    }
+
+    [Fact]
+    public async Task A_register_dated_last_month_is_stored_on_its_own_day_and_reported_in_that_month()
+    {
+        var day = new DateTime(SellerClockToday().Year, SellerClockToday().Month, 1).AddDays(-16);   // the middle of last month, Pakistan time
+        using var db = _dbFactory.CreateContext();
+        var engine = await ParkRegisterAsync(db, TwoRows(day));
+
+        await engine.HandleIncomingMessageAsync(Phone, "✅ Save", default);
+
+        var saved = await db.Expenses.AsNoTracking().ToListAsync();
+        Assert.Equal(2, saved.Count);
+        Assert.All(saved, e => Assert.Equal(day.AddHours(7), e.CreatedAt));   // noon Pakistan time, not today
+        _sent.Clear();
+        await engine.HandleIncomingMessageAsync(Phone, "last month net", default);
+        Assert.Contains(_sent, m => m.Contains("pichla maah") && m.Contains("Kharcha: Rs.170 (2)"));
+        _sent.Clear();
+        await engine.HandleIncomingMessageAsync(Phone, "monthly net", default);
+        Assert.DoesNotContain(_sent, m => m.Contains("Rs.170"));
     }
 
     private static DateTime SellerClockToday() => DateTime.UtcNow.AddHours(5).Date;
