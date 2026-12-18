@@ -2440,7 +2440,7 @@ public class MockupFeatureTests : IDisposable
         await voice.HandleAudioMessageAsync(Phone, "voice-ctx");
         var session = await db.Sessions.FirstAsync();
         var ctx = SessionContextData.FromJson(session.ContextJson);
-        ctx.PendingVoiceParkedAt = DateTime.UtcNow.AddHours(-1);
+        ctx.PendingVoiceParkedAt = DateTime.UtcNow.AddHours(-3);
         session.ContextJson = ctx.ToJson();
         await db.SaveChangesAsync();
         await voice.HandleIncomingMessageAsync(Phone, "haan", default);
