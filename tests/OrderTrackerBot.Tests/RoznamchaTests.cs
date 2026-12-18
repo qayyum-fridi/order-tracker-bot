@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -85,16 +85,18 @@ public class RoznamchaTests : IDisposable
         Assert.Empty(ConversationEngine.BuildLedgerSteps(reading, Now));
     }
 
+    private static readonly string[] Notes = { "chai", "petrol", "kiraya", "bijli", "maal" };
+
     [Fact]
     public void Money_in_rows_never_become_expenses_and_do_not_use_up_the_row_cap()
     {
         var reading = new AiPictureReading { PageDate = "30/11/26" };
         reading.Entries.AddRange(Enumerable.Range(1, 15).Select(i => Aamdan(1000 + i, "suit")));
-        reading.Entries.AddRange(Enumerable.Range(1, 15).Select(i => Kharch(i, "chai")));
+        reading.Entries.AddRange(Enumerable.Range(1, 15).Select(i => Kharch(i, Notes[i % Notes.Length])));
 
         var steps = ConversationEngine.BuildLedgerSteps(reading, Now);
 
-        Assert.Equal(Enumerable.Range(1, 15).Select(i => $"expense {i} chai on 30/11/2026"), steps.Select(s => s.Step));
+        Assert.Equal(Enumerable.Range(1, 15).Select(i => $"expense {i} {Notes[i % Notes.Length]} on 30/11/2026"), steps.Select(s => s.Step));
     }
 
     [Theory]
@@ -445,7 +447,7 @@ public class RoznamchaTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "✅ Save", default);
 
         Assert.Equal(0, await db.Expenses.CountAsync());
-        Assert.Contains(_sent, m => m.Contains("naya record") && m.Contains("cancel kar di gayi"));
+        Assert.Contains(_sent, m => m.Contains("naya kaam shuru ho gaya") && m.Contains("tasveer dobara bhejein"));
         Assert.DoesNotContain(_sent, m => m.Contains("order badal"));
     }
 

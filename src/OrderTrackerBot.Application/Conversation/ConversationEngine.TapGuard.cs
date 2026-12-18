@@ -61,7 +61,16 @@ public partial class ConversationEngine
             && !await TryAcceptTapAsync(phone, seller, text, tapPromptId, ct))
             return;
 
-        var before = seller?.Session is { } open ? QuestionKey(open.State, SessionContextData.FromJson(open.ContextJson)) : null;
+        if (tapPromptId is not null && seller?.Session is { } tapped && SessionContextData.IsReadable(tapped.ContextJson)
+            && SessionContextData.FromJson(tapped.ContextJson) is { PendingPicturePromptId: { } asking } waiting && asking != tapPromptId)
+        {
+            ForgetPictures(waiting);
+            await PersistAsync(tapped, waiting, ct);
+        }
+
+        var openCtx = seller?.Session is { } opened ? SessionContextData.FromJson(opened.ContextJson) : null;
+        var before = openCtx is null ? null : QuestionKey(seller!.Session!.State, openCtx);
+        var pictureBefore = openCtx is null ? null : PictureWaitKey(openCtx);
         var scope = PromptScope.Begin(phone);
         _turn.Scope = scope;
         try
@@ -78,6 +87,12 @@ public partial class ConversationEngine
         if (seller?.Session is not { } session || !SessionContextData.IsReadable(session.ContextJson)) return;
         var ctx = SessionContextData.FromJson(session.ContextJson);
         var after = QuestionKey(session.State, ctx);
+        if (PictureWaitKey(ctx) is { } pictureAfter && pictureAfter != pictureBefore)
+        {
+            ctx.PendingPicturePromptId = scope.Id;
+            session.ContextJson = ctx.ToJson();
+            await _db.SaveChangesAsync(ct);
+        }
         if (scope.SentAnswers)
         {
             ctx.ActivePromptId = scope.Id;
@@ -145,6 +160,22 @@ public partial class ConversationEngine
         await _sender.SendTextMessageAsync(phone, MessageTemplates.Get(messageKey), ct);
         await _db.SaveChangesAsync(ct);
     }
+
+    /// <summary>
+    /// A tap normally arrives as the label the engine wrote; one that arrives as its displayed title ("✅ Yes", "🔹 Silk Suit Rs.8500") is put back
+    /// to that label, for the labels matched by exact text.
+    /// </summary>
+    private static string UndecorateTap(Seller seller, string rawMessage)
+    {
+        var match = DecoratedTitle.Match((rawMessage ?? "").Trim());
+        if (!match.Success) return rawMessage ?? "";
+        var label = match.Groups["label"].Value;
+        if (YesNoButtons.Contains(label)) return label;
+        return seller.Session is { } session && SessionContextData.FromJson(session.ContextJson).ProductSuggestions?.Any(s => s.Title == label) == true
+            ? label : rawMessage!;
+    }
+
+    private static readonly Regex DecoratedTitle = new(@"^(?:✅|❌|🔹|📦|🛍️)\s+(?<label>.+)$", RegexOptions.Compiled);
 
     /// <summary>What the bot is waiting on. When this changes, buttons sent for the earlier question no longer answer anything.</summary>
     private static string QuestionKey(ConversationState state, SessionContextData ctx) =>

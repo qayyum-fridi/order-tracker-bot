@@ -91,6 +91,8 @@ public sealed class AiMessageAnalysis
     public bool IsAmbiguousItemGrouping { get; init; }
     /// <summary>True when a picture is a handwritten / printed ledger, cash-book or daily accounts page (many unrelated dated rows, income and expense columns), not one customer's order or a receipt.</summary>
     public bool LooksLikeLedger { get; init; }
+    /// <summary>How many separate line-item rows the reader counted on a picture it flagged as a ledger; null when it gave no count.</summary>
+    public int? LedgerRows { get; init; }
     public string? ClarificationQuestion { get; init; }
     public List<string> ClarificationOptions { get; init; } = new();
 }

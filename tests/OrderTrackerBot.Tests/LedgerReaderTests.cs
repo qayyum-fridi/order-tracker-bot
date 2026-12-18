@@ -1,4 +1,4 @@
-using OrderTrackerBot.Application.Ai;
+﻿using OrderTrackerBot.Application.Ai;
 using OrderTrackerBot.Application.Conversation;
 using OrderTrackerBot.Application.Templates;
 using Xunit;
@@ -13,6 +13,26 @@ public class LedgerReaderTests
 
     private static AiLedgerEntry Row(string? date, decimal? amount, string? note, double? confidence = 0.9) =>
         new() { Date = date, Amount = amount, Note = note, Confidence = confidence };
+
+    [Fact]
+    public void Illegible_or_generic_notes_are_left_blank_not_saved_as_names()
+    {
+        var reading = new AiPictureReading { Entries = { Row("30/11", 80, "[غیر واضح]"), Row("30/11", 90, "آئٹم"), Row("30/11", 100, "آئل") } };
+
+        var steps = ConversationEngine.BuildLedgerSteps(reading, Now).Select(s => s.Step).ToList();
+
+        Assert.Equal(new[] { "expense 80 on 30/11/2026", "expense 90 on 30/11/2026", "expense 100 آئل on 30/11/2026" }, steps);
+    }
+
+    [Fact]
+    public void One_guessed_word_repeated_across_unclear_lines_is_dropped_but_amounts_stay()
+    {
+        var reading = new AiPictureReading { Entries = { Row("30/11", 100, "پینٹ"), Row("30/11", 250, "پینٹ"), Row("30/11", 75, "پینٹ"), Row("30/11", 400, "پینٹ"), Row("30/11", 60, "chai") } };
+
+        var steps = ConversationEngine.BuildLedgerSteps(reading, Now).Select(s => s.Step).ToList();
+
+        Assert.Equal(new[] { "expense 100 on 30/11/2026", "expense 250 on 30/11/2026", "expense 75 on 30/11/2026", "expense 400 on 30/11/2026", "expense 60 chai on 30/11/2026" }, steps);
+    }
 
     [Fact]
     public void Each_row_becomes_a_dated_expense_command_that_parses()
