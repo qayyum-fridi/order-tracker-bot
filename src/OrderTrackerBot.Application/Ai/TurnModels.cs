@@ -128,6 +128,9 @@ public sealed class TurnAction
 
     public string Action { get; init; } = HelpOrChat;
 
+    /// <summary>register_page: how many separate line-item rows the page shows; null when the model gave no count.</summary>
+    public int? LedgerRows { get; init; }
+
     /// <summary>How sure the model is that <see cref="Action"/> is what the seller means, 0 to 10. Null = not given (older answers, scripted tests): the action is trusted as before.</summary>
     public int? Score { get; init; }
 

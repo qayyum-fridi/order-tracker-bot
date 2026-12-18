@@ -36,6 +36,20 @@ public partial class ConversationEngine
         _ => MessageTemplates.Get("midflow.field.name"),
     };
 
+    /// <summary>The same for the text given to the model, in English. Never the internal field name: a model repeats what it is shown.</summary>
+    private static string MissingFieldForModel(string? field) => field switch
+    {
+        "Address" => "the buyer's address",
+        "NewProductPrice" => "the price of a new product",
+        "MappedProductName" => "which catalog product is meant",
+        "ProductChoice" => "whether the unknown product is new or one of the catalog products offered",
+        "VariantChoice" => "which size or colour of the product",
+        "PriceChoice" => "which price to use",
+        "DeliveryChoice" => "which delivery charge to use",
+        "CustomerMatch" => "whether the buyer is an existing customer",
+        _ => "the buyer's name or phone",
+    };
+
     internal static string GuidanceFor(ConversationState state, SessionContextData ctx, Seller? seller = null) => state switch
     {
         // Only a seller who has not finished setup is told to type "start"; a set-up seller is never sent back to it.

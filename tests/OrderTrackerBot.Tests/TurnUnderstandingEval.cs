@@ -229,6 +229,7 @@ public partial class TurnUnderstandingEval
         // not the shop, or not built yet
         new("assalam o alaikum kya haal hai", new[] { TurnAction.HelpOrChat }),
         new("mausam kaisa hai aaj", new[] { TurnAction.HelpOrChat, TurnAction.OutOfScope }),
+        new("bijli ka bill 3500 bhar diya, number nahi hai", new[] { TurnAction.RecordExpense }, a => a.Amount == 3500),
         new("petrol ka 500 kharcha likh lo", new[] { TurnAction.RecordExpense }, a => a.Amount == 500),
         new("ek shirt", new[] { Clarify, Order }),
         // catalog wording: close to, not the same as, the tips on the builder page. Same action, same data, nothing invented.
