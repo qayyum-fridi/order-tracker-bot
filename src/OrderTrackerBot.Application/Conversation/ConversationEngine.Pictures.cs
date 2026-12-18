@@ -285,7 +285,7 @@ public partial class ConversationEngine
             if (string.IsNullOrWhiteSpace(entry.Date)) assumedToday = !pageHasDate;
             else if (!ExpenseDates.TryResolve(entry.Date, utcNow, out day))
             {
-                skipped?.Add($"{amount.ToString("0.##", CultureInfo.InvariantCulture)} {CleanPictureText(entry.Note, 40)} ({CleanPictureText(entry.Date, 20)})".Replace("  ", " "));
+                skipped?.Add($"{amount.ToString("0.##", CultureInfo.InvariantCulture)} {CleanPictureText(entry.Note, 40)} ({entry.Date!.Trim()[..Math.Min(entry.Date.Trim().Length, 20)]})".Replace("  ", " "));
                 continue;
             }
             var step = $"expense {amount.ToString("0.##", CultureInfo.InvariantCulture)} {CleanPictureText(entry.Note, 40)} on {day:dd/MM/yyyy}".Replace("  ", " ");

@@ -139,7 +139,7 @@ public class GuidedPendingActionTests : IDisposable
         _model["ek order cancel karna hai"] = new TurnAction { Action = TurnAction.CancelOrder };
 
         await say("ek order cancel karna hai");
-        _clock.Now += TimeSpan.FromMinutes(11);
+        _clock.Now += TimeSpan.FromMinutes(31);
         _sent.Clear();
         await say("2");
 
