@@ -392,7 +392,7 @@ public partial class ConversationEngine
         if (ctx.GuidedTurn is not { } turn) return false;
         // A value question has no options: its reply is the value itself (HandleGuidedValueAsync).
         var valueQuestion = ctx.ClarificationOptions is null or { Count: 0 };
-        var pick = valueQuestion ? null : MatchGuidedOption(ctx.ClarificationOptions!, message);
+        var pick = valueQuestion ? null : MatchGuidedOption(ctx.ClarificationOptions!, message) ?? VariantReplyPick(ctx.ClarificationOptions!, message);
         var pendingId = ctx.PendingActionId;
 
         ctx.GuidedTurn = null;

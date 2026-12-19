@@ -82,9 +82,12 @@ public partial class ConversationEngine
         // A pasted block that is command syntax (a bulk product list) or a customer table is read by code; other text on several lines is for the model.
         if (text.Contains('\n') && (CommandParser.TryParse(message) is not null || LooksLikePastedCustomerTable(message))) return true;
         // "edit" is what the Edit button sends.
-        return text.Length == 0 || text.Equals("edit", StringComparison.OrdinalIgnoreCase) || IsDraftSyntax(text) || IsTapLabel(text) || CommandParser.IsAffirmative(text) || CommandParser.IsNegative(text)
+        return text.Length == 0 || text.Equals("edit", StringComparison.OrdinalIgnoreCase) || GuidedTapToken.IsMatch(text) || IsDraftSyntax(text) || IsTapLabel(text) || CommandParser.IsAffirmative(text) || CommandParser.IsNegative(text)
                || CommandParser.IsAcknowledgement(text) || CancelWords.Contains(text) || JustANumber.IsMatch(text);
     }
+
+    /// <summary>The value a guided-question row sends back: "#12" / "@5" / "%7" / "~9" (variant match) or "~new". Never free text for the interpreter.</summary>
+    private static readonly System.Text.RegularExpressions.Regex GuidedTapToken = new(@"^[#@%~](?:\d{1,9}|new)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
 
     private static bool IsTapLabel(string text) =>
         Array.IndexOf(ConfirmButtonLabels, text) >= 0 || text is ClashFinishTap or ClashCompleteTap or ClashDiscardTap or CancelDraftTap or KeepDraftTap or SkipDetailTap
