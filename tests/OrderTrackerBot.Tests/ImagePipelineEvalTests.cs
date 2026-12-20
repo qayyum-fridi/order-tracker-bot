@@ -1,5 +1,4 @@
 using OrderTrackerBot.Application.Abstractions;
-using OrderTrackerBot.Application.Conversation;
 using OrderTrackerBot.Application.Vision;
 using OrderTrackerBot.Infrastructure.Ai;
 using OrderTrackerBot.Infrastructure.Media;
@@ -229,38 +228,4 @@ public class ImagePipelineEvalTests
     }
 
     private static int CountOf(string text, string needle) => text.Split(needle).Length - 1;
-}
-
-public class SheetPreviewWiringTests
-{
-    private const string MixedSheet = """
-    {"document_types":["ledger_income_expense","customer_list"],"page_date":null,"sections":[],
-     "orders":[{"section":null,"row":1,"customer_name":"Ayesha","phone":"0300-1234567","city":null,"items":[{"name":"suit","qty":"1","unit_price":"1200","total":"1200"}],"total_amount":null,"advance_paid":null,"balance_due":null,"status":null,"date":null,"confidence":0.9}],
-     "customers":[{"section":null,"row":1,"name":"Sana","phone":"0321 9876543","city":"Lhr","address":null,"opening_balance":null,"confidence":0.9}],
-     "products":[{"section":null,"row":1,"name":"Lawn Suit","selling_price":"3500","cost_price":"2400","alt_price":null,"stock":null,"category":null,"size":null,"color":null,"confidence":0.9}],
-     "ledger_entries":[{"section":null,"row":1,"entry_type":"expense","description":"bijli bill","primary_amount":"1,200/-","secondary_amount":null,"date":null,"confidence":0.9},
-                       {"section":null,"row":2,"entry_type":"income","description":"wasooli","primary_amount":"500","secondary_amount":null,"date":null,"confidence":0.9}]}
-    """;
-
-    [Fact]
-    public void Sheet_rows_become_typed_commands_and_orders_and_income_are_previewed_only()
-    {
-        var sheet = ConversationEngine.PlanSheetSteps(DocumentReadContract.Parse(MixedSheet)!, Array.Empty<ExistingProduct>());
-
-        Assert.NotNull(sheet);
-        var steps = string.Join("\n", sheet!.Value.Steps);
-        Assert.Contains("customer add Sana, Lahore, 03219876543", steps);
-        Assert.Contains("Lawn Suit - 3500, cost 2400", steps);
-        Assert.Contains("expense 1200 bijli bill", steps);
-        Assert.DoesNotContain("wasooli", steps);
-        Assert.Contains("orders 1, income 1", sheet.Value.Preview);
-        Assert.Contains(DocumentPreviewBuilder.SaveLabel, sheet.Value.Preview);
-    }
-
-    [Fact]
-    public void Sheet_with_nothing_savable_is_not_parked()
-    {
-        const string json = """{"document_types":["unknown"],"page_date":null,"sections":[],"customers":[],"products":[],"orders":[],"ledger_entries":[]}""";
-        Assert.Null(ConversationEngine.PlanSheetSteps(DocumentReadContract.Parse(json)!, Array.Empty<ExistingProduct>()));
-    }
 }

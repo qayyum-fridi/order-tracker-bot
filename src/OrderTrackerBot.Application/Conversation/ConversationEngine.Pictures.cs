@@ -430,7 +430,7 @@ public partial class ConversationEngine
     }
 
     /// <summary>Parks the commands read from pictures behind one YES (joining those already waiting from earlier pictures), or says what could not be read.</summary>
-    private async Task ParkPictureStepsAsync(Seller seller, ConversationSession session, SessionContextData ctx, string kind, List<string> steps, int failed, CancellationToken ct, HashSet<string>? doubtful = null, string? previewText = null)
+    private async Task ParkPictureStepsAsync(Seller seller, ConversationSession session, SessionContextData ctx, string kind, List<string> steps, int failed, CancellationToken ct, HashSet<string>? doubtful = null)
     {
         if (steps.Count == 0)
         {
@@ -461,7 +461,7 @@ public partial class ConversationEngine
         var marked = false;
         if (kind == PictureLabels.Ledger) (shown, marked) = LedgerListText(all, doubtful ?? new HashSet<string>(), DateTime.UtcNow);
         if (kind == PictureLabels.Products) (shown, marked) = await MarkProductLinesAsync(seller, shown, doubtful ?? new HashSet<string>(), ct);
-        var text = previewText ?? MessageTemplates.Get("media.002", MessageTemplates.Get("voice-confirm.021", kind, shown));
+        var text = MessageTemplates.Get("media.002", MessageTemplates.Get("voice-confirm.021", kind, shown));
         if (failed > 0) text = MessageTemplates.Get("voice-confirm.027", failed) + "\n" + text;
         // What the reports need for an exact result, said where the seller is already looking at the products.
         if (kind == PictureLabels.Products) text += "\n\n" + MessageTemplates.Get("voice-confirm.035", Industry(seller).CostLine, Industry(seller).MainName);

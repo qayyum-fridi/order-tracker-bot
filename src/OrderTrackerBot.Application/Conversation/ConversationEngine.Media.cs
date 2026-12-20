@@ -1650,10 +1650,7 @@ public partial class ConversationEngine
                 await ParkPictureStepsAsync(seller, session, ctx, PictureLabels.Products, new List<string> { priceListStep }, 0, ct,
                     DoubtfulPictureLines(PictureLabels.Products, priceListReading));
             }
-            else if (!sellerSaidOrder && CanParkPictureSteps(session, ctx) && await TrySheetPreviewAsync(seller, session, ctx, fromPhoneNumber, media.Value, ct))
-            {
-                // A generic sheet (customers, priced products, expense rows) is previewed and saved on YES.
-            }
+            else if (await TryDocumentPreviewAsync(seller, session, ctx, fromPhoneNumber, new AiImageInput(media.Value.Bytes, media.Value.MimeType, caption), ct)) { }
             else
             {
                 // Ask what the picture is, with taps, instead of a "samajh nahi aaya". A tap is the type word, and the picture

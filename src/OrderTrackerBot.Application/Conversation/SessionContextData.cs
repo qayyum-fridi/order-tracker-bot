@@ -346,6 +346,8 @@ public sealed class SessionContextData
     public string? PendingImportFileName { get; set; }
     /// <summary>The state the upload arrived in (a mid-onboarding seller goes back there after YES/NO).</summary>
     public ConversationState? ImportReturnState { get; set; }
+    /// <summary>The document read (JSON) behind a photo preview, awaiting YES / NO. Consolidated again on YES.</summary>
+    public string? PendingDocumentJson { get; set; }
 
     public List<int>? LastListOrderIds { get; set; }
     /// <summary>Order ids offered by the last "Paid karein" picker and the list number of the first; "1 3" / "sab" typed next marks several paid.</summary>
