@@ -1435,7 +1435,39 @@ public partial class ConversationEngine
         return core;
     }
 
-    public async Task HandleImageMessageAsync(string fromPhoneNumber, string mediaId, string? caption, CancellationToken ct = default, DateTime? sentAtUtc = null)
+    /// <summary>How long a photo stays re-readable from a reply to it; an older one gets a request to send it again.</summary>
+    private static readonly TimeSpan RecentPhotoWindow = TimeSpan.FromDays(14);
+    private const int MaxRecentPhotos = 50;
+
+    /// <summary>Keeps the photo under the WhatsApp message id it came in, newest last, so a later reply quoting that message can find it.</summary>
+    private void RememberPhoto(SessionContextData ctx, string messageId, string mediaId)
+    {
+        var now = _clock.GetUtcNow().UtcDateTime;
+        var kept = (ctx.RecentPhotos ?? new List<RecentPhoto>())
+            .Where(p => p.MessageId != messageId && now - p.At <= RecentPhotoWindow).ToList();
+        kept.Add(new RecentPhoto(messageId, mediaId, now));
+        ctx.RecentPhotos = kept.TakeLast(MaxRecentPhotos).ToList();
+    }
+
+    /// <summary>
+    /// A text reply quoting a photo this seller sent: the photo is read again, with the reply as its note ("try again", "ye wala").
+    /// A quoted photo that is too old is answered with a request to send it again. Returns false when the quoted message is not a kept photo.
+    /// </summary>
+    private async Task<bool> TryRereadQuotedPhotoAsync(Seller seller, string fromPhoneNumber, string quotedMessageId, string text, CancellationToken ct)
+    {
+        var ctx = SessionContextData.FromJson(seller.Session!.ContextJson);
+        if (ctx.RecentPhotos?.LastOrDefault(p => p.MessageId == quotedMessageId) is not { } photo) return false;
+        if (_clock.GetUtcNow().UtcDateTime - photo.At > RecentPhotoWindow)
+        {
+            await ReplyAsync(seller, MessageTemplates.Get("media.013"), ct);
+            return true;
+        }
+        await HandleImageMessageAsync(fromPhoneNumber, photo.MediaId, null, ct, retryNote: text);
+        return true;
+    }
+
+    public async Task HandleImageMessageAsync(string fromPhoneNumber, string mediaId, string? caption, CancellationToken ct = default, DateTime? sentAtUtc = null,
+        string? messageId = null, string? retryNote = null)
     {
         _sentAtUtc = sentAtUtc;
         _db.MessageLogs.Add(new MessageLog { Phone = fromPhoneNumber, Direction = "inbound", RawText = $"[image {mediaId}] {caption}" });
@@ -1444,6 +1476,8 @@ public partial class ConversationEngine
         if (await TryBlockInactiveSellerAsync(seller, ct)) return;
         var session = seller.Session!;
         var ctx = SessionContextData.FromJson(session.ContextJson);
+        // A new photo is kept under its message id (a re-read from a reply is not a new photo, so it is not kept again).
+        if (messageId is not null && retryNote is null) RememberPhoto(ctx, messageId, mediaId);
         // A photo sent after "photo customers" (etc.) is read as that kind, when it has no caption of its own.
         caption = PhotoCaptionFor(ctx, caption);
         // "photo orders" was tapped just before: this photo is an order screenshot. One choice covers one photo.
@@ -1489,7 +1523,8 @@ public partial class ConversationEngine
                 if (!CommandParser.TryParseBrandingCaption(caption, out _)) RefundUsage(fromPhoneNumber, MediaKind.Image);
                 if (_issues is not null)
                     await _issues.ReportAsync(Abstractions.IssueCodes.ScreenshotFailed, fromPhoneNumber, "image download failed", null, ct);
-                await ReplyAsync(seller, MessageTemplates.Get("media.010"), ct);
+                // A photo read again from a reply: the seller must send it again, not just retry.
+                await ReplyAsync(seller, MessageTemplates.Get(retryNote is null ? "media.010" : "media.013"), ct);
             }
             await PersistAsync(session, ctx, ct);
             return;
@@ -1571,8 +1606,8 @@ public partial class ConversationEngine
 
         // Features:ModelFirst: the picture is read by the one understanding call first. When its action is not one of the core jobs, the picture reader below answers.
         if (_features.ModelFirst is "shadow" or "on"
-            && await TryModelFirstAsync(seller, session, ctx, caption ?? "", ct,
-                image: new AiImageInput(media.Value.Bytes, media.Value.MimeType, caption), fromScreenshot: true, mediaId: mediaId))
+            && await TryModelFirstAsync(seller, session, ctx, caption ?? retryNote ?? "", ct,
+                image: new AiImageInput(media.Value.Bytes, media.Value.MimeType, caption ?? retryNote), fromScreenshot: true, mediaId: mediaId))
         {
             ForgetAnsweredPictures(ctx, mediaId);
             await PersistAsync(session, ctx, ct);
@@ -1580,7 +1615,7 @@ public partial class ConversationEngine
         }
 
         var catalog = await LoadCatalogAsync(seller, ct);
-        var analysis = await _ai.AnalyzeImageAsync(AiContext(seller, catalog), new AiImageInput(media.Value.Bytes, media.Value.MimeType, caption), ct);
+        var analysis = await _ai.AnalyzeImageAsync(AiContext(seller, catalog), new AiImageInput(media.Value.Bytes, media.Value.MimeType, caption ?? retryNote), ct);
 
         if (analysis.Receipt is { Amount: > 0 } receipt)
             await StartReceiptMatchAsync(seller, session, ctx, receipt, ct);
