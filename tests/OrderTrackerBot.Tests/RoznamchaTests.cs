@@ -66,7 +66,7 @@ public class RoznamchaTests : IDisposable
     [Theory]
     [InlineData(null)]
     [InlineData("31/02/26")]
-    public void No_usable_date_anywhere_is_today_in_pakistan_and_marked(string? pageDate)
+    public void No_usable_date_anywhere_is_today_in_pakistan_and_not_marked_per_row(string? pageDate)
     {
         var lateUtc = new DateTime(2026, 12, 17, 20, 0, 0, DateTimeKind.Utc);   // already 18 December in Pakistan
         var reading = new AiPictureReading { PageDate = pageDate, Entries = { Kharch(40, "chai") } };
@@ -74,7 +74,8 @@ public class RoznamchaTests : IDisposable
         var step = Assert.Single(ConversationEngine.BuildLedgerSteps(reading, lateUtc));
 
         Assert.Equal("expense 40 chai on 18/12/2026", step.Step);
-        Assert.True(step.Doubtful);
+        // The list states the date once at the top; it does not mark every row.
+        Assert.False(step.Doubtful);
     }
 
     [Fact]
@@ -213,13 +214,13 @@ public class RoznamchaTests : IDisposable
         Assert.Contains("lawn suit", income);
         Assert.Contains("dupatta", income);
         Assert.Contains("save nahi", income);
-        var preview = Assert.Single(_sent, m => m.Contains("expense 130 bijli on " + day));
+        var preview = Assert.Single(_sent, m => m.Contains("Tarikh: " + day) && m.Contains("bijli") && m.Contains("Rs.130"));
         Assert.Equal(2, preview.Split("expense 40 chai on " + day).Length - 1);
         Assert.DoesNotContain("lawn suit", preview);
-        Assert.Equal("✅ Save", Assert.Single(_buttons)[0]);
+        Assert.Equal("✅ Haan, save karein", Assert.Single(_buttons)[0]);
         Assert.Equal(0, await db.Expenses.CountAsync());
 
-        await engine.HandleIncomingMessageAsync(Phone, "✅ Save", default);
+        await engine.HandleIncomingMessageAsync(Phone, "✅ Haan, save karein", default);
 
         Assert.Equal(new[] { 40m, 40m, 130m }, (await db.Expenses.Select(e => e.Amount).ToListAsync()).OrderBy(a => a));
     }
@@ -237,7 +238,7 @@ public class RoznamchaTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "💸 Kharcha", default);
 
         _ai.Verify(a => a.ReadPictureAsync("expense", It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()), Times.Never);
-        Assert.Contains(_sent, m => m.Contains("expense 130 bijli"));
+        Assert.Contains(_sent, m => m.Contains("bijli"));
         Assert.DoesNotContain(_sent, m => m.Contains("Aamdan"));
     }
 
@@ -333,7 +334,7 @@ public class RoznamchaTests : IDisposable
         _ai.Verify(a => a.ReadPictureAsync("ledger", It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()), Times.Once);
         turn.Verify(t => t.UnderstandAsync(It.IsAny<TurnContext>(), It.IsAny<string>(), null, It.IsAny<CancellationToken>()), Times.Never);
         Assert.Contains(_sent, m => m.Contains("lawn suit"));
-        Assert.Contains(_sent, m => m.Contains("expense 130 bijli"));
+        Assert.Contains(_sent, m => m.Contains("bijli"));
         Assert.DoesNotContain(_sent, m => m.Contains("dukaan ka hisaab rakhta"));
     }
 
@@ -350,7 +351,7 @@ public class RoznamchaTests : IDisposable
         _ai.Verify(a => a.ReadPictureAsync("ledger", It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()), Times.Once);
         _ai.Verify(a => a.ReadPictureAsync("expense", It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()), Times.Never);
         turn.Verify(t => t.UnderstandAsync(It.IsAny<TurnContext>(), It.IsAny<string>(), null, It.IsAny<CancellationToken>()), Times.Never);
-        Assert.Contains(_sent, m => m.Contains("expense 130 bijli"));
+        Assert.Contains(_sent, m => m.Contains("bijli"));
         Assert.DoesNotContain(_sent, m => m.Contains("lawn suit"));
     }
 
@@ -385,14 +386,14 @@ public class RoznamchaTests : IDisposable
 
     private static string Dmy(DateTime d) => d.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
 
-    /// <summary>Sends a register photo and taps Roznamcha: the rows now wait behind "✅ Save".</summary>
+    /// <summary>Sends a register photo and taps Roznamcha: the rows now wait behind "✅ Haan, save karein".</summary>
     private async Task<ConversationEngine> ParkRegisterAsync(AppDbContext db, AiPictureReading reading)
     {
         _ai.Setup(a => a.ReadPictureAsync("ledger", It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>())).ReturnsAsync(reading);
         var engine = await OnboardAsync(db);
         await engine.HandleImageMessageAsync(Phone, "page-1", null, default);
         await engine.HandleIncomingMessageAsync(Phone, "📒 Roznamcha", default);
-        Assert.Equal("✅ Save", _buttons[^1][0]);
+        Assert.Equal("✅ Haan, save karein", _buttons[^1][0]);
         _sent.Clear();
         return engine;
     }
@@ -415,7 +416,7 @@ public class RoznamchaTests : IDisposable
         var engine = await ParkRegisterAsync(db, TwoRows(SellerClockToday()));
         await AgeParkedListAsync(db, TimeSpan.FromMinutes(36));
 
-        await engine.HandleIncomingMessageAsync(Phone, "✅ Save", default);
+        await engine.HandleIncomingMessageAsync(Phone, "✅ Haan, save karein", default);
 
         Assert.Equal(new[] { 40m, 130m }, (await db.Expenses.Select(e => e.Amount).ToListAsync()).OrderBy(a => a));
     }
@@ -427,7 +428,7 @@ public class RoznamchaTests : IDisposable
         var engine = await ParkRegisterAsync(db, TwoRows(SellerClockToday()));
         await AgeParkedListAsync(db, TimeSpan.FromHours(2) + TimeSpan.FromMinutes(1));
 
-        await engine.HandleIncomingMessageAsync(Phone, "✅ Save", default);
+        await engine.HandleIncomingMessageAsync(Phone, "✅ Haan, save karein", default);
 
         Assert.Equal(0, await db.Expenses.CountAsync());
         Assert.Contains(_sent, m => m.Contains("expire ho gayi hai") && m.Contains("dobara bhejein"));
@@ -444,7 +445,7 @@ public class RoznamchaTests : IDisposable
         db.ActionLogs.Add(new ActionLog { SellerId = seller.Id, ActionType = ActionType.ExpenseAdded, PayloadJson = "{}" });
         await db.SaveChangesAsync();
 
-        await engine.HandleIncomingMessageAsync(Phone, "✅ Save", default);
+        await engine.HandleIncomingMessageAsync(Phone, "✅ Haan, save karein", default);
 
         Assert.Equal(0, await db.Expenses.CountAsync());
         Assert.Contains(_sent, m => m.Contains("naya kaam shuru ho gaya") && m.Contains("tasveer dobara bhejein"));
@@ -482,7 +483,7 @@ public class RoznamchaTests : IDisposable
 
         var warning = Assert.Single(_sent, m => m.Contains("chhor di gayin"));
         Assert.Contains("75 safai (31/02)", warning);
-        Assert.Contains(_sent, m => m.Contains("expense 130 bijli on"));
+        Assert.Contains(_sent, m => m.Contains("Rs.130") && m.Contains("bijli"));
     }
 
     [Fact]
@@ -490,7 +491,7 @@ public class RoznamchaTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         var engine = await ParkRegisterAsync(db, TwoRows(SellerClockToday()));
-        await engine.HandleIncomingMessageAsync(Phone, "✅ Save", default);
+        await engine.HandleIncomingMessageAsync(Phone, "✅ Haan, save karein", default);
         await engine.HandleIncomingMessageAsync(Phone, "expense 200 rent", default);
         _sent.Clear();
 
@@ -509,7 +510,7 @@ public class RoznamchaTests : IDisposable
         using var db = _dbFactory.CreateContext();
         var engine = await ParkRegisterAsync(db, TwoRows(day));
 
-        await engine.HandleIncomingMessageAsync(Phone, "✅ Save", default);
+        await engine.HandleIncomingMessageAsync(Phone, "✅ Haan, save karein", default);
 
         var saved = await db.Expenses.AsNoTracking().ToListAsync();
         Assert.Equal(2, saved.Count);
