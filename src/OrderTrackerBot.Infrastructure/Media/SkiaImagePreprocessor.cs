@@ -4,8 +4,9 @@ using SkiaSharp;
 namespace OrderTrackerBot.Infrastructure.Media;
 
 /// <summary>
-/// SkiaSharp pre-check: long side capped at <see cref="MaxSide"/> and re-encoded as JPEG (quality <see cref="JpegQuality"/>), then a Laplacian-variance sharpness
-/// and mean-brightness check on a small grey copy. Only a clear failure is rejected; a picture that cannot be decoded goes on unchanged for the model to try.
+/// SkiaSharp pre-check: the EXIF orientation is applied (a phone photo taken sideways is stood upright), the long side is capped at <see cref="MaxSide"/>
+/// and the picture is re-encoded as JPEG (quality <see cref="JpegQuality"/>). Then a Laplacian-variance sharpness and mean-brightness check on a small grey copy.
+/// Only a clear failure is rejected; a picture that cannot be decoded goes on unchanged for the model to try.
 /// </summary>
 public sealed class SkiaImagePreprocessor : IImagePreprocessor
 {
@@ -19,30 +20,74 @@ public sealed class SkiaImagePreprocessor : IImagePreprocessor
 
     public PreparedImage Prepare(byte[] bytes, string mimeType)
     {
-        SKBitmap? source;
-        try { source = SKBitmap.Decode(bytes); }
+        SKBitmap? decoded;
+        var origin = OriginOf(bytes);
+        try { decoded = SKBitmap.Decode(bytes); }
         catch { return new PreparedImage(bytes, mimeType, ImageProblem.None); }
-        if (source is null || source.Width < 2 || source.Height < 2) return new PreparedImage(bytes, mimeType, ImageProblem.None);
-
-        using (source)
+        if (decoded is null || decoded.Width < 2 || decoded.Height < 2)
         {
-            var problem = Check(source);
-            if (problem != ImageProblem.None) return new PreparedImage(bytes, mimeType, problem);
-
-            var longSide = Math.Max(source.Width, source.Height);
-            var oversized = longSide > MaxSide;
-            if (!oversized && bytes.Length <= 800_000) return new PreparedImage(bytes, mimeType, ImageProblem.None);
-
-            var scale = oversized ? (double)MaxSide / longSide : 1d;
-            var info = new SKImageInfo(Math.Max(1, (int)Math.Round(source.Width * scale)), Math.Max(1, (int)Math.Round(source.Height * scale)), SKColorType.Rgba8888, SKAlphaType.Opaque);
-            using var resized = oversized ? source.Resize(info, SKFilterQuality.Medium) : source.Copy();
-            if (resized is null) return new PreparedImage(bytes, mimeType, ImageProblem.None);
-            using var image = SKImage.FromBitmap(resized);
-            using var data = image.Encode(SKEncodedImageFormat.Jpeg, JpegQuality);
-            return data is null || data.Size >= bytes.Length && !oversized
-                ? new PreparedImage(bytes, mimeType, ImageProblem.None)
-                : new PreparedImage(data.ToArray(), "image/jpeg", ImageProblem.None);
+            decoded?.Dispose();
+            return new PreparedImage(bytes, mimeType, ImageProblem.None);
         }
+
+        using var raw = decoded;
+        var rotated = origin is not (SKEncodedOrigin.Default or SKEncodedOrigin.TopLeft);
+        using var upright = rotated ? Orient(raw, origin) : null;
+        var source = upright ?? raw;
+
+        var problem = Check(source);
+        if (problem != ImageProblem.None) return new PreparedImage(bytes, mimeType, problem);
+
+        var longSide = Math.Max(source.Width, source.Height);
+        var oversized = longSide > MaxSide;
+        if (!oversized && !rotated && bytes.Length <= 800_000) return new PreparedImage(bytes, mimeType, ImageProblem.None);
+
+        var scale = oversized ? (double)MaxSide / longSide : 1d;
+        var info = new SKImageInfo(Math.Max(1, (int)Math.Round(source.Width * scale)), Math.Max(1, (int)Math.Round(source.Height * scale)), SKColorType.Rgba8888, SKAlphaType.Opaque);
+        using var resized = oversized ? source.Resize(info, SKFilterQuality.Medium) : source.Copy();
+        if (resized is null) return new PreparedImage(bytes, mimeType, ImageProblem.None);
+        using var image = SKImage.FromBitmap(resized);
+        using var data = image.Encode(SKEncodedImageFormat.Jpeg, JpegQuality);
+        return data is null || data.Size >= bytes.Length && !oversized && !rotated
+            ? new PreparedImage(bytes, mimeType, ImageProblem.None)
+            : new PreparedImage(data.ToArray(), "image/jpeg", ImageProblem.None);
+    }
+
+    /// <summary>EXIF orientation as the codec reports it; Default when the picture carries none or cannot be read.</summary>
+    private static SKEncodedOrigin OriginOf(byte[] bytes)
+    {
+        try
+        {
+            using var data = SKData.CreateCopy(bytes);
+            using var codec = SKCodec.Create(data);
+            return codec?.EncodedOrigin ?? SKEncodedOrigin.Default;
+        }
+        catch { return SKEncodedOrigin.Default; }
+    }
+
+    /// <summary>Returns a new bitmap with the EXIF orientation applied (the source is left alone). Exposed for tests.</summary>
+    internal static SKBitmap Orient(SKBitmap src, SKEncodedOrigin origin)
+    {
+        var w = src.Width;
+        var h = src.Height;
+        var swap = origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
+        // Affine map from source pixel (x, y) to output pixel: x' = scaleX*x + skewX*y + transX, y' = skewY*x + scaleY*y + transY.
+        var m = origin switch
+        {
+            SKEncodedOrigin.TopRight => new SKMatrix(-1, 0, w, 0, 1, 0, 0, 0, 1),
+            SKEncodedOrigin.BottomRight => new SKMatrix(-1, 0, w, 0, -1, h, 0, 0, 1),
+            SKEncodedOrigin.BottomLeft => new SKMatrix(1, 0, 0, 0, -1, h, 0, 0, 1),
+            SKEncodedOrigin.LeftTop => new SKMatrix(0, 1, 0, 1, 0, 0, 0, 0, 1),
+            SKEncodedOrigin.RightTop => new SKMatrix(0, -1, h, 1, 0, 0, 0, 0, 1),
+            SKEncodedOrigin.RightBottom => new SKMatrix(0, -1, h, -1, 0, w, 0, 0, 1),
+            SKEncodedOrigin.LeftBottom => new SKMatrix(0, 1, 0, -1, 0, w, 0, 0, 1),
+            _ => SKMatrix.Identity
+        };
+        var dst = new SKBitmap(swap ? h : w, swap ? w : h, src.ColorType, src.AlphaType);
+        using var canvas = new SKCanvas(dst);
+        canvas.SetMatrix(m);
+        canvas.DrawBitmap(src, 0, 0);
+        return dst;
     }
 
     private static ImageProblem Check(SKBitmap source)

@@ -21,7 +21,9 @@ public static class DocumentPreviewBuilder
             var total = plan.Orders.Select(o => o.Total).Where(t => t is not null).Sum(t => t!.Value);
             sb.AppendLine($"📦 Orders: {plan.Orders.Count} ({items} items) — {Money(total)}");
             foreach (var o in plan.Orders)
-                sb.AppendLine($"   • {o.CustomerName ?? o.Phone} — {o.Items.Count} item(s) — {Money(o.Total)}");
+                sb.AppendLine($"   • {o.CustomerName ?? o.Phone} — {o.Items.Count} item(s) — {Money(o.Total)}"
+                    + (o.AdvancePaid is null ? "" : $" — adv {Money(o.AdvancePaid)}")
+                    + (o.Balance is null ? "" : $" — baqi {Money(o.Balance)}"));
         }
 
         if (plan.Customers.Count > 0)
@@ -37,7 +39,8 @@ public static class DocumentPreviewBuilder
             sb.AppendLine($"🏷️ Products: {plan.Products.Count}{(updates > 0 ? $" ({updates} update)" : "")}");
             foreach (var p in plan.Products)
             {
-                var price = p.SellingPrice is null ? "price ?" : Money(p.SellingPrice);
+                var price = p.SellingPrice is not null ? Money(p.SellingPrice)
+                    : p.PriceOptions.Count == 2 ? $"price ? ({p.PriceOptions[0]:0.##} ya {p.PriceOptions[1]:0.##})" : "price ?";
                 var mark = p.IsUpdate ? $" (update: {Money(p.ExistingPrice)} → {Money(p.SellingPrice)})" : "";
                 sb.AppendLine($"   • {p.Name} — {price}{mark}");
             }

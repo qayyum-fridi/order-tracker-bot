@@ -21,10 +21,15 @@ public static class DocumentReadContract
         "3. Margin noise is NOT a row: totals, running balances, carried-forward lines, side-margin sums, crossed-out lines, page numbers and circled reference numbers. Never output them as entities.\n" +
         "STAGE 2 - rows, each bound to its section and its row number (1 = top row of that section). A value belongs only to the row it sits on; never move a value up or down a row. " +
         "Use null for anything not visible; never guess, never repeat one value for several rows.\n" +
-        "- orders: one entry per customer; several items under one name are one order with several items. customer_name, phone, city, items [name, qty, unit_price, total], status, date.\n" +
+        "- orders: one entry per customer; several items under one name (even on consecutive rows) are one order with several items. customer_name, phone, city, items [name, qty, unit_price, total], total_amount (printed total, or null), advance_paid (ایڈوانس / وصول, or null), balance_due (بقایا, or null), status, date.\n" +
         "- customers: name, phone, city, address, opening_balance.\n" +
         "- products: name, selling_price, cost_price, alt_price (a second, unlabelled price on the same row), stock, category, size, color.\n" +
-        "- ledger_entries: entry_type \"income\" or \"expense\", description, primary_amount (the main amount of the row), secondary_amount (a second number on the same row, or null), date.\n" +
+        "- ledger_entries: entry_type \"income\" or \"expense\" (آمدن / فروخت / وصولی = income; خرچ / ادائیگی / بل = expense; if unclear, use \"unknown\"), description, primary_amount (the main amount of the row), secondary_amount (a second number on the same row, or null), date.\n" +
+        "PHOTO CONDITIONS: the photo may be sideways, upside down, angled, two open pages, or a WhatsApp screenshot with a status bar or keyboard; read the rows as they run on the paper and ignore phone UI. A cut-off edge row is read only where its text is fully visible; never complete a cut-off word.\n" +
+        "HUMAN EDITS: a crossed-out or scribbled-out row is not a row: skip it. An overwritten number is read as its final corrected value. An arrow or line from one item to another belongs to the row it points to; never copy one value to two rows.\n" +
+        "MIXED SCRIPTS: one row can mix Urdu labels, Roman Urdu quantities and English headers; read each cell as written.\n" +
+        "AMOUNTS: keep shorthand as printed (\"2.5k\", \"3 x 450 = 1350\", \"1,250/-\"); never compute or strip them yourself. A digit you cannot read clearly is \"[ghair wazeh]\" with confidence below 0.5, never a guess.\n" +
+        "PHONES AND CITIES: copy phones as printed (0300-1234567 and +92 300 1234567 are both fine). Copy the city as written; an address may contain it.\n" +
         "Amounts: copy the digits exactly as printed, as text: \"40/-\", \"۱۲۰/-\", \"Rs 1,550\". Do not compute or strip anything; Urdu or Eastern digits are fine. Phones as printed.\n" +
         "Text: keep Urdu script and handwritten labels as read. If a word is unreadable write \"[ghair wazeh]\" as its value and give that row confidence below 0.5.\n" +
         "Extract every row from top to bottom across all sections and pages; never stop halfway down a dense page. confidence is 0 to 1 per row.\n" +
@@ -53,7 +58,8 @@ public static class DocumentReadContract
             ["orders"] = ArrayOf(Row(new JsonObject
             {
                 ["customer_name"] = NullableString(), ["phone"] = NullableString(), ["city"] = NullableString(),
-                ["items"] = new JsonObject { ["type"] = "array", ["items"] = item }, ["status"] = NullableString(), ["date"] = NullableString()
+                ["items"] = new JsonObject { ["type"] = "array", ["items"] = item }, ["status"] = NullableString(), ["date"] = NullableString(),
+                ["total_amount"] = NullableString(), ["advance_paid"] = NullableString(), ["balance_due"] = NullableString()
             })),
             ["customers"] = ArrayOf(Row(new JsonObject
             {
@@ -97,6 +103,7 @@ public static class DocumentReadContract
                 reading.Orders.Add(Fill(o, new AiDocumentOrder
                 {
                     CustomerName = Str(o, "customer_name"), Phone = Str(o, "phone"), City = Str(o, "city"), Status = Str(o, "status"), Date = Str(o, "date"),
+                    TotalAmount = Str(o, "total_amount"), AdvancePaid = Str(o, "advance_paid"), BalanceDue = Str(o, "balance_due"),
                     Items = Items(o, "items").Select(i => new AiDocumentItem { Name = Str(i, "name"), Qty = Str(i, "qty"), UnitPrice = Str(i, "unit_price"), Total = Str(i, "total") }).ToList()
                 }));
             foreach (var c in Items(root, "customers"))
