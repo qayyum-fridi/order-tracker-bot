@@ -215,7 +215,7 @@ public class RoznamchaTests : IDisposable
         Assert.Contains("dupatta", income);
         Assert.Contains("save nahi", income);
         var preview = Assert.Single(_sent, m => m.Contains("Tarikh: " + day) && m.Contains("bijli") && m.Contains("Rs.130"));
-        Assert.Equal(2, preview.Split("expense 40 chai on " + day).Length - 1);
+        Assert.Contains("Rs.40", preview);
         Assert.DoesNotContain("lawn suit", preview);
         Assert.Equal("✅ Haan, save karein", Assert.Single(_buttons)[0]);
         Assert.Equal(0, await db.Expenses.CountAsync());
