@@ -71,7 +71,7 @@ public class LedgerFlowTests : IDisposable
         Assert.Equal(productsBefore, await db.Products.CountAsync());
         Assert.Equal(0, await db.Expenses.CountAsync());                             // shown, not saved
         Assert.Contains(_sent, m => m.Contains("hisaab ka register"));               // says what it saw
-        Assert.Contains(_sent, m => m.Contains("YES") && m.Contains("expense 120 Dairy") && m.Contains("expense 50 Sweets"));
+        Assert.Contains(_sent, m => m.Contains("YES") && m.Contains("Dairy") && m.Contains("Rs.120") && m.Contains("Sweets") && m.Contains("Rs.50"));
         Assert.DoesNotContain(_sent, m => m.Contains("kuch save nahi kiya"));        // no failure message first
 
         _sent.Clear();
@@ -105,7 +105,7 @@ public class LedgerFlowTests : IDisposable
         _sent.Clear();
         await engine.HandleIncomingMessageAsync(Phone, "ledger", default);
         Assert.Equal(0, await db.Expenses.CountAsync());
-        Assert.Contains(_sent, m => m.Contains("YES") && m.Contains("expense 120 Dairy"));
+        Assert.Contains(_sent, m => m.Contains("YES") && m.Contains("Dairy") && m.Contains("Rs.120"));
 
         await engine.HandleIncomingMessageAsync(Phone, "yes", default);
         Assert.Equal(2, await db.Expenses.CountAsync());

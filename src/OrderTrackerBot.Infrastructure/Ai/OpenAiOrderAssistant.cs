@@ -793,6 +793,24 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
         return reading;
     }
 
+    /// <summary>Generic document read: layout first, then row-bound entities. Sent at high detail so dense handwriting stays legible.</summary>
+    public async Task<AiDocumentReading?> ReadDocumentAsync(AiImageInput image, CancellationToken cancellationToken = default)
+    {
+        using var picture = ConversationTrace.TagAiKind("read:document");
+        var dataUrl = $"data:{image.MimeType};base64,{Convert.ToBase64String(image.Bytes)}";
+        var content = new JsonArray
+        {
+            new JsonObject { ["type"] = "text", ["text"] = string.IsNullOrWhiteSpace(image.Caption) ? "Read this document." : $"The seller's own words about it: {image.Caption}" },
+            new JsonObject { ["type"] = "image_url", ["image_url"] = new JsonObject { ["url"] = dataUrl, ["detail"] = "high" } }
+        };
+        var json = await CompleteTextAsync(DocumentReadContract.SystemPrompt, "", 0, "document reading", cancellationToken,
+            maxTokens: DocumentMaxTokens, userContent: content, jsonSchema: (DocumentReadContract.SchemaName, DocumentReadContract.Schema()));
+        return json is null ? null : DocumentReadContract.Parse(json);
+    }
+
+    /// <summary>Output cap for a document read: a dense page of 60+ rows across several sections must not be cut off mid-JSON.</summary>
+    internal const int DocumentMaxTokens = 8000;
+
     private async Task<AiPictureReading?> ReadPictureOnceAsync(string kind, AiImageInput image, string? model, CancellationToken cancellationToken)
     {
         var fields = kind switch
@@ -812,14 +830,14 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
                 - Amounts are written with a /- suffix: 130/- is 130, 1,550/- is 1550. Digits may be Urdu (۱۳۰) or English. The /- is not a digit, a 1 or a 7.
                 - A half often has two number sub-columns, such as 40/- | 130/-. One is often a small page, folio or quantity number. Return ONE amount per line item: the main rupee amount of that line. Never add the two, never join their digits, never make two entries from one line.
                 - Ignore circled reference numbers, page numbers and margin codes or scribbles (a circled 100, a side code like DDBSY): they are not line amounts.
-                - Handwriting is often hard to read. For each line transcribe the closest word you can in Urdu script or Roman Urdu (for example آئل، سامان، بولٹ، پائپ، ٹیوب، چائے، کرایہ). If a line's words are truly illegible write "[غیر واضح]" as its note. Never replace an unreadable word with a generic placeholder such as "آئٹم" / "item".
+                - EVERY money row has a description (item word) next to its amount: transcribe it for every row, in Urdu script or Roman Urdu (for example کرایہ، سامان، پرنٹ، چائے، مزدوری، آئل، بولٹ، پائپ، ٹیوب). Faint or cramped handwriting is still a word to read: give your best reading. Write "[غیر واضح]" as the note ONLY when no letter of the description can be made out at all. Never leave the note null when a word is there, never replace an unreadable word with a generic placeholder such as "آئٹم" / "item", and never copy one word onto several rows.
 
                 Return:
                 {"page_date": the header date, day first, in English digits, like "30/11/26", or null if none is visible,
                  "entries": [{"column": "kharch" or "aamdan",
                    "date": the date written in THIS row's own تاریخ cell or at the head of its block of rows, else null (do not copy page_date here),
                    "amount": the main rupee amount as a plain number, no commas and no /-,
-                   "note": what the line is for in at most 4 words (Urdu script or Roman Urdu as written, or "[غیر واضح]"), or null,
+                   "note": what the line is for in at most 4 words (Urdu script or Roman Urdu as written; "[غیر واضح]" only when no letter is readable; null only when the row has no description at all),
                    "confidence": 0 to 1, how sure you are of the amount and its column (low for blur, unclear digits, or when it is unclear which sub-column is the rupee amount)}]}
 
                 Read both halves, top to bottom, at most 15 entries per column. A blank تاریخ cell is normal: still return the row. Skip every summary row: totals and balances (ٹوٹل، میزان، کل، بقایا، total, balance, carried forward) are never line items. Skip empty lines. If an amount cannot be read, skip that line. Never repeat one amount or note to fill space: two different handwritten lines never get the same guessed word (for example پینٹ on every row); when a line is unclear give "[غیر واضح]" for that line instead of reusing another line's word.
