@@ -250,7 +250,8 @@ public partial class ConversationEngine
         // A tapped button comes back as its (possibly translated) label: map it to the label that was sent, then compare.
         var message = _translator.RestoreButtonLabel((rawMessage ?? "").Trim()).Trim();
         var tappedYes = yesLabel is not null && string.Equals(message, yesLabel, StringComparison.OrdinalIgnoreCase);
-        var tappedNo = string.Equals(message, NoButtonLabel, StringComparison.OrdinalIgnoreCase);
+        var tappedNo = string.Equals(message, NoButtonLabel, StringComparison.OrdinalIgnoreCase)
+                       || string.Equals(message, LedgerCancelLabel, StringComparison.OrdinalIgnoreCase);
         if (steps is { Count: > 0 } && (tappedYes || CommandParser.IsAffirmative(message)))
         {
             // The YES approves what was read out, against the orders as they were then. If time passed or anything changed meanwhile, drop it.

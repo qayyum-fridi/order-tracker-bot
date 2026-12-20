@@ -319,6 +319,12 @@ public interface IAiOrderAssistant
     /// </summary>
     Task<AiPictureReading?> ReadPictureAsync(string kind, AiImageInput image, CancellationToken cancellationToken = default) => Task.FromResult<AiPictureReading?>(null);
 
+    /// <summary>
+    /// Generic reading of any shop document (ledger, customer list, order sheet, price list, bill): layout first, then row-bound entities at high image detail.
+    /// Null when AI is unavailable or the answer could not be read.
+    /// </summary>
+    Task<AiDocumentReading?> ReadDocumentAsync(AiImageInput image, CancellationToken cancellationToken = default) => Task.FromResult<AiDocumentReading?>(null);
+
     /// <summary>Classifies an IG comment. Returns null when AI is unavailable — callers fall back to keyword rules.</summary>
     Task<AiCommentClassification?> ClassifyCommentAsync(string businessName, string commentText, CancellationToken cancellationToken = default);
 
