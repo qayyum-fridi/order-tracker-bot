@@ -67,7 +67,7 @@ public class LedgerReaderTests
     public void Low_confidence_rows_are_marked_doubtful_and_a_page_is_capped()
     {
         var reading = new AiPictureReading { Entries = { Row("30/11", 10, "x", 0.4) } };
-        reading.Entries.AddRange(Enumerable.Range(1, 40).Select(i => Row("30/11", i, "chai")));
+        reading.Entries.AddRange(Enumerable.Range(1, 40).Select(i => Row("30/11", i, $"chai {i}")));
 
         var steps = ConversationEngine.BuildLedgerSteps(reading, Now);
 
