@@ -87,6 +87,23 @@ public class AiUsageMeteringTests
     }
 
     [Fact]
+    public async Task PictureCall_IsTaggedWithItsMediaIdAndKind_AndTextCallIsNot()
+    {
+        var trace = new ConversationTrace();
+        ConversationTrace.Current = trace;
+        var http = Metered(new StubHandler(_ => Json(HttpStatusCode.OK, """{"usage":{"prompt_tokens":10,"completion_tokens":1}}""")));
+
+        trace.SetMedia("media-123");
+        using (ConversationTrace.TagAiKind("read:ledger"))
+            (await http.SendAsync(Post("chat/completions", "gpt-4o-mini"))).Dispose();
+        (await http.SendAsync(Post("chat/completions", "gpt-4o-mini"))).Dispose();
+
+        var rows = trace.ToAiCallRows(DateTime.UtcNow);
+        Assert.Equal(("media-123", "read:ledger"), (rows[0].MediaId, rows[0].Kind));
+        Assert.Equal((null, null), (rows[1].MediaId, rows[1].Kind));
+    }
+
+    [Fact]
     public async Task AnswerWithoutUsage_IsRecordedAsUnknown_NotZero()
     {
         var trace = new ConversationTrace();

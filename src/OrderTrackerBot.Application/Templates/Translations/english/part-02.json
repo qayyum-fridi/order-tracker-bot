@@ -40,7 +40,7 @@
   "order-flow.033": "I did not understand. To make a discount, write \"create discount\", or open the \"menu\".",
   "order-flow.034": "📞 Please provide the customer's phone number.\n\nEnter the customer's phone number so you can contact them when needed.\n\nExample: 03001234567\n\nIf the phone number is not available right now, type \"skip\". You can add it later.\n\nTo cancel the current order, type \"cancel\".",
   "order-flow.phonemany": "Please also send {0}'s phone number? After this there are {1} more orders too: you can send everyone's numbers together, in the same order.",
-  "order-flow.draftexpired": "ℹ️ Your previous incomplete order was more than 20 minutes old, so it was cancelled. Please submit the order again.",
+  "order-flow.draftexpired": "ℹ️ Your previous incomplete order was more than 2 hours old, so it was cancelled. Please submit the order again.",
   "order-flow.unitmismatch": "\"{0}\" is priced per \"{1}\" in the catalog, not per \"{2}\". Please write it in \"{1}\" (like 2 {0}), or change the product's unit.",
   "order-flow.badquantity": "The quantity {1} for \"{0}\" does not look right. It must be from 1 to {2}. Please write the order again (like: Ali 2 {0}).",
   "order-flow.stockshort": "There is not enough stock, so the order was not saved:\n{0}\nPlease write the order again with a smaller quantity, or update the stock first (like: stock {1} 10) and then send the order.",

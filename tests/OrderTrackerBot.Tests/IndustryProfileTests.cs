@@ -221,13 +221,13 @@ public class CatalogViewTests : IDisposable
         var s25 = await AskAsync("catalog size 25");
         Assert.Contains("Ab har page par 25 products", s25);
         Assert.Contains("Page 1/3", s25);
-        Assert.Contains("25 Item 25", s25);
-        Assert.DoesNotContain("26 Item 26", s25);
+        Assert.Contains("25. Item 25", s25);
+        Assert.DoesNotContain("26. Item 26", s25);
 
         // remembered: a later plain "catalog" and next/prev keep using 25
         var again = await AskAsync("catalog");
         Assert.Contains("Page 1/3", again);
-        Assert.Contains("26 Item 26", await AskAsync("catalog next"));
+        Assert.Contains("26. Item 26", await AskAsync("catalog next"));
 
         Assert.Contains("50 set kar diya", await AskAsync("catalog size 500"));
         Assert.Contains("5 set kar diya", await AskAsync("catalog size 1"));
@@ -241,7 +241,7 @@ public class CatalogViewTests : IDisposable
         var p8 = await AskAsync("catalog page 8");
         Assert.Contains("Page 8/10", p8);
         Assert.Contains("Dikh rahe hain 71–80 / 100", p8);
-        Assert.Contains("71 Item 071", p8);
+        Assert.Contains("71. Item 071", p8);
         Assert.Contains("Page 10/10", await AskAsync("catalog last"));
         Assert.Contains("Page 10/10", await AskAsync("page 99"));
         Assert.Contains("Page 3/10", await AskAsync("page 3"));
@@ -277,18 +277,18 @@ public class CatalogViewTests : IDisposable
         await SetupAsync(Enumerable.Range(1, 25).Select(i => ($"Item {i:00}", (string?)null)).ToArray());
         var p1 = await AskAsync("catalog");
         Assert.Contains("Page 1/3", p1);
-        Assert.Contains("1 Item 01", p1);
-        Assert.Contains("10 Item 10", p1);
-        Assert.DoesNotContain("11 Item 11", p1);
+        Assert.Contains("1. Item 01", p1);
+        Assert.Contains("10. Item 10", p1);
+        Assert.DoesNotContain("11. Item 11", p1);
         Assert.Equal(new[] { "➡️ catalog next", "catalog a-z" }, _buttons.Last());
 
         var p2 = await AskAsync("catalog next");
         Assert.Contains("Page 2/3", p2);
-        Assert.Contains("11 Item 11", p2);
+        Assert.Contains("11. Item 11", p2);
         Assert.Equal(new[] { "⬅️ catalog prev", "➡️ catalog next", "catalog a-z" }, _buttons.Last());
 
         var p3 = await AskAsync("catalog next");
-        Assert.Contains("25 Item 25", p3);
+        Assert.Contains("25. Item 25", p3);
         Assert.Equal(new[] { "⬅️ catalog prev", "catalog a-z" }, _buttons.Last());
 
         var again = await AskAsync("catalog next");

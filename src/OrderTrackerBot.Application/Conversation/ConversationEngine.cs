@@ -31,6 +31,7 @@ public partial class ConversationEngine
     private readonly IFounderAlertNotifier _founderAlerts;
     private readonly BillingOptions _billing;
     private readonly IWhatsAppMediaClient? _media;
+    private readonly IImagePreprocessor? _images;
     private readonly IInstagramClient _instagram;
     private readonly ICatalogSheetImporter? _catalogSheets;
     private readonly IReceiptPdfGenerator? _receiptPdf;
@@ -68,7 +69,7 @@ public partial class ConversationEngine
         INewSellerNotifier? newSellers = null, MediaRateLimiter? mediaLimiter = null, TimeProvider? clock = null,
         IMerchantEmailSender? emailSender = null, Microsoft.Extensions.Logging.ILogger<ConversationEngine>? logger = null, BuildInfo? build = null,
         DashboardOptions? dashboard = null, SupportOptions? support = null, ITurnInterpreter? turn = null, ISpeechSynthesizer? speech = null,
-        Semantics.SemanticIndex? semantics = null, ISellerDataCache? sellerCache = null)
+        Semantics.SemanticIndex? semantics = null, ISellerDataCache? sellerCache = null, IImagePreprocessor? images = null)
     {
         _turnInterpreter = turn;
         _sellerCache = sellerCache;
@@ -90,6 +91,7 @@ public partial class ConversationEngine
         _founderAlerts = founderAlerts;
         _billing = billing ?? new BillingOptions();
         _media = media;
+        _images = images;
         _instagram = instagram ?? new NullInstagramClient();
         _catalogSheets = catalogSheets;
         _receiptPdf = receiptPdf;
@@ -138,6 +140,8 @@ public partial class ConversationEngine
             await HandleIncomingCoreAsync(fromPhoneNumber, rawMessage, ct);
             return;
         }
+        rawMessage = UndecorateTap(scopedSeller, rawMessage);
+        var pictureWait = await BeginPictureWaitAsync(scopedSeller, rawMessage, ct);
         await ReportCutOffQueuedTurnAsync(fromPhoneNumber, ct);
         await LearnFromMissTapAsync(fromPhoneNumber, rawMessage, ct);
         _confirmedCommand = false;
@@ -154,6 +158,7 @@ public partial class ConversationEngine
         var answeredDraft = IsOrderDraftState((await LoadOrCreateSellerAsync(fromPhoneNumber, ct)).Session!.State);
         _draftPutOnHold = false;
         await HandleIncomingCoreAsync(fromPhoneNumber, rawMessage, ct);
+        await EndPictureWaitAsync(fromPhoneNumber, pictureWait, rawMessage, ct);
         if (_draftPutOnHold) await HoldParkedVoiceStepsAsync(fromPhoneNumber, ct);
         // The rest of a multi-request message runs once any question it opened has been answered.
         await DrainModelQueueAsync(fromPhoneNumber, ct);
@@ -215,7 +220,7 @@ public partial class ConversationEngine
         _logger?.LogInformation("NotUnderstood path={Path} state={State} length={Length}", path, state, text.Length);
     }
 
-    private static readonly TimeSpan DraftExpiry = TimeSpan.FromMinutes(20);
+    private static readonly TimeSpan DraftExpiry = TimeSpan.FromHours(2);
 
     private async Task HandleIncomingCoreAsync(string fromPhoneNumber, string rawMessage, CancellationToken ct)
     {
@@ -323,6 +328,7 @@ public partial class ConversationEngine
         // A product line waiting for YES: saved on YES, dropped on NO (see ConversationEngine.ProductConfirm.cs).
         if (await TryHandlePendingProductAsync(seller, ctx, message, ct))
         {
+            if (ctx.PendingProductJson is null) ForgetPictures(ctx); // saved or canceled
             await PersistAsync(session, ctx, ct); // the saved products and the cleared pending state must reach the database
             return;
         }
@@ -469,6 +475,15 @@ public partial class ConversationEngine
             return;
         }
 
+        // The taps of the "already in the catalog" warning on a product screenshot: read here, before AI-first and the AI yes / no reading could take them.
+        if (session.State == ConversationState.AwaitingModelStatusConfirmation && ctx.ModelEdit?.Kind == PictureDuplicateKind
+            && PictureDuplicateChoice(message) is not null)
+        {
+            await HandleModelStatusConfirmationAsync(seller, session, ctx, message, ct);
+            await PersistAsync(session, ctx, ct);
+            return;
+        }
+
         // An order draft left waiting for a long time is dropped: a phone or name sent hours later must not be taken as its answer.
         if (session.State is ConversationState.AwaitingOrderConfirmation or ConversationState.AwaitingOrderMissingFields
                 or ConversationState.AwaitingOrderGroupingChoice or ConversationState.AwaitingMultiOrderConfirmation
@@ -492,8 +507,11 @@ public partial class ConversationEngine
         if (session.State is ConversationState.AwaitingOrderConfirmation or ConversationState.AwaitingOrderMissingFields && ctx.PendingOrder is null)
             SetState(session, ConversationState.Idle);
 
+        // Before anything below can read the message as the waiting picture's type.
+        if (LeavesPictureQuestion(ctx, message)) ForgetPictures(ctx);
+
         // AI-first: free text goes to the turn interpreter before the keyword layers below. Taps and bare yes / no / number answers stay deterministic.
-        if (UsesAiFirst(seller, message) && await TryModelFirstAsync(seller, session, ctx, message, ct, parkOnly: HasOpenPrompt(session.State, ctx), aiFirst: true))
+        if (UsesAiFirst(seller, message) && !AnswersVariantQuestion(ctx, message) && !AnswersPictureLabelQuestion(session, ctx, message) && await TryModelFirstAsync(seller, session, ctx, message, ct, parkOnly: HasOpenPrompt(session.State, ctx), aiFirst: true))
         {
             await PersistAsync(session, ctx, ct);
             return;
@@ -749,6 +767,23 @@ public partial class ConversationEngine
     /// </summary>
     public Task SendChangedRecordNoticeAsync(string fromPhoneNumber, CancellationToken ct = default) =>
         _sender.SendTextMessageAsync(fromPhoneNumber, MessageTemplates.Get("guided.gateway.stale"), ct);
+
+    /// <summary>
+    /// Run after a message failed or timed out (OTB-1001..1005), in a fresh scope: whatever half-finished question the failure left behind is closed,
+    /// so the next message is read normally. An unsaved order or product draft is the seller's work and stays, as does setup still in progress.
+    /// </summary>
+    public async Task RecoverAfterFailureAsync(string fromPhoneNumber, CancellationToken ct = default)
+    {
+        var seller = await _db.Sellers.Include(s => s.Session).FirstOrDefaultAsync(s => s.WhatsAppPhoneNumber == fromPhoneNumber, ct);
+        if (seller?.Session is not { } session || !seller.OnboardingComplete) return;
+        var ctx = SessionContextData.FromJson(session.ContextJson);
+        if (!HasUnsavedWork(session.State, ctx))
+        {
+            ctx.ClearTransientState();
+            SetState(session, ConversationState.Idle);
+        }
+        await PersistAsync(session, ctx, ct);
+    }
 
     public Task SendSystemErrorAsync(string fromPhoneNumber, string? issueCode = null, CancellationToken ct = default) =>
         _sender.SendTextMessageAsync(fromPhoneNumber,
@@ -1048,6 +1083,7 @@ public partial class ConversationEngine
         else ctx.PickAskedAt = null;
         if (session.State == ConversationState.AwaitingModelStatusConfirmation) ctx.ModelConfirmAskedAt ??= _clock.GetUtcNow().UtcDateTime;
         else ctx.ModelConfirmAskedAt = null;
+        ctx.ClearClosedQuestions(session.State);
         session.ContextJson = ctx.ToJson();
         session.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(ct);

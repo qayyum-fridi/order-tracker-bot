@@ -45,6 +45,8 @@ public sealed class TurnAction
     public const string Confused = "confused";
     /// <summary>Send the receipt (parchi) of a saved order to the seller.</summary>
     public const string SendReceipt = "send_receipt";
+    /// <summary>Pictures only: a page of the shop's daily register (روزنامچہ / khata). Nothing runs; the seller is asked how to read it.</summary>
+    public const string RegisterPage = "register_page";
 
     // Mid-flow answers: only meaningful while the bot waits for one (a value, an optional detail, a YES / NO). The engine runs each one in the step
     // the bot is on, as if the seller had typed the same words there.
@@ -62,7 +64,7 @@ public sealed class TurnAction
     {
         CreateOrder, UpdateStatus, CancelOrder, ShowOrders, ShowOrder, ShowSummary, AddProduct, EditProduct, AddStock, ShowCatalog,
         AddCustomer, EditCustomer, EditOrder, ExchangeSize, CreateCategory, ShowCustomer, DeleteProduct, DeleteCustomer, RestoreProduct, RestoreCustomer,
-        RecordPayment, CodPending, RecordPayout, SetTracking, RecordExpense, MonthlyExpense, RecordLoss, SetDelivery, SetStock, HowTo, ContactSupport, Clarify, Undo, HelpOrChat, OutOfScope, Confused, SendReceipt,
+        RecordPayment, CodPending, RecordPayout, SetTracking, RecordExpense, MonthlyExpense, RecordLoss, SetDelivery, SetStock, HowTo, ContactSupport, Clarify, Undo, HelpOrChat, OutOfScope, Confused, SendReceipt, RegisterPage,
         ProvideField, SkipField, ConfirmAction, RejectAction
     };
 
@@ -73,7 +75,7 @@ public sealed class TurnAction
     /// </summary>
     public static readonly IReadOnlySet<string> SideEffectFreeActions = new HashSet<string>
     {
-        ShowOrders, ShowOrder, ShowSummary, ShowCatalog, ShowCustomer, CodPending, HowTo, Clarify, HelpOrChat, OutOfScope, Confused, SendReceipt,
+        ShowOrders, ShowOrder, ShowSummary, ShowCatalog, ShowCustomer, CodPending, HowTo, Clarify, HelpOrChat, OutOfScope, Confused, SendReceipt, RegisterPage,
         ProvideField, SkipField, ConfirmAction, RejectAction
     };
 
@@ -125,6 +127,9 @@ public sealed class TurnAction
     public string? Disposition { get; init; }
 
     public string Action { get; init; } = HelpOrChat;
+
+    /// <summary>register_page: how many separate line-item rows the page shows; null when the model gave no count.</summary>
+    public int? LedgerRows { get; init; }
 
     /// <summary>How sure the model is that <see cref="Action"/> is what the seller means, 0 to 10. Null = not given (older answers, scripted tests): the action is trusted as before.</summary>
     public int? Score { get; init; }

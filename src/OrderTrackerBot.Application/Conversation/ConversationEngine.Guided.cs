@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using OrderTrackerBot.Application.Ai;
 using OrderTrackerBot.Application.Formatting;
 using OrderTrackerBot.Application.Templates;
@@ -128,11 +128,31 @@ public partial class ConversationEngine
     }
 
     private async Task<bool> GuideOrderAsync(Seller seller, ConversationSession session, SessionContextData ctx, TurnAction action, string message,
-        Func<Task>? beforeAsk, CancellationToken ct)
+        Func<Task>? beforeAsk, CancellationToken ct, int? onlyCustomerId = null)
     {
-        var named = !string.IsNullOrWhiteSpace(action.CustomerName) && SaidName(action.CustomerName, message)
-            ? await CustomersNamedAsync(seller, action.CustomerName!, ct)
-            : new List<Customer>();
+        var named = onlyCustomerId is { } only
+            ? await _db.Customers.Where(c => c.SellerId == seller.Id && c.DeletedAt == null && c.Id == only).ToListAsync(ct)
+            : !string.IsNullOrWhiteSpace(action.CustomerName) && SaidName(action.CustomerName, message)
+                ? await CustomersNamedAsync(seller, action.CustomerName!, ct)
+                : new List<Customer>();
+        // One saved customer whose whole name was said wins over longer names that merely contain it ("Ali" vs "Ali Raza"), as in ReferenceResolver.
+        if (onlyCustomerId is null && named.Count > 1 && !string.IsNullOrWhiteSpace(action.CustomerName))
+        {
+            var said = Customer.FitName(action.CustomerName!.Trim());
+            var exact = named.Where(c => string.Equals(c.Name.Trim(), said, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (exact.Count == 1) named = exact;
+        }
+        // Customers who share the very same name cannot be told apart in an order list: which one is asked first, with phones; the order questions come after.
+        // Different names that merely contain the said one ("Ali Raza", "Ali Hassan") are told apart by the order list itself.
+        if (named.GroupBy(c => c.Name.Trim().ToLowerInvariant()).Any(g => g.Count() > 1))
+        {
+            if (beforeAsk is not null) await beforeAsk();
+            var customerOptions = named.Select(c => new ChoiceOption(string.IsNullOrWhiteSpace(c.Phone) ? c.Name : $"{c.Name} · {c.Phone}", "@" + c.Id)).ToList();
+            var which = MessageTemplates.Get("guided.customer.which", action.CustomerName!.Trim(), named.Count);
+            await AwaitGuidedChoiceAsync(seller, session, ctx, action, message, which, customerOptions, ct);
+            await SendChoicesAsync(seller.WhatsAppPhoneNumber, which, customerOptions, ct);
+            return true;
+        }
         var ids = named.Select(c => c.Id).ToList();
         var query = _db.Orders.Include(o => o.Customer).Include(o => o.Items).Where(o => o.SellerId == seller.Id);
         if (ids.Count > 0) query = query.Where(o => ids.Contains(o.CustomerId));
@@ -143,8 +163,8 @@ public partial class ConversationEngine
         if (orders.Count == 0) return false;
 
         if (beforeAsk is not null) await beforeAsk();
-        // The named customer has one open order: that is the one meant. The action still asks its own YES before anything changes.
-        if (orders.Count == 1 && ids.Count > 0)
+        // The one named customer has one open order: that is the one meant. (Several fitting customers: the seller taps it, even when it is the only row.) The action still asks its own YES before anything changes.
+        if (orders.Count == 1 && ids.Count == 1)
         {
             await RunGuidedAsync(seller, session, ctx, new QueuedModelTurn(Plain(action), message), orders[0].Id, null, ct);
             return true;
@@ -166,7 +186,8 @@ public partial class ConversationEngine
         if (!string.IsNullOrWhiteSpace(action.CustomerName) && ids.Count == 0)
             await ReplyAsync(seller, MessageTemplates.Get("guided.nocustomer", action.CustomerName!.Trim()), ct);
 
-        var options = orders.Select(o => new ChoiceOption(OrderChoiceLabel(o), "#" + o.Id)).ToList();
+        var withPhone = OrdersNeedPhone(orders);
+        var options = orders.Select(o => new ChoiceOption(OrderChoiceLabel(o, withPhone), "#" + o.Id)).ToList();
         await AwaitGuidedChoiceAsync(seller, session, ctx, action, message, question, options, ct);
         await SendChoicesAsync(seller.WhatsAppPhoneNumber, question, options, ct);
         return true;
@@ -229,11 +250,19 @@ public partial class ConversationEngine
         return true;
     }
 
-    private static string OrderChoiceLabel(Order o)
+    private static bool IsOrderAction(string action) => action is TurnAction.CancelOrder or TurnAction.UpdateStatus or TurnAction.EditOrder
+        or TurnAction.ExchangeSize or TurnAction.ShowOrder or TurnAction.RecordPayment or TurnAction.SetTracking;
+
+    private static string OrderChoiceLabel(Order o, bool withPhone = false)
     {
         var items = string.Join(", ", o.Items.Select(i => $"{i.Quantity} {Formatters.Isolate(i.ProductNameSnapshot)}"));
-        return $"#{o.Id} {o.Customer?.Name} — {items}";
+        var phone = withPhone && !string.IsNullOrWhiteSpace(o.Customer?.Phone) ? $" ({o.Customer!.Phone})" : "";
+        return $"#{o.Id} {o.Customer?.Name}{phone} — {items}";
     }
+
+    /// <summary>True when the listed orders belong to different customers who share a name: the name alone cannot tell the rows apart, so the phone is shown.</summary>
+    internal static bool OrdersNeedPhone(IEnumerable<Order> orders) =>
+        orders.Where(o => o.Customer is not null).GroupBy(o => (o.Customer!.Name ?? "").Trim().ToLowerInvariant()).Any(g => g.Select(o => o.CustomerId).Distinct().Count() > 1);
 
     /// <summary>The one field a guided question asks for: which of the listed records is meant.</summary>
     private const string GuidedChoiceField = "choice";
@@ -363,7 +392,7 @@ public partial class ConversationEngine
         if (ctx.GuidedTurn is not { } turn) return false;
         // A value question has no options: its reply is the value itself (HandleGuidedValueAsync).
         var valueQuestion = ctx.ClarificationOptions is null or { Count: 0 };
-        var pick = valueQuestion ? null : MatchGuidedOption(ctx.ClarificationOptions!, message);
+        var pick = valueQuestion ? null : MatchGuidedOption(ctx.ClarificationOptions!, message) ?? VariantReplyPick(ctx.ClarificationOptions!, message);
         var pendingId = ctx.PendingActionId;
 
         ctx.GuidedTurn = null;
@@ -426,6 +455,14 @@ public partial class ConversationEngine
 
         if (pick.StartsWith('#') && int.TryParse(pick[1..], out var orderId))
             await RunGuidedAsync(seller, session, ctx, turn, orderId, null, ct, null, settleId);
+        else if (pick.StartsWith('@') && int.TryParse(pick[1..], out var pickedCustomerId) && IsOrderAction(turn.Action.Action)
+                 && await new ReferenceResolver(_db).ResolveCustomerByIdAsync(seller.Id, pickedCustomerId, ct) is { Status: ReferenceStatus.Resolved })
+        {
+            // The seller chose WHICH customer; their orders are asked about next, by id, so two customers with the very same name cannot be mixed up.
+            if (!await GuideOrderAsync(seller, session, ctx, turn.Action, turn.Message, null, ct, pickedCustomerId))
+                await ReplyNotRunAsync(seller, turn.Action, ct);
+            await SettleGuidedPendingAsync(seller, settleId, true, ct);
+        }
         else if (pick.StartsWith('@') && int.TryParse(pick[1..], out var customerId)
                  && await new ReferenceResolver(_db).ResolveCustomerByIdAsync(seller.Id, customerId, ct) is { Status: ReferenceStatus.Resolved, Id: { } resolvedCustomer }
                  && await _db.Customers.AsNoTracking().FirstAsync(c => c.Id == resolvedCustomer, ct) is { } customer)

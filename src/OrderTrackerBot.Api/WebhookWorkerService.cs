@@ -149,7 +149,12 @@ public sealed class WebhookWorkerService : BackgroundService
                 var issues = scope.ServiceProvider.GetRequiredService<IIssueReporter>();
                 await issues.ReportAsync(work.FailureCode, work.From, work.FailureDetail, ex, CancellationToken.None);
                 if (work.NotifySellerOnFailure)
+                {
+                    // A fresh scope: this message's DbContext may hold half-made changes that must not be saved.
+                    using (var recovery = _scopes.CreateScope())
+                        await recovery.ServiceProvider.GetRequiredService<ConversationEngine>().RecoverAfterFailureAsync(work.From, CancellationToken.None);
                     await engine.SendSystemErrorAsync(work.From, work.FailureCode.Code, CancellationToken.None);
+                }
             }
             catch (Exception reportEx)
             {

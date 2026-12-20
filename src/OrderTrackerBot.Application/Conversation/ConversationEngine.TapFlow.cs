@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using OrderTrackerBot.Application.Abstractions;
@@ -270,7 +270,7 @@ public partial class ConversationEngine
         var body = prompt + "\n\n" + MessageTemplates.Get("tapflow.order.product", catalog.First(c => c.Label == picks[0].Label).Product.Name);
         if (picks.Count > 1) body += "\n\n" + MessageTemplates.Get("tapflow.order.multi", string.Join("\n", picks.Select((p, i) => $"{i + 1}. {p.Title}")));
         if (catalog.Count > PickerProducts) body += "\n" + MessageTemplates.Get("tapflow.order.search", Industry(seller).SearchWord);
-        await _sender.SendListMessageAsync(seller.WhatsAppPhoneNumber, body, "Product chunein", new[] { new MenuSection("Product", rows.ToArray()) }, ct);
+        await _sender.SendListMessageAsync(seller.WhatsAppPhoneNumber, body, "Product chunein", new[] { new MenuSection("Kai: 1, 3x10 likhein", rows.ToArray()) }, ct);
         return true;
     }
 
@@ -448,11 +448,11 @@ public partial class ConversationEngine
         if (await ModelPaymentOrderAsync(seller, action, said, ct) is not null
             && await RunTurnActionAsync(seller, session, ctx, action, await LoadCatalogAsync(seller, ct), said, ct, fromScreenshot: false))
             return;
-        await HandleCustomerPaidAsync(seller, ctx, cmd.Text!, ct);
+        await HandleCustomerPaidAsync(seller, session, ctx, cmd.Text!, ct, amount);
     }
 
     /// <summary>"Hina ka paisa aa gaya": her unpaid orders, each a tap that marks it paid. The sentence alone marks nothing.</summary>
-    private async Task HandleCustomerPaidAsync(Seller seller, SessionContextData ctx, string name, CancellationToken ct)
+    private async Task HandleCustomerPaidAsync(Seller seller, ConversationSession session, SessionContextData ctx, string name, CancellationToken ct, decimal? amount = null)
     {
         var customers = await _db.Customers.AsNoTracking().Where(c => c.SellerId == seller.Id && c.DeletedAt == null).ToListAsync(ct);
         var matched = customers.Where(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).ToList();
@@ -461,6 +461,14 @@ public partial class ConversationEngine
         {
             await ReplyAsync(seller, MessageTemplates.Get("tapflow.paid.nocustomer", name), ct);
             return;
+        }
+
+        // Several customers fit the name: their debts are never pooled under one name. The customer (with phone) is asked first, then the order.
+        if (matched.Count > 1)
+        {
+            var said = amount is { } paid ? $"{name} ne {paid.ToString("0.##", CultureInfo.InvariantCulture)} diye" : $"{name} ka paisa aa gaya";
+            var action = new Ai.TurnAction { Action = Ai.TurnAction.RecordPayment, CustomerName = name, Amount = amount };
+            if (await GuideOrderAsync(seller, session, ctx, action, said, null, ct)) return;
         }
 
         var ids = matched.Select(c => c.Id).ToList();

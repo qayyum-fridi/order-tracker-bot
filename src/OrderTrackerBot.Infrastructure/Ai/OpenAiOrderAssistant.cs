@@ -37,6 +37,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
 
     public Task<AiMessageAnalysis> AnalyzeImageAsync(AiAnalysisContext context, AiImageInput image, CancellationToken cancellationToken = default)
     {
+        using var picture = ConversationTrace.TagAiKind("analyze");
         var dataUrl = $"data:{image.MimeType};base64,{Convert.ToBase64String(image.Bytes)}";
         var content = new JsonArray
         {
@@ -45,8 +46,10 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
                 ["type"] = "text",
                 ["text"] = "The seller forwarded this screenshot. It is either a customer's order (Instagram/TikTok/WhatsApp/Facebook " +
                            "DM or comment) or a payment receipt (JazzCash/Easypaisa/bank transfer). It may instead be a handwritten or printed shop ledger, " +
-                           "cash book or daily accounts page (روزنامچہ / کھاتہ / تفصیل آمدن / تفصیل خرچ: many unrelated dated rows with income and expense columns): " +
+                           "cash book or daily accounts page (روزنامچہ / کھاتہ / تفصیل آمدن / تفصیل خرچ: a multi-row tabular or ruled page with 4 or more separate line-item entries and amounts): " +
                            "then set looks_like_ledger=true, intent=unclear, is_order_attempt=false and leave orders empty; never turn its rows into an order or invent a customer." +
+                           " A handwritten or printed order slip or notebook page (Urdu script / Nastaliq, Roman Urdu or English) with a name, phone or address next to items to buy " +
+                           "is a customer order even with no heading such as Order or Invoice; several customers on one page are several orders." +
                            (string.IsNullOrWhiteSpace(image.Caption) ? "" : $" Seller's caption: {image.Caption}")
             },
             new JsonObject { ["type"] = "image_url", ["image_url"] = new JsonObject { ["url"] = dataUrl } }
@@ -110,7 +113,9 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
             "(instagram|whatsapp|tiktok|facebook|referral, only when evident) are optional. " +
             "Set is_ambiguous_item_grouping=true only when 2+ distinct items for ONE customer are named in a way that could mean either separate " +
             "orders or one combined order (e.g. \"2 suits, red and blue, for Ayesha\"). " +
-            "looks_like_ledger is true only for a ledger / cash-book / daily accounts page with many unrelated rows and no single customer; false for everything else. " +
+            "ledger_rows is the number of separate line-item rows with an amount that you can see on such a page, and null when looks_like_ledger is false. " +
+            "looks_like_ledger is true ONLY when the image clearly shows a multi-row tabular or ruled register, notebook page or expense list with 4 or more separate line-item rows and amounts (a handwritten roznamcha, a khata book, a multi-line expense list), with no buyers. " +
+            "If the image shows a single physical product, medicine or cosmetic box, garment, packaged item or barcode without a multi-row ledger table, looks_like_ledger MUST be false; printed text, prices, codes or numbers on a product or its box are not ledger rows. A page listing one or more customers with the items each is buying is new_order (one entry in orders per customer), never a ledger, even with no heading; false for everything else. " +
             "If the input is a payment receipt, set intent=unclear, is_order_attempt=false and fill receipt (amount, provider, transaction id). " +
             "If the message is unclear, or could mean several different things the bot can do, set is_order_attempt=false and return a short Roman Urdu " +
             "clarification_question with 2-4 short clarification_options the seller can pick. Think of what the seller most plausibly wants: every different bot action " +
@@ -780,6 +785,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
     /// <summary>A plain single-turn completion; null when AI is unavailable or fails (every caller has a non-AI fallback).</summary>
     public async Task<AiPictureReading?> ReadPictureAsync(string kind, AiImageInput image, CancellationToken cancellationToken = default)
     {
+        using var picture = ConversationTrace.TagAiKind("read:" + kind);
         var reading = await ReadPictureOnceAsync(kind, image, kind == "products" ? _options.ProductReadModel : null, cancellationToken);
         // The menu model can repeat rows until the answer is cut off, which leaves unreadable JSON. Such a read is tried once more on the default model.
         if (reading is null && kind == "products" && !string.Equals(_options.ProductReadModel, _options.Model, StringComparison.OrdinalIgnoreCase))
@@ -797,9 +803,27 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
                 "Return {\"products\": [{\"name\": item name exactly as written (keep Urdu script as printed), \"category\": the section heading the item sits under or null, \"confidence\": 0 to 1, how sure you are the name and price were read correctly (low for blur, handwriting or an uncertain name-price pairing), \"price\": the selling price as a number, \"cost\": what it cost the shop as a number or null}]}. " +
                 "Pair each name with the price on its own row; when one item has several prices (half / full, small / large), make one product per price and add the size word to the name. " +
                 "Include every item with a clearly readable name and price (at most 60); skip unclear ones. A handwritten ledger, cash book or daily accounts page (dated columns of amounts) is NOT a price list: return an empty products list, and never repeat one name for many rows.",
-            "ledger" => "a handwritten ledger, cash book or daily accounts page (روزنامچہ) with a money-out column (خرچ / kharcha / expense) and a money-in column (آمدن / income). " +
-                "Return {\"entries\": [{\"date\": the row's date as written, day first, like \"28/11\" or \"28/11/2026\", or null; \"amount\": the money-out amount of that row as a number; \"note\": what it was for in at most 4 words, Latin script, or null; \"confidence\": 0 to 1, how sure you are the amount was read correctly (low for blur or unclear digits)}]}. " +
-                "Read ONLY the money-out (خرچ / expense) column, one entry per row, top to bottom, at most 15 rows; skip every income row, total and unclear row. A date written once for a block of rows applies to each row of that block. Never repeat one amount or note for many rows to fill space.",
+            "ledger" => """
+                a page of a Pakistani shopkeeper's daily register (روزنامچہ / roznamcha / کھاتہ / khata), usually handwritten in Urdu.
+
+                Layout:
+                - The page date is usually written ONCE, in the header next to روزنامچہ (for example 30/11/26). The تاریخ cell of each row is usually blank.
+                - Urdu is read right to left. تفصیل آمدن (آمدن / income / sales) is usually the RIGHT half of the page and تفصیل خرچ (خرچ / expenses) the LEFT half, split by the centre crease. Use the printed or written headings first, position second; never mix rows across the crease.
+                - Amounts are written with a /- suffix: 130/- is 130, 1,550/- is 1550. Digits may be Urdu (۱۳۰) or English. The /- is not a digit, a 1 or a 7.
+                - A half often has two number sub-columns, such as 40/- | 130/-. One is often a small page, folio or quantity number. Return ONE amount per line item: the main rupee amount of that line. Never add the two, never join their digits, never make two entries from one line.
+                - Ignore circled reference numbers, page numbers and margin codes or scribbles (a circled 100, a side code like DDBSY): they are not line amounts.
+                - Handwriting is often hard to read. For each line transcribe the closest word you can in Urdu script or Roman Urdu (for example آئل، سامان، بولٹ، پائپ، ٹیوب، چائے، کرایہ). If a line's words are truly illegible write "[غیر واضح]" as its note. Never replace an unreadable word with a generic placeholder such as "آئٹم" / "item".
+
+                Return:
+                {"page_date": the header date, day first, in English digits, like "30/11/26", or null if none is visible,
+                 "entries": [{"column": "kharch" or "aamdan",
+                   "date": the date written in THIS row's own تاریخ cell or at the head of its block of rows, else null (do not copy page_date here),
+                   "amount": the main rupee amount as a plain number, no commas and no /-,
+                   "note": what the line is for in at most 4 words (Urdu script or Roman Urdu as written, or "[غیر واضح]"), or null,
+                   "confidence": 0 to 1, how sure you are of the amount and its column (low for blur, unclear digits, or when it is unclear which sub-column is the rupee amount)}]}
+
+                Read both halves, top to bottom, at most 15 entries per column. A blank تاریخ cell is normal: still return the row. Skip every summary row: totals and balances (ٹوٹل، میزان، کل، بقایا، total, balance, carried forward) are never line items. Skip empty lines. If an amount cannot be read, skip that line. Never repeat one amount or note to fill space: two different handwritten lines never get the same guessed word (for example پینٹ on every row); when a line is unclear give "[غیر واضح]" for that line instead of reusing another line's word.
+                """,
             "customer" => "a customer's details (a visiting card, a chat or a written note). Return {\"name\": the customer's name or null, \"phone\": digits only or null, \"address\": street/area or null, \"city\": the city or null}.",
             _ => null
         };
@@ -833,15 +857,17 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
                     decimal? cost = item.TryGetProperty("cost", out var c) && c.ValueKind == JsonValueKind.Number && c.TryGetDecimal(out var cv) && cv > 0 ? cv : null;
                     reading.Products.Add(new AiPictureProduct { Name = itemName, Price = price, Cost = cost, Category = itemCategory, Confidence = itemConfidence });
                 }
+            reading.PageDate = Text("page_date");
             if (root.TryGetProperty("entries", out var rows) && rows.ValueKind == JsonValueKind.Array)
-                foreach (var row in rows.EnumerateArray().Take(15))
+                foreach (var row in rows.EnumerateArray().Take(30))   // 15 per column
                 {
                     if (row.ValueKind != JsonValueKind.Object) continue;
                     var rowDate = row.TryGetProperty("date", out var rd) && rd.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(rd.GetString()) ? rd.GetString()!.Trim() : null;
                     var rowNote = row.TryGetProperty("note", out var rn) && rn.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(rn.GetString()) ? rn.GetString()!.Trim() : null;
-                    decimal? rowAmount = row.TryGetProperty("amount", out var ra) && ra.ValueKind == JsonValueKind.Number && ra.TryGetDecimal(out var rav) && rav > 0 ? rav : null;
+                    decimal? rowAmount = row.TryGetProperty("amount", out var ra) ? LedgerAmount(ra) : null;
+                    var income = row.TryGetProperty("column", out var col) && col.ValueKind == JsonValueKind.String && string.Equals(col.GetString()?.Trim(), "aamdan", StringComparison.OrdinalIgnoreCase);
                     double? rowConfidence = row.TryGetProperty("confidence", out var rc) && rc.ValueKind == JsonValueKind.Number && rc.TryGetDouble(out var rcv) && rcv is >= 0 and <= 1 ? rcv : null;
-                    reading.Entries.Add(new AiLedgerEntry { Date = rowDate, Amount = rowAmount, Note = rowNote, Confidence = rowConfidence });
+                    reading.Entries.Add(new AiLedgerEntry { Income = income, Date = rowDate, Amount = rowAmount, Note = rowNote, Confidence = rowConfidence });
                 }
             return reading;
         }
@@ -850,6 +876,24 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
             _logger.LogWarning("Picture reading ({Kind}) answer was not valid JSON; it may have been cut off at the output limit.", kind);
             return null;
         }
+    }
+
+    // "130", "130/-", "1,550/-", "Rs. 250 /=", in English or Urdu digits. Anything else (two numbers, a date) is not an amount.
+    private static readonly System.Text.RegularExpressions.Regex SlashAmount = new(
+        @"^\s*(?:rs\.?\s*)?(\d[\d,٬]*(?:\.\d+)?)\s*(?:/\s*[-–=]*)?\s*$",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    private static decimal? LedgerAmount(JsonElement value)
+    {
+        decimal amount;
+        if (value.ValueKind == JsonValueKind.Number) { if (!value.TryGetDecimal(out amount)) return null; }
+        else
+        {
+            if (value.ValueKind != JsonValueKind.String || SlashAmount.Match(value.GetString()!) is not { Success: true } m) return null;
+            var digits = string.Concat(m.Groups[1].Value.Where(c => c is not (',' or '٬')).Select(c => c == '.' ? c : (char)('0' + (int)char.GetNumericValue(c))));
+            if (!decimal.TryParse(digits, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out amount)) return null;
+        }
+        return amount > 0 ? amount : null;
     }
 
     private async Task<string?> CompleteTextAsync(string systemPrompt, string userText, double temperature, string purpose,
@@ -984,6 +1028,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
             IsOrderAttempt = root.TryGetProperty("is_order_attempt", out var isOrder) && isOrder.GetBoolean(),
             IsAmbiguousItemGrouping = root.TryGetProperty("is_ambiguous_item_grouping", out var ambEl) && ambEl.GetBoolean(),
             LooksLikeLedger = root.TryGetProperty("looks_like_ledger", out var ledgerEl) && ledgerEl.ValueKind == JsonValueKind.True,
+            LedgerRows = root.TryGetProperty("ledger_rows", out var rowsEl) && rowsEl.ValueKind == JsonValueKind.Number && rowsEl.TryGetInt32(out var rows) ? rows : null,
             ClarificationQuestion = GetNullableString(root, "clarification_question"),
             ClarificationOptions = options.Select(FriendlyOption).ToList(),
             Order = orders.FirstOrDefault(),
@@ -1125,6 +1170,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
             ["is_order_attempt"] = new JsonObject { ["type"] = "boolean" },
             ["is_ambiguous_item_grouping"] = new JsonObject { ["type"] = "boolean" },
             ["looks_like_ledger"] = new JsonObject { ["type"] = "boolean" },
+            ["ledger_rows"] = new JsonObject { ["type"] = new JsonArray { "integer", "null" } },
             ["clarification_question"] = NullableString(),
             ["clarification_options"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "string" } },
             ["orders"] = new JsonObject { ["type"] = "array", ["items"] = orderSchema },

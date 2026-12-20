@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using OrderTrackerBot.Application.Ai;
@@ -52,6 +52,7 @@ public partial class ConversationEngine
         _spokenAnswer = null;
         _voiceHeard = null;
         var inboundBefore = await NewestInboundLogIdAsync(fromPhoneNumber, ct);
+        var pictureWait = PictureWaitKey(SessionContextData.FromJson(sender.Session?.ContextJson));
         _voiceStageMs.Clear();
         // One ceiling over the whole note: any call that has no stage budget of its own (a later fallback read) is still cut off, never left waiting on the worker.
         using var whole = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -81,6 +82,7 @@ public partial class ConversationEngine
             await _db.SaveChangesAsync(ct);
         }
         // A voice note that answered the open question lets a parked request (or the rest of a multi-request message) run now.
+        await EndPictureWaitAsync(fromPhoneNumber, pictureWait, _voiceHeard, ct);
         await DrainModelQueueAsync(fromPhoneNumber, ct);
         await TrackMissesAsync(fromPhoneNumber, ct);
         await SpeakReplyAsync(fromPhoneNumber, ct);
@@ -1393,7 +1395,7 @@ public partial class ConversationEngine
                 "Waiting for yes or no on the order draft just shown; a change such as \"delivery 300\" or \"advance 500\" is also valid." + DraftEditSituation(ctx),
             ConversationState.AwaitingOrderMissingFields when ctx.PendingMissingField == "Phone" =>
                 "Waiting for the buyer's phone number. It is optional: the seller can give the number or skip it, and the order is saved without it.",
-            ConversationState.AwaitingOrderMissingFields => $"Waiting for a missing order detail ({ctx.PendingMissingField ?? "customer name or phone"}).",
+            ConversationState.AwaitingOrderMissingFields => $"Waiting for a missing order detail: {MissingFieldForModel(ctx.PendingMissingField)}.",
             ConversationState.AwaitingCancelConfirmation or ConversationState.AwaitingBulkStatusConfirmation or ConversationState.AwaitingDuplicateOrderConfirmation
                 or ConversationState.AwaitingCodCollectedConfirmation or ConversationState.AwaitingResetConfirmation or ConversationState.AwaitingDeleteCustomerConfirmation
                 or ConversationState.AwaitingLoyaltyDiscountConfirmation or ConversationState.AwaitingMultiOrderConfirmation
@@ -1410,7 +1412,7 @@ public partial class ConversationEngine
             ConversationState.AwaitingClarificationChoice or ConversationState.AwaitingOrderGroupingChoice or ConversationState.AwaitingRuntimeFilterChoice
                 or ConversationState.AwaitingBroadcastAudienceChoice or ConversationState.AwaitingBroadcastChannelChoice or ConversationState.AwaitingReceiptOrderChoice
                 or ConversationState.AwaitingSupportQueryPick => "Waiting for a numbered choice.",
-            _ => $"The bot is in the step \"{state}\" and expects a short typed answer."
+            _ => "The bot asked the seller a question and expects a short typed answer."
         };
 
         // Whether the question can be passed over, and whether it is a YES / NO: the same rules the dispatcher applies.
@@ -1475,6 +1477,7 @@ public partial class ConversationEngine
         }
 
         var media = _media is null ? null : await _media.DownloadAsync(mediaId, ct);
+        Trace.SetMedia(mediaId);
         if (media is null)
         {
             if (_media is null)
@@ -1490,6 +1493,18 @@ public partial class ConversationEngine
             }
             await PersistAsync(session, ctx, ct);
             return;
+        }
+
+        // Branding pictures are saved as sent; every other picture is checked and shrunk before a vision call.
+        if (!CommandParser.TryParseBrandingCaption(caption, out _))
+        {
+            if (await PrepareImageAsync(seller, media.Value, askRetake: true, ct) is not { } prepared)
+            {
+                RefundUsage(fromPhoneNumber, MediaKind.Image);
+                await PersistAsync(session, ctx, ct);
+                return;
+            }
+            media = prepared;
         }
 
         // A picture captioned "logo" / "banner" is receipt branding, not an order screenshot.
@@ -1532,6 +1547,7 @@ public partial class ConversationEngine
                 await SendChoicesAsync(fromPhoneNumber, MessageTemplates.Get("voice-confirm.038"),
                     PictureTypeChoices.Where(c => c.Value != pictureKind).Select(c => new ChoiceOption(c.Label, c.Value)).ToList(), ct);
             }
+            ForgetAnsweredPictures(ctx, mediaId);
             await PersistAsync(session, ctx, ct);
             await RunAutoStepAsync(fromPhoneNumber, ct);
             return;
@@ -1556,8 +1572,9 @@ public partial class ConversationEngine
         // Features:ModelFirst: the picture is read by the one understanding call first. When its action is not one of the core jobs, the picture reader below answers.
         if (_features.ModelFirst is "shadow" or "on"
             && await TryModelFirstAsync(seller, session, ctx, caption ?? "", ct,
-                image: new AiImageInput(media.Value.Bytes, media.Value.MimeType, caption), fromScreenshot: true))
+                image: new AiImageInput(media.Value.Bytes, media.Value.MimeType, caption), fromScreenshot: true, mediaId: mediaId))
         {
+            ForgetAnsweredPictures(ctx, mediaId);
             await PersistAsync(session, ctx, ct);
             return;
         }
@@ -1576,7 +1593,7 @@ public partial class ConversationEngine
             SetState(session, priorState);
             await ReplyAsync(seller, MessageTemplates.Get("media.011"), ct);
         }
-        else if (analysis.LooksLikeLedger)
+        else if (analysis.LooksLikeLedger && IsLedgerSized(analysis.LedgerRows))
         {
             // A register page, not one customer's order: one vision call is enough. Offer the expense / ledger reads, never a price-list re-read or an order.
             await AskLedgerPictureAsync(seller, ctx, mediaId, ct);
@@ -1609,6 +1626,7 @@ public partial class ConversationEngine
         else
             await HandleAnalysisAsync(seller, session, ctx, analysis, catalog, fromScreenshot: true, ct);
 
+        ForgetAnsweredPictures(ctx, mediaId);
         await PersistAsync(session, ctx, ct);
     }
 
@@ -1621,21 +1639,25 @@ public partial class ConversationEngine
     };
 
     /// <summary>
-    /// Three taps for an uncaptioned photo sent while idle. Labels stay in code (each one is read by PictureLabels: "naya" and "mein" are filler, "cancel" is Other),
-    /// and each is at most 20 characters for WhatsApp.
+    /// Three taps (WhatsApp's maximum) for an uncaptioned photo the reader could not place (often a product photo); "roznamcha" is typed. Labels stay in code (each one is read by
+    /// PictureLabels: "naya" and "mein" are filler), and each is at most 20 characters for WhatsApp.
     /// </summary>
     internal static readonly string[] PhotoIdleButtons = { "📦 Naya product", "🧾 Order mein", "💸 Kharcha" };
 
-    /// <summary>Taps for a picture that looks like a ledger page. Each is a type word PictureLabels reads ("kharcha" = expense, "hisaab" = ledger); at most 20 characters.</summary>
-    internal static readonly string[] LedgerPhotoButtons = { "💸 Kharcha", "📒 Hisaab" };
+    /// <summary>Taps for a picture that looks like a register page. After an "Order" tap has already found a register, the order tap is not offered again.</summary>
+    internal static readonly string[] LedgerPhotoButtons = { "📒 Roznamcha", "💸 Kharcha", "🧾 Order mein" };
 
     /// <summary>The page is a multi-entry register: say so, keep the picture for one tap, and save nothing.</summary>
-    private async Task AskLedgerPictureAsync(Seller seller, SessionContextData ctx, string mediaId, CancellationToken ct)
+    private async Task AskLedgerPictureAsync(Seller seller, SessionContextData ctx, string mediaId, CancellationToken ct, bool offerOrder = true)
     {
-        if (!string.IsNullOrEmpty(mediaId)) RememberPicture(ctx, mediaId);
+        if (!string.IsNullOrEmpty(mediaId))
+        {
+            RememberPicture(ctx, mediaId);
+            ctx.PendingPictureIsRegister = true;
+        }
         var body = MessageTemplates.Get("voice-confirm.060");
         _lastReply = body;
-        await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, body, LedgerPhotoButtons, ct);
+        await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, body, offerOrder ? LedgerPhotoButtons : LedgerPhotoButtons[..2], ct);
     }
 
     private async Task SendPhotoIdleButtonsAsync(string phone, string body, CancellationToken ct)

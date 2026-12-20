@@ -41,6 +41,8 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- update_status: an order that ALREADY exists was shipped, delivered, returned or put back to pending ('order 2 bhej diya', 'Ali ka order nikal gaya', " +
         "'teen number pohnch gaya'); give order_id or customer_name and status. Only when NO product or quantity is named. A message that names a PRODUCT is NEVER this: " +
         "'<customer> ko <number> <product> bhej do / bhej dein / bhejni hain / likh do / chahiye' and 'Ali ka order, do shawl ...' are NEW orders (create_order), even with the word bhej. " +
+        "The same holds when the PRODUCT comes first: '[[sample]] paanch Sara ko ja rahi hain', '[[sample2]] do Ali ko jayenge', '<product> <number> <customer> ko ja rahi hain / bhejni hain / dena hai' " +
+        "name a product and a quantity, so they are NEW orders (create_order) even though 'ja rahi hain' sounds like 'is being shipped'. " +
         "The number before the product is a quantity, never an order number.\n" +
         "- cancel_order: cancel an order; give order_id or customer_name. 'order delete kar do', 'order khatam kar do', 'order radd karo' are cancel_order. " +
         "The owner may put an order aside in soft words ('rehne dein', 'chhor do', 'koi zaroorat nahi', 'mat banao', 'drop it') about an order they point at ('kal wala order', 'Ali ka order'): that is cancel_order, " +
@@ -88,7 +90,8 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- set_stock: the stock figure of an EXISTING product is corrected, not added to. '[[sample]] ka stock 100 kar do', 'ginti ke baad [[sample]] 75 hain' = products [name, stock = the new total], value 'set'. " +
         "'stock mein se 5 kam karo', '[[sample]] 5 kam kar do' = stock 5, value 'reduce'. The number to take off is the one said, never 1: '[[sample]] ke stock mein se 5 kam karein' = products [name '[[sample]]', stock 5], value 'reduce'. Damaged or lost pieces are record_loss. A stock figure with no product named is clarify. The count goes in products[0].stock, never in orders.\n" +
         "- edit_product: an existing product's price changes; put its name and the NEW price in products. '[[sample2]] ka rate 800', 'Bag ka daam 2200', '[[sample]] ki qeemat 1500 kar do' " +
-        "are edit_product. add_product only when the product name is NEW to the shop.\n" +
+        "are edit_product. A price said as a cut ('[[sample]] ab paanch sau kam, satrah sau ki kar do') is ONE edit_product whose price is the NEW price said last (1700): " +
+        "'kar do' / 'ab' with a product and a price is never update_status, and no other entry is added beside it. add_product only when the product name is NEW to the shop.\n" +
         "- show_catalog: show their products.\n" +
         "- delete_product: take an EXISTING product off their list ('[[sample2]] ab nahi bechti, list se hata do', '[[sample]] catalog se nikal do', '[[sample]] band kar do', " +
         "'remove [[sample]]', 'شرٹ کو لسٹ سے ہٹا دو'). Put only its name in products. Old orders keep it. Never for an order and never for stock running out.\n" +
@@ -121,7 +124,11 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- exchange_size: a saved order's item changes size or colour ('exchange 12 1 to L', 'order 12 ka pehla item L size mein kar do', 'Sara ke order mein [[sample]] ka size M se L'). Give order_id (or customer_name), item_name (the product name as said; 'pehla item' = the first item of that order, so item_name is that item's product from Latest orders) and value (the NEW size or colour, always filled: 'L', 'color white'; 'M se L' = value 'L'). " +
         "Never create_order, never edit_order.\n" +
         "- create_category: the seller wants a catalog category made ('category Ready to Wear banao', 'ye catalog ki type hai, ready to wear'). value = the category name only ('ready to wear'); never in customer_name or topic. It is not a product: never add_product for it.\n" +
-        "- add_product from a picture or pasted page: price = the CURRENT selling price; old_price = the crossed-out price when one is shown, else null. Never a promo or voucher discount amount. attributes = every other detail the page shows as key/value (fabric, material, pieces, [[sample2]], size chart, length, season, brand, fit). Never copy the site SKU or product ID; leave them out.\n" +
+        "- add_product from a picture or pasted page: price = the CURRENT selling price; old_price = the crossed-out price when one is shown, else null. Never a promo or voucher discount amount. " +
+        "One product page is ONE entry in products, however many sizes or colours it offers. " +
+        "sizes = every size the page offers as a pill, button or option (S, M, L, XL), one entry each; leave out a size that is crossed out, greyed out or marked sold out / out of stock. A size chart, or a closed 'Select size' box with no options visible, gives no sizes: never invent them. " +
+        "colors = every colour this product is offered in: the 'Colour: Burgundy' label and any named swatches, one entry each, the name as written. Never guess a colour name from the photo or from an unnamed swatch. " +
+        "attributes = every other detail the page shows as key/value (fabric, material, pieces, [[sample2]], size chart, length, season, brand, fit). When the page says Stitched or Unstitched, add key 'stitching' with that word ('Stitched / Unstitched' when both can be chosen). When it shows a SKU, Product ID or article code, add key 'sku' with the code exactly as printed.\n" +
         "- undo: reverse the bot's last action, also when the owner says it was a mistake without naming anything ('wo galti se ho gaya, wapas kar do', 'ye galat tha, ulta kar do'). update_status returned is only for a named parcel or order.\n" +
         "- clarify: the message is about customers, orders or products but a needed detail is missing or it could mean two things. Put ONE short question in " +
         "question, in simple Roman Urdu (e.g. 'Kis customer ka number chahiye?'). A write (create_order, update_status, cancel_order, delete_*, edit_product, add_product, add_stock, record_*) " +
@@ -185,6 +192,14 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "MESSY TEXT: typos and misspellings are the same words ('shrt' = [[sample]], 'odr' = order, 'cathalog' = catalog, 'shiped' = shipped); read the meaning. " +
         "Emoji carry no meaning on their own (📦, ✅, 🙏, 👍): ignore them and read the words.\n";
 
+    // Sent only with a picture; a typed message or voice note cannot be a register page.
+    private const string RegisterPagePrompt =
+        "- register_page: the picture is a page of the shop's daily register or cash book (روزنامچہ / roznamcha / کھاتہ / khata, printed or handwritten: a multi-row tabular or ruled page with 4 or more separate line-item entries and amounts, often " +
+        "with تفصیل آمدن and تفصیل خرچ halves and amounts written like 130/-). Urdu pages read right to left: آمدن (income) is usually the right half, خرچ (expenses) the left; ٹوٹل / کل / بقایا rows are totals, not entries. It is always the ONLY action, never record_expense, create_order or add_product from its lines. " +
+        "One bill or receipt, one customer's order, a price list or a product page is not a register_page. " +
+        "A single physical product, medicine or cosmetic box, garment, packaged item or barcode with no multi-row ledger table is NEVER a register_page, whatever is printed on it. " +
+        "For register_page set ledger_rows to the number of separate line-item rows with an amount you can see; for every other action set it to null.\n";
+
     // Sent only while the bot is waiting on a question, so a message with nothing open gets the request it always got.
     private const string MidFlowPrompt =
         "MID-FLOW: the owner may express intent in any mix of Urdu script, Roman Urdu, Punjabi or English, with unseen slang, indirect phrasing or speech-to-text typos. " +
@@ -193,6 +208,9 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "value = the clean value only, without the words around it; spoken number words in any dialect become digits; when numbered choices are listed, " +
         "an ordinal or descriptive pick ('the first one', 'pehla wala', 'dooja', 'doosri wali') is that option's NUMBER as a digit ('1', '2'), never the option's text ('doosri' = 2, even when option 2 is called 'blue').\n" +
         "- A bare refusal or hesitation at a question that must be answered ('nahi yaar', 'no', 'hmm nahi') carries no detail and no clear wish to abort: return clarify (ask in one short line whether to go on or stop), never confused, never a cancel.\n" +
+        "- A detail the owner says they do not have ('number nahi hai', 'phone nahi', 'address maloom nahi', 'price baad mein') is simply absent: leave that field null and carry on with the rest of the message; it is never a cancel, never reject_action and never a reason to drop the open draft. " +
+        "Shop spending (kharcha: rent, bijli, petrol, supplies the shop paid for) is record_expense, never an order; money coming in from a buyer for goods is an order or payment, never an expense. " +
+        "Do not rely on fixed keywords: judge by who pays whom and for what, in any mix of Roman Urdu, Urdu script and English.\n" +
         "- skip_field: the situation says the question is optional or may be skipped, and the owner does not have it, does not know it, puts it off or wants to move on. " +
         "Deferring or lacking a detail is NEVER reject_action or cancel_order. If a required answer is put off the same way, still return skip_field; the bot explains that it is needed.\n" +
         "- confirm_action: the situation is a confirmation, and the owner agrees, approves or is ready to proceed. A doubt, a condition or a change is not agreement.\n" +
@@ -220,11 +238,12 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
     public async Task<TurnAction?> UnderstandAsync(TurnContext context, string text, AiImageInput? image = null, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(_options.ApiKey) || (string.IsNullOrWhiteSpace(text) && image is null)) return null;
+        using var picture = image is null ? null : ConversationTrace.TagAiKind("understand");
 
         var catalog = context.Catalog.Count == 0 ? "(no products yet)"
             : string.Join("\n", context.Catalog.Select(c => $"- {c.Name}: Rs.{c.Price}"));
         var midFlow = context.Situation is { Length: > 0 };
-        var system = Prompt + (midFlow ? MidFlowPrompt : "") + (context.ActiveDraft is null ? "" : DraftPrompt) + SurenessPrompt +
+        var system = Prompt + (image is null ? "" : RegisterPagePrompt) + (midFlow ? MidFlowPrompt : "") + (context.ActiveDraft is null ? "" : DraftPrompt) + SurenessPrompt +
             $"\n\nToday: {PakistanToday():yyyy-MM-dd}. Shop: {context.BusinessName}. Shop type: {context.ShopType ?? "not set"}. Shop kind: {SellerIndustry.Current.Title}. Units they sell in: {SellerIndustry.Current.Token("units")}. It has {context.CatalogSize} products in all; the list below is the likely part." +
             $"\nLikely products:\n{catalog}" +
             (context.KnownCustomers.Count > 0 ? "\nCustomers: " + string.Join("; ", context.KnownCustomers) : "") +
@@ -251,7 +270,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
                     new JsonObject { ["role"] = "system", ["content"] = SellerIndustry.Fill(system) },
                     new JsonObject { ["role"] = "user", ["content"] = UserContent(text, image) }
                 },
-                ["response_format"] = Schema(midFlow),
+                ["response_format"] = Schema(midFlow, picture: image is not null),
                 // One action and its fields fit well inside this; a runaway answer ends here instead of holding the reply back.
                 ["max_completion_tokens"] = MaxCompletionTokens
             };
@@ -520,9 +539,10 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         ["enum"] = new JsonArray(values.Select(v => (JsonNode?)JsonValue.Create(v)).Append(null).ToArray()),
     };
 
-    private static JsonObject Schema(bool midFlow)
+    private static JsonObject Schema(bool midFlow, bool picture = false)
     {
         var actionNames = TurnAction.All
+            .Where(a => picture || a != TurnAction.RegisterPage)
             .Where(a => midFlow || a is not (TurnAction.ProvideField or TurnAction.SkipField or TurnAction.ConfirmAction or TurnAction.RejectAction))
             .ToArray();
         var item = Obj(new JsonObject
@@ -612,6 +632,11 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
                 }),
             },
         });
+        if (picture)
+        {
+            ((JsonObject)actionSchema["properties"]!)["ledger_rows"] = NullableNumber();
+            ((JsonArray)actionSchema["required"]!).Add("ledger_rows");
+        }
         var root = Obj(new JsonObject
         {
             ["actions"] = new JsonObject { ["type"] = "array", ["items"] = actionSchema },

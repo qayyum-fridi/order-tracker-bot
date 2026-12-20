@@ -941,6 +941,8 @@ public class ConversationEngineTests : IDisposable
         var seller = db.Sellers.Single(s => s.WhatsAppPhoneNumber == Phone);
         var grocery = IndustryProfiles.ByKey("grocery");
         seller.BusinessType = grocery.Title;
+        // The industry example is in the empty-catalog help; a catalog with products shows the products.
+        db.Products.RemoveRange(db.Products.Where(p => p.SellerId == seller.Id));
         await db.SaveChangesAsync();
         var engine = CreateEngine(db);
 
@@ -1369,16 +1371,31 @@ public class ConversationEngineTests : IDisposable
         Assert.Contains(header, body);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task CatalogHelp_IsShort_AndHasThreeTappableButtons(bool hasProduct)
+    [Fact]
+    public async Task MenuCatalog_WithProducts_ShowsTheSavedProducts_NotTheTutorial()
+    {
+        using var db = _dbFactory.CreateContext();
+        await OnboardSellerAsync(db);
+        var seller = db.Sellers.Single(s => s.WhatsAppPhoneNumber == Phone);
+        db.Products.Add(new Product { SellerId = seller.Id, Name = "Kurta", Price = 1800, IsActive = true });
+        await db.SaveChangesAsync();
+        var engine = CreateEngine(db);
+        _sender.Invocations.Clear();
+
+        await engine.HandleIncomingMessageAsync(Phone, "menu catalog", default);
+
+        var texts = _sender.Invocations.SelectMany(i => i.Arguments.OfType<string>()).ToList();
+        Assert.Contains(texts, t => t.Contains("Aapka Product Catalog") && t.Contains("Kurta"));
+        Assert.DoesNotContain(texts, t => t.Contains("yeh likh kar dekhein"));
+    }
+
+    [Fact]
+    public async Task MenuCatalog_WithNoProducts_IsShort_AndHasThreeTappableButtons()
     {
         using var db = _dbFactory.CreateContext();
         await OnboardSellerAsync(db);
         var seller = db.Sellers.Single(s => s.WhatsAppPhoneNumber == Phone);
         db.Products.RemoveRange(db.Products.Where(p => p.SellerId == seller.Id));
-        if (hasProduct) db.Products.Add(new Product { SellerId = seller.Id, Name = "Kurta", Price = 1800, IsActive = true });
         await db.SaveChangesAsync();
         var engine = CreateEngine(db);
         var sent = new List<(string Body, IReadOnlyList<string> Labels)>();
@@ -1389,7 +1406,7 @@ public class ConversationEngineTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "menu catalog", default);
 
         var (body, labels) = Assert.Single(sent, m => m.Body.Contains("Catalog"));
-        Assert.Equal(!hasProduct, body.StartsWith("📭 Aapka catalog abhi khali hai."));
+        Assert.StartsWith("📭 Aapka catalog abhi khali hai.", body);
         Assert.Contains("Misaal: `", body);
         Assert.True(body.Split('\n').Length <= 12, body);
         Assert.True(body.Length <= 450, body);
@@ -2298,6 +2315,25 @@ public class ConversationEngineTests : IDisposable
         VerifyBar(new[] { "📋 Rozana", "➕ Naya order", "📋 Menu" }, Times.Exactly(2));
         Assert.Contains("shortcut off", bodies[0]);
         Assert.Equal("⚡ Quick actions", bodies[1]);
+    }
+
+    [Fact]
+    public async Task Catalog_OnePage_CarriesItsButtons_WithoutASecondQuickActionsMessage()
+    {
+        using var db = _dbFactory.CreateContext();
+        await OnboardSellerAsync(db);
+        var seller = await db.Sellers.SingleAsync(s => s.WhatsAppPhoneNumber == Phone);
+        db.Products.Add(new Product { SellerId = seller.Id, Name = "3 Piece Suit", Price = 4500, IsActive = true });
+        await db.SaveChangesAsync();
+        var engine = CreateShortcutEngine(db);
+        _sender.Invocations.Clear();
+
+        await engine.HandleIncomingMessageAsync(Phone, "catalog", default);
+
+        _sender.Verify(s => s.SendButtonsMessageAsync(Phone, It.Is<string>(b => b.Contains("Aapka Product Catalog (3 products)") && b.Contains("\n1. ")),
+            It.Is<IReadOnlyList<string>>(l => l.SequenceEqual(new[] { "🛍️ Add product", "➕ Naya order", "📋 Menu" })), It.IsAny<CancellationToken>()), Times.Once);
+        _sender.Verify(s => s.SendButtonsMessageAsync(Phone, It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>()), Times.Once);
+        _sender.Verify(s => s.SendTextMessageAsync(Phone, It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

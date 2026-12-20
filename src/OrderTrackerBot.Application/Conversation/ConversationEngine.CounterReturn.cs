@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using OrderTrackerBot.Application.Formatting;
 using OrderTrackerBot.Application.Templates;
@@ -9,7 +9,9 @@ namespace OrderTrackerBot.Application.Conversation;
 
 // Counter return: "return Shirt 1 cash" = a buyer brings one or more pieces back with no order. The product must be in the catalog (its price is the refund).
 // Stock goes back at once. A cash refund with an open drawer is a cash-out movement; with the drawer closed nothing is moved and the reply says so.
-// One ActionLog row lets "undo" take all of it back. Sales reports do not subtract counter returns yet (see the PR notes).
+// One ActionLog row lets "undo" take all of it back. A return is not a sale: CounterReturnsInRangeAsync feeds it into today's summary, the weekly summary, profit,
+// net (Expenses) and the dashboard "report" message, which all show sales minus the refunds. The web API's KPI revenue (ClientQueries / AdminController) is order
+// revenue only and does not subtract them; the Excel export lists them on their own sheet instead.
 public partial class ConversationEngine
 {
     private async Task HandleCounterReturnAsync(Seller seller, ParsedCommand cmd, CancellationToken ct)

@@ -304,11 +304,11 @@ public class ParkAndSpokenTests : IDisposable
     }
 
     [Fact]
-    public async Task APickQuestionOlderThanTenMinutes_IsDropped_SoANewVoiceRequestRunsInsteadOfBeingParked()
+    public async Task APickQuestionOlderThanThirtyMinutes_IsDropped_SoANewVoiceRequestRunsInsteadOfBeingParked()
     {
         var (db, _, speak) = await ShopAsync();
         using var _db = db;
-        await WaitForPickAsync(db, askedMinutesAgo: 11);
+        await WaitForPickAsync(db, askedMinutesAgo: 31);
         const string note = "acha suno Bilal ka number ab 03001112222 kar do";
         _model[note] = new TurnAction { Action = TurnAction.EditCustomer, CustomerName = "Bilal", Field = "phone", Value = "03001112222" };
 
@@ -332,11 +332,11 @@ public class ParkAndSpokenTests : IDisposable
         Assert.Equal(answer, ConversationEngine.LooksLikeAnswer(message));
 
     [Fact]
-    public async Task APickQuestionOlderThanTenMinutes_TakesTheStaleParkedRequestsWithIt_AndTheNewMessageRunsAlone()
+    public async Task APickQuestionOlderThanThirtyMinutes_TakesTheStaleParkedRequestsWithIt_AndTheNewMessageRunsAlone()
     {
         var (db, _, speak) = await ShopAsync();
         using var _db = db;
-        await WaitForPickAsync(db, askedMinutesAgo: 11);
+        await WaitForPickAsync(db, askedMinutesAgo: 31);
         var session = await db.Sessions.SingleAsync();
         var stale = SessionContextData.FromJson(session.ContextJson);
         stale.ModelQueue.Add(new QueuedModelTurn(
@@ -792,6 +792,15 @@ public class ParkAndSpokenTests : IDisposable
     [InlineData("دوپٹہ 650 کا، خرید یاد نہیں", false)]
     [InlineData("kharid yaad nahi, aur frock mat jodna", true)]   // another "no" in the same message still counts
     [InlineData("frock 5 aayi ya nahi pata nahi", true)]
+    [InlineData("Naya customer Munir add karo, number nahi hai", false)]
+    [InlineData("customer Munir add karo, phone nahi", false)]
+    [InlineData("customer Munir add karo, address nahi hai", false)]
+    [InlineData("customer Munir add karo ابھی نمبر نہیں", false)]
+    [InlineData("customer Munir add nahi karna", true)]
+    [InlineData("customer Munir add mat karna, number nahi hai", true)]
+    [InlineData("number nahi badalna", true)]
+    [InlineData("order cancel mat karo", true)]
+    [InlineData("rehne do, nahi", true)]
     public void SaysNo_MatchesWholeNegationWordsOnly(string message, bool expected) => Assert.Equal(expected, ActionRisk.SaysNo(message));
 
     // ----- An open model YES / NO expires after 10 minutes -----

@@ -1419,6 +1419,9 @@ public static class CommandParser
     private static readonly Regex CatalogFilter = new(
         @"^(?:products?|catalog|items?)\s+(?:by\s+|ka\s+)?(?<f>categor(?:y|ies)|qism|kism|vendors?|suppliers?|wholesalers?|dealers?|manufacturers?|makers?|mfg|company|companies|factory|department|dept|section|brand)s?\b\s*[:=]?\s*(?<v>.*)$", Opts);
 
+    // A space separates "sizes S M L"; with a slash written, only the slash does, so "Off White" and "Free Size" stay whole.
+    private static char[] PluralSeparators(string value) => value.Contains('/') ? new[] { '/' } : new[] { ',', '/', ' ' };
+
     private static bool TryParseProductDetails(string rest, out ProductExtras? extras)
     {
         extras = null;
@@ -1457,14 +1460,14 @@ public static class CommandParser
                     case "color" or "colour" or "rang": color = value; break;
                     case "colors" or "colours":
                         // "colours white black" / "colours: white, black": several colours, one listing each; one colour is just that colour.
-                        var colours = value.Split(new[] { ',', '/', ' ' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                        var colours = value.Split(PluralSeparators(value), StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
                         if (colours.Length > 1) colorList = colours;
                         else color = value;
                         break;
                     case "size" or "sizes":
                         // "size: S, M, L" is several sizes: one listing each (the same variants the AI path makes); one size is just that size.
                         // "sizes S M L XL" (plural, spaces) is the same list.
-                        var sizes = value.Split(key == "sizes" ? new[] { ',', '/', ' ' } : new[] { ',', '/' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                        var sizes = value.Split(key == "sizes" ? PluralSeparators(value) : new[] { ',', '/' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
                         if (sizes.Length > 1) sizeList = sizes;
                         else size = value;
                         break;

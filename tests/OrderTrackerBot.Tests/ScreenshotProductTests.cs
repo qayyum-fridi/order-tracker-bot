@@ -1,5 +1,8 @@
+using Microsoft.EntityFrameworkCore;
 using OrderTrackerBot.Application.Ai;
 using OrderTrackerBot.Application.Conversation;
+using OrderTrackerBot.Infrastructure.Ai;
+using OrderTrackerBot.Tests.Hard;
 using Xunit;
 
 namespace OrderTrackerBot.Tests;
@@ -19,11 +22,11 @@ public class ScreenshotProductTests
             Attributes = new Dictionary<string, string> { ["category"] = "Hijabs", ["fabric"] = "100% Polyester", ["sku"] = "HIJABV926011" },
         };
 
-        Assert.Equal("Basic Hijab - 1990, color Burgundy, category Hijabs, fabric: 100% Polyester", ConversationEngine.ScreenshotProductLine(product));
+        Assert.Equal("Basic Hijab - 1990, color Burgundy, category Hijabs, fabric: 100% Polyester, site sku: HIJABV926011", ConversationEngine.ScreenshotProductLine(product));
     }
 
     [Fact]
-    public void KnitAbayaSet_SiteSkuIsNotCopied()
+    public void KnitAbayaSet_SiteSkuIsKeptAsADetailNotABarcode()
     {
         var product = new AiNewProduct
         {
@@ -33,8 +36,8 @@ public class ScreenshotProductTests
 
         var line = ConversationEngine.ScreenshotProductLine(product);
 
-        Assert.Equal("Knit Abaya Set - 9490", line);
-        Assert.DoesNotContain("ABBAYAV", line);
+        Assert.Equal("Knit Abaya Set - 9490, site sku: ABBAYAV92611_999", line);
+        Assert.Null(CommandParser.TryParse(line)!.Product!.Extras!.Sku);
     }
 
     [Fact]
@@ -100,11 +103,55 @@ public class ScreenshotProductTests
     }
 
     [Fact]
-    public void Sizes_OneListingPerSize_SameNameAndPrice()
+    public void Sizes_AreOneLine_WithoutTheSharedStock()
     {
-        var product = new AiNewProduct { Name = "Knit Abaya Set", Price = 9490, Sizes = new List<string> { "S", "M", "L" } };
+        var product = new AiNewProduct { Name = "Knit Abaya Set", Price = 9490, Stock = 12, Sizes = new List<string> { "S", "M", "L" } };
 
-        Assert.Equal("Knit Abaya Set - 9490, size M", ConversationEngine.ScreenshotProductLine(product, "M"));
+        Assert.Equal("Knit Abaya Set - 9490, sizes S/M/L", ConversationEngine.ScreenshotProductLine(product));
+    }
+
+    [Fact]
+    public void MultiWordColoursAndSizes_StayWholeWhenReadBack()
+    {
+        var product = new AiNewProduct
+        {
+            Name = "Basic Hijab", Price = 1990,
+            Colors = new List<string> { "Burgundy", "Off White" }, Sizes = new List<string> { "S", "Free Size" },
+        };
+
+        var extras = CommandParser.TryParse(ConversationEngine.ScreenshotProductLine(product))!.Product!.Extras!;
+
+        Assert.Equal(new[] { "Burgundy", "Off White" }, extras.ColorList);
+        Assert.Equal(new[] { "S", "Free Size" }, extras.SizeList);
+    }
+
+    [Fact]
+    public async Task VariantsAndSku_SurviveConfirmationAndCatalogSave()
+    {
+        using var shop = new HardShopHarness();
+        var payload = OpenAiTurnInterpreter.Parse("""
+            {"action":"add_product","products":[{"name":"Basic Hijab","price":1990,
+              "sizes":["S","M","L"],"colors":["Burgundy"],
+              "attributes":[{"key":"sku","value":"HDABV1026011"},{"key":"stitching","value":"Stitched"}]}]}
+            """)!;
+
+        await shop.Screenshot(payload);
+
+        Assert.Contains(shop.Sent, m => m.Contains("Basic Hijab - 1990, color Burgundy, sizes S/M/L, site sku: HDABV1026011, stitching: Stitched"));
+        Assert.False(await shop.Db.Products.AnyAsync(p => p.Name == "Basic Hijab"));
+
+        await shop.Say("Yes");
+
+        var saved = await shop.Db.Products.AsNoTracking().Where(p => p.Name == "Basic Hijab").OrderBy(p => p.Id).ToListAsync();
+        Assert.Equal(new[] { "S", "M", "L" }, saved.Select(p => p.Size));
+        Assert.All(saved, p =>
+        {
+            Assert.Equal(1990, p.Price);
+            Assert.Equal("Burgundy", p.Color);
+            Assert.Null(p.Barcode);
+            Assert.Contains("HDABV1026011", p.AttributesJson);
+            Assert.Contains("Stitched", p.AttributesJson);
+        });
     }
 
     [Theory]

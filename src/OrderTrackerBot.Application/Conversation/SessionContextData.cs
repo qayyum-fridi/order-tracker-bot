@@ -402,6 +402,10 @@ public sealed class SessionContextData
     /// <summary>The last pictures (up to 5) sent without a type word, and when the newest came (UTC): a following "expense" / "wages" / "customer" message labels them all.</summary>
     public List<string>? PendingPictureMediaIds { get; set; }
     public DateTime? PendingPictureAt { get; set; }
+    /// <summary>The prompt that asked what the remembered pictures are: only a tap on one of its buttons can label them.</summary>
+    public string? PendingPicturePromptId { get; set; }
+    /// <summary>The newest remembered picture was recognised as a register page, so "kharcha" reads its money-out rows instead of one bill.</summary>
+    public bool PendingPictureIsRegister { get; set; }
     /// <summary>True while the steps waiting for YES were read from pictures, so more labelled pictures may be added to the same YES (never to a voice note's steps).</summary>
     public bool PendingVoiceFromPicture { get; set; }
     /// <summary>The text of the "yes" button that came with the waiting steps (it names the amount or order), so a tap on it counts as YES.</summary>
@@ -427,6 +431,114 @@ public sealed class SessionContextData
     /// <summary>Set when "guide" is opened mid-onboarding, so exiting resumes there instead of dropping to Idle
     /// (an incomplete seller landing on Idle would otherwise restart onboarding from scratch).</summary>
     public ConversationState? GuideReturnState { get; set; }
+
+    /// <summary>
+    /// What survives <see cref="ClearTransientState"/>: seller settings, what the seller taught the bot, double-tap and duplicate-note protection,
+    /// what "wahi order" / "mark 1" / "catalog next" point at, and once-only flags. A new field is transient unless it is added here.
+    /// </summary>
+    internal static readonly IReadOnlySet<string> DurableFields = new HashSet<string>
+    {
+        nameof(RecurringExpenses), nameof(DailyCloseHour), nameof(SupplierLeadDays), nameof(ShortcutsOff), nameof(CatalogPageSize),
+        nameof(LearnedPhrases), nameof(LearnedVotes), nameof(LearnedCustomerIds), nameof(LearnedCustomerVotes),
+        nameof(ResolvedTaps), nameof(ProcessedVoiceNoteIds), nameof(ProcessedVoiceHashes),
+        nameof(LastVoiceNoteStartLogId), nameof(LastVoiceNoteEndLogId), nameof(LastVoiceNoteMessageId), nameof(LastVoiceNoteHash),
+        nameof(LastOrderId), nameof(LastOrderAt), nameof(LastCustomerId), nameof(LastCustomerAt),
+        nameof(LastListOrderIds), nameof(LastListCustomerIds), nameof(CustomerListPage),
+        nameof(CatalogPage), nameof(CatalogSort), nameof(CatalogQuery), nameof(OrderListKind), nameof(OrderListText), nameof(OrderListPage), nameof(FieldsTarget),
+        nameof(AutoPriceUse), nameof(TextDeliveryUse), nameof(AutoExpenseLogId),
+        nameof(PhotoTipShown), nameof(ShortcutIntroShown), nameof(SetupNudgeDay), nameof(PendingNotices), nameof(ConsecutiveMisses), nameof(SupportRequestedAt),
+    };
+
+    /// <summary>Puts every field that belongs to a flow back to what a new session has; <see cref="DurableFields"/> are not touched.</summary>
+    public void ClearTransientState()
+    {
+        var fresh = new SessionContextData();
+        foreach (var property in typeof(SessionContextData).GetProperties().Where(p => p.CanWrite && !DurableFields.Contains(p.Name)))
+            property.SetValue(this, property.GetValue(fresh));
+    }
+
+    /// <summary>
+    /// Drops what belongs to a question that is no longer open, whichever way it was left (answered, cancelled, menu, another flow).
+    /// Without this an abandoned question's payload is picked up by the next question that shares its YES. Run on every save of the session.
+    /// </summary>
+    public void ClearClosedQuestions(ConversationState state)
+    {
+        if (state != ConversationState.AwaitingModelStatusConfirmation)
+        {
+            ModelEdit = null;
+            ModelStatusOrderId = null;
+            ModelStatusValue = null;
+        }
+        if (state is not (ConversationState.AwaitingModelStatusConfirmation or ConversationState.AwaitingCancelConfirmation)) ConfirmationId = null;
+        if (state != ConversationState.AwaitingCancelConfirmation)
+        {
+            CancelOrderId = null;
+            CancelReasked = false;
+        }
+        if (state != ConversationState.AwaitingBulkStatusConfirmation)
+        {
+            BulkStatusOrderIds = null;
+            BulkStatusAskedAt = null;
+            BulkStatusTarget = null;
+        }
+        if (state != ConversationState.AwaitingClarificationChoice) ActionChoice = null;
+        if (state != ConversationState.AwaitingVoiceConfirmation)
+        {
+            PendingVoiceSteps = null;
+            PendingVoiceParkedAt = null;
+            PendingVoiceSentAt = null;
+            PendingVoiceFromPicture = false;
+            PendingVoiceYesLabel = null;
+        }
+        if (state != ConversationState.AwaitingReceiptOrderChoice)
+        {
+            ReceiptCandidateOrderIds = null;
+            ReceiptAmount = null;
+            ReceiptProvider = null;
+            ReceiptTransactionId = null;
+        }
+        if (state != ConversationState.AwaitingDeleteCustomerConfirmation) DeleteCustomerId = null;
+        if (state != ConversationState.AwaitingLoyaltyDiscountConfirmation)
+        {
+            LoyaltyOrderId = null;
+            LoyaltyDiscountPercent = null;
+        }
+        if (state != ConversationState.AwaitingCodCollectedConfirmation) CodCollectedOrderId = null;
+        if (state != ConversationState.AwaitingResetConfirmation)
+        {
+            ResetAskedAt = null;
+            ResetGenerationId = null;
+        }
+        if (state != ConversationState.Idle) return;
+
+        ClarificationOptions = null;
+        ClarifiedText = null;
+        GuidedTurn = null;
+        PendingActionId = null;
+        RuntimeFilterCommand = null;
+        BroadcastMessageText = null;
+        BroadcastChannel = null;
+        BroadcastFilter = null;
+        BroadcastAskedAt = null;
+        PendingDiscountCode = null;
+        CustomFieldPick = null;
+        EditOrderId = null;
+        EditSnapshotLogged = false;
+        EditDiscardPending = false;
+        EditBaselineLogId = 0;
+        EditPendingCustomerChange = null;
+        SupportQueryId = null;
+        PendingImportMediaId = null;
+        PendingImportFileName = null;
+        ImportReturnState = null;
+        if (PendingOrder is null)
+        {
+            PendingMissingField = null;
+            PendingEditField = null;
+            PendingNewProductName = null;
+            PendingCustomerMatchName = null;
+        }
+    }
 
     public string ToJson() => JsonSerializer.Serialize(this);
 
@@ -479,6 +591,8 @@ public sealed class ModelEditData
     public int? CustomerId { get; set; }
     /// <summary>edit_product / delete_product / restore_product: the one product the question named; the change is applied to it by id after YES.</summary>
     public int? ProductId { get; set; }
+    /// <summary>add_picture_product_duplicate: the catalog listings the warning named; "update" applies to these by id.</summary>
+    public List<int> ProductIds { get; set; } = new();
     public int? ItemNo { get; set; }
     /// <summary>edit_order: the "edit order" instructions to run after YES, one per line ("1 = 3", "remove 2", "add Shirt 1").</summary>
     public List<string> Lines { get; set; } = new();

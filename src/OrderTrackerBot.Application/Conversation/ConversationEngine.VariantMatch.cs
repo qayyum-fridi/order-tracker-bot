@@ -61,25 +61,50 @@ public partial class ConversationEngine
         if (matches.Count == 0) return false;
 
         var options = matches
-            .Select(name => new ChoiceOption(name, "~" + catalog.First(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)).Id))
+            .Select(name => new ChoiceOption("✅ " + name, "~" + catalog.First(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)).Id))
             .Append(new ChoiceOption(MessageTemplates.Get("variant.new"), "~new"))
             .ToList();
         var question = matches.Count == 1
-            ? MessageTemplates.Get("variant.match.one", matches[0], label)
+            ? MessageTemplates.Get("variant.match.one", label)
             : MessageTemplates.Get("variant.match.many", label);
         await AwaitGuidedChoiceAsync(seller, session, ctx, action, product.Name, question, options, ct);
         await SendChoicesAsync(seller.WhatsAppPhoneNumber, question, options, ct);
         return true;
     }
 
+    private static readonly Regex VariantNewWords = new(@"^(?:(?:ek\s+)?naya(?:\s+product)?(?:\s+hai)?|new(?:\s+product)?|alag|nahi|nahin|no|na|نہیں|نیا)$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    /// <summary>The variant question's options are "~id" rows plus "~new".</summary>
+    private static bool IsVariantOptions(IReadOnlyList<string>? options) => options is { Count: > 0 } && options.All(o => o.StartsWith('~'));
+
+    /// <summary>True when the message answers an open variant question by tap or by words (so the model interpreter must not read it).</summary>
+    private bool AnswersVariantQuestion(SessionContextData ctx, string message) =>
+        ctx.GuidedTurn is not null && IsVariantOptions(ctx.ClarificationOptions) && VariantReplyPick(ctx.ClarificationOptions!, message) is not null;
+
+    /// <summary>"haan" / "yes" picks the only catalog product; "nahi" / "naya" / "new" picks "~new". Null when the words say neither (or "haan" is ambiguous between two products).</summary>
+    private static string? VariantReplyPick(IReadOnlyList<string> options, string message)
+    {
+        if (!IsVariantOptions(options)) return null;
+        var text = message.Trim().Trim('.', '!', '?', '،', '۔', ' ');
+        var products = options.Where(o => o != "~new").ToList();
+        if (VariantNewWords.IsMatch(text) && options.Contains("~new")) return "~new";
+        if (products.Count == 1 && (CommandParser.IsAffirmative(text) || text.Equals("existing", StringComparison.OrdinalIgnoreCase) || text.Equals("wahi", StringComparison.OrdinalIgnoreCase)))
+            return products[0];
+        return null;
+    }
+
     /// <summary>The answer to the variant question: the picked catalog product's name replaces the screenshot's, or "~new" keeps it. Then the usual YES.</summary>
     private async Task RunVariantPickAsync(Seller seller, ConversationSession session, SessionContextData ctx, QueuedModelTurn turn, string pick, CancellationToken ct)
     {
         var action = turn.Action;
+        var picked = false;
         if (pick != "~new" && int.TryParse(pick[1..], out var id)
             && await _db.Products.FirstOrDefaultAsync(p => p.Id == id && p.SellerId == seller.Id && p.IsActive, ct) is { } existing)
+        {
             action = WithProductName(action, existing.Name);
-        await ProposeScreenshotProductsAsync(seller, session, ctx, action, ct, askVariant: false);
+            picked = true;   // the seller just said it is a colour / size of that product: no "already in the catalog" warning on top
+        }
+        await ProposeScreenshotProductsAsync(seller, session, ctx, action, ct, askVariant: false, checkDuplicate: !picked);
     }
 
     /// <summary>The same screenshot product under another name; every other detail (price, colour, sizes, fabric ...) is kept as read.</summary>

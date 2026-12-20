@@ -82,9 +82,12 @@ public partial class ConversationEngine
         // A pasted block that is command syntax (a bulk product list) or a customer table is read by code; other text on several lines is for the model.
         if (text.Contains('\n') && (CommandParser.TryParse(message) is not null || LooksLikePastedCustomerTable(message))) return true;
         // "edit" is what the Edit button sends.
-        return text.Length == 0 || text.Equals("edit", StringComparison.OrdinalIgnoreCase) || IsDraftSyntax(text) || IsTapLabel(text) || CommandParser.IsAffirmative(text) || CommandParser.IsNegative(text)
+        return text.Length == 0 || text.Equals("edit", StringComparison.OrdinalIgnoreCase) || GuidedTapToken.IsMatch(text) || IsDraftSyntax(text) || IsTapLabel(text) || CommandParser.IsAffirmative(text) || CommandParser.IsNegative(text)
                || CommandParser.IsAcknowledgement(text) || CancelWords.Contains(text) || JustANumber.IsMatch(text);
     }
+
+    /// <summary>The value a guided-question row sends back: "#12" / "@5" / "%7" / "~9" (variant match) or "~new". Never free text for the interpreter.</summary>
+    private static readonly System.Text.RegularExpressions.Regex GuidedTapToken = new(@"^[#@%~](?:\d{1,9}|new)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
 
     private static bool IsTapLabel(string text) =>
         Array.IndexOf(ConfirmButtonLabels, text) >= 0 || text is ClashFinishTap or ClashCompleteTap or ClashDiscardTap or CancelDraftTap or KeepDraftTap or SkipDetailTap
@@ -94,7 +97,8 @@ public partial class ConversationEngine
         || text.Length <= 20 && CommandParser.TryParse(text) is not null;
 
     private async Task<bool> TryModelFirstAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct,
-        bool fromVoice = false, AiImageInput? image = null, bool fromScreenshot = false, Func<Task>? beforeRun = null, bool parkOnly = false, bool aiFirst = false)
+        bool fromVoice = false, AiImageInput? image = null, bool fromScreenshot = false, Func<Task>? beforeRun = null, bool parkOnly = false, bool aiFirst = false,
+        string? mediaId = null)
     {
         message = InputTextNormalizer.Normalize(message);
         if (_turnInterpreter is null || _features.ModelFirst is not ("shadow" or "on")) return false;
@@ -108,9 +112,17 @@ public partial class ConversationEngine
             ? await VoiceStageAsync("TurnInterpretMs", VoiceRetryStageBudget, t => Trace.AiAsync(() => _turnInterpreter.UnderstandAsync(context, message, image, t)), ct)
             : await Trace.AiAsync(() => _turnInterpreter.UnderstandAsync(context, message, image, ct));
         // Metadata only: the message holds customer names and phone numbers, so its text is never logged.
-        _logger?.LogInformation("ModelFirst {Mode}: action={Action} actions={Count} length={Length}", _features.ModelFirst, action?.Action ?? "none",
-            action is null ? 0 : 1 + action.Also.Count, message.Length);
+        _logger?.LogInformation("ModelFirst {Mode}: action={Action} actions={Count} length={Length} all={All}", _features.ModelFirst, action?.Action ?? "none",
+            action is null ? 0 : 1 + action.Also.Count, message.Length, action is null ? "" : string.Join(",", new[] { action.Action }.Concat(action.Also.Select(a => a.Action))));
         if (_features.ModelFirst != "on") return false;
+        // A register page: none of its rows is run as an expense, order or product. The seller picks how it is read.
+        if (action is not null && action.Also.Prepend(action).FirstOrDefault(a => a.Action == TurnAction.RegisterPage) is { } register)
+        {
+            // Too few rows for a register: the picture reader below reads it instead.
+            if (image is null || !IsLedgerSized(register.LedgerRows)) return false;
+            await AskLedgerPictureAsync(seller, ctx, mediaId ?? "", ct);
+            return true;
+        }
         if (action is not null) VerifyOrderReferences(action, message, context.OrderIds);
         // Lost or upset: help for the step they are on. Nothing changes, so it is answered at any step.
         if (action is { Action: TurnAction.Confused, Also.Count: 0 } && image is null)
@@ -131,12 +143,20 @@ public partial class ConversationEngine
             && action.Also.Any(a => RequestActions.Contains(a.Action)))
             return await RunAnswerThenQueueAsync(seller, session, ctx, action, message, fromVoice, beforeRun, ct);
         action = DropCopiedQuestions(action, context.RecentExchanges);
-        RepairNamesCopiedFromChat(action, message, context.RecentExchanges);
+        // Not for a picture: its product name is read off the image, so a word the bot has said before is no sign it was copied.
+        if (image is null) RepairNamesCopiedFromChat(action, message, context.RecentExchanges);
 
         // A picture the model cannot place as a core job (a menu / price list, a catalog page) is read by the picture flow below, which can
         // extract product rows. Answering "not my job" here would drop the photo. Typed text keeps its replies.
         if (image is not null && action.Action is TurnAction.OutOfScope or TurnAction.Clarify or TurnAction.HelpOrChat && action.Also.Count == 0)
             return false;
+        // This call has no ledger rule, so a register page can come back as an order. The picture reader below has one and decides.
+        if (image is not null)
+        {
+            var orders = action.Also.Prepend(action).Where(a => a.Action == TurnAction.CreateOrder).SelectMany(a => a.Orders).ToList();
+            if (LooksLikeRegisterPage(new AiMessageAnalysis { Order = orders.FirstOrDefault(), AdditionalOrders = orders.Skip(1).ToList() }))
+                return false;
+        }
 
         // The actions offered in an open "which one?" question are the context the candidates are checked against (Stage 3, context feature).
         var offered = ctx.ActionChoice?.Options.Select(o => o.Action).ToList();
@@ -1428,6 +1448,11 @@ public partial class ConversationEngine
         ctx.ModelStatusValue = null;
         var edit = ctx.ModelEdit;
         ctx.ModelEdit = null;
+        if (edit is { Kind: PictureDuplicateKind })
+        {
+            await HandlePictureDuplicateAsync(seller, session, ctx, edit, message, ct);
+            return;
+        }
         if (edit is not null && CommandParser.IsAffirmative(message))
         {
             if (edit.Kind == HeldNegatedKind && edit.Held is { } held)
