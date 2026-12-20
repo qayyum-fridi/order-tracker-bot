@@ -405,7 +405,7 @@ public class ProductChoiceTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "1", default);      // "➕ Naya product hai" row
         await engine.HandleIncomingMessageAsync(Phone, "1500", default);   // its price
 
-        Assert.Contains(_sent, m => m.Contains("Lawn") && m.Contains("1500"));
+        Assert.Contains(_sent, m => m.Contains("Lawn") && m.Contains("catalog mein add ho gaya"));
         Assert.True(db.Products.Any(p => p.Name == "Lawn" && p.Price == 1500m));
     }
 

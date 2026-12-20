@@ -537,6 +537,8 @@ public partial class ConversationEngine
             }
             // The text points at taps below: they must be sent. The picker's row "1" is the new product; typed names still search.
             await SendExistingProductPickerAsync(seller, ctx, unresolved.ProductName, prompt, ct);
+            // Same answers as the text question: row "1" or a tapped product row (handled by the ProductChoice step).
+            ctx.PendingMissingField = "ProductChoice";
             return;
         }
 
@@ -1567,7 +1569,9 @@ public partial class ConversationEngine
             case "ProductChoice":
             {
                 // "1", or "2" optionally followed by the existing product's name ("2 lawn suit"): sellers often send both at once.
-                var choice = System.Text.RegularExpressions.Regex.Match(ChoiceAnswer.Parse(message) is { } bareAnswer ? bareAnswer.ToString() : message.Trim(), @"^([12])(?:\s+(.+))?$");
+                // A tapped catalog row ("pick-product:Shirt") is the same answer as "2 Shirt".
+                var typedChoice = message.Trim().StartsWith(ExistingProductRowPrefix, StringComparison.Ordinal) ? "2 " + message.Trim()[ExistingProductRowPrefix.Length..] : message;
+                var choice = System.Text.RegularExpressions.Regex.Match(ChoiceAnswer.Parse(typedChoice) is { } bareAnswer ? bareAnswer.ToString() : typedChoice.Trim(), @"^([12])(?:\s+(.+))?$");
                 if (choice.Success && choice.Groups[1].Value == "1" && !choice.Groups[2].Success)
                 {
                     ctx.PendingMissingField = "NewProductPrice";
