@@ -793,6 +793,24 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
         return reading;
     }
 
+    /// <summary>Generic document read: layout first, then row-bound entities. Sent at high detail so dense handwriting stays legible.</summary>
+    public async Task<AiDocumentReading?> ReadDocumentAsync(AiImageInput image, CancellationToken cancellationToken = default)
+    {
+        using var picture = ConversationTrace.TagAiKind("read:document");
+        var dataUrl = $"data:{image.MimeType};base64,{Convert.ToBase64String(image.Bytes)}";
+        var content = new JsonArray
+        {
+            new JsonObject { ["type"] = "text", ["text"] = string.IsNullOrWhiteSpace(image.Caption) ? "Read this document." : $"The seller's own words about it: {image.Caption}" },
+            new JsonObject { ["type"] = "image_url", ["image_url"] = new JsonObject { ["url"] = dataUrl, ["detail"] = "high" } }
+        };
+        var json = await CompleteTextAsync(DocumentReadContract.SystemPrompt, "", 0, "document reading", cancellationToken,
+            maxTokens: DocumentMaxTokens, userContent: content, jsonSchema: (DocumentReadContract.SchemaName, DocumentReadContract.Schema()));
+        return json is null ? null : DocumentReadContract.Parse(json);
+    }
+
+    /// <summary>Output cap for a document read: a dense page of 60+ rows across several sections must not be cut off mid-JSON.</summary>
+    internal const int DocumentMaxTokens = 8000;
+
     private async Task<AiPictureReading?> ReadPictureOnceAsync(string kind, AiImageInput image, string? model, CancellationToken cancellationToken)
     {
         var fields = kind switch
