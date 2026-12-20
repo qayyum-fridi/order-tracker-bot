@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using OrderTrackerBot.Application.Ai;
+using OrderTrackerBot.Application.Templates;
 using OrderTrackerBot.Application.Vision;
 using OrderTrackerBot.Domain.Entities;
 using OrderTrackerBot.Domain.Enums;
