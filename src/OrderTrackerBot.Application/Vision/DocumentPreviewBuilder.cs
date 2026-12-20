@@ -10,7 +10,7 @@ public static class DocumentPreviewBuilder
     public const string SaveLabel = "✅ Haan, save karein";
     public const string CancelLabel = "❌ Cancel";
 
-    public static string Build(DocumentPlan plan)
+    public static string Build(DocumentPlan plan, int notSavedOrders = 0, int notSavedIncome = 0)
     {
         var sb = new StringBuilder();
         if (plan.Date is not null) sb.AppendLine($"📅 Date: {plan.Date}");
@@ -53,6 +53,9 @@ public static class DocumentPreviewBuilder
             sb.AppendLine($"📒 Income: {Money(income)} ({plan.Ledger.Count(l => l.Income)} rows)");
             sb.AppendLine($"📒 Expense: {Money(expense)} ({plan.Ledger.Count(l => !l.Income)} rows)");
         }
+
+        if (notSavedOrders + notSavedIncome > 0)
+            sb.AppendLine($"ℹ️ Photo se save nahi honge: orders {notSavedOrders}, income {notSavedIncome} (type karke bhejein)");
 
         if (plan.Illegible.Count > 0)
         {
