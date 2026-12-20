@@ -78,7 +78,8 @@ public class WhatsAppWebhookController : ControllerBase
 
         var messages = new List<WebhookMessage>();
         foreach (var (from, text, id) in payload.ExtractTextMessages())
-            messages.Add(new WebhookMessage(IdOrNew(id), WebhookMessageKind.Text, from, Text: text, TapPromptId: id is null ? null : payload.TapPromptIdOf(id)));
+            messages.Add(new WebhookMessage(IdOrNew(id), WebhookMessageKind.Text, from, Text: text, TapPromptId: id is null ? null : payload.TapPromptIdOf(id),
+                ReplyToId: id is null ? null : payload.ReplyToIdOf(id)));
         foreach (var (from, mediaId, caption, id) in payload.ExtractImageMessages())
             messages.Add(new WebhookMessage(IdOrNew(id), WebhookMessageKind.Image, from, MediaId: mediaId, Caption: caption));
         foreach (var (from, mediaId, id) in payload.ExtractAudioMessages())

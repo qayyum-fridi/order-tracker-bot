@@ -117,7 +117,7 @@ public partial class ConversationEngine
     /// <summary>Stage 9: what this message did. The engine is created per message (per worker scope), so this is that message's trace.</summary>
     public ConversationTrace Trace { get; } = new();
 
-    public async Task HandleIncomingMessageAsync(string fromPhoneNumber, string rawMessage, CancellationToken ct = default, DateTime? sentAtUtc = null)
+    public async Task HandleIncomingMessageAsync(string fromPhoneNumber, string rawMessage, CancellationToken ct = default, DateTime? sentAtUtc = null, string? replyToId = null)
     {
         _sentAtUtc = sentAtUtc;
         _nextActions = null;
@@ -140,6 +140,9 @@ public partial class ConversationEngine
             await HandleIncomingCoreAsync(fromPhoneNumber, rawMessage, ct);
             return;
         }
+        // A reply quoting a photo the bot kept: that photo is read again, with this text as its note. Any other reply is routed as usual.
+        if (replyToId is not null && await TryRereadQuotedPhotoAsync(scopedSeller, fromPhoneNumber, replyToId, rawMessage, ct))
+            return;
         rawMessage = UndecorateTap(scopedSeller, rawMessage);
         var pictureWait = await BeginPictureWaitAsync(scopedSeller, rawMessage, ct);
         await ReportCutOffQueuedTurnAsync(fromPhoneNumber, ct);

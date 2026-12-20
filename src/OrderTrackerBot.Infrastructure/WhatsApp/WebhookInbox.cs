@@ -33,10 +33,10 @@ public sealed record WebhookMessage(
     {
         WebhookMessageKind.Text => new WebhookWork(From, Id, IssueCodes.InboundMessageFailed, null, true,
             (engine, ct) => engine.RunTurnAsync(From, Text, TapPromptId,
-                () => engine.HandleIncomingMessageAsync(From, Text!, ct, SentAt is { } s ? DateTimeOffset.FromUnixTimeSeconds(s).UtcDateTime : null), ct)),
+                () => engine.HandleIncomingMessageAsync(From, Text!, ct, SentAt is { } s ? DateTimeOffset.FromUnixTimeSeconds(s).UtcDateTime : null, ReplyToId), ct)),
         WebhookMessageKind.Image => new WebhookWork(From, Id, IssueCodes.ScreenshotFailed, null, true,
             (engine, ct) => engine.RunTurnAsync(From, null, null,
-                () => engine.HandleImageMessageAsync(From, MediaId!, Caption, ct, SentAt is { } imageSent ? DateTimeOffset.FromUnixTimeSeconds(imageSent).UtcDateTime : null), ct)),
+                () => engine.HandleImageMessageAsync(From, MediaId!, Caption, ct, SentAt is { } imageSent ? DateTimeOffset.FromUnixTimeSeconds(imageSent).UtcDateTime : null, Id), ct)),
         WebhookMessageKind.Audio => new WebhookWork(From, Id, IssueCodes.VoiceNoteFailed, null, true,
             (engine, ct) => engine.RunTurnAsync(From, null, null,
                 () => engine.HandleAudioMessageAsync(From, MediaId!, Id, ReplyToId, ct, SentAt is { } audioSent ? DateTimeOffset.FromUnixTimeSeconds(audioSent).UtcDateTime : null), ct)),
