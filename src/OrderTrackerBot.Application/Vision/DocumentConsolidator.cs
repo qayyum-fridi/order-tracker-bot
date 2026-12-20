@@ -8,25 +8,38 @@ namespace OrderTrackerBot.Application.Vision;
 public static class DocumentNormalizer
 {
     private static readonly Regex Suffix = new(
-        @"^\s*(?:rs\.?|روپے|روپیہ)\s*|\s*(?:/\s*[-–=]*|روپے|روپیہ)\s*$",
+        @"^\s*(?:rs\.?|روپے|روپیہ)\s*|\s*(?:/\s*[-–=]*|=+|روپے|روپیہ)\s*$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static readonly Regex PlainNumber = new(@"^\d+(?:\.\d{1,2})?$", RegexOptions.CultureInvariant);
+    private static readonly Regex Shorthand = new(@"^(\d+(?:\.\d{1,2})?)\s*k$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private static readonly Regex Multiply = new(@"^(\d+(?:\.\d{1,2})?)\s*(?:x|×|\*|@)\s*(\d+(?:\.\d{1,2})?)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>"40/-" → 40, "۱۲۰/-" → 120, "Rs 1,550" → 1550. The "/" is a suffix, never read as a digit. Null for anything that is not one amount.</summary>
     public static decimal? Amount(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return null;
-        var s = Suffix.Replace(AsciiDigits(raw), "").Replace(",", "").Replace("٬", "").Trim();
-        if (!PlainNumber.IsMatch(s)) return null;
-        return decimal.Parse(s, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
+        var s = AsciiDigits(raw).Trim();
+        // "3 x 450 = 1350/-": the figure printed after the last "=" is the amount (a bare trailing "=" is just the suffix).
+        var eq = s.LastIndexOf('=');
+        if (eq >= 0 && s[(eq + 1)..].Any(char.IsAsciiDigit)) s = s[(eq + 1)..];
+        s = Suffix.Replace(s, "").Replace(",", "").Replace("٬", "").Trim();
+        var k = Shorthand.Match(s);
+        if (k.Success) return Num(k.Groups[1].Value) * 1000m;
+        var m = Multiply.Match(s);
+        if (m.Success) return Num(m.Groups[1].Value) * Num(m.Groups[2].Value);
+        return PlainNumber.IsMatch(s) ? Num(s) : null;
     }
+
+    private static decimal Num(string s) => decimal.Parse(s, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
 
     /// <summary>Pakistani mobile as 03XXXXXXXXX; +92 / 92 prefixes and spaces, dashes or Eastern digits are accepted. Null when the shape is not a mobile number.</summary>
     public static string? Phone(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return null;
         var d = new string(AsciiDigits(raw).Where(char.IsAsciiDigit).ToArray());
+        if (d.Length >= 14 && d.StartsWith("00", StringComparison.Ordinal)) d = d[2..];      // 0092… dialling prefix
+        if (d.Length == 13 && d.StartsWith("920", StringComparison.Ordinal)) d = d[2..];    // +92 0300… (trunk 0 kept by the sender)
         if (d.Length == 12 && d.StartsWith("92", StringComparison.Ordinal)) d = "0" + d[2..];
         else if (d.Length == 10 && d[0] == '3') d = "0" + d;
         return d.Length == 11 && d.StartsWith("03", StringComparison.Ordinal) ? d : null;
@@ -66,7 +79,14 @@ public sealed class PlannedOrder
     public string? City { get; set; }
     public List<PlannedItem> Items { get; } = new();
     /// <summary>Sum of item totals; null when any item total is unknown.</summary>
-    public decimal? Total => Items.Count == 0 || Items.Any(i => i.Total is null) ? null : Items.Sum(i => i.Total!.Value);
+    /// <summary>Total printed on the sheet, used when the item totals are not all readable.</summary>
+    public decimal? StatedTotal { get; set; }
+    public decimal? AdvancePaid { get; set; }
+    public decimal? BalanceDue { get; set; }
+    /// <summary>Sum of item totals when every item has one, else the printed total.</summary>
+    public decimal? Total => Items.Count > 0 && Items.All(i => i.Total is not null) ? Items.Sum(i => i.Total!.Value) : StatedTotal;
+    /// <summary>Balance as printed; otherwise total minus advance when both are known.</summary>
+    public decimal? Balance => BalanceDue ?? (Total is { } t && AdvancePaid is { } a ? Math.Max(0, t - a) : null);
 }
 
 public sealed class PlannedCustomer
@@ -84,6 +104,8 @@ public sealed class PlannedProduct
     public decimal? SellingPrice { get; init; }
     public decimal? CostPrice { get; init; }
     public string? Category { get; init; }
+    /// <summary>Both unlabelled prices when the list does not say which column is the selling price; empty otherwise. SellingPrice is null then.</summary>
+    public IReadOnlyList<decimal> PriceOptions { get; init; } = Array.Empty<decimal>();
     /// <summary>Price already on file for the same name; null when the product is new.</summary>
     public decimal? ExistingPrice { get; init; }
 
@@ -127,11 +149,18 @@ public static class DocumentConsolidator
 
         // Orders: one per customer, so a customer's rows on the same sheet become one multi-item order.
         var orders = new Dictionary<string, PlannedOrder>();
+        // A name that appears with exactly one phone elsewhere on the sheet joins that customer's order, even on rows where the phone is not read.
+        var phoneByName = reading.Orders
+            .Select(o => (Name: DocumentNormalizer.NameKey(Clean(o.CustomerName)), Phone: DocumentNormalizer.Phone(o.Phone)))
+            .Where(x => x.Name.Length > 0 && x.Phone is not null)
+            .GroupBy(x => x.Name)
+            .Where(g => g.Select(x => x.Phone).Distinct().Count() == 1)
+            .ToDictionary(g => g.Key, g => g.First().Phone!);
         foreach (var o in reading.Orders)
         {
-            var phone = DocumentNormalizer.Phone(o.Phone);
             var name = Clean(o.CustomerName);
             var where = Where(o);
+            var phone = DocumentNormalizer.Phone(o.Phone) ?? (name is null ? null : phoneByName.GetValueOrDefault(DocumentNormalizer.NameKey(name)));
             if (phone is null && name is null)
             {
                 plan.Illegible.Add($"{where}: naam ya phone nahi padha gaya");
@@ -139,9 +168,13 @@ public static class DocumentConsolidator
             }
             var key = phone ?? "name:" + DocumentNormalizer.NameKey(name);
             if (!orders.TryGetValue(key, out var order))
-                orders[key] = order = new PlannedOrder { CustomerName = name, Phone = phone, City = Clean(o.City) };
+                orders[key] = order = new PlannedOrder { CustomerName = name, Phone = phone, City = CityOf(o.City) };
             order.CustomerName ??= name;
-            order.City ??= Clean(o.City);
+            order.Phone ??= phone;
+            order.City ??= CityOf(o.City);
+            order.StatedTotal ??= DocumentNormalizer.Amount(o.TotalAmount);
+            order.AdvancePaid ??= DocumentNormalizer.Amount(o.AdvancePaid);
+            order.BalanceDue ??= DocumentNormalizer.Amount(o.BalanceDue);
             foreach (var it in o.Items)
                 order.Items.Add(ToItem(it));
             if (o.Confidence < LowConfidence) plan.Illegible.Add($"{where}: {name ?? phone}");
@@ -158,7 +191,7 @@ public static class DocumentConsolidator
             if (!seen.Add(phone ?? "name:" + DocumentNormalizer.NameKey(name))) continue;
             plan.Customers.Add(new PlannedCustomer
             {
-                Name = name, Phone = phone, City = Clean(c.City), Address = Clean(c.Address),
+                Name = name, Phone = phone, City = CityOf(c.City) ?? CityNormalizer.FindIn(c.Address), Address = Clean(c.Address),
                 OpeningBalance = DocumentNormalizer.Amount(c.OpeningBalance)
             });
             if (c.Confidence < LowConfidence) plan.Illegible.Add($"{Where(c)}: {name ?? phone}");
@@ -176,16 +209,19 @@ public static class DocumentConsolidator
 
             var selling = DocumentNormalizer.Amount(p.SellingPrice);
             var alt = DocumentNormalizer.Amount(p.AltPrice);
-            if (selling is not null && alt is not null && !askedPrice && !SectionOf(reading, p.Section).HasPriceRole)
+            // Two unlabelled prices: which column is the selling price is the seller's call. Neither is picked per row; both are kept and shown.
+            var ambiguous = selling is not null && alt is not null && selling != alt && !SectionOf(reading, p.Section).HasPriceRole;
+            if (ambiguous && !askedPrice)
             {
                 askedPrice = true;
-                plan.Questions.Add($"Is list mein do price columns hain ({selling:0.##} aur {alt:0.##}). Kaunsa selling price hai? Batayein: {selling:0.##} ya {alt:0.##}");
+                plan.Questions.Add($"Is list mein do price columns hain (pehli row: {selling:0.##} aur {alt:0.##}). Selling price kaunsa column hai: pehla ({selling:0.##}) ya doosra ({alt:0.##})?");
             }
 
             plan.Products.Add(new PlannedProduct
             {
                 Name = name,
-                SellingPrice = selling,
+                SellingPrice = ambiguous ? null : selling,
+                PriceOptions = ambiguous ? new[] { selling!.Value, alt!.Value } : Array.Empty<decimal>(),
                 CostPrice = DocumentNormalizer.Amount(p.CostPrice),
                 Category = Clean(p.Category),
                 ExistingPrice = existing.TryGetValue(DocumentNormalizer.NameKey(name), out var old) ? old : null
@@ -199,9 +235,12 @@ public static class DocumentConsolidator
             var amount = DocumentNormalizer.Amount(e.PrimaryAmount);
             var description = Clean(e.Description);
             if (amount is null) { plan.Illegible.Add($"{Where(e)}: rakam nahi padha gaya"); continue; }
+            // An unknown type is never guessed as expense: the row is shown as ❓ and kept out of the totals.
+            var income = EntryKind(e.EntryType);
+            if (income is null) { plan.Illegible.Add($"{Where(e)}: income ya expense nahi pata"); continue; }
             plan.Ledger.Add(new PlannedLedgerLine
             {
-                Income = string.Equals(e.EntryType, "income", StringComparison.OrdinalIgnoreCase),
+                Income = income.Value,
                 Description = description ?? "[ghair wazeh]",
                 Amount = amount,
                 Date = Clean(e.Date)
@@ -211,6 +250,15 @@ public static class DocumentConsolidator
 
         return plan;
     }
+
+    private static bool? EntryKind(string? type) => type?.Trim().ToLowerInvariant() switch
+    {
+        "income" => true,
+        "expense" => false,
+        _ => null
+    };
+
+    private static string? CityOf(string? raw) => CityNormalizer.Normalize(Clean(raw));
 
     private static PlannedItem ToItem(AiDocumentItem it)
     {

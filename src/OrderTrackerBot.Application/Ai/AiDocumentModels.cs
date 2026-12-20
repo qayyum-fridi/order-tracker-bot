@@ -51,6 +51,9 @@ public sealed class AiDocumentOrder : AiDocumentRow
     public string? City { get; set; }
     public string? Status { get; set; }
     public string? Date { get; set; }
+    public string? TotalAmount { get; set; }
+    public string? AdvancePaid { get; set; }
+    public string? BalanceDue { get; set; }
     public List<AiDocumentItem> Items { get; set; } = new();
 }
 

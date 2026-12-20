@@ -156,7 +156,9 @@ public class DocumentPipelineTests
 
         Assert.Single(plan.Questions);
         Assert.Contains("40 aur 120", plan.Questions[0]);
-        Assert.Equal(40m, plan.Products[0].SellingPrice);
+        Assert.Null(plan.Products[0].SellingPrice);                       // neither column is picked per row
+        Assert.Equal(new decimal[] { 40, 120 }, plan.Products[0].PriceOptions);
+        Assert.Equal(new decimal[] { 130, 40 }, plan.Products[1].PriceOptions);
     }
 
     [Fact]
