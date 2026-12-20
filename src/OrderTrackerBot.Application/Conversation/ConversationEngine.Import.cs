@@ -215,6 +215,11 @@ public partial class ConversationEngine
 
     private async Task HandleImportConfirmationAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
+        if (ctx.PendingDocumentJson is not null)
+        {
+            await HandleDocumentConfirmationAsync(seller, session, ctx, message, ct);
+            return;
+        }
         var mediaId = ctx.PendingImportMediaId;
         var fileName = ctx.PendingImportFileName;
         var returnState = ctx.ImportReturnState ?? ConversationState.Idle;
