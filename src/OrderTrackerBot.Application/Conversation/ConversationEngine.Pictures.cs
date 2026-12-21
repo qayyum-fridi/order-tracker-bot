@@ -304,9 +304,16 @@ public partial class ConversationEngine
             steps.Add(step);
             if (isDoubtful) doubtful.Add(step);
         }
+        // The batch is capped: the seller is told the rest of the page was not loaded, never left to assume it was.
+        if (LedgerPageTruncated(reading, rows.Count))
+            await ReplyAsync(seller, MessageTemplates.Get("photo.ledger.capped", MaxLedgerSteps, MaxLedgerSteps), ct);
         var income = (reading?.Entries ?? new List<AiLedgerEntry>()).Where(e => e.Income && e.Amount is > 0).Take(MaxLedgerSteps).ToList();
         return (steps, doubtful, income);
     }
+
+    /// <summary>True when the page has more money-out rows than one batch holds and the batch filled up, so some rows were not loaded.</summary>
+    internal static bool LedgerPageTruncated(AiPictureReading? reading, int rowsBuilt) =>
+        rowsBuilt >= MaxLedgerSteps && (reading?.Entries ?? new List<AiLedgerEntry>()).Count(e => !e.Income && e.Amount is > 0) > MaxLedgerSteps;
 
     /// <summary>The page's آمدن rows, as their own message before the YES. They are shown only: sales are recorded from orders, so none is saved.</summary>
     private async Task ShowLedgerIncomeAsync(Seller seller, IReadOnlyList<AiLedgerEntry> income, CancellationToken ct)
@@ -494,6 +501,7 @@ public partial class ConversationEngine
         var total = rows.Sum(r => r.Amount);
         var text = "\n" + MessageTemplates.Get("photo.ledger.date", header.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)) + "\n"
                    + string.Join("\n", lines) + "\n" + MessageTemplates.Get("photo.ledger.total", Formatters.Money(total), rows.Count);
+        if (rows.Any(r => r.Name.Length == 0)) text += "\n" + MessageTemplates.Get("photo.ledger.nameshint");
         return (text, rows.Any(r => r.Doubtful));
     }
 
