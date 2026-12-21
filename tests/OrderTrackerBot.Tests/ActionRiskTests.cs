@@ -38,13 +38,16 @@ public class ActionRiskTests
     [InlineData("create discount: EID10 10%")]
     public void MoneyOrStateSteps_AreRisky(string step) => Assert.True(ActionRisk.IsRiskyStep(step));
 
-    // Basic daily operations run from voice without a YES: marking one order shipped or paid, advances, counter sales.
+    // Voice status / payment / customer-detail steps always wait for YES (a misheard order number must not change the wrong order).
     [Theory]
     [InlineData("mark 3 shipped")]
     [InlineData("mark 3 paid")]
     [InlineData("order 12 advance 500")]
+    public void VoiceStatusAndPaymentSteps_AreRisky(string step) => Assert.True(ActionRisk.IsRiskyStep(step));
+
+    [Theory]
     [InlineData("walkin Shirt 2")]
-    public void BasicOperationSteps_AreNotRisky(string step) => Assert.False(ActionRisk.IsRiskyStep(step));
+    public void OtherBasicSteps_AreNotRisky(string step) => Assert.False(ActionRisk.IsRiskyStep(step));
 
     [Theory]
     [InlineData("quantity 3")]

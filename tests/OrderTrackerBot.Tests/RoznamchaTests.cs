@@ -155,7 +155,7 @@ public class RoznamchaTests : IDisposable
 
     private async Task<ConversationEngine> OnboardAsync(AppDbContext db)
     {
-        var engine = new ConversationEngine(db, _ai.Object, _sender.Object, Mock.Of<IFounderAlertNotifier>(), media: _media.Object);
+        var engine = new ConversationEngine(db, _ai.Object, _sender.Object, Mock.Of<IFounderAlertNotifier>(), media: _media.Object, features: new FeatureOptions { LedgerOcr = true, ShortcutButtons = false, ConfirmButtons = false, SuggestionButtons = false });
         foreach (var m in new[] { "start", "Roman Urdu", "Setup shuru karein", "Ayesha Collections", "Lahore, Clothing, @ayesha.collections", "Lawn Suit - 3500", "done" })
             await engine.HandleIncomingMessageAsync(Phone, m, default);
         _sent.Clear();
@@ -284,7 +284,7 @@ public class RoznamchaTests : IDisposable
         _ai.Setup(a => a.ReadPictureAsync("ledger", It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => LivePage(""));
         var engine = new ConversationEngine(db, _ai.Object, _sender.Object, Mock.Of<IFounderAlertNotifier>(), media: _media.Object,
-            features: new FeatureOptions { ModelFirst = "on", AiFirst = "on" }, turn: turn.Object);
+            features: new FeatureOptions { LedgerOcr = true, ModelFirst = "on", AiFirst = "on" }, turn: turn.Object);
 
         await engine.HandleImageMessageAsync(Phone, "page-1", null, default);
 
@@ -307,7 +307,7 @@ public class RoznamchaTests : IDisposable
             .ReturnsAsync((TurnContext _, string _, AiImageInput? image, CancellationToken _) =>
                 new TurnAction { Action = image is null ? TurnAction.HelpOrChat : TurnAction.RegisterPage });
         var engine = new ConversationEngine(db, _ai.Object, _sender.Object, Mock.Of<IFounderAlertNotifier>(), media: _media.Object,
-            features: new FeatureOptions { ModelFirst = "on", AiFirst = "on" }, turn: turn.Object);
+            features: new FeatureOptions { LedgerOcr = true, ModelFirst = "on", AiFirst = "on" }, turn: turn.Object);
         await engine.HandleImageMessageAsync(Phone, "page-1", null, default);
         Assert.Contains(_buttons, b => b.SequenceEqual(new[] { "📒 Roznamcha", "💸 Kharcha", "🧾 Order mein" }));
         _sent.Clear();

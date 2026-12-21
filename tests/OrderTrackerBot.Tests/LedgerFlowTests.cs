@@ -40,7 +40,7 @@ public class LedgerFlowTests : IDisposable
 
     private async Task<ConversationEngine> OnboardAsync(AppDbContext db)
     {
-        var engine = new ConversationEngine(db, _ai.Object, _sender.Object, _founderAlerts.Object, media: _media.Object);
+        var engine = new ConversationEngine(db, _ai.Object, _sender.Object, _founderAlerts.Object, media: _media.Object, features: new FeatureOptions { LedgerOcr = true, ShortcutButtons = false, ConfirmButtons = false, SuggestionButtons = false });
         foreach (var m in new[] { "start", "Roman Urdu", "Setup shuru karein", "Ayesha Collections", "Lahore, Clothing, @ayesha.collections", "Lawn Suit - 3500", "done" })
             await engine.HandleIncomingMessageAsync(Phone, m, default);
         _sent.Clear();

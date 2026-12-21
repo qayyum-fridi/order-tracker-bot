@@ -1568,7 +1568,7 @@ public partial class ConversationEngine
             bool readFailed;
             try { readFailed = await ApplyPictureLabelAsync(seller, session, ctx, pictureKind, pictureNote, media.Value, ct, mediaId); }
             finally { _batchReplies = null; }
-            if (readFailed && pictureKind == PictureLabels.Products && await TryReadAsLedgerAsync(seller, session, ctx, media.Value, ct))
+            if (readFailed && pictureKind == PictureLabels.Products && _features.LedgerOcr && await TryReadAsLedgerAsync(seller, session, ctx, media.Value, ct))
                 held.Clear();
             foreach (var reply in held) await ReplyAsync(seller, reply, ct);
             if (readFailed && session.State != ConversationState.AwaitingVoiceConfirmation)
@@ -1681,6 +1681,14 @@ public partial class ConversationEngine
     /// <summary>The page is a multi-entry register: say so, keep the picture for one tap, and save nothing.</summary>
     private async Task AskLedgerPictureAsync(Seller seller, SessionContextData ctx, string mediaId, CancellationToken ct, bool offerOrder = true)
     {
+        // MVP: no register taps. The picture is answered like an ordinary product / order photo, and nothing is kept for a ledger read.
+        if (!_features.LedgerOcr)
+        {
+            var off = MessageTemplates.Get("ledger.off");
+            _lastReply = off;
+            await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, off, PhotoIdleButtons, ct);
+            return;
+        }
         if (!string.IsNullOrEmpty(mediaId))
         {
             RememberPicture(ctx, mediaId);

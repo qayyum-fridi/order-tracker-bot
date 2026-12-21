@@ -48,7 +48,7 @@ public class ImageQuotaTests : IDisposable
 
     private ConversationEngine Engine(AppDbContext db, ImageQuotaOptions? quota, BillingOptions? billing = null) =>
         new(db, _ai.Object, _sender.Object, _founder.Object, billing ?? new BillingOptions { Enabled = false }, _media.Object,
-            transcriber: _transcriber.Object, imageQuota: quota);
+            transcriber: _transcriber.Object, imageQuota: quota, features: new FeatureOptions { LedgerOcr = true, ShortcutButtons = false, ConfirmButtons = false, SuggestionButtons = false });
 
     private static async Task OnboardAsync(ConversationEngine engine)
     {

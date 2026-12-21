@@ -43,6 +43,8 @@ public class MvpOnlyRepliesTests : IDisposable
         new object[] { "import" },
         new object[] { "walkin Shirt 1" },
         new object[] { "scan cart" },
+        new object[] { "add payment" },
+        new object[] { "create loyalty" },
     };
 
     [Theory]
@@ -62,7 +64,8 @@ public class MvpOnlyRepliesTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, message, default);
 
         var reply = Assert.Single(_text);
-        Assert.Equal(MessageTemplates.Get("mvp.001"), reply);
+        // A feature whose flag is off answers "not active"; the MVP cut answers "not available yet".
+        Assert.Contains(reply, new[] { MessageTemplates.Get("mvp.001"), MessageTemplates.Get("feature.inactive") });
         Assert.Empty(_buttons);
         Assert.Equal(products, await db.Products.CountAsync());
         Assert.Equal(orders, await db.Orders.CountAsync());

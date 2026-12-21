@@ -1272,6 +1272,13 @@ public sealed class FeatureOptions
     /// <summary>The "📥 Purana data" button on the first setup screen. Off = the button is hidden (MVP); typing "purana data" / "import" still works.</summary>
     public bool OldDataImport { get; set; } = true;
 
+    /// <summary>
+    /// Handwritten register / Roznamcha pages: the "📒 Roznamcha" tap, the register read (Kharcha / income rows) and the ledger caption. Off = the photo is
+    /// answered as an ordinary product or order picture, nothing is read from the register. On in code so unit tests keep the ledger flow; appsettings
+    /// sets it false (MVP: not verified on real handwriting).
+    /// </summary>
+    public bool LedgerOcr { get; set; } = false;
+
     /// <summary>MVP cut: the features that are off for now (loyalty, payments, payouts, drawer, labels, Instagram, import, walk-in, forms, scan) answer one "not available yet" reply when typed, not only hidden from menus. Off in code so existing tests keep their behaviour; on in appsettings.</summary>
     public bool MvpOnly { get; set; }
 

@@ -37,7 +37,7 @@ public class PhotoIdleButtonTests : IDisposable
 
     private async Task<ConversationEngine> OnboardAsync(AppDbContext db)
     {
-        var engine = new ConversationEngine(db, _ai.Object, _sender.Object, _founderAlerts.Object, media: _media.Object);
+        var engine = new ConversationEngine(db, _ai.Object, _sender.Object, _founderAlerts.Object, media: _media.Object, features: new FeatureOptions { LedgerOcr = true, ShortcutButtons = false, ConfirmButtons = false, SuggestionButtons = false });
         foreach (var m in new[] { "start", "Roman Urdu", "Setup shuru karein", "Ayesha Collections", "Lahore, Clothing, @ayesha.collections", "Lawn Suit - 3500", "done" })
             await engine.HandleIncomingMessageAsync(Phone, m, default);
         return engine;
@@ -77,7 +77,7 @@ public class PhotoIdleButtonTests : IDisposable
         using var db = _dbFactory.CreateContext();
         await OnboardAsync(db);
         var engine = new ConversationEngine(db, _ai.Object, _sender.Object, _founderAlerts.Object, media: _media.Object,
-            features: new FeatureOptions { ProductConfirmation = true });
+            features: new FeatureOptions { LedgerOcr = true, ProductConfirmation = true });
         await engine.HandleIncomingMessageAsync(Phone, "add product: Khaddar Shawl - 1800", default);
         Assert.NotNull(SessionContextData.FromJson(db.Sessions.Single().ContextJson).PendingProductJson);
         await LeavePictureWaitingAsync(db);
@@ -292,7 +292,7 @@ public class PhotoIdleButtonTests : IDisposable
             turn.Setup(t => t.UnderstandAsync(It.IsAny<TurnContext>(), It.IsAny<string>(), It.IsAny<AiImageInput?>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new TurnAction { Action = TurnAction.OutOfScope });
             engine = new ConversationEngine(db, _ai.Object, _sender.Object, _founderAlerts.Object, media: _media.Object,
-                features: new FeatureOptions { ModelFirst = "on" }, turn: turn.Object);
+                features: new FeatureOptions { LedgerOcr = true, ModelFirst = "on" }, turn: turn.Object);
         }
         _sender.Invocations.Clear();
 
@@ -375,7 +375,7 @@ public class PhotoIdleButtonTests : IDisposable
         turn.Setup(t => t.UnderstandAsync(It.IsAny<TurnContext>(), It.IsAny<string>(), It.IsAny<AiImageInput?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new TurnAction { Action = TurnAction.CreateOrder, Score = 10, Orders = { order } });
         var engine = new ConversationEngine(db, _ai.Object, _sender.Object, _founderAlerts.Object, media: _media.Object,
-            features: new FeatureOptions { ModelFirst = "on" }, turn: turn.Object);
+            features: new FeatureOptions { LedgerOcr = true, ModelFirst = "on" }, turn: turn.Object);
 
         await engine.HandleImageMessageAsync(Phone, "media-mf", null, default);
 

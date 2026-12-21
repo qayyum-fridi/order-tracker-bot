@@ -115,7 +115,17 @@ public static class ActionRisk
         @"(?<=(?<![\p{L}\p{N}])\p{Lu}\p{L}+" + Gap + @"+)(?i:nahi|nahin|nhi)(?=" + Gap + @"+\p{Lu}\p{L}+)",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
-    /// <summary>True when the step names a money or order-state word, or parses to a risky command.</summary>
+    /// <summary>
+    /// Voice-only: a status change (shipped, delivered, paid, advance) or a customer edit (phone, address, name, city). A misheard order number
+    /// would change the wrong order, so these always wait for YES when they come from a voice note.
+    /// </summary>
+    public static readonly IReadOnlySet<CommandKind> VoiceConfirmCommands = new HashSet<CommandKind>
+    {
+        CommandKind.MarkStatus, CommandKind.FuzzyStatusUpdate, CommandKind.OrderPayment, CommandKind.CustomerUpdate
+    };
+
+    /// <summary>True when the step names a money or order-state word, parses to a risky command, or is a voice-confirm command.</summary>
     public static bool IsRiskyStep(string step) =>
-        RiskyWord.IsMatch(step) || CommandParser.TryParse(step) is { } command && RiskyCommands.Contains(command.Kind);
+        RiskyWord.IsMatch(step)
+        || CommandParser.TryParse(step) is { } command && (RiskyCommands.Contains(command.Kind) || VoiceConfirmCommands.Contains(command.Kind));
 }

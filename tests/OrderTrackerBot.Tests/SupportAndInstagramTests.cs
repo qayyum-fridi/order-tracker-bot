@@ -44,7 +44,7 @@ public class SupportAndInstagramTests : IDisposable
 
     private ConversationEngine Engine(AppDbContext db) =>
         new(db, _ai.Object, _sender.Object, _founderAlerts.Object, instagram: _instagram.Object,
-            features: new FeatureOptions { ShortcutButtons = false, Instagram = true });
+            features: new FeatureOptions { ShortcutButtons = false, Instagram = true, Discounts = true });
 
     private async Task<ConversationEngine> OnboardAsync(AppDbContext db)
     {

@@ -265,7 +265,8 @@ public class BadInputEngineTests : IDisposable
     private async Task<(ConversationEngine, AppDbContext)> StartAsync()
     {
         var db = _dbFactory.CreateContext();
-        var engine = new ConversationEngine(db, _ai.Object, _sender.Object, Mock.Of<IFounderAlertNotifier>());
+        var engine = new ConversationEngine(db, _ai.Object, _sender.Object, Mock.Of<IFounderAlertNotifier>(),
+            features: new FeatureOptions { Discounts = true, ShortcutButtons = false, ConfirmButtons = false, SuggestionButtons = false });
         foreach (var m in new[] { "start", "Roman Urdu", "Setup shuru karein", "Ayesha Collections", "skip", "Shirt - 1800", "done" })
             await engine.HandleIncomingMessageAsync(Phone, m, default);
         _sent.Clear();

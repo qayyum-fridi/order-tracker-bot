@@ -67,7 +67,7 @@ public partial class ConversationEngine
         _nextActions = commands
             .Where(c => c.Length <= 20 && !string.Equals(c, "menu", StringComparison.OrdinalIgnoreCase))
             .Select(c => (Text: c, Parsed: CommandParser.TryParse(c)))
-            .Where(x => x.Parsed is { } parsed && !IsOutOfMvp(parsed))
+            .Where(x => x.Parsed is { } parsed && !IsOutOfMvp(parsed) && !IsFeatureOff(parsed.Kind))
             .DistinctBy(x => SuggestionKey(x.Parsed!))
             .Take(2)
             .Select(x => x.Text)

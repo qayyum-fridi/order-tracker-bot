@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<TestSequence>
+  <Test Name="OrderTrackerBot.Tests.ParkNoticeAndEchoTests.VoiceEcho_AsciiTranscript_LabelOnItsOwnLine_TranscriptIsolatedWithoutQuotes" DisplayName="OrderTrackerBot.Tests.ParkNoticeAndEchoTests.VoiceEcho_AsciiTranscript_LabelOnItsOwnLine_TranscriptIsolatedWithoutQuotes" Source="F:\bot\qayyum-fridi\order-tracker-bot\tests\OrderTrackerBot.Tests\bin\Debug\net8.0\OrderTrackerBot.Tests.dll" Completed="False" />
+</TestSequence>

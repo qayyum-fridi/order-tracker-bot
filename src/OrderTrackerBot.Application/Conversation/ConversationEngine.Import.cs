@@ -76,6 +76,12 @@ public partial class ConversationEngine
         _db.MessageLogs.Add(new MessageLog { Phone = fromPhoneNumber, Direction = "inbound", RawText = $"[document {fileName ?? mediaId}]" });
         var seller = await LoadOrCreateSellerAsync(fromPhoneNumber, ct);
         if (await TryBlockInactiveSellerAsync(seller, ct)) return;
+        // MVP: an uploaded spreadsheet is not processed unless Features:OldDataImport is on (accidental uploads must not write rows).
+        if (!_features.OldDataImport)
+        {
+            await ReplyAsync(seller, MessageTemplates.Get("mvp.001"), ct);
+            return;
+        }
         if (_importReader is null || _media is null)
         {
             await HandleUnsupportedMediaAsync(fromPhoneNumber, "document", ct);

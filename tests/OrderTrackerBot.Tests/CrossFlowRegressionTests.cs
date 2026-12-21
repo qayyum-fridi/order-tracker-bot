@@ -45,11 +45,11 @@ public class CrossFlowRegressionTests : IDisposable
 
     private async Task<ConversationEngine> OnboardAsync(AppDbContext db)
     {
-        var plain = new ConversationEngine(db, _ai.Object, _sender.Object, Mock.Of<IFounderAlertNotifier>(), media: _media.Object);
+        var plain = new ConversationEngine(db, _ai.Object, _sender.Object, Mock.Of<IFounderAlertNotifier>(), media: _media.Object, features: new FeatureOptions { LedgerOcr = true, ShortcutButtons = false, ConfirmButtons = false, SuggestionButtons = false });
         foreach (var m in new[] { "start", "Roman Urdu", "Setup shuru karein", "Ayesha Collections", "Lahore, Clothing, @ayesha.collections", "Lawn Suit - 3500", "done" })
             await plain.HandleIncomingMessageAsync(Phone, m, default);
         return new ConversationEngine(db, _ai.Object, _sender.Object, Mock.Of<IFounderAlertNotifier>(), media: _media.Object,
-            features: new FeatureOptions { ModelFirst = "on", AiFirst = "on" }, turn: _turn.Object);
+            features: new FeatureOptions { LedgerOcr = true, ModelFirst = "on", AiFirst = "on" }, turn: _turn.Object);
     }
 
     private void ModelReadsPictureAs(TurnAction? action) =>

@@ -327,6 +327,8 @@ public static class CommandParser
     private static readonly Regex ShareCatalog = new(@"^share\s+catalog$", Opts);
     private static readonly Regex MenuCategory = new(@"^menu\s+(orders|reports|catalog|payments|discounts|customers|settings|shop)$", Opts);
     private static readonly Regex CustomerList = new(@"^(customers?\s+list|my\s+customers|customers|(?:show|all|saare)\s+customers)$", Opts);
+    // "customers last 7 days" / "pichle hafte ke customers": customers who ordered in a period (the period must parse, else not this command).
+    private static readonly Regex CustomersWithPeriod = new(@"^(?:(?:customers?|گاہک)\s+(?<p>.+?)|(?<p>.+?)\s+(?:ke\s+)?(?:customers?|گاہک))\s*[?؟!.]*$", Opts);
     private static readonly Regex CustomerSearch = new(@"^search\s+customers?:\s*(.+)$", Opts);
     // "search customer Sara", "customer search Sara", "find orders 12": the same searches written without the colon. Checked before the catalog search.
     private static readonly Regex CustomerSearchWords = new(@"^(?:(?:search|find|dhoondo|dhundo|talash|ڈھونڈو|تلاش)\s+customers?|customers?\s+(?:search|find|talash))\s*:?\s+(?<q>.{1,60})$", Opts);
@@ -2061,6 +2063,9 @@ public static class CommandParser
         // Before the customer look-ups: "mera customer hai jiska naam ..." would otherwise read as "is there a customer ...?".
         if (!wasQuestion && TryParseCustomerAdd(message) is { } customerAdd) return customerAdd;
         if (CustomerList.IsMatch(message)) return new ParsedCommand { Kind = CommandKind.CustomerList };
+        if (CustomersWithPeriod.Match(message) is { Success: true } customersPeriod
+            && ReportPeriods.TryParseKey(customersPeriod.Groups["p"].Value.Trim(), DateTime.UtcNow, out var customersKey))
+            return new ParsedCommand { Kind = CommandKind.CustomerList, Text = customersKey };
         if ((m = CustomerSearch.Match(message)).Success)
             return new ParsedCommand { Kind = CommandKind.CustomerSearch, Text = m.Groups[1].Value.Trim() };
         if ((m = CustomerExists.Match(message)).Success)

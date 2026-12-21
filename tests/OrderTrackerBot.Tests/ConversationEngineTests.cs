@@ -63,8 +63,9 @@ public class ConversationEngineTests : IDisposable
             .Returns(Task.CompletedTask);
     }
 
-    private ConversationEngine CreateEngine(AppDbContext db) =>
-        new(db, _ai.Object, _sender.Object, _founderAlerts.Object, catalogSheets: _catalogSheets.Object);
+    private ConversationEngine CreateEngine(AppDbContext db, bool discounts = false, bool payments = false) =>
+        new(db, _ai.Object, _sender.Object, _founderAlerts.Object, catalogSheets: _catalogSheets.Object,
+            features: new FeatureOptions { Discounts = discounts, Payments = payments, ShortcutButtons = false, ConfirmButtons = false, SuggestionButtons = false });
 
     private async Task OnboardSellerAsync(AppDbContext db)
     {
@@ -417,8 +418,6 @@ public class ConversationEngineTests : IDisposable
     [InlineData("discount bana do", "create discount: EID10")]
     [InlineData("ڈسکاؤنٹ نیا بنا دیں", "create discount: EID10")]
     [InlineData("New Product", "Premium Watch - 3500")]
-    [InlineData("add payment", "add payment: jazzcash")]
-    [InlineData("create loyalty", "create loyalty: 5 orders")]
     [InlineData("add tracking", "add tracking: Leopards")]
     public async Task HowToPhrases_ShowExactFormat_InsteadOfAskingTheAi(string message, string expectedFragment)
     {
@@ -489,7 +488,7 @@ public class ConversationEngineTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         await OnboardSellerAsync(db);
-        var engine = CreateEngine(db);
+        var engine = CreateEngine(db, discounts: true);
         _ai.Setup(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AiMessageAnalysis { Intent = "create_discount" });
 
@@ -555,7 +554,7 @@ public class ConversationEngineTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         await OnboardSellerAsync(db);
-        var engine = CreateEngine(db);
+        var engine = CreateEngine(db, discounts: true);
 
         await engine.HandleIncomingMessageAsync(Phone, "discount list", default);
 
@@ -567,7 +566,7 @@ public class ConversationEngineTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         await OnboardSellerAsync(db);
-        var engine = CreateEngine(db);
+        var engine = CreateEngine(db, discounts: true);
 
         await engine.HandleIncomingMessageAsync(Phone, "add discount", default);
         await engine.HandleIncomingMessageAsync(Phone, "Welcome50", default);
@@ -589,7 +588,7 @@ public class ConversationEngineTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         await OnboardSellerAsync(db);
-        var engine = CreateEngine(db);
+        var engine = CreateEngine(db, discounts: true);
 
         await engine.HandleIncomingMessageAsync(Phone, "add discount", default);
         await engine.HandleIncomingMessageAsync(Phone, spec, default);
@@ -602,7 +601,7 @@ public class ConversationEngineTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         await OnboardSellerAsync(db);
-        var engine = CreateEngine(db);
+        var engine = CreateEngine(db, discounts: true);
 
         await engine.HandleIncomingMessageAsync(Phone, "add discount", default);
         await engine.HandleIncomingMessageAsync(Phone, "cancel", default);
@@ -2605,7 +2604,7 @@ public class ConversationEngineTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         await OnboardSellerAsync(db);
-        var engine = CreateEngine(db);
+        var engine = CreateEngine(db, payments: true);
         var buttons = new List<string>();
         _sender.Setup(s => s.SendButtonsMessageAsync(Phone, It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>()))
             .Callback<string, string, IReadOnlyList<string>, CancellationToken>((_, text, _, _) => buttons.Add(text))
@@ -2891,7 +2890,7 @@ public class ConversationEngineTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         await OnboardSellerAsync(db);
-        var engine = CreateEngine(db);
+        var engine = CreateEngine(db, discounts: true);
 
         await engine.HandleIncomingMessageAsync(Phone, "create discount: EID10, 10 percent", default);
         _sentMessages.Clear();
@@ -3223,7 +3222,7 @@ public class ConversationEngineTests : IDisposable
         await OnboardSellerAsync(db);
         await SeedOrderAsync(db, "Ayesha", daysAgo: 2, total: 900, discountCode: "EID10", discount: 100);
         await SeedOrderAsync(db, "Bilal", daysAgo: 40, total: 900, discountCode: "EID10", discount: 100);
-        var engine = CreateEngine(db);
+        var engine = CreateEngine(db, discounts: true);
 
         await engine.HandleIncomingMessageAsync(Phone, "discounts last 7 days", default);
         Assert.Contains(_sentMessages, m => m.Contains("Discount Performance — Last 7 days") && m.Contains("EID10") && m.Contains("1 orders"));
@@ -3259,7 +3258,7 @@ public class ConversationEngineTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         await OnboardSellerAsync(db);
-        var engine = CreateEngine(db);
+        var engine = CreateEngine(db, discounts: true);
 
         await engine.HandleIncomingMessageAsync(Phone, message, default);
 
@@ -3272,7 +3271,7 @@ public class ConversationEngineTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         await OnboardSellerAsync(db);
-        var engine = CreateEngine(db);
+        var engine = CreateEngine(db, discounts: true);
 
         await engine.HandleIncomingMessageAsync(Phone, "create discount: NEWYEAR, 20 percent, expires 31 Dec", default);
 
@@ -3288,7 +3287,7 @@ public class ConversationEngineTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         await OnboardSellerAsync(db);
-        var engine = CreateEngine(db);
+        var engine = CreateEngine(db, discounts: true);
 
         await engine.HandleIncomingMessageAsync(Phone, "create discount: EID10, 10 percent, expires someday", default);
 

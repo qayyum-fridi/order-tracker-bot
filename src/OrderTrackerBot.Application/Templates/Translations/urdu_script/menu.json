@@ -2,6 +2,8 @@
   "voice.parse": "سمجھ نہیں آیا۔ براہِ کرم دوبارہ بولیں، یا لکھ کر بھیجیں۔\n\nپروڈکٹ شامل کرنے کے لیے ایسے لکھیں:\n{0}\n\nڈیش کے بعد والی رقم = sale price (وہ ریٹ جس پر گاہک خریدتا ہے)۔\n\nیا \"order confirm\" لکھیں۔",
   "voice.smalltalk": "سمجھ نہیں آیا۔ آپ کیا کرنا چاہتے ہیں؟ نیچے سے چنیں، یا لکھ کر بھیجیں (جیسے \"orders today\" یا \"menu\")۔",
   "mvp.001": "ℹ️ یہ فیچر ابھی دستیاب نہیں ہے۔ \"menu\" لکھ کر دیکھیں کہ کیا چل رہا ہے۔",
+  "feature.inactive": "ℹ️ یہ فیچر ابھی فعال نہیں ہے۔ \"menu\" لکھ کر دیکھیں کہ کیا چل رہا ہے۔",
+  "ledger.off": "📒 روزنامچے کا صفحہ ابھی سپورٹ میں نہیں ہے، اس کی تصویر نہیں پڑھی جاتی۔ پروڈکٹ یا آرڈر کی تصویر بھیجیں، یا خرچ لکھ دیں۔",
   "menu.orders": "📦 آرڈرز — یہ لکھ کر دیکھیں\n\n➕ نیا آرڈر\n{0}\n\n🔍 دیکھیں\norder 12\norders today\npending orders\n\n🚚 اسٹیٹس بدلیں\nmark 12 shipped\nmark 12 delivered\nmark 12 paid\n\n💰 ایڈوانس\norder 12 advance 500\n\n✏️ ترمیم اور آئٹم ہٹانا\nedit order 12، پھر 1 = 3، remove 2، done\n\n🔁 سائز یا رنگ بدلیں\nexchange 12 1 to L\n\n❌ منسوخ\ncancel 12\n\n🧾 رسید\nreceipt 12",
   "menu.reports": "📊 رپورٹس — یہ لکھ کر دیکھیں\n\n📦 پروڈکٹ کی رپورٹ\n{0} ka report\n\n💵 منافع\nprofit\nprofit today\nmargin\n\n🗂️ کیٹیگری کی فروخت\nsales by category this week\n\n🩺 دکان کا حال\nbusiness audit\n\n💸 خرچہ، تنخواہ، نقصان\nexpense 500 packaging\nexpenses\nwages\nlosses\n\n❓ سوال پوچھیں\nsab se mehnga product\nkaun se customers wapas nahi aaye\n\n📤 فائل میں نکالیں\nexport orders 30 days",
   "menu.catalog": "🛍️ کیٹلاگ — یہ لکھ کر دیکھیں\n\n➕ مثال: `{0}`\n✏️ مثال: `edit product: {1} - 1900`\n🗑️ مثال: `delete product: {1}`\n📦 مثال: `stock {1} 20`\n🔍 مثال: `catalog search {2}`\n\n📸 اسکرین شاٹ یا ویب سائٹ کا ٹیکسٹ بھیجیں (سیل قیمت کے ساتھ)",

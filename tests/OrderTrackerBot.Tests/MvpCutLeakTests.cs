@@ -53,14 +53,14 @@ public class MvpCutLeakTests : IDisposable
     }
 
     [Fact]
-    public async Task Discounts_AreNotCut()
+    public async Task Discounts_AreCut_WhenDiscountsFlagIsOff()
     {
         var (db, engine) = await SetupAsync();
         using var _ = db;
 
         await engine.HandleIncomingMessageAsync(Phone, "create discount: EID10 10%", default);
 
-        Assert.Equal("EID10", (await db.Discounts.SingleAsync()).Code);
+        Assert.Empty(await db.Discounts.ToListAsync());
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public class MvpCutLeakTests : IDisposable
         using var _ = db;
 
         await engine.HandleIncomingMessageAsync(Phone, "payment method", default);
-        Assert.Equal(Cut, Assert.Single(_sent));
+        Assert.Equal(MessageTemplates.Get("feature.inactive"), Assert.Single(_sent));
 
         var session = await db.Sessions.SingleAsync();
         session.State = ConversationState.AwaitingPaymentMethodInput;
@@ -84,7 +84,7 @@ public class MvpCutLeakTests : IDisposable
     }
 
     [Theory]
-    [InlineData(false, true)]
+    [InlineData(false, false)]
     [InlineData(true, false)]
     public async Task LoyaltyRuleSavedBeforeTheCut_IsNotOfferedOnANewOrder(bool mvpOnly, bool offered)
     {

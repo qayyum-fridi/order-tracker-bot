@@ -157,7 +157,18 @@ public partial class ConversationEngine
     }
 
     /// <summary>MVP cut (see <c>FeatureOptions.MvpOnly</c>): commands of the features that are off for now. They answer one reply and do not run.</summary>
-    private bool IsOutOfMvp(CommandKind kind) => _features.MvpOnly && kind is
+    private bool IsOutOfMvp(CommandKind kind) => IsOutOfMvpCut(kind) || (!_features.Discounts && kind is
+        CommandKind.CreateDiscount or CommandKind.DiscountList or CommandKind.DiscountPerformance);
+
+    /// <summary>
+    /// A command whose feature flag is off ("abhi active nahi hai"). Checked for every typed and intent-routed command, not only the menu rows.
+    /// </summary>
+    private bool IsFeatureOff(CommandKind kind) =>
+        (!_features.Discounts && kind is CommandKind.CreateDiscount or CommandKind.DiscountList or CommandKind.DiscountPerformance)
+        || (!_features.Loyalty && kind is CommandKind.CreateLoyalty or CommandKind.LoyalCustomers)
+        || (!_features.Payments && kind is CommandKind.PaymentLink or CommandKind.AddPaymentMethod or CommandKind.PaymentMethodPrompt);
+
+    private bool IsOutOfMvpCut(CommandKind kind) => _features.MvpOnly && kind is
         CommandKind.CreateLoyalty or CommandKind.LoyalCustomers
         or CommandKind.PaymentLink or CommandKind.AddPaymentMethod
         // Payout (courier COD settlements) is part of the MVP: online COD sellers lose money there.
@@ -201,6 +212,12 @@ public partial class ConversationEngine
                 "product" => MessageTemplates.Get("model-first.howto.addproduct", shop.MainLine, shop.MainName),
                 _ => MessageTemplates.Get("model-first.howto.createorder", shop.OrderExample),
             }, ct);
+            return;
+        }
+        // "create loyalty" / "payment add" parse as a how-to for the off feature, so the how-to counts as the feature too.
+        if (IsFeatureOff(cmd.Kind) || (_features.MvpOnly && cmd.Kind == CommandKind.HowTo && (cmd.Text == "loyalty" && !_features.Loyalty || cmd.Text == "payment" && !_features.Payments)))
+        {
+            await ReplyAsync(seller, MessageTemplates.Get("feature.inactive"), ct);
             return;
         }
         if (IsOutOfMvp(cmd))

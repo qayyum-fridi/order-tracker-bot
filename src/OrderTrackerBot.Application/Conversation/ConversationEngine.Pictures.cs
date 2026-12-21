@@ -189,6 +189,12 @@ public partial class ConversationEngine
     private async Task<bool> ApplyPictureLabelAsync(Seller seller, ConversationSession session, SessionContextData ctx, string kind, string note,
         (byte[] Bytes, string MimeType) media, CancellationToken ct, string? mediaId = null)
     {
+        // Register (roznamcha) reading is off for MVP: a ledger label, typed or tapped, saves and reads nothing.
+        if (kind == PictureLabels.Ledger && !_features.LedgerOcr)
+        {
+            await ReplyAsync(seller, MessageTemplates.Get("ledger.off"), ct);
+            return true;
+        }
         if (kind == PictureLabels.Other)
         {
             await ReplyAsync(seller, MessageTemplates.Get("voice-confirm.023"), ct);

@@ -152,7 +152,7 @@ public class SimulationFindingsEngineTests : IDisposable
             .ReturnsAsync(new AiMessageAnalysis { Intent = "unclear", AiUnavailable = true });
     }
 
-    private ConversationEngine Engine(AppDbContext db) => new(db, _ai.Object, _sender.Object, Mock.Of<IFounderAlertNotifier>());
+    private ConversationEngine Engine(AppDbContext db) => new(db, _ai.Object, _sender.Object, Mock.Of<IFounderAlertNotifier>(), features: new FeatureOptions { Discounts = true, ShortcutButtons = false, ConfirmButtons = false, SuggestionButtons = false });
 
     private async Task<(Seller Seller, Order Order)> SeedCodOrderAsync(AppDbContext db, OrderStatus status = OrderStatus.Pending)
     {

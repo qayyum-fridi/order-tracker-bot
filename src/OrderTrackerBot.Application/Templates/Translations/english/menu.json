@@ -2,6 +2,8 @@
   "voice.parse": "I did not understand. Please say it again, or type it.\n\nTo add a product, write it like this:\n{0}\n\nThe amount after the dash = sale price (the rate the customer pays).\n\nOr type \"order confirm\".",
   "voice.smalltalk": "I did not understand. What would you like to do? Choose below, or type it (for example \"orders today\" or \"menu\").",
   "mvp.001": "ℹ️ This feature is not available yet. Type \"menu\" to see what you can use now.",
+  "feature.inactive": "ℹ️ This feature is not active yet. Type \"menu\" to see what you can use now.",
+  "ledger.off": "📒 Register (roznamcha) pages are not supported yet, so I cannot read this picture. Send a product or order picture, or type the expense.",
   "menu.orders": "📦 Orders — try these\n\n➕ New order\n{0}\n\n🔍 See\norder 12\norders today\npending orders\n\n🚚 Change status\nmark 12 shipped\nmark 12 delivered\nmark 12 paid\n\n💰 Advance\norder 12 advance 500\n\n✏️ Edit and remove items\nedit order 12, then 1 = 3, remove 2, done\n\n🔁 Change size or colour\nexchange 12 1 to L\n\n❌ Cancel\ncancel 12\n\n🧾 Receipt\nreceipt 12",
   "menu.reports": "📊 Reports — try these\n\n📦 Product report\n{0} ka report\n\n💵 Profit\nprofit\nprofit today\nmargin\n\n🗂️ Sales by category\nsales by category this week\n\n🩺 Shop health\nbusiness audit\n\n💸 Expenses, wages, losses\nexpense 500 packaging\nexpenses\nwages\nlosses\n\n❓ Ask a question\nsab se mehnga product\nkaun se customers wapas nahi aaye\n\n📤 Export to a file\nexport orders 30 days",
   "menu.catalog": "🛍️ Catalog — try these\n\n➕ Example: `{0}`\n✏️ Example: `edit product: {1} - 1900`\n🗑️ Example: `delete product: {1}`\n📦 Example: `stock {1} 20`\n🔍 Example: `catalog search {2}`\n\n📸 Send a screenshot or the website text (with the sale price)",
