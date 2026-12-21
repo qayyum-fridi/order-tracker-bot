@@ -89,7 +89,7 @@ public class MvpScopeGuardrailTests : IDisposable
     public async Task Spreadsheet_upload_is_not_processed_when_old_data_import_is_off()
     {
         using var db = await SetupSellerAsync();
-        var engine = CreateEngine(db, new FeatureOptions { OldDataImport = false, MvpOnly = true });
+        var engine = CreateEngine(db, new FeatureOptions { OldDataImport = false });
 
         await engine.HandleDocumentMessageAsync(Phone, "media-1", "customers.xlsx", null, default);
 
