@@ -163,7 +163,7 @@ public partial class ConversationEngine
     {
         static bool IsSkuKey(string key) => key.Trim().ToLowerInvariant() is "sku" or "site sku" or "product id";
         var sku = product.Attributes.FirstOrDefault(a => IsSkuKey(a.Key) && !string.IsNullOrWhiteSpace(a.Value)).Value?.Trim();
-        var key = ListingNameKey(product.Name);
+        var key = DuplicateTitleKey(product.Name);
         var colors = product.Colors.Concat(product.Attributes.Where(a => a.Key.Trim().ToLowerInvariant() is "color" or "colour").Select(a => a.Value)).ToList();
         var sizes = product.Sizes.Concat(product.Attributes.Where(a => a.Key.Trim().ToLowerInvariant() is "size").Select(a => a.Value)).ToList();
         static bool Fits(string? listing, List<string> read) =>

@@ -9,5 +9,7 @@
   "picture-product.008": "Read from the screenshot:\n{0}\n\nPlease choose below: update the price / details of that product, add it as a separate product, or cancel.",
   "picture-product.009": "❓ Please choose below: update, add as a separate product, or cancel.",
   "picture-product.010": "✅ Updated, no new product was created:\n{0}",
-  "picture-product.011": "ℹ️ This product is no longer in the catalog, so nothing was saved. Send the screenshot again."
+  "picture-product.011": "ℹ️ This product is no longer in the catalog, so nothing was saved. Send the screenshot again.",
+  "picture-product.012": "✅ {0} with {1} variants ({2}) added to the catalog!\n{3}",
+  "picture-product.013": "📋 Screenshot read: this product ({0}). Reply YES and these will be added as separate catalog entries. To change anything, send the edited line below:\n{1}"
 }
