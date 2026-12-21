@@ -31,8 +31,7 @@ cd src/OrderTrackerBot.Api
 dotnet run   # ASPNETCORE_ENVIRONMENT defaults to Development -> Sqlite, no setup needed
 ```
 
-**Test baseline:** `dotnet test` must pass fully (0 failed). As of 2026-11-19: about 4,500 passed, 8 skipped, no known flaky or
-pre-existing failures across repeated full runs. The skipped tests are opt-in and need an environment variable (and usually
+**Test baseline:** `dotnet test` must pass fully (0 failed). As of 2026-12-21: 6,646 passed, 25 skipped, 0 failed (6,671 total) on a full run. The skipped tests are opt-in and need an environment variable (and usually
 `OPENAI_API_KEY`): `OTB_PERF`, `OTB_SIM`, `OTB_TURN_EVAL` / `OTB_TURN_LIVE`, `OTB_AGENT_EVAL` / `OTB_AGENT_LIVE` / `OTB_AGENT_REAL`,
 `OTB_VOICE_EVAL`, `VOICE_TRANSCRIPTS`. Expected noise that is not a failure: xUnit "Skipping test case with duplicate ID" for repeated
 `CommandDictionaryTests` rows, and two CS8604 warnings in `MockupFeatureTests`.
