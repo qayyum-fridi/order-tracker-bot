@@ -13,5 +13,7 @@
   "photo.ledger.date": "📅 Date: {0}",
   "photo.ledger.noname": "(name not read)",
   "photo.ledger.total": "Total: {0} ({1} rows)",
+  "photo.ledger.nameshint": "💡 For rows marked ❓, send their names in writing, or edit them after saving.",
+  "photo.ledger.capped": "⚠️ This page has more than {0} rows. Only the first {1} rows were loaded; please write the rest separately.",
   "photo.007": "❓ = blurry or doubtful line, (update) = this product already exists and its price will change. Please check these lines before you reply YES."
 }

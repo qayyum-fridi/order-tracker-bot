@@ -13,5 +13,7 @@
   "photo.ledger.date": "📅 Tarikh: {0}",
   "photo.ledger.noname": "(naam nahi parha gaya)",
   "photo.ledger.total": "Kul: {0} ({1} row)",
+  "photo.ledger.nameshint": "💡 Jin rows par ❓ hai unka naam likh kar bhej dein ya Save ke baad edit karein.",
+  "photo.ledger.capped": "⚠️ Is page par {0} se zyada rows hain. Sirf pehli {1} rows load ki gayi hain; baaqi rows alag se likh kar bhejein.",
   "photo.007": "❓ = tasveer mein dhundla ya shak wali line, (update) = ye product pehle se hai aur uski price badal jayegi. In lines ko YES se pehle check karein."
 }

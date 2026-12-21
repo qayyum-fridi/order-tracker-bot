@@ -77,6 +77,42 @@ public class LedgerReaderTests
     }
 
     [Fact]
+    public void Header_page_date_is_used_not_a_later_camera_timestamp()
+    {
+        // The reader reports the handwritten header date (30/11/26) and ignores the phone's "01 December 2026" stamp; blank row dates take the header.
+        var reading = new AiPictureReading { PageDate = "30/11/26", Entries = { Row(null, 120, "chai"), Row("", 300, "kiraya") } };
+
+        var steps = ConversationEngine.BuildLedgerSteps(reading, Now).Select(s => s.Step).ToList();
+
+        Assert.Equal(new[] { "expense 120 chai on 30/11/2026", "expense 300 kiraya on 30/11/2026" }, steps);
+    }
+
+    [Fact]
+    public void Ledger_list_shows_name_hint_only_when_a_row_has_no_name()
+    {
+        var named = ConversationEngine.BuildLedgerSteps(new AiPictureReading { PageDate = "30/11/26", Entries = { Row(null, 120, "chai") } }, Now).Select(s => s.Step).ToList();
+        var unnamed = ConversationEngine.BuildLedgerSteps(new AiPictureReading { PageDate = "30/11/26", Entries = { Row(null, 120, "chai"), Row(null, 50, "[غیر واضح]") } }, Now).Select(s => s.Step).ToList();
+
+        var (namedText, _) = ConversationEngine.LedgerListText(named, new HashSet<string>(), Now);
+        var (unnamedText, _) = ConversationEngine.LedgerListText(unnamed, new HashSet<string>(), Now);
+
+        Assert.DoesNotContain(MessageTemplates.Get("photo.ledger.nameshint"), namedText);
+        Assert.Contains(MessageTemplates.Get("photo.ledger.nameshint"), unnamedText);
+        Assert.EndsWith(MessageTemplates.Get("photo.ledger.nameshint"), unnamedText);
+    }
+
+    [Fact]
+    public void Page_over_the_batch_cap_is_flagged_as_truncated()
+    {
+        var full = new AiPictureReading { Entries = { } };
+        full.Entries.AddRange(Enumerable.Range(1, ConversationEngine.MaxLedgerSteps + 5).Select(i => Row("30/11", i, $"chai {i}")));
+        var rows = ConversationEngine.BuildLedgerSteps(full, Now);
+
+        Assert.True(ConversationEngine.LedgerPageTruncated(full, rows.Count));
+        Assert.False(ConversationEngine.LedgerPageTruncated(new AiPictureReading { Entries = { Row("30/11", 1, "a") } }, 1));
+    }
+
+    [Fact]
     public void A_full_page_list_fits_one_interactive_body()
     {
         var reading = new AiPictureReading();
