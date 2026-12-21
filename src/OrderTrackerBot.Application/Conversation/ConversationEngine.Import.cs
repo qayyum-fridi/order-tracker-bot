@@ -79,7 +79,7 @@ public partial class ConversationEngine
         // MVP: an uploaded spreadsheet is not processed unless Features:OldDataImport is on (accidental uploads must not write rows).
         if (!_features.OldDataImport)
         {
-            await ReplyAsync(seller, MessageTemplates.Get("mvp.001"), ct);
+            await ReplyAsync(seller, MessageTemplates.Get("feature.inactive"), ct);
             return;
         }
         if (_importReader is null || _media is null)
