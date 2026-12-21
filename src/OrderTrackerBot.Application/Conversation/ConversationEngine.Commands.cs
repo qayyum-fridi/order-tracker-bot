@@ -1162,7 +1162,9 @@ public partial class ConversationEngine
     /// <summary>This message's save was answered with the confirmation and its next-step buttons, so no other follow-up is sent.</summary>
     private bool _productSavedWithButtons;
 
-    private async Task HandleAddProductAsync(Seller seller, ParsedCommand cmd, CancellationToken ct, List<string>? batch = null, bool offerNext = true)
+    /// <param name="newlySaved">When given, a brand-new listing is added to it (the caller sends one summary for many variants).</param>
+    private async Task HandleAddProductAsync(Seller seller, ParsedCommand cmd, CancellationToken ct, List<string>? batch = null, bool offerNext = true,
+        List<Product>? newlySaved = null)
     {
         var line = cmd.Product ?? new ProductLine(cmd.Text!, cmd.Amount!.Value, "piece", 1);
         if (line.Extras?.Category is { } wantedCategory && !await CategoryKnownAsync(seller, wantedCategory, ct))
@@ -1190,6 +1192,7 @@ public partial class ConversationEngine
                 : hasDetails ? $"✅ {label} pehle se catalog mein hai (price wohi: {Formatters.Money(product.Price)}) — details update:{ProductDetailsText(product)}"
                 : $"ℹ️ {label} pehle se catalog mein hai ({Formatters.Money(product.Price)}) — koi tabdeeli nahi.\nPrice badalna ho to naya price likhein, e.g. {product.Name} - {Formatters.Money(product.Price + 100).Replace("Rs.", "").Replace(",", "")}";
         }
+        if (!updated && existingReply is null) newlySaved?.Add(product);
         // Several lines saved on one YES are listed in one message by the caller; a note per line would bury it.
         if (batch is not null)
             batch.Add(existingReply ?? $"• {label} - {Formatters.Money(product.Price)}{ProductDetailsText(product)}{(updated ? " (updated)" : "")}");
@@ -1211,6 +1214,20 @@ public partial class ConversationEngine
         // A new variant of a product the catalog already has: name its siblings, so the seller sees the listings were kept apart.
         if (batch is null && !updated && variants.Count > 0)
             await ReplyAsync(seller, MessageTemplates.Get("variants.004", string.Join(", ", variants.Select(Formatters.ProductMatchLabel))), ct);
+    }
+
+    /// <summary>
+    /// Labels of one product's variants ("XS", "S"; or "Red S" when colours differ). A colour every variant shares is returned once,
+    /// to be shown in the product's name instead of repeated per entry.
+    /// </summary>
+    private static (string? SharedColor, List<string> Labels) VariantLabels(IReadOnlyList<(string? Size, string? Color)> variants)
+    {
+        var colors = variants.Select(v => v.Color).Where(c => !string.IsNullOrWhiteSpace(c)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var shared = colors.Count == 1 && variants.All(v => !string.IsNullOrWhiteSpace(v.Color)) ? colors[0] : null;
+        var labels = variants.Select(v => shared is not null
+            ? v.Size ?? v.Color ?? ""
+            : string.Join(" ", new[] { v.Color, v.Size }.Where(x => !string.IsNullOrWhiteSpace(x)))).ToList();
+        return (shared, labels);
     }
 
     // Null where the shortcut bar would not show either (setup, an open question, buttons off), or when the text is too long for a button message.

@@ -154,6 +154,53 @@ public class ScreenshotProductTests
         });
     }
 
+    [Fact]
+    public async Task MultiVariantScreenshot_PreviewNamesEntryCount_AndYesSendsOneSummary()
+    {
+        using var shop = new HardShopHarness();
+        var payload = OpenAiTurnInterpreter.Parse("""
+            {"action":"add_product","products":[{"name":"Embellished Kaftan Abaya Set","price":12990,
+              "sizes":["XS","S","M","L","XL"],"colors":["Mauve"],
+              "attributes":[{"key":"fabric","value":"100% Polyester"},{"key":"sku","value":"ABBAYV102614_999"}]}]}
+            """)!;
+
+        await shop.Screenshot(payload);
+
+        Assert.Contains(shop.Sent, m => m.Contains("(5 variants: XS, S, M, L, XL)") && m.Contains("YES"));
+
+        var before = shop.Sent.Count;
+        await shop.Say("Yes");
+        var afterYes = shop.Sent.Skip(before).ToList();
+
+        Assert.Single(afterYes, m => m.Contains("catalog mein add ho gaye!"));
+        Assert.DoesNotContain(afterYes, m => m.Contains("catalog mein add ho gaya!"));
+        Assert.DoesNotContain(afterYes, m => m.Contains("doosre variants"));
+        var summary = afterYes.Single(m => m.Contains("catalog mein add ho gaye!"));
+        Assert.Contains("Embellished Kaftan Abaya Set (Mauve) ke 5 variants (XS, S, M, L, XL) catalog mein add ho gaye!", summary);
+        Assert.Contains("Price: Rs.12,990", summary);
+        Assert.Equal(5, await shop.Db.Products.CountAsync(p => p.Name == "Embellished Kaftan Abaya Set"));
+    }
+
+    [Fact]
+    public async Task ScreenshotOfExistingProductWithSuffixDifference_WarnsInsteadOfAddingARow()
+    {
+        using var shop = new HardShopHarness();
+        var payload = OpenAiTurnInterpreter.Parse("""{"action":"add_product","products":[{"name":"Lawn","price":5200}]}""")!;
+
+        await shop.Screenshot(payload);
+
+        Assert.Contains(shop.Sent, m => m.Contains("pehle se catalog mein maujood hai") && m.Contains("Lawn Suit"));
+        Assert.Equal(1, await shop.Db.Products.CountAsync(p => p.Name == "Lawn Suit"));
+    }
+
+    [Theory]
+    [InlineData("Khaddar Suit", "khaddar")]
+    [InlineData("KHADDAR-SET", "khaddar")]
+    [InlineData("Suit", "suit")]
+    [InlineData("Khaddar Shawl", "khaddar shawl")]
+    public void DuplicateTitleKey_IgnoresATrailingSuitOrSet(string name, string expected) =>
+        Assert.Equal(expected, ConversationEngine.DuplicateTitleKey(name));
+
     [Theory]
     [InlineData("Small", "S")]
     [InlineData("Double XL", "XXL")]

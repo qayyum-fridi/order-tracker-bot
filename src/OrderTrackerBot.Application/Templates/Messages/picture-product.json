@@ -9,5 +9,7 @@
   "picture-product.008": "Screenshot se padha gaya:\n{0}\n\nBarae meherbani neeche se chunein: usi product ki price / details update karein, alag product banayein, ya cancel karein.",
   "picture-product.009": "❓ Barae meherbani neeche se chunein: update karein, alag product banayein, ya cancel karein.",
   "picture-product.010": "✅ Update ho gaya, naya product nahi bana:\n{0}",
-  "picture-product.011": "ℹ️ Yeh product ab catalog mein nahi mila, is liye kuch save nahi kiya. Screenshot dobara bhej dein."
+  "picture-product.011": "ℹ️ Yeh product ab catalog mein nahi mila, is liye kuch save nahi kiya. Screenshot dobara bhej dein.",
+  "picture-product.012": "✅ {0} ke {1} variants ({2}) catalog mein add ho gaye!\n{3}",
+  "picture-product.013": "📋 Screenshot se ye product padha gaya hai ({0}). Sab sahi hai to YES likhein, catalog mein ye sab alag entries ban jayengi. Kuch badalna ho to neeche wali line badal kar bhej dein:\n{1}"
 }

@@ -69,7 +69,27 @@ public partial class ConversationEngine
         }
         ctx.ModelEdit = new ModelEditData { Kind = PictureProductKind, Lines = lines, Field = string.Join("|", newCategories) };
         SetState(session, ConversationState.AwaitingModelStatusConfirmation);
-        await AskYesNoAsync(seller, question + MessageTemplates.Get("picture-product.001", string.Join("\n", lines)), ct);
+        // Said up front how many catalog entries YES creates, so the seller is not surprised by one row per size / colour.
+        var variants = VariantPreview(lines);
+        var body = variants is null
+            ? MessageTemplates.Get("picture-product.001", string.Join("\n", lines))
+            : MessageTemplates.Get("picture-product.013", variants, string.Join("\n", lines));
+        await AskYesNoAsync(seller, question + body, ct);
+    }
+
+    /// <summary>"Kaftan (5 variants: XS, S, M, L, XL)" for each line that splits into several listings; null when none does.</summary>
+    private static string? VariantPreview(IReadOnlyList<string> lines)
+    {
+        var notes = new List<string>();
+        foreach (var line in lines)
+        {
+            if (CommandParser.TryParse(line)?.Product is not { } product) continue;
+            var listings = ExpandSizes(product).ToList();
+            if (listings.Count < 2) continue;
+            var (_, labels) = VariantLabels(listings.Select(l => (l.Extras?.Size, l.Extras?.Color)).ToList());
+            notes.Add((lines.Count > 1 ? $"{product.Name}: " : "") + $"{listings.Count} variants: {string.Join(", ", labels)}");
+        }
+        return notes.Count == 0 ? null : string.Join("; ", notes);
     }
 
     /// <summary>One typed product line: "Name - price, cost X, stock N, color C, sizes S/M/L, category G, fabric: F, site sku: K, ...".</summary>
@@ -152,8 +172,20 @@ public partial class ConversationEngine
             && ProductAttributes(p).Where(a => IsSkuKey(a.Key)).Select(a => a.Value).Append(p.Sku).Append(p.Barcode)
                 .Any(v => string.Equals(v?.Trim(), sku, StringComparison.OrdinalIgnoreCase));
         return (await _db.Products.Where(p => p.SellerId == seller.Id && p.IsActive).OrderBy(p => p.Id).ToListAsync(ct))
-            .Where(p => SameSku(p) || (ListingNameKey(p.Name) == key && Fits(p.Color, colors) && Fits(p.Size, sizes)))
+            .Where(p => SameSku(p) || (DuplicateTitleKey(p.Name) == key && Fits(p.Color, colors) && Fits(p.Size, sizes)))
             .Take(5).ToList();
+    }
+
+    /// <summary>
+    /// The title a near-duplicate is matched on: lower case, dashes ignored, and a trailing "Suit" / "Set" dropped, so "Khaddar Suit" and
+    /// "KHADDAR" are the same product. A title that is only that word keeps its full form.
+    /// </summary>
+    internal static string DuplicateTitleKey(string name)
+    {
+        var key = ListingNameKey(name);
+        foreach (var suffix in new[] { " suit", " set" })
+            if (key.EndsWith(suffix, StringComparison.Ordinal) && key.Length > suffix.Length) return key[..^suffix.Length];
+        return key;
     }
 
     /// <summary>The answer to the duplicate warning. Only the update or the separate tap writes anything; a bare YES asks again.</summary>
@@ -220,6 +252,7 @@ public partial class ConversationEngine
     {
         foreach (var category in (newCategories ?? "").Split('|', StringSplitOptions.RemoveEmptyEntries))
             await HandleCreateCategoryAsync(seller, category, ct);
+        var listings = new List<ProductLine>();
         foreach (var line in lines)
         {
             var parsed = CommandParser.TryParse(line);
@@ -228,10 +261,43 @@ public partial class ConversationEngine
                 await ReplyAsync(seller, MessageTemplates.Get("picture-product.004", line), ct);
                 continue;
             }
-            var listings = ExpandSizes(separate ? await AsSeparateProductAsync(seller, parsed.Product!, ct) : parsed.Product!).ToList();
-            foreach (var listing in listings)
-                await HandleAddProductAsync(seller, new ParsedCommand { Kind = CommandKind.AddProduct, Product = listing }, ct,
-                    offerNext: lines.Count == 1 && listings.Count == 1);
+            listings.AddRange(ExpandSizes(separate ? await AsSeparateProductAsync(seller, parsed.Product!, ct) : parsed.Product!));
         }
+        // One listing: the usual single-product reply with its next-step buttons.
+        if (listings.Count == 1)
+        {
+            await HandleAddProductAsync(seller, new ParsedCommand { Kind = CommandKind.AddProduct, Product = listings[0] }, ct);
+            return;
+        }
+        // Several listings (variants, or several products): their replies are collected and sent as ONE message.
+        var batch = new List<string>();
+        var added = new List<Product>();
+        foreach (var listing in listings)
+            await HandleAddProductAsync(seller, new ParsedCommand { Kind = CommandKind.AddProduct, Product = listing }, ct, batch, offerNext: false, newlySaved: added);
+        await ReplySavedListingsAsync(seller, batch, added, ct);
+    }
+
+    /// <summary>
+    /// One reply for the listings a YES saved. Variants of one product get a single summary ("Kaftan ke 5 variants (XS, S, M, L, XL) add ho gaye");
+    /// anything mixed gets the plain list. Updated listings, which have their own note, keep the plain list.
+    /// </summary>
+    private async Task ReplySavedListingsAsync(Seller seller, List<string> batch, List<Product> added, CancellationToken ct)
+    {
+        if (batch.Count == 0) return;
+        var sameProduct = added.Count > 1 && added.Count == batch.Count
+            && added.All(p => DuplicateTitleKey(p.Name) == DuplicateTitleKey(added[0].Name));
+        if (sameProduct)
+        {
+            var first = added[0];
+            var (shared, labels) = VariantLabels(added.Select(p => (p.Size, p.Color)).ToList());
+            var name = shared is null ? first.Name : $"{first.Name} ({shared})";
+            var price = added.Select(p => p.Price).Distinct().Count() == 1
+                ? Formatters.Money(first.Price)
+                : $"{Formatters.Money(added.Min(p => p.Price))} - {Formatters.Money(added.Max(p => p.Price))}";
+            await ReplyAsync(seller, MessageTemplates.Get("picture-product.012", name, added.Count, string.Join(", ", labels),
+                $"Price: {price}{ProductDetailsText(first)}"), ct);
+            return;
+        }
+        await ReplyAsync(seller, MessageTemplates.Get("commands.018", batch.Count, string.Join("\n", batch), Industry(seller).SimpleProduct), ct);
     }
 }
