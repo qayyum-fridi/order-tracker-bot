@@ -58,6 +58,7 @@
   "media.receipt.partial": "✅ Order #{0}: {1} received. {2} is still due, so the order is not PAID yet.",
   "media.008": "✅ Order #{0} marked PAID ({1}{2}).",
   "media.010": "⚠️ The picture could not be downloaded. Please send it again.",
+  "media.013": "⚠️ This picture can no longer be retrieved. Please send the picture again and write what you need with it.",
   "media.011": "⚠️ There is a problem reading pictures right now. Please send it again in a little while, or type the order.",
   "media.012": "💰 Payment receipt received — {0}{1}",
   "clientlogin.code": "🔐 Your dashboard login code: *{0}*\n\nThis code is valid for {1} minutes. Do not share it with anyone.\nOn the dashboard, enter your WhatsApp number and this code.",

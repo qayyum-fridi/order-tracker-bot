@@ -378,6 +378,8 @@ public partial class ConversationEngine
                     if (Math.Abs(price - line.UnitPrice) >= 0.01m) line.StatedPrice = price;
                 }
             }
+            // Unknown product with a price written in the same line ("2 shirt 1500"): kept so the question can add the product with that price at once.
+            else if (stated is > 0) line.WrittenPrice = stated;
             pending.Items.Add(line);
         }
 
@@ -497,6 +499,17 @@ public partial class ConversationEngine
         var unresolved = pending.Items.FirstOrDefault(i => i.UnitPrice < 0);
         if (unresolved is not null)
         {
+            // "2 shirt 1500" with the price written and no near-miss question: the product is added with that price, no catalog setup loop.
+            if (unresolved.WrittenPrice is { } quickPrice && quickPrice > 0 && unresolved.MeantProducts is not { Count: > 0 })
+            {
+                var quick = new Product { SellerId = seller.Id, Name = unresolved.ProductName, Price = quickPrice };
+                _db.Products.Add(quick);
+                await _db.SaveChangesAsync(ct);
+                ApplyResolvedProductToPendingItem(pending, unresolved.ProductName, new CatalogEntry(quick, quick.Name, Array.Empty<PriceTier>()));
+                await ReplyAsync(seller, MessageTemplates.Get("order-flow.021", quick.Name, Formatters.Money(quickPrice)), ct);
+                await ContinueResolvingDraftAsync(seller, session, ctx, ct);
+                return;
+            }
             ctx.PendingNewProductName = unresolved.ProductName;
             ctx.PendingMissingField = "ProductChoice";
             SetState(session, ConversationState.AwaitingOrderMissingFields);
@@ -521,7 +534,16 @@ public partial class ConversationEngine
                 return;
             }
             var guess = nearest.Count > 0 ? nearest[0] : null;
-            await ReplyAsync(seller, intro + (guess is null ? "" : MessageTemplates.Get("order-flow.guess.001", guess)), ct);
+            var prompt = intro + (guess is null ? "" : MessageTemplates.Get("order-flow.guess.001", guess));
+            if (meant)
+            {
+                await ReplyAsync(seller, prompt, ct);
+                return;
+            }
+            // The text points at taps below: they must be sent. The picker's row "1" is the new product; typed names still search.
+            await SendExistingProductPickerAsync(seller, ctx, unresolved.ProductName, prompt, ct);
+            // Same answers as the text question: row "1" or a tapped product row (handled by the ProductChoice step).
+            ctx.PendingMissingField = "ProductChoice";
             return;
         }
 
@@ -1552,7 +1574,9 @@ public partial class ConversationEngine
             case "ProductChoice":
             {
                 // "1", or "2" optionally followed by the existing product's name ("2 lawn suit"): sellers often send both at once.
-                var choice = System.Text.RegularExpressions.Regex.Match(ChoiceAnswer.Parse(message) is { } bareAnswer ? bareAnswer.ToString() : message.Trim(), @"^([12])(?:\s+(.+))?$");
+                // A tapped catalog row ("pick-product:Shirt") is the same answer as "2 Shirt".
+                var typedChoice = message.Trim().StartsWith(ExistingProductRowPrefix, StringComparison.Ordinal) ? "2 " + message.Trim()[ExistingProductRowPrefix.Length..] : message;
+                var choice = System.Text.RegularExpressions.Regex.Match(ChoiceAnswer.Parse(typedChoice) is { } bareAnswer ? bareAnswer.ToString() : typedChoice.Trim(), @"^([12])(?:\s+(.+))?$");
                 if (choice.Success && choice.Groups[1].Value == "1" && !choice.Groups[2].Success)
                 {
                     ctx.PendingMissingField = "NewProductPrice";
@@ -1819,12 +1843,8 @@ public partial class ConversationEngine
         foreach (var id in popular) AddLabel(catalog.FirstOrDefault(c => c.Product.Id == id)?.Label);
         foreach (var entry in catalog.OrderBy(c => c.Label, StringComparer.OrdinalIgnoreCase)) AddLabel(entry.Label);
 
+        // Always a list, even with an empty catalog (its one row is "new product"): a body that says "neeche" must have controls below it.
         var rows = labels.Take(PickerProducts).Select(l => new MenuRow(ExistingProductRowPrefix + l, ShortenChoice(l, ListRowTitleMax))).ToList();
-        if (rows.Count == 0)
-        {
-            await ReplyAsync(seller, body, ct);
-            return;
-        }
         rows.Add(new MenuRow("1", "➕ Naya product hai"));
         _lastReply = body;
         await _sender.SendListMessageAsync(seller.WhatsAppPhoneNumber, body, "Product chunein", new[] { new MenuSection("Existing product", rows) }, ct);

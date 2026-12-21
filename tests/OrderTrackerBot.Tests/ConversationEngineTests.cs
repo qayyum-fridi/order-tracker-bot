@@ -1437,8 +1437,8 @@ public class ConversationEngineTests : IDisposable
         Assert.Contains("Main Menu", lists[0].Body);
         Assert.Contains("📊 Reports", lists[0].Body);
         Assert.Contains("Zaroori Madad", lists[1].Body);
-        Assert.Contains("orders today", lists[1].Body);
-        Assert.Contains("\"menu\"", lists[1].Body);
+        Assert.Contains("aaj ke orders", lists[1].Body);
+        Assert.Contains("Commands dekhein", lists[1].Body);
     }
 
     [Fact]

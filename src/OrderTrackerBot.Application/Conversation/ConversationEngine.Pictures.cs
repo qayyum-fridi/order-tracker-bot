@@ -24,7 +24,8 @@ public partial class ConversationEngine
     private const int MaxPictureSteps = 10;
     /// <summary>One ledger page: the YES list must fit one interactive body (1024 characters), and the reader returns at most this many rows.</summary>
     internal const int MaxLedgerSteps = 15;
-    internal const string LedgerSaveLabel = "✅ Save";
+    internal const string LedgerSaveLabel = "✅ Haan, save karein";
+    internal const string LedgerCancelLabel = "❌ Cancel";
 
     /// <summary>Remembers an unlabelled picture for the next type word; pictures older than the window are forgotten.</summary>
     private void RememberPicture(SessionContextData ctx, string mediaId)
@@ -161,6 +162,7 @@ public partial class ConversationEngine
                 break;
             }
             var media = _media is null ? null : await _media.DownloadAsync(id, ct);
+            Trace.SetMedia(id);
             if (media is not null && await PrepareImageAsync(seller, media.Value, askRetake: false, ct) is { } shrunk) media = shrunk;
             if (media is null) { failed++; continue; }
             if (kind == PictureLabels.Order)
@@ -355,17 +357,19 @@ public partial class ConversationEngine
         foreach (var entry in reading?.Entries ?? new List<AiLedgerEntry>())
         {
             if (entry.Income || entry.Amount is not { } amount || amount <= 0) continue;
+            // A blank date cell takes the page date, or today when the page shows none (the list states that date once, so rows are not marked for it).
             var day = pageDay;
-            var assumedToday = false;
-            if (string.IsNullOrWhiteSpace(entry.Date)) assumedToday = !pageHasDate;
-            else if (!ExpenseDates.TryResolve(entry.Date, utcNow, out day))
+            if (!string.IsNullOrWhiteSpace(entry.Date) && !ExpenseDates.TryResolve(entry.Date, utcNow, out day))
             {
                 skipped?.Add($"{amount.ToString("0.##", CultureInfo.InvariantCulture)} {CleanPictureText(entry.Note, 40)} ({entry.Date.Trim()[..Math.Min(entry.Date.Trim().Length, 20)]})".Replace("  ", " "));
                 continue;
             }
-            var step = $"expense {amount.ToString("0.##", CultureInfo.InvariantCulture)} {(guessed.Contains(LedgerNote(entry.Note)) ? "" : LedgerNote(entry.Note))} on {day:dd/MM/yyyy}".Replace("  ", " ");
+            var name = LedgerNote(entry.Note);
+            if (guessed.Contains(name)) name = "";
+            var step = $"expense {amount.ToString("0.##", CultureInfo.InvariantCulture)} {name} on {day:dd/MM/yyyy}".Replace("  ", " ");
             if (CommandParser.TryParse(step) is not { Kind: CommandKind.Expense, Text2: not null }) continue;
-            steps.Add((step, assumedToday || entry.Confidence is < DoubtfulConfidence));
+            // Doubtful: the reader was unsure of the row, or could not make out its name (the seller must look at it before YES).
+            steps.Add((step, entry.Confidence is < DoubtfulConfidence || name.Length == 0));
             if (steps.Count == MaxLedgerSteps) break;
         }
         return steps;
@@ -472,11 +476,7 @@ public partial class ConversationEngine
         SetState(session, ConversationState.AwaitingVoiceConfirmation);
         var shown = all.Count == 1 ? all[0] : "\n" + string.Join("\n", all.Select(s => $"• {s}"));
         var marked = false;
-        if (kind == PictureLabels.Ledger && doubtful is { Count: > 0 })
-        {
-            shown = all.Count == 1 ? (doubtful.Contains(all[0]) ? "❓ " + all[0] : all[0]) : "\n" + string.Join("\n", all.Select(s => doubtful.Contains(s) ? $"❓ {s}" : $"• {s}"));
-            marked = shown.Contains('❓');
-        }
+        if (kind == PictureLabels.Ledger) (shown, marked) = LedgerListText(all, doubtful ?? new HashSet<string>(), DateTime.UtcNow);
         if (kind == PictureLabels.Products) (shown, marked) = await MarkProductLinesAsync(seller, shown, doubtful ?? new HashSet<string>(), ct);
         var text = MessageTemplates.Get("media.002", MessageTemplates.Get("voice-confirm.021", kind, shown));
         if (failed > 0) text = MessageTemplates.Get("voice-confirm.027", failed) + "\n" + text;
@@ -485,7 +485,33 @@ public partial class ConversationEngine
         // Every picture read is a machine reading: names, phones and prices can be wrong, so the list is checked before YES.
         text += "\n\n" + MessageTemplates.Get("photo.006");
         if (marked) text += "\n" + MessageTemplates.Get("photo.007");
-        await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, text, new[] { ctx.PendingVoiceYesLabel, NoButtonLabel }, ct);
+        await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, text, new[] { ctx.PendingVoiceYesLabel, kind == PictureLabels.Ledger ? LedgerCancelLabel : NoButtonLabel }, ct);
+    }
+
+    /// <summary>
+    /// The ledger rows the seller checks before YES: one line per row ("• پرنٹ — Rs.40"), the date once at the top (a row with another date keeps its own),
+    /// a ❓ only on the unclear rows, and the total at the bottom. The saved command is unchanged; this is the list only.
+    /// </summary>
+    internal static (string Text, bool Marked) LedgerListText(IReadOnlyList<string> steps, HashSet<string> doubtful, DateTime utcNow)
+    {
+        var rows = steps.Select(s => (Cmd: CommandParser.TryParse(s), Doubtful: doubtful.Contains(s)))
+            .Where(r => r.Cmd is { Kind: CommandKind.Expense, Amount: not null })
+            .Select(r => (Amount: r.Cmd!.Amount!.Value, Name: CleanPictureText(r.Cmd.Text, 40), Day: ExpenseDates.TryResolve(r.Cmd.Text2, utcNow, out var d) ? d : (DateTime?)null, r.Doubtful))
+            .ToList();
+        if (rows.Count == 0) return (string.Join("\n", steps.Select(s => "• " + s)), false);
+        var header = rows.Where(r => r.Day is not null).GroupBy(r => r.Day).OrderByDescending(g => g.Count()).FirstOrDefault()?.Key
+                     ?? SellerClock.LocalToday(null, utcNow);
+        var lines = rows.Select(r =>
+        {
+            // The Urdu name is wrapped in RTL isolates so the number and "Rs." never reorder around it.
+            var name = r.Name.Length == 0 ? MessageTemplates.Get("photo.ledger.noname") : "\u2067" + r.Name + "\u2069";
+            var day = r.Day is { } rd && rd != header ? $" ({rd:dd/MM})" : "";
+            return $"{(r.Doubtful ? "❓" : "•")} {name} — {Formatters.Money(r.Amount)}{day}";
+        });
+        var total = rows.Sum(r => r.Amount);
+        var text = "\n" + MessageTemplates.Get("photo.ledger.date", header.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)) + "\n"
+                   + string.Join("\n", lines) + "\n" + MessageTemplates.Get("photo.ledger.total", Formatters.Money(total), rows.Count);
+        return (text, rows.Any(r => r.Doubtful));
     }
 
     private static string PictureExample(string kind) => kind switch

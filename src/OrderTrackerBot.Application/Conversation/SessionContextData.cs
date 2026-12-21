@@ -148,6 +148,9 @@ public sealed class CustomFieldPickData
 /// <summary>The completion screen of setup, held back until the "shop only or delivery too" question is answered or passed over.</summary>
 public sealed record PendingSetupDoneData(bool Skipped, string? ShopType);
 
+/// <summary>A photo the seller sent: its WhatsApp message id (what a reply quotes), the media id to download, and when it came.</summary>
+public sealed record RecentPhoto(string MessageId, string MediaId, DateTime At);
+
 public sealed class SessionContextData
 {
     /// <summary>Setup's last question is open: the next tap or word answers "shop only or delivery too" (see SalesMode).</summary>
@@ -343,6 +346,8 @@ public sealed class SessionContextData
     public string? PendingImportFileName { get; set; }
     /// <summary>The state the upload arrived in (a mid-onboarding seller goes back there after YES/NO).</summary>
     public ConversationState? ImportReturnState { get; set; }
+    /// <summary>The document read (JSON) behind a photo preview, awaiting YES / NO. Consolidated again on YES.</summary>
+    public string? PendingDocumentJson { get; set; }
 
     public List<int>? LastListOrderIds { get; set; }
     /// <summary>Order ids offered by the last "Paid karein" picker and the list number of the first; "1 3" / "sab" typed next marks several paid.</summary>
@@ -402,6 +407,8 @@ public sealed class SessionContextData
     /// <summary>The last pictures (up to 5) sent without a type word, and when the newest came (UTC): a following "expense" / "wages" / "customer" message labels them all.</summary>
     public List<string>? PendingPictureMediaIds { get; set; }
     public DateTime? PendingPictureAt { get; set; }
+    /// <summary>The seller's recent photos by WhatsApp message id, so a reply quoting one can read it again (ConversationEngine.Media.cs). Newest last.</summary>
+    public List<RecentPhoto>? RecentPhotos { get; set; }
     /// <summary>The prompt that asked what the remembered pictures are: only a tap on one of its buttons can label them.</summary>
     public string? PendingPicturePromptId { get; set; }
     /// <summary>The newest remembered picture was recognised as a register page, so "kharcha" reads its money-out rows instead of one bill.</summary>

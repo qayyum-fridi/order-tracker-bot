@@ -26,6 +26,10 @@ public class ProductChoiceTests : IDisposable
         _sender.Setup(s => s.SendButtonsMessageAsync(Phone, It.IsAny<string>(), It.Is<IReadOnlyList<string>>(l => l.Count == 1 && l[0] == "❌ Cancel"), It.IsAny<CancellationToken>()))
             .Callback<string, string, IReadOnlyList<string>, CancellationToken>((_, body, _, _) => _sent.Add(body))
             .Returns(Task.CompletedTask);
+        // The unknown-product question is a list now: its body counts as sent, so the text checks still see it.
+        _sender.Setup(s => s.SendListMessageAsync(Phone, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<MenuSection>>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, string, IReadOnlyList<MenuSection>, CancellationToken>((_, body, _, _, _) => _sent.Add(body))
+            .Returns(Task.CompletedTask);
     }
 
     private ConversationEngine CreateEngine(AppDbContext db) => new(db, _ai.Object, _sender.Object, _founderAlerts.Object);
@@ -361,6 +365,66 @@ public class ProductChoiceTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "chhoro", default);
 
         Assert.Contains(_sent, m => m.Contains("order cancel kar diya"));
+    }
+
+    [Fact]
+    public async Task UnknownProduct_SendsAListWithRealRows_NotTextThatPointsAtButtons()
+    {
+        var lists = new List<(string Body, List<string> Ids)>();
+        _sender.Setup(x => x.SendListMessageAsync(Phone, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<MenuSection>>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, string, IReadOnlyList<MenuSection>, CancellationToken>((_, body, _, sections, _) =>
+            {
+                var all = sections.SelectMany(sec => sec.Rows).ToList();
+                if (all.Any(r => r.Id == "1")) lists.Add((body, all.Select(r => r.Id).ToList()));
+                Assert.All(all, r => Assert.True(r.Title.Length <= 24));
+                Assert.True(all.Count <= 10);
+            }).Returns(Task.CompletedTask);
+        using var db = _dbFactory.CreateContext();
+        var engine = await OnboardAsync(db);
+        OrderForUnknownProduct();
+
+        await engine.HandleIncomingMessageAsync(Phone, "Yusrah 03457278990 2 lawn order place karo", default);
+
+        var (body, ids) = Assert.Single(lists);
+        Assert.Contains("aapke catalog mein nahi mila", body);
+        Assert.Contains(ConversationEngine.ExistingProductRowPrefix + "Shirt", ids);
+        Assert.Contains("1", ids);
+        // No plain-text copy of the question: it would promise taps that are not there.
+        Assert.DoesNotContain(_sent, m => m.Contains("aapke catalog mein nahi mila"));
+    }
+
+    [Fact]
+    public async Task UnknownProduct_NewProductRowThenPrice_ResumesThePendingOrder()
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = await OnboardAsync(db);
+        OrderForUnknownProduct();
+        await engine.HandleIncomingMessageAsync(Phone, "Yusrah 03457278990 2 lawn order place karo", default);
+        _sent.Clear();
+
+        await engine.HandleIncomingMessageAsync(Phone, "1", default);      // "➕ Naya product hai" row
+        await engine.HandleIncomingMessageAsync(Phone, "1500", default);   // its price
+
+        Assert.Contains(_sent, m => m.Contains("Lawn") && m.Contains("catalog mein add ho gaya"));
+        Assert.True(db.Products.Any(p => p.Name == "Lawn" && p.Price == 1500m));
+    }
+
+    [Fact]
+    public async Task UnknownProduct_WithPriceInTheLine_AddsTheProductInline()
+    {
+        _ai.Setup(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiMessageAnalysis
+            {
+                Intent = "new_order", IsOrderAttempt = true,
+                Order = new AiOrderDraft { CustomerName = "Ali", Items = { new AiOrderItemDraft { ProductName = "Lawn", Quantity = 2, StatedUnitPrice = 1500m } } }
+            });
+        using var db = _dbFactory.CreateContext();
+        var engine = await OnboardAsync(db);
+
+        await engine.HandleIncomingMessageAsync(Phone, "Ali ka order, 2 lawn 1500", default);
+
+        Assert.True(db.Products.Any(p => p.Name == "Lawn" && p.Price == 1500m));
+        Assert.DoesNotContain(_sent, m => m.Contains("aapke catalog mein nahi mila"));
     }
 
     public void Dispose() => _dbFactory.Dispose();

@@ -38,6 +38,7 @@ public sealed class AiUsageHandler : DelegatingHandler
 
         request.Options.TryGetValue(ModelKey, out var model);
         var endpoint = Endpoint(request.RequestUri);
+        var picture = ConversationTrace.CurrentAiKind;
         var started = Stopwatch.GetTimestamp();
         HttpResponseMessage? response = null;
         (int Prompt, int Completion)? tokens = null;
@@ -59,7 +60,8 @@ public sealed class AiUsageHandler : DelegatingHandler
             var usd = audioSeconds is { } seconds ? EstimateAudioUsd(_options.Prices, model, seconds)
                 : tokens is { } t ? EstimateUsd(_options.Prices, model, t.Prompt, t.Completion) : null;
             trace?.RecordApiCall(new AiApiCall(
-                endpoint, model, ms, response is null ? 0 : (int)response.StatusCode, tokens?.Prompt, tokens?.Completion, usd));
+                endpoint, model, ms, response is null ? 0 : (int)response.StatusCode, tokens?.Prompt, tokens?.Completion, usd,
+                picture is null ? null : trace?.MediaId, picture));
             // Only a POST that answered is paid for (the warm-up GET is not).
             if (_spend is not null && request.Method == HttpMethod.Post && response is { IsSuccessStatusCode: true })
                 await _spend.RecordAsync(usd);
