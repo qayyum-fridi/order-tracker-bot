@@ -54,6 +54,10 @@ public class Seller
     public int ImagesUsed { get; set; }
     /// <summary>When the 80% notice was sent for the current month; null = not sent yet.</summary>
     public DateTime? ImageQuotaWarnedAt { get; set; }
+    /// <summary>AI units used in the current month (<see cref="ImagePeriodStart"/> is the same period): 1 per AI-read text, 2 per voice note transcribed.</summary>
+    public int AiUnitsUsed { get; set; }
+    /// <summary>When the 80% AI notice was sent for the current month; null = not sent yet.</summary>
+    public DateTime? AiQuotaWarnedAt { get; set; }
     /// <summary>SHA-256 of the client dashboard bearer token (null = none issued). The token itself is never stored.</summary>
     public string? ClientApiTokenHash { get; set; }
     /// <summary>Salted SHA-256 of the WhatsApp login code waiting for this seller (null = none). Cleared on use.</summary>

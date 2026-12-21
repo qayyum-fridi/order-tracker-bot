@@ -127,7 +127,7 @@ public class TapIdempotencyTests : IDisposable
 
     private WhatsAppSender Sender() => new(new HttpClient(_graph),
         Options.Create(new WhatsAppOptions { AccessToken = "test", PhoneNumberId = "1", GraphApiBaseUrl = "https://graph.test" }),
-        Mock.Of<IOptionsMonitor<WhatsAppTemplatesOptions>>(), NullLogger<WhatsAppSender>.Instance, Mock.Of<IIssueReporter>());
+        Mock.Of<IOptionsMonitor<WhatsAppTemplatesOptions>>(), NullLogger<WhatsAppSender>.Instance, Mock.Of<IIssueReporter>(), Mock.Of<IHostEnvironment>(e => e.EnvironmentName == "Production"));
 
     /// <summary>POSTs the messages to the webhook in one payload. They are queued, not handled.</summary>
     private async Task PostAsync(params object[] messages)

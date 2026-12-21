@@ -5,5 +5,8 @@
   "usage.004": "⏳ Is ghante ki AI hadd (${0}) poori ho gayi hai.\n{1} minute baad dobara likhein.",
   "usage.005": "📷 Is mahine ki {0} screenshots mein se {1} istemal ho chuki hain, {2} baqi hain.\nZyada screenshots ke liye 'subscribe' likhein.\nText aur voice orders pehle ki tarah chalte rahenge.",
   "usage.006": "📷 Is mahine ki {0} screenshots ki hadd poori ho gayi hai.\nAap abhi order text ya voice note mein bhej sakte hain, woh pehle ki tarah chalega.\nZyada screenshots ke liye 'subscribe' likhein (Pro: Rs.{1}). Nayi hadd {2} se shuru hogi.",
-  "usage.007": "📷 Is mahine ki {0} screenshots ki hadd poori ho gayi hai.\nAap abhi order text ya voice note mein bhej sakte hain, woh pehle ki tarah chalega.\nMazeed screenshots ke liye 'support' likhein. Nayi hadd {1} se shuru hogi."
+  "usage.007": "📷 Is mahine ki {0} screenshots ki hadd poori ho gayi hai.\nAap abhi order text ya voice note mein bhej sakte hain, woh pehle ki tarah chalega.\nMazeed screenshots ke liye 'support' likhein. Nayi hadd {1} se shuru hogi.",
+  "usage.008": "🤖 Is mahine ki {0} AI units mein se {1} istemal ho chuki hain, {2} baqi hain.\nZyada ke liye 'subscribe' likhein.\nCommands aur buttons hamesha free chalte hain.",
+  "usage.009": "🎤 Is mahine ki {0} AI units ki hadd poori ho gayi hai, is liye yeh voice note abhi nahi sun sakta.\nAap text mein likh sakte hain; commands aur buttons pehle ki tarah chalte hain.\nZyada ke liye 'subscribe' likhein. Nayi hadd {1} se shuru hogi.",
+  "usage.010": "🤖 Is mahine ki {0} AI units poori ho gayi hain, is liye ab likhe hue sawal ko samajhna band hai.\nYeh commands abhi bhi chalte hain:\n• orders today\n• mark 3 shipped\nZyada ke liye 'subscribe' likhein. Nayi hadd {1} se shuru hogi."
 }

@@ -41,10 +41,11 @@ public sealed class AiUsageHandler : DelegatingHandler
         var started = Stopwatch.GetTimestamp();
         HttpResponseMessage? response = null;
         (int Prompt, int Completion)? tokens = null;
+        double? audioSeconds = null;
         try
         {
             response = await base.SendAsync(request, cancellationToken);
-            if (response.IsSuccessStatusCode) tokens = await ReadUsageAsync(response, cancellationToken);
+            if (response.IsSuccessStatusCode) (tokens, audioSeconds) = await ReadUsageAsync(response, cancellationToken);
             return response;
         }
         catch
@@ -55,7 +56,8 @@ public sealed class AiUsageHandler : DelegatingHandler
         finally
         {
             var ms = (int)Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-            var usd = tokens is { } t ? EstimateUsd(_options.Prices, model, t.Prompt, t.Completion) : null;
+            var usd = audioSeconds is { } seconds ? EstimateAudioUsd(_options.Prices, model, seconds)
+                : tokens is { } t ? EstimateUsd(_options.Prices, model, t.Prompt, t.Completion) : null;
             trace?.RecordApiCall(new AiApiCall(
                 endpoint, model, ms, response is null ? 0 : (int)response.StatusCode, tokens?.Prompt, tokens?.Completion, usd));
             // Only a POST that answered is paid for (the warm-up GET is not).
@@ -69,6 +71,26 @@ public sealed class AiUsageHandler : DelegatingHandler
         model is not null && prices.TryGetValue(model, out var rate)
             ? (promptTokens * rate.InputPerMillion + completionTokens * rate.OutputPerMillion) / 1_000_000m
             : null;
+
+    /// <summary>Seconds of audio times the model's per-minute rate (gpt-transcribe, billed by duration). Null when the model has no such rate.</summary>
+    public static decimal? EstimateAudioUsd(IReadOnlyDictionary<string, AiTokenRate> prices, string? model, double seconds) =>
+        model is not null && prices.TryGetValue(model, out var rate) && rate.AudioUsdPerMinute > 0
+            ? (decimal)seconds / 60m * rate.AudioUsdPerMinute
+            : null;
+
+    /// <summary>Seconds from a speech answer billed by duration: {"usage":{"type":"duration","seconds":9}}. Null otherwise.</summary>
+    public static double? ParseAudioSeconds(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("usage", out var usage)
+                || usage.ValueKind != JsonValueKind.Object || !usage.TryGetProperty("seconds", out var s)
+                || s.ValueKind != JsonValueKind.Number) return null;
+            return s.GetDouble();
+        }
+        catch (JsonException) { return null; }
+    }
 
     /// <summary>
     /// Reads "usage" from a JSON answer: prompt_tokens / completion_tokens (chat, embeddings) or input_tokens / output_tokens (transcription).
@@ -88,19 +110,20 @@ public sealed class AiUsageHandler : DelegatingHandler
         catch (JsonException) { return null; }
     }
 
-    private static async Task<(int, int)?> ReadUsageAsync(HttpResponseMessage response, CancellationToken ct)
+    private static async Task<((int, int)?, double?)> ReadUsageAsync(HttpResponseMessage response, CancellationToken ct)
     {
         if (response.Content.Headers.ContentType?.MediaType is not { } type || !type.Contains("json", StringComparison.OrdinalIgnoreCase))
-            return null;
+            return (null, null);
         try
         {
             // Buffered, so the client still reads the whole body afterwards.
             await response.Content.LoadIntoBufferAsync();
-            return ParseUsage(await response.Content.ReadAsStringAsync(ct));
+            var body = await response.Content.ReadAsStringAsync(ct);
+            return (ParseUsage(body), ParseAudioSeconds(body));
         }
         catch (Exception) when (!ct.IsCancellationRequested)
         {
-            return null;   // metering must never fail a call: the client reads (and reports) the body itself
+            return (null, null);   // metering must never fail a call: the client reads (and reports) the body itself
         }
     }
 

@@ -222,10 +222,10 @@ public class TurnDecisionTests
 
     [Theory]
     [InlineData(60, false)]
-    [InlineData(299, false)]
-    [InlineData(301, true)]
-    [InlineData(900, true)]
-    public void VoiceLimit_IsFiveMinutes_ReadFromTheOggFile(double seconds, bool tooLong)
+    [InlineData(90, false)]
+    [InlineData(91, true)]
+    [InlineData(300, true)]
+    public void VoiceLimit_IsNinetySeconds_ReadFromTheOggFile(double seconds, bool tooLong)
     {
         Assert.Equal(tooLong, ConversationEngine.VoiceTooLong(OggOpus(seconds)));
     }

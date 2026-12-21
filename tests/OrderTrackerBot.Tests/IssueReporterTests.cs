@@ -99,7 +99,7 @@ public class IssueReporterTests : IDisposable
         var issues = new Mock<IIssueReporter>();
         var handler = new CapturingHandler { Status = HttpStatusCode.Unauthorized, Response = "{\"error\":\"bad token\"}" };
         var sender = new WhatsAppSender(new HttpClient(handler), Options.Create(new WhatsAppOptions { AccessToken = "t", PhoneNumberId = "1" }),
-            Mock.Of<IOptionsMonitor<WhatsAppTemplatesOptions>>(), NullLogger<WhatsAppSender>.Instance, issues.Object);
+            Mock.Of<IOptionsMonitor<WhatsAppTemplatesOptions>>(), NullLogger<WhatsAppSender>.Instance, issues.Object, Mock.Of<Microsoft.Extensions.Hosting.IHostEnvironment>());
 
         await sender.SendTextMessageAsync("923001110004", "hi");
         issues.Verify(i => i.ReportAsync(IssueCodes.WhatsAppTokenRejected, "923001110004", It.Is<string>(d => d.Contains("401")), null, It.IsAny<CancellationToken>()), Times.Once);
@@ -114,7 +114,7 @@ public class IssueReporterTests : IDisposable
     {
         var handler = new CapturingHandler { Response = "{\"id\":\"MEDIA42\"}" };
         var sender = new WhatsAppSender(new HttpClient(handler), Options.Create(new WhatsAppOptions { AccessToken = "t", PhoneNumberId = "99" }),
-            Mock.Of<IOptionsMonitor<WhatsAppTemplatesOptions>>(), NullLogger<WhatsAppSender>.Instance, Mock.Of<IIssueReporter>());
+            Mock.Of<IOptionsMonitor<WhatsAppTemplatesOptions>>(), NullLogger<WhatsAppSender>.Instance, Mock.Of<IIssueReporter>(), Mock.Of<Microsoft.Extensions.Hosting.IHostEnvironment>());
 
         var ok = await sender.SendDocumentAsync("923001110005", new byte[] { 37, 80, 68, 70 }, "Receipt-1.pdf", "application/pdf", "caption");
 
@@ -134,7 +134,7 @@ public class IssueReporterTests : IDisposable
     {
         var handler = new CapturingHandler { Status = HttpStatusCode.BadRequest, Response = "{\"error\":\"bad\"}" };
         var sender = new WhatsAppSender(new HttpClient(handler), Options.Create(new WhatsAppOptions { AccessToken = "t", PhoneNumberId = "99" }),
-            Mock.Of<IOptionsMonitor<WhatsAppTemplatesOptions>>(), NullLogger<WhatsAppSender>.Instance, Mock.Of<IIssueReporter>());
+            Mock.Of<IOptionsMonitor<WhatsAppTemplatesOptions>>(), NullLogger<WhatsAppSender>.Instance, Mock.Of<IIssueReporter>(), Mock.Of<Microsoft.Extensions.Hosting.IHostEnvironment>());
 
         Assert.False(await sender.SendDocumentAsync("923001110005", new byte[] { 1 }, "r.pdf", "application/pdf", null));
         Assert.Single(handler.Urls);

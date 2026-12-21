@@ -215,7 +215,7 @@ public partial class ConversationEngine
         var expired = await _db.Customers.Where(c => c.SellerId == seller.Id && c.DeletedAt != null && c.DeletedAt < cutoff).ToListAsync(ct);
         if (expired.Count == 0) return;
         var ids = expired.Select(c => c.Id).ToList();
-        _db.Orders.RemoveRange(await _db.Orders.Where(o => ids.Contains(o.CustomerId)).ToListAsync(ct));
+        _db.Orders.RemoveRange(await _db.Orders.Where(o => o.SellerId == seller.Id && ids.Contains(o.CustomerId)).ToListAsync(ct));
         await _db.SaveChangesAsync(ct);
         _db.Customers.RemoveRange(expired);
     }

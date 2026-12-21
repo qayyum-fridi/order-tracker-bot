@@ -101,6 +101,12 @@ public partial class ConversationEngine
         if (_turnInterpreter is null || _features.ModelFirst is not ("shadow" or "on")) return false;
         // Exact typed commands ("orders today", "mark 3 shipped") keep their fast path; loose keyword rules are asked about. A picture is never an exact command.
         if (image is null && !aiFirst && SkipsModelFirst(message, fromVoice)) return false;
+        // A text read by the model takes its unit first; used up, the seller gets the guide and no model call is made.
+        if (image is null && !await ChargeAiTextAsync(seller, ct))
+        {
+            await ReplyAsync(seller, AiQuotaGuideText(seller), ct);
+            return true;
+        }
 
         var catalog = await LoadCatalogAsync(seller, ct);
         var context = await BuildTurnContextAsync(seller, ctx, catalog, message, fromVoice, null, ct);

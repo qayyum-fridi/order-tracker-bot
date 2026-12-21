@@ -95,6 +95,11 @@ public partial class ConversationEngine
             return;
         }
         var catalog = await LoadCatalogAsync(seller, ct);
+        if (!await ChargeAiTextAsync(seller, ct))
+        {
+            await ReplyAsync(seller, AiQuotaGuideText(seller), ct);
+            return;
+        }
         var analysis = await Trace.AiAsync(() => _ai.AnalyzeMessageAsync(AiContext(seller, catalog, ctx, _features.AiCancelUndo), message, ct));
         // Features:AiCancelUndo: "cancel" / "undo" the reader picked are run through the intent router (its cancel asks YES, undo is the usual undo);
         // when the router does not place it, the message is treated as unclear, as before.

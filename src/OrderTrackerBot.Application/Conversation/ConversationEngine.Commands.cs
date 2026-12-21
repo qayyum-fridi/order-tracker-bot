@@ -510,7 +510,7 @@ public partial class ConversationEngine
                     // 0 means no limit is set; the numbers come from the live settings, never typed into the text.
                     string Per(int n) => n == 0 ? "koi hadd nahi" : n.ToString();
                     var limiter = _mediaLimiter;
-                    await ReplyAsync(seller, MessageTemplates.Get("voice-confirm.031", MaxVoiceSeconds / 60,
+                    await ReplyAsync(seller, MessageTemplates.Get("voice-confirm.031", MaxVoiceSeconds,
                         Per(limiter?.LimitFor(MediaKind.Text) ?? 0), Per(limiter?.LimitFor(MediaKind.Voice) ?? 0), Per(limiter?.LimitFor(MediaKind.Image) ?? 0),
                         MaxPendingPictures, (int)PictureLabelWindow.TotalMinutes) + "\n\n" + MessageTemplates.Get("disclaimer.001"), ct);
                     break;

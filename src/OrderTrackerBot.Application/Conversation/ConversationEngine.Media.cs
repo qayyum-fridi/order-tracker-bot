@@ -131,12 +131,12 @@ public partial class ConversationEngine
 
     // WhatsApp voice notes are about 2 KB per second: under ~1 s is silence or a tap, over ~3 MB is a recording of many minutes.
     internal const int MinVoiceBytes = 2000;
-    internal const int MaxVoiceSeconds = 300;          // 5 minutes: longer is costly to transcribe and cannot be rewritten into at most 8 steps within the 3-minute handling limit
-    internal const int MaxVoiceBytes = 750 * 1024;     // the same limit by size (~2.5 KB per second) for a file whose length cannot be read
+    internal const int MaxVoiceSeconds = 90;           // longer notes cost more to transcribe (gpt-transcribe is billed per minute); the seller is asked to split them
+    internal const int MaxVoiceBytes = MaxVoiceSeconds * 2560; // the same limit by size (~2.5 KB per second) for a file whose length cannot be read
 
     // The length in the file header is the sender's own claim, so it is never trusted alone: a file over this size is refused whatever it says
     // (5 minutes of even a high-bitrate Opus note is well under it).
-    internal const int MaxVoiceHardBytes = 2 * 1024 * 1024;
+    internal const int MaxVoiceHardBytes = 512 * 1024;
 
     internal static bool VoiceTooLong(byte[] audio) =>
         audio.Length > MaxVoiceHardBytes
@@ -231,6 +231,15 @@ public partial class ConversationEngine
             await _db.SaveChangesAsync(ct);
             return;
         }
+        // The monthly AI quota is taken before the download: a voice note costs VoiceAiUnits, and the transcript takes no text unit of its own.
+        if (!await TakeAiUnitsAsync(seller, VoiceAiUnits, ct))
+        {
+            RefundUsage(fromPhoneNumber, MediaKind.Voice);
+            await _sender.SendTextMessageAsync(fromPhoneNumber, AiQuotaVoiceBlockedText(seller), ct);
+            await _db.SaveChangesAsync(ct);
+            return;
+        }
+        _aiTextChargedThisTurn = true;
 
         if (_features.VoiceAck) await _sender.SendTextMessageAsync(fromPhoneNumber, MessageTemplates.Get("media.ack"), ct);
         var voiceClock = System.Diagnostics.Stopwatch.StartNew();
@@ -240,11 +249,12 @@ public partial class ConversationEngine
             _logger?.LogWarning("Voice note: media {MediaId} was not downloaded ({Reason}); the seller gets the 'not understood' reply",
                 mediaId, _media is null ? "no WhatsApp media client is configured" : "WhatsApp media download returned nothing");
         // An empty or tiny file has nothing to hear, and an oversized one is a long recording the speech model would charge in full: neither is transcribed.
-        // The length is read from the Ogg Opus file itself (5 minutes at most); any other format falls back to the file size.
+        // The length is read from the Ogg Opus file itself (90 seconds at most); any other format falls back to the file size.
         if (media is { } audio && (audio.Bytes.Length < MinVoiceBytes || VoiceTooLong(audio.Bytes)))
         {
             VoiceStats.Record(audio.Bytes.Length < MinVoiceBytes ? "refused_too_short" : "refused_too_long");
             RefundUsage(fromPhoneNumber, MediaKind.Voice);
+            GiveBackVoiceAiUnits(seller);
             await _sender.SendTextMessageAsync(fromPhoneNumber, MessageTemplates.Get(audio.Bytes.Length < MinVoiceBytes ? "voice-confirm.018" : "voice-confirm.019"), ct);
             await _db.SaveChangesAsync(ct);
             return;
@@ -254,6 +264,7 @@ public partial class ConversationEngine
         {
             VoiceStats.Record("duplicate_note");
             RefundUsage(fromPhoneNumber, MediaKind.Voice);
+            GiveBackVoiceAiUnits(seller);
             await _sender.SendTextMessageAsync(fromPhoneNumber, MessageTemplates.Get("voice-undo.003"), ct);
             await _db.SaveChangesAsync(ct);
             return;
@@ -286,7 +297,11 @@ public partial class ConversationEngine
         if (text is null)
         {
             // A download that failed made no paid call, so it is not the seller's use of the hourly cap (a failed transcription was attempted and still counts).
-            if (media is null) RefundUsage(fromPhoneNumber, MediaKind.Voice);
+            if (media is null)
+            {
+                RefundUsage(fromPhoneNumber, MediaKind.Voice);
+                GiveBackVoiceAiUnits(seller);
+            }
             if (_issues is not null)
                 await _issues.ReportAsync(Abstractions.IssueCodes.VoiceTranscriptionFailed, fromPhoneNumber,
                     media is null ? "media download failed" : "transcription returned nothing", null, ct);

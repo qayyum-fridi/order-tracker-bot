@@ -50,6 +50,8 @@ public partial class ConversationEngine
                 && TaughtIntentRoute(shared[0]) is { } shareRoute) return shareRoute;
         }
 
+        // The router is an AI reading of the text: the monthly AI quota is charged first. Used up, no model call is made and the message is not routed.
+        if (seller is not null && !await ChargeAiTextAsync(seller, ct)) return null;
         // With the flag on and a seller known, the router also gets the seller's context (what kind of shop, its products, what the bot was doing, the last messages).
         var route = await Trace.AiAsync(async () => seller is not null && _features.RouterContext
             ? await _ai.RouteIntentWithContextAsync(message, IntentCatalog.All, await BuildRouteContextAsync(seller, message, ct), ct)

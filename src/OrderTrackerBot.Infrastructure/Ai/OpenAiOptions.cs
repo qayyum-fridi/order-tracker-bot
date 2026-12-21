@@ -56,4 +56,6 @@ public class AiTokenRate
 {
     public decimal InputPerMillion { get; set; }
     public decimal OutputPerMillion { get; set; }
+    /// <summary>USD per minute of audio, for speech models billed by duration (gpt-transcribe). 0 = not billed by duration.</summary>
+    public decimal AudioUsdPerMinute { get; set; }
 }

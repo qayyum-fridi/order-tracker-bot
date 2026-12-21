@@ -29,8 +29,21 @@ public class OutboundLimitsTests
     private readonly Recorder _http = new();
     private readonly Mock<IIssueReporter> _issues = new();
 
-    private WhatsAppSender Sender() => new(new HttpClient(_http), Options.Create(new WhatsAppOptions { AccessToken = "t", PhoneNumberId = "1" }),
-        Mock.Of<IOptionsMonitor<WhatsAppTemplatesOptions>>(), NullLogger<WhatsAppSender>.Instance, _issues.Object);
+    // Production keeps these length/shape tests on the exact text; the tagging test below covers non-production hosts.
+    private WhatsAppSender Sender(string environment = "Production") => new(new HttpClient(_http), Options.Create(new WhatsAppOptions { AccessToken = "t", PhoneNumberId = "1" }),
+        Mock.Of<IOptionsMonitor<WhatsAppTemplatesOptions>>(), NullLogger<WhatsAppSender>.Instance, _issues.Object,
+        Mock.Of<Microsoft.Extensions.Hosting.IHostEnvironment>(e => e.EnvironmentName == environment));
+
+    [Theory]
+    [InlineData("Development", "[DEV] hello")]
+    [InlineData("Testing", "[DEV] hello")]
+    [InlineData("Staging", "[STG] hello")]
+    [InlineData("Production", "hello")]
+    public async Task OutboundText_IsTaggedUnlessProduction(string environment, string expected)
+    {
+        await Sender(environment).SendTextMessageAsync("923001110009", "hello");
+        Assert.Equal(expected, TextBody(Assert.Single(_http.Requests)));
+    }
 
     private static string Type(JsonDocument d) => d.RootElement.GetProperty("type").GetString()!;
     private static string TextBody(JsonDocument d) => d.RootElement.GetProperty("text").GetProperty("body").GetString()!;

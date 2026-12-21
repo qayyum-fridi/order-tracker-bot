@@ -1306,7 +1306,7 @@ public class MockupFeatureTests : IDisposable
         _sent.Clear();
 
         await engine.HandleIncomingMessageAsync(Phone, "limits", default);
-        Assert.Contains(_sent, m => m.Contains("Voice note: 5 minute tak") && m.Contains("Tasveerein"));
+        Assert.Contains(_sent, m => m.Contains("Voice note: 90 second tak") && m.Contains("Tasveerein"));
 
         _sent.Clear();
         await engine.HandleIncomingMessageAsync(Phone, "rozana", default);

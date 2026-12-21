@@ -70,9 +70,10 @@ public partial class ConversationEngine
         IMerchantEmailSender? emailSender = null, Microsoft.Extensions.Logging.ILogger<ConversationEngine>? logger = null, BuildInfo? build = null,
         DashboardOptions? dashboard = null, SupportOptions? support = null, ITurnInterpreter? turn = null, ISpeechSynthesizer? speech = null,
         Semantics.SemanticIndex? semantics = null, ISellerDataCache? sellerCache = null, IImagePreprocessor? images = null,
-        ImageQuotaOptions? imageQuota = null)
+        ImageQuotaOptions? imageQuota = null, AiQuotaOptions? aiQuota = null)
     {
         _imageQuota = imageQuota;
+        _aiQuota = aiQuota;
         _turnInterpreter = turn;
         _sellerCache = sellerCache;
         _speech = speech;
@@ -133,6 +134,7 @@ public partial class ConversationEngine
         _turnRouteIntent = null;
         _turnGuess = null;
         _agentRun = null;
+        _aiTextChargedThisTurn = false;
         // The seller's kind of shop for every reply this message produces (templates, LLM prompts, the transcriber).
         var scopedSeller = await LoadOrCreateSellerAsync(fromPhoneNumber, ct);
         using var industry = SellerIndustry.Use(scopedSeller.BusinessType);

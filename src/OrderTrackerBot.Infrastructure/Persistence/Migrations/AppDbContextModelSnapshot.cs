@@ -1759,6 +1759,12 @@ namespace OrderTrackerBot.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("AiQuotaWarnedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("AiUnitsUsed")
+                        .HasColumnType("int");
+
                     b.Property<string>("BusinessName")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");

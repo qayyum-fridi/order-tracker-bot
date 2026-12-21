@@ -44,6 +44,7 @@ public static class DependencyInjection
         services.AddSingleton(configuration.GetSection(MediaLimitOptions.SectionName).Get<MediaLimitOptions>() ?? new MediaLimitOptions());
         services.AddSingleton<MediaRateLimiter>();
         services.AddSingleton(configuration.GetSection(ImageQuotaOptions.SectionName).Get<ImageQuotaOptions>() ?? new ImageQuotaOptions());
+        services.AddSingleton(configuration.GetSection(AiQuotaOptions.SectionName).Get<AiQuotaOptions>() ?? new AiQuotaOptions());
 
         // Google Drive backups: Sqlite only, and only when switched on with complete credentials (see README "Backups").
         services.Configure<BackupOptions>(configuration.GetSection(BackupOptions.SectionName));

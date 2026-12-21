@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrderTrackerBot.Application.Abstractions;
@@ -14,15 +15,20 @@ public class WhatsAppSender : IWhatsAppSender
     private readonly IOptionsMonitor<WhatsAppTemplatesOptions> _templates;
     private readonly ILogger<WhatsAppSender> _logger;
     private readonly IIssueReporter _issues;
+    // Non-production hosts prefix every seller-facing text so a test chat is never mistaken for a live one. Null in Production.
+    private readonly string? _outboundTag;
 
-    public WhatsAppSender(HttpClient httpClient, IOptions<WhatsAppOptions> options, IOptionsMonitor<WhatsAppTemplatesOptions> templates, ILogger<WhatsAppSender> logger, IIssueReporter issues)
+    public WhatsAppSender(HttpClient httpClient, IOptions<WhatsAppOptions> options, IOptionsMonitor<WhatsAppTemplatesOptions> templates, ILogger<WhatsAppSender> logger, IIssueReporter issues, IHostEnvironment environment)
     {
         _issues = issues;
         _httpClient = httpClient;
         _options = options.Value;
         _templates = templates;
         _logger = logger;
+        _outboundTag = environment.IsProduction() ? null : environment.IsStaging() ? "[STG] " : "[DEV] ";
     }
+
+    private string Tagged(string text) => _outboundTag is null ? text : _outboundTag + text;
 
     /// <summary>WhatsApp's limits: a text message holds 4096 characters, an interactive body 1024 (and neither may be empty).</summary>
     internal const int MaxTextLength = 4096, MaxInteractiveBodyLength = 1024;
@@ -30,7 +36,8 @@ public class WhatsAppSender : IWhatsAppSender
     public async Task SendTextMessageAsync(string toPhoneNumber, string text, CancellationToken cancellationToken = default)
     {
         // An empty text is refused by Meta; an over-long one is sent in several messages instead of being lost.
-        foreach (var part in SplitForText(text))
+        // The tag goes on the first part only, so the length limit still applies to the tagged text.
+        foreach (var part in SplitForText(Tagged(text ?? "")))
             await PostAsync(toPhoneNumber, part, new SendMessageRequest
             {
                 To = toPhoneNumber,
@@ -60,6 +67,7 @@ public class WhatsAppSender : IWhatsAppSender
     // Interactive messages fall back to plain text on failure so the seller is never left without a reply.
     public async Task SendButtonsMessageAsync(string toPhoneNumber, string bodyText, IReadOnlyList<string> buttonLabels, CancellationToken cancellationToken = default)
     {
+        bodyText = Tagged(bodyText ?? "");
         // A body Meta would refuse (empty, over 1024) goes out as a plain message with the options listed, without a failed call first.
         if (!FitsInteractive(bodyText))
         {
@@ -99,6 +107,7 @@ public class WhatsAppSender : IWhatsAppSender
 
     public async Task SendListMessageAsync(string toPhoneNumber, string bodyText, string buttonLabel, IReadOnlyList<MenuSection> sections, CancellationToken cancellationToken = default)
     {
+        bodyText = Tagged(bodyText ?? "");
         if (!FitsInteractive(bodyText))
         {
             await SendTextMessageAsync(toPhoneNumber, string.IsNullOrWhiteSpace(bodyText) ? buttonLabel : bodyText, cancellationToken);
@@ -141,6 +150,7 @@ public class WhatsAppSender : IWhatsAppSender
             "order" => (_options.OrderFlowId, "ORDER_FORM"),
             _ => ("", "")
         };
+        bodyText = Tagged(bodyText ?? "");
         if (string.IsNullOrWhiteSpace(flowId) || string.IsNullOrWhiteSpace(_options.AccessToken) || !FitsInteractive(bodyText))
             return Task.FromResult(false);
 
@@ -171,6 +181,10 @@ public class WhatsAppSender : IWhatsAppSender
         if (!_templates.CurrentValue.TryGetValue(templateKey, out var template)
             || string.IsNullOrWhiteSpace(template.Name) || string.IsNullOrWhiteSpace(_options.AccessToken))
             return Task.FromResult(false);
+
+        // Template text is fixed by Meta, so the tag goes into the first placeholder (the seller sees it there).
+        if (_outboundTag is not null && bodyParameters.Count > 0)
+            bodyParameters = new[] { Tagged(bodyParameters[0]) }.Concat(bodyParameters.Skip(1)).ToList();
 
         return PostAsync(toPhoneNumber, $"[template {template.Name}] {string.Join(" | ", bodyParameters)}", new
         {

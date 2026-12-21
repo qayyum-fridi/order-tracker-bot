@@ -50,7 +50,7 @@ public partial class ConversationEngine
         };
     }
 
-    /// <summary>Starts a new count when the Pakistan-time month has changed since the last picture.</summary>
+    /// <summary>Starts new counts (pictures and AI units) when the Pakistan-time month has changed since the last use.</summary>
     private void RollImagePeriod(Seller seller)
     {
         var monthStart = SellerClock.CurrentMonthRangeUtc(null, _clock.GetUtcNow().UtcDateTime).StartUtc;
@@ -58,6 +58,8 @@ public partial class ConversationEngine
         seller.ImagePeriodStart = monthStart;
         seller.ImagesUsed = 0;
         seller.ImageQuotaWarnedAt = null;
+        seller.AiUnitsUsed = 0;
+        seller.AiQuotaWarnedAt = null;
     }
 
     private static void Remember(SessionContextData ctx, string key)
