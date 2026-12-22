@@ -148,7 +148,7 @@ public partial class ConversationEngine
             {
                 // The draft goes on: its own question is asked again. The held message is not run later, the seller sends it again after saving.
                 ctx.ClashText = null;
-                await ReplyAsync(seller, MessageTemplates.Get("clash.orderfinish", GuidanceFor(session.State, ctx, seller)), ct);
+                await ReplyAsync(seller, MessageTemplates.Get("clash.orderfinish", GuidanceFor(session.State, ctx, seller, _features.Discounts)), ct);
                 // A choice question (product / variant / price / delivery) is asked again with its own buttons, so the seller can tap right away.
                 if (session.State == ConversationState.AwaitingOrderMissingFields && ctx.PendingOrder is not null
                     && ctx.PendingMissingField is "ProductChoice" or "VariantChoice" or "PriceChoice" or "DeliveryChoice")

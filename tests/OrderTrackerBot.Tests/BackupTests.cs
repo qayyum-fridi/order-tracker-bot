@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Configuration;
+using OrderTrackerBot.Infrastructure;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -176,6 +178,68 @@ public class BackupTests : IDisposable
         var names = (await _storage.ListNewestFirstAsync(default)).Select(f => f.Name).ToList();
         Assert.Equal(3, names.Count);
         Assert.DoesNotContain(names, n => n.Contains("20260101") || n.Contains("20260102") || n.Contains("20260103"));
+    }
+
+    // --- Backups with no Google Drive set up: the default configuration ---
+
+    private ServiceProvider DefaultServices(params (string Key, string Value)[] more)
+    {
+        var settings = new Dictionary<string, string?> { ["Database:Provider"] = "Sqlite", ["ConnectionStrings:Default"] = $"Data Source={_db}" };
+        foreach (var (key, value) in more) settings[key] = value;
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddInfrastructure(new ConfigurationBuilder().AddInMemoryCollection(settings).Build());
+        return services.BuildServiceProvider();
+    }
+
+    [Fact]
+    public async Task Default_configuration_backs_up_next_to_the_database_and_a_damaged_file_is_restored_from_it()
+    {
+        MakeDb(_db, "Ayesha", "Bilal");
+        using var services = DefaultServices();
+        var name = await services.GetRequiredService<SqliteBackupManager>().BackupAsync(_db, default);
+        Assert.True(File.Exists(Path.Combine(Path.GetDirectoryName(_db)!, "backups", name)));
+
+        Corrupt(_db);
+        // A restart: a new process has only the folder to go by.
+        using var restarted = DefaultServices();
+        var outcome = await restarted.GetRequiredService<SqliteBackupManager>().RestoreIfNeededAsync(_db, default);
+
+        Assert.Equal(RestoreResult.Restored, outcome.Result);
+        Assert.Equal(name, outcome.BackupName);
+        Assert.Equal(new[] { "Ayesha", "Bilal" }, Names(_db));
+        Assert.True(File.Exists(outcome.CorruptCopy));
+    }
+
+    [Fact]
+    public async Task Local_backups_are_pruned_and_a_cut_off_file_is_never_listed()
+    {
+        MakeDb(_db, "A");
+        var folder = Path.Combine(_dir, "elsewhere");
+        Directory.CreateDirectory(folder);
+        for (var i = 1; i <= 4; i++)
+        {
+            var old = Path.Combine(folder, $"{BackupOptions.FilePrefix}2026010{i}-000000.db.gz");
+            File.WriteAllBytes(old, new byte[] { 1 });
+            File.SetLastWriteTimeUtc(old, new DateTime(2026, 1, i, 0, 0, 0, DateTimeKind.Utc));
+        }
+        File.WriteAllText(Path.Combine(folder, $"{BackupOptions.FilePrefix}20990101-000000.db.gz.partial"), "cut off");
+        using var services = DefaultServices(("Backup:LocalFolder", folder), ("Backup:KeepCount", "2"));
+
+        var name = await services.GetRequiredService<SqliteBackupManager>().BackupAsync(_db, default);
+
+        var names = (await services.GetRequiredService<IBackupStorage>().ListNewestFirstAsync(default)).Select(f => f.Name).ToList();
+        Assert.Equal(new[] { name, $"{BackupOptions.FilePrefix}20260104-000000.db.gz" }, names);
+    }
+
+    [Fact]
+    public void Backups_go_to_Drive_once_its_settings_are_filled_in_and_can_be_switched_off()
+    {
+        using var drive = DefaultServices(("Backup:FolderId", "f"), ("Backup:ClientId", "c"), ("Backup:ClientSecret", "s"), ("Backup:RefreshToken", "r"));
+        using var off = DefaultServices(("Backup:Enabled", "false"));
+
+        Assert.IsType<GoogleDriveBackupStorage>(drive.GetRequiredService<IBackupStorage>());
+        Assert.Null(off.GetService<IBackupStorage>());
     }
 
     [Fact]

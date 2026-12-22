@@ -134,7 +134,7 @@ public class TapIdempotencyTests : IDisposable
     {
         var environment = new Mock<IHostEnvironment>();
         environment.SetupGet(e => e.EnvironmentName).Returns("Development");
-        var controller = new WhatsAppWebhookController(Options.Create(new WhatsAppOptions()), NullLogger<WhatsAppWebhookController>.Instance, _inbox, environment.Object)
+        var controller = new WhatsAppWebhookController(Options.Create(new WhatsAppOptions()), NullLogger<WhatsAppWebhookController>.Instance, _inbox, environment.Object, Mock.Of<OrderTrackerBot.Application.Abstractions.IIssueReporter>())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };

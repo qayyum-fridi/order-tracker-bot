@@ -47,7 +47,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- cancel_order: cancel an order; give order_id or customer_name. 'order delete kar do', 'order khatam kar do', 'order radd karo' are cancel_order. " +
         "The owner may put an order aside in soft words ('rehne dein', 'chhor do', 'koi zaroorat nahi', 'mat banao', 'drop it') about an order they point at ('kal wala order', 'Ali ka order'): that is cancel_order, " +
         "not a question. When the order is pointed at ('kal wala', 'pichla') and the latest orders show which one, set order_ref true and give its order_id; clarify only when no order or several fit.\n" +
-        "- show_orders: list orders for a period, or pending ones. show_order: details of one order; give order_id.\n" +
+        "- show_orders: list orders for a period, or pending ones; give customer_name too when they ask what one customer ordered ('pichle mahine Sana ne kya liya tha'). show_order: details of one order; give order_id.\n" +
         "- show_summary: sales / money summary (hisaab, kitni sale hui) for a period.\n" +
         "- add_product: they are saying what they sell (name, price, optional cost and stock; 'naya product', 'nayi chiz', 'catalog mein daal do', 'list mein shamil'). " +
         "A product name with its price and no buyer is add_product, never create_order. Put each product in products. price, cost and stock are for ONE piece. " +
@@ -92,7 +92,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "- edit_product: an existing product's price changes; put its name and the NEW price in products. '[[sample2]] ka rate 800', 'Bag ka daam 2200', '[[sample]] ki qeemat 1500 kar do' " +
         "are edit_product. A price said as a cut ('[[sample]] ab paanch sau kam, satrah sau ki kar do') is ONE edit_product whose price is the NEW price said last (1700): " +
         "'kar do' / 'ab' with a product and a price is never update_status, and no other entry is added beside it. add_product only when the product name is NEW to the shop.\n" +
-        "- show_catalog: show their products.\n" +
+        "- show_catalog: show their products. When they ask ONE product's rate or how much of it is left ('[[sample]] ka rate kya chal raha hai', '[[sample]] kitne bache hain'), put that product's listed name in products.\n" +
         "- delete_product: take an EXISTING product off their list ('[[sample2]] ab nahi bechti, list se hata do', '[[sample]] catalog se nikal do', '[[sample]] band kar do', " +
         "'remove [[sample]]', 'شرٹ کو لسٹ سے ہٹا دو'). Put only its name in products. Old orders keep it. Never for an order and never for stock running out.\n" +
         "- delete_customer: remove a SAVED customer from their customer list ('Bilal ko list se hata do', 'Sara ko delete kar do', 'woh customer ab nahi aati, nikal do'); " +
@@ -150,7 +150,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "customer_name is ALWAYS filled when a name is said ('Ayesha ne aadhe paise bhijwa diye' = customer_name 'Ayesha', paid_half true). " +
         "Never update_status for money.\n" +
         "- cod_pending: they ask which COD / courier money has not come yet ('kis kis ka paisa courier ne nahi diya', 'TCS ka kitna paisa baqi hai', " +
-        "'COD kitna phansa hua hai').\n" +
+        "'COD kitna phansa hua hai'). When they ask which CUSTOMERS owe money ('kis kis ke paas udhar baqi hai', 'udhar walon ki list'), it is the same action with value 'customers'.\n" +
         "- record_payout: a COURIER paid the seller for COD parcels ('TCS se 15000 aa gaye', 'courier ne 11700 diye', 'Leopards ki payment aa gayi 8000'). " +
         "courier = the courier's name as said (null if none); amount = the money said. Money from a CUSTOMER is record_payment, never this.\n" +
         "- set_tracking: a parcel's tracking number ('order 12 ka tracking TCS 77123456', 'Sara ke parcel ka number 88231 hai Leopards'). " +
@@ -227,7 +227,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
     private const string DraftPrompt =
         "OPEN DRAFT: an order is being written and is not saved. A change to it is about the draft, never about a saved order or the catalog: quantity, price, adding or " +
         "removing an item, discount = edit_order with order_id null and customer_name null ('is mein ek aur piece dal do' = op add, item = the draft item's name, quantity 1; " +
-        "'yeh suit mehnga kar diya ab 5000' = op set_price). The buyer's name, phone or address = edit_customer with customer_name null. Delivery = set_delivery, " +
+        "'yeh suit mehnga kar diya ab 5000' = op set_price; another colour or size of a draft item ('kaala nahi safed karna tha') = two lines: remove the old item, add the listed product in the new colour with the same quantity). The buyer's name, phone or address = edit_customer with customer_name null. Delivery = set_delivery, " +
         "an advance = record_payment, both with no order number.\n";
 
     private const string SurenessPrompt =

@@ -12,6 +12,7 @@
   "model-amount.001": "❓ Yeh baat mujhe saaf nahi mili: {0}. Barae meherbani dobara likhein ya bolein.",
   "model-cost.001": "❓ {0} ki cost mujhe saaf nahi mili. Barae meherbani cost likhein, jaise: cost 1200.",
   "model-qty.001": "❓ Mujhe quantity {0} samajh aayi, lekin order mein {1} hai. Barae meherbani sahi quantity likhein ya bolein.",
+  "model-qty.fraction": "❓ Aap ne \"{0}\" likha hai, lekin order mein ginti poore number mein hoti hai (1, 2, 3). Abhi kuch save nahi hua.\nBarae meherbani order poore number ke saath dobara bhejein.",
   "voice-heard.001": "🎤 Maine suna: \"{0}\"",
   "voice-heard.002": "➡️ Samjha: {0}",
   "voice-heard.003": "Aapki baat poori tarah samajh nahi aayi, is liye koi tabdeeli nahi ki gayi. Barae meherbani apni baat saaf alfaz mein likh kar bhej dein.",

@@ -72,6 +72,7 @@ public partial class ConversationEngine
                 timeout.Stage, timeout.ElapsedMs, sender.Id, timeout.InnerException?.Message, string.Join(", ", _voiceStageMs.Select(kv => $"{kv.Key}={kv.Value}")));
             RefundUsage(fromPhoneNumber, MediaKind.Voice);
             var after = await LoadOrCreateSellerAsync(fromPhoneNumber, ct);
+            if (_voiceUnitsOpen) GiveBackVoiceAiUnits(after);
             await SendChoicesAsync(fromPhoneNumber, MessageTemplates.Get("voice-confirm.timeout"), VoiceFallbackFor(after).ToList(), ct);
             await _db.SaveChangesAsync(ct);
         }
@@ -239,7 +240,8 @@ public partial class ConversationEngine
             await _db.SaveChangesAsync(ct);
             return;
         }
-        _aiTextChargedThisTurn = true;
+        ResetAiTextUnit(charged: true);
+        _voiceUnitsOpen = true;
 
         if (_features.VoiceAck) await _sender.SendTextMessageAsync(fromPhoneNumber, MessageTemplates.Get("media.ack"), ct);
         var voiceClock = System.Diagnostics.Stopwatch.StartNew();
@@ -297,11 +299,9 @@ public partial class ConversationEngine
         if (text is null)
         {
             // A download that failed made no paid call, so it is not the seller's use of the hourly cap (a failed transcription was attempted and still counts).
-            if (media is null)
-            {
-                RefundUsage(fromPhoneNumber, MediaKind.Voice);
-                GiveBackVoiceAiUnits(seller);
-            }
+            if (media is null) RefundUsage(fromPhoneNumber, MediaKind.Voice);
+            // The month's units are only for notes that were read: neither failure uses them.
+            GiveBackVoiceAiUnits(seller);
             if (_issues is not null)
                 await _issues.ReportAsync(Abstractions.IssueCodes.VoiceTranscriptionFailed, fromPhoneNumber,
                     media is null ? "media download failed" : "transcription returned nothing", null, ct);
@@ -311,6 +311,7 @@ public partial class ConversationEngine
             return;
         }
 
+        _voiceUnitsOpen = false;
         // Typed text and voice transcripts must enter the same parser with the same Unicode, digit and whitespace rules.
         text = SpokenNumbers.StitchDictatedPhone(InputNormalizationService.Normalize(text, InputModality.Voice).Text);
         _voiceHeard = text;
@@ -898,7 +899,7 @@ public partial class ConversationEngine
 
         var rewriteClock = System.Diagnostics.Stopwatch.StartNew();
         VoiceStats.Record("rewrite_called");
-        var result = await _ai.InterpretVoiceAsync(new AiVoiceContext
+        var result = await MeteredReadAsync(seller, () => _ai.InterpretVoiceAsync(new AiVoiceContext
         {
             BusinessName = seller.BusinessName ?? "",
             Situation = DescribeVoiceSituation(seller, ctx) + (_voiceCorrectionOrderId is { } fixId
@@ -910,7 +911,7 @@ public partial class ConversationEngine
             RecentOrders = recent.Select(DescribeOrderForVoice).ToList(),
             KnownCustomers = knownCustomers,
             RecentExchanges = exchanges
-        }, transcript, ct);
+        }, transcript, ct), r => r is not null);
         _logger?.LogInformation("Voice rewrite: AI answered in {RewriteMs} ms with {Steps} step(s)", rewriteClock.ElapsedMilliseconds, result?.Steps.Count ?? 0);
 
         if (result?.Question is { } question && result.Steps.Count == 0) return TurnDecision.Clarify(question, result.Options);
@@ -1602,8 +1603,11 @@ public partial class ConversationEngine
             // Replies are held while the named type is tried: a register sent as "Products" is then read as a ledger instead, without a failure message first.
             var held = _batchReplies = new List<string>();
             bool readFailed;
+            _pictureAiDown = false;
             try { readFailed = await ApplyPictureLabelAsync(seller, session, ctx, pictureKind, pictureNote, media.Value, ct, mediaId); }
             finally { _batchReplies = null; }
+            // The reader was down, not the photo unclear: another type would fail the same way, so neither the ledger try nor the type question follows.
+            if (_pictureAiDown) readFailed = false;
             if (readFailed && pictureKind == PictureLabels.Products && _features.LedgerOcr && await TryReadAsLedgerAsync(seller, session, ctx, media.Value, ct))
                 held.Clear();
             foreach (var reply in held) await ReplyAsync(seller, reply, ct);
@@ -1657,6 +1661,8 @@ public partial class ConversationEngine
             if (_issues is not null)
                 await _issues.ReportAsync(Abstractions.IssueCodes.OpenAiAnalysisFailed, fromPhoneNumber, "screenshot analysis unavailable", null, ct);
             ctx = SessionContextData.FromJson(priorContextJson);
+            _quotaCtx = ctx;
+            RefundUnreadPicture(seller);
             SetState(session, priorState);
             await ReplyAsync(seller, MessageTemplates.Get("media.011"), ct);
         }

@@ -36,7 +36,7 @@ public partial class ConversationEngine
             var price = " Rs." + entry.Product.Price.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
             var room = titleMax - price.Length;
             if (room < 4) continue;
-            var name = names[i].Length <= room ? names[i] : names[i][..(room - 1)] + "…";
+            var name = ShortenProductName(names[i], room);
             var title = name + price;
             if (result.Any(r => r.Title == title)) continue;
             result.Add(new ProductSuggestion { Title = title, Label = label });
@@ -46,7 +46,8 @@ public partial class ConversationEngine
 
     /// <summary>
     /// The name each button shows. Leading words that every label shares ("3 Piece - Embroidered") are dropped, so the words that tell the
-    /// products apart survive the button's character cut. A label that is only the shared part keeps its full name.
+    /// products apart survive the button's character cut. A label that is only the shared part keeps its full name, and so does one that would be
+    /// left with just its size, colour or pack ("Lawn Suit (S)", never "(S)").
     /// </summary>
     internal static IReadOnlyList<string> DistinctiveNames(IReadOnlyList<string> labels)
     {
@@ -55,7 +56,23 @@ public partial class ConversationEngine
         var minLength = tokens.Min(t => t.Length);
         var shared = 0;
         while (shared < minLength && tokens.All(t => string.Equals(t[shared], tokens[0][shared], StringComparison.OrdinalIgnoreCase))) shared++;
-        return tokens.Select((t, i) => t.Length > shared ? string.Join(' ', t.Skip(shared)) : labels[i]).ToList();
+        return tokens.Select((t, i) => WithoutVariant(labels[i]).Split(' ', StringSplitOptions.RemoveEmptyEntries).Length > shared
+            ? string.Join(' ', t.Skip(shared)) : labels[i]).ToList();
+    }
+
+    // The end of a catalog label that is not its name: the size / colour in brackets and the pack ("(White, M)", "- 5kg", "- 2 dozen").
+    private static readonly Regex LabelVariant = new(@"(?:\s+\([^()]*\))?(?:\s+-\s+\d+(?:\.\d+)?\s?\p{L}+)?$", RegexOptions.Compiled);
+
+    private static string WithoutVariant(string label) => label[..LabelVariant.Match(label).Index];
+
+    /// <summary>Cut to <paramref name="room"/> characters in the name, so the size or pack that tells two rows apart stays: "3 Piece Lawn… (S)".</summary>
+    private static string ShortenProductName(string label, int room)
+    {
+        if (label.Length <= room) return label;
+        var name = WithoutVariant(label);
+        var variant = label[name.Length..];
+        var left = room - variant.Length - 1;
+        return variant.Length > 0 && left >= 3 ? name[..left].TrimEnd() + "…" + variant : label[..(room - 1)] + "…";
     }
 
     private async Task<List<CatalogEntry>> LoadCatalogAsync(Seller seller, CancellationToken ct)
@@ -100,7 +117,8 @@ public partial class ConversationEngine
             await ReplyAsync(seller, AiQuotaGuideText(seller), ct);
             return;
         }
-        var analysis = await Trace.AiAsync(() => _ai.AnalyzeMessageAsync(AiContext(seller, catalog, ctx, _features.AiCancelUndo), message, ct));
+        var analysis = await MeteredReadAsync(seller, () => Trace.AiAsync(() => _ai.AnalyzeMessageAsync(AiContext(seller, catalog, ctx, _features.AiCancelUndo), message, ct)),
+            a => !a.AiUnavailable);
         // Features:AiCancelUndo: "cancel" / "undo" the reader picked are run through the intent router (its cancel asks YES, undo is the usual undo);
         // when the router does not place it, the message is treated as unclear, as before.
         if (_features.AiCancelUndo && analysis.Intent is "cancel_order" or "undo")
@@ -111,7 +129,7 @@ public partial class ConversationEngine
         // "Lawn Suit bech diya Sara ko" is a sale already made, not a new order: say how to record it, instead of a guess.
         if (!AiFirstActive && analysis.Intent == "unclear" && SaleVerbWords.IsMatch(message) && !SaleQuestionWords.IsMatch(message))
         {
-            await ReplyAsync(seller, MessageTemplates.Get("sale-record.001", Industry(seller).MainName), ct);
+            await ReplyAsync(seller, MessageTemplates.Get(IsOutOfMvp(CommandKind.WalkInSale) ? "sale-record.002" : "sale-record.001", Industry(seller).MainName), ct);
             return;
         }
         // "Hat 100 ka add karo, Polo ka price 600, phir Bilal ko 2 Hat": the order reader sees new products and would save them without the other tasks (seen live).
@@ -258,8 +276,8 @@ public partial class ConversationEngine
         if (fromScreenshot && shotAt < DateTime.UtcNow.AddMinutes(-1))
             foreach (var d in drafts) d.SoldAt ??= shotAt;
 
-        // "2 pack Lawn Suit" for a product sold per piece: say so instead of saving a quantity in a unit the product is not sold in (nothing is converted).
-        if (sourceText is not null && UnitMismatchIn(sourceText, drafts) is var (mismatchName, ownUnit, saidUnit))
+        // "2 dozen Lawn Suit" for a product sold per piece: say so instead of saving a quantity in a unit the product is not sold in (nothing is converted).
+        if (sourceText is not null && UnitMismatchIn(sourceText, drafts, catalog) is var (mismatchName, ownUnit, saidUnit))
         {
             await ReplyAsync(seller, MessageTemplates.Get("order-flow.unitmismatch", mismatchName, ownUnit, saidUnit), ct);
             return;
@@ -700,6 +718,14 @@ public partial class ConversationEngine
     {
         pending.Subtotal = pending.Items.Where(i => i.UnitPrice >= 0).Sum(i => i.UnitPrice * i.Quantity);
         pending.DiscountAmount = 0;
+        // Features:Discounts off: no code, category sale or hand-given discount is applied, whatever was saved before it was switched off.
+        if (!_features.Discounts)
+        {
+            pending.DiscountCode = null;
+            pending.DeliveryCharge ??= seller.DefaultDeliveryCharge;
+            pending.Total = OrderTotal(pending.Subtotal, 0, pending.DeliveryCharge.Value);
+            return;
+        }
 
         var lines = pending.Items.Where(i => i.UnitPrice >= 0).Select(i => (ProductId: (int?)i.ProductId, Amount: i.UnitPrice * i.Quantity)).ToList();
         Discount? discount = null;
@@ -792,7 +818,8 @@ public partial class ConversationEngine
             if (!string.IsNullOrWhiteSpace(pending.Phone)) urdu.Add($"فون: {pending.Phone}");
             if (!string.IsNullOrWhiteSpace(pending.Address)) urdu.Add($"پتہ: {pending.Address}");
             if (extras is { Count: > 0 }) urdu.AddRange(extras);
-            urdu.AddRange(ReviewNoteLines(pending));
+            // This card is already in Urdu script, so the translating sender leaves it alone: its notes are translated here.
+            if (ReviewNoteLines(pending) is { Count: > 0 } notes) urdu.Add(MessageTranslations.TranslateKnownParts(string.Join("\n", notes), lang, out _));
             urdu.Add("");
             urdu.Add("تصدیق کے لیے \"ہاں\" لکھیں");
             return string.Join("\n", urdu);
@@ -806,13 +833,13 @@ public partial class ConversationEngine
         };
         lines.AddRange(ItemCardLines(pending));
         lines.Add(TotalCardLine(pending));
-        if (ChangeDue(pending) is > 0 and var change) lines.Add($"💵 Wapsi / Extra Advance: {Formatters.Money(change)}");
-        lines.Add("💳 Payment: " + PaymentCardText(pending));
+        if (ChangeDue(pending) is > 0 and var change) lines.Add(MessageTemplates.Get("order-card.change", Formatters.Money(change)));
+        lines.Add(MessageTemplates.Get("order-card.payment", PaymentCardText(pending)));
         if (!string.IsNullOrWhiteSpace(pending.Address)) lines.Add($"📍 Address: {pending.Address}");
         if (pending.CommentLeadNumber is { } leadNumber) lines.Add($"🔗 Source: Instagram comment lead #{leadNumber}");
         else if (!string.IsNullOrWhiteSpace(pending.OrderSource)) lines.Add($"🔗 Source: {Formatters.SourceLabel(pending.OrderSource)}");
         if (pending.DiscountAmount > 0) lines.Add($"🏷️ Discount ({pending.DiscountCode?.ToUpperInvariant()}): -{Formatters.Money(pending.DiscountAmount)}");
-        if (pending.DeliveryCharge is > 0) lines.Add($"🚚 Delivery: {Formatters.Money(pending.DeliveryCharge.Value)} (badalne ke liye: \"delivery 300\" ya \"free delivery\")");
+        if (pending.DeliveryCharge is > 0) lines.Add(MessageTemplates.Get("order-card.delivery", Formatters.Money(pending.DeliveryCharge.Value)));
         if (extras is { Count: > 0 }) lines.AddRange(extras);
         lines.AddRange(ReviewNoteLines(pending));
         lines.Add("");
@@ -865,7 +892,7 @@ public partial class ConversationEngine
     {
         var paid = pending.PaidInFull ? pending.Total : Math.Min(pending.Total, pending.AdvancePaid ?? 0);
         var balance = Math.Max(0, pending.Total - paid);
-        return $"💰 Total: {Formatters.Money(pending.Total)} | Paid: {Formatters.Money(paid)} | Baqi: {Formatters.Money(balance)}";
+        return MessageTemplates.Get("order-card.total", Formatters.Money(pending.Total), Formatters.Money(paid), Formatters.Money(balance));
     }
 
     /// <summary>Advance above the order total: cash the seller hands back or credits. The stored order keeps Paid = Total.</summary>
@@ -1218,6 +1245,13 @@ public partial class ConversationEngine
         // "discount 300" / "discount 10%" (typed or the "🏷️ Discount 10%" tap): a discount given by hand on the goods, never on delivery.
         if (ctx.PendingOrder is { } discounted && ManualDiscount.Match(LeadingNonLetters.Replace(message.Trim(), "")) is { Success: true } dm)
         {
+            if (!_features.Discounts)
+            {
+                // The draft stays as it was and is shown again, so its Save is still under the seller's thumb.
+                await ReplyAsync(seller, MessageTemplates.Get("feature.inactive"), ct);
+                await SendDraftConfirmationAsync(seller, BuildConfirmationText(seller.PreferredLanguage, discounted), ct);
+                return;
+            }
             var n = decimal.Parse(dm.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture);
             var percent = dm.Groups["pct"].Success;
             discounted.DiscountAmount = Math.Min(discounted.Subtotal, percent ? Math.Round(discounted.Subtotal * Math.Min(n, 100m) / 100m, 2) : n);
@@ -1342,7 +1376,7 @@ public partial class ConversationEngine
             : (order.PaymentMethod == OrderPaymentMethod.Cod
                 ? $"✅ Order saved as {Formatters.Status(order.Status)} (#{order.Id}) — COD."
                 : $"✅ Order saved as {Formatters.Status(order.Status)} (#{order.Id}).") +
-              $"\n✏️ Kuch badalna ho to: \"edit order {order.Id}\"") +
+              "\n" + MessageTemplates.Get("order-flow.edit.hint", order.Id)) +
         "\n" + MessageTemplates.Get("order-flow.undo.hint");
 
     private async Task HandleMultiOrderConfirmationAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
@@ -1401,18 +1435,28 @@ public partial class ConversationEngine
         return x == y || x.Contains(y) || y.Contains(x);
     }
 
-    private static (string Name, string Own, string Said)? UnitMismatchIn(string text, IEnumerable<PendingOrderData> drafts)
+    /// <summary>"2 pack chai patti" for a product sold per piece: a pack is one piece, unless the product has its own pack size ("1 pack = 12").</summary>
+    private static bool IsPackOfOne(Product product, string own, string said) => own == "piece" && said == "pack" && ProductPack.Of(product) is null;
+
+    private static (string Name, string Own, string Said)? UnitMismatchIn(string text, IEnumerable<PendingOrderData> drafts, List<CatalogEntry> catalog)
     {
-        foreach (var item in drafts.SelectMany(d => d.Items).Where(i => i.ProductId is not null))
+        foreach (var (draft, item) in drafts.SelectMany(d => d.Items.Where(i => i.ProductId is not null).Select(i => (d, i))))
         {
             var name = System.Text.RegularExpressions.Regex.Escape(item.ProductName.Trim());
-            var m = System.Text.RegularExpressions.Regex.Match(text, $@"(?<!\d)\d{{1,3}}\s*(?<u>[^\W\d_]+)\s+{name}\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            if (!m.Success) m = System.Text.RegularExpressions.Regex.Match(text, $@"\b{name}\s+\d{{1,3}}\s*(?<u>[^\W\d_]+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            var m = System.Text.RegularExpressions.Regex.Match(text, $@"(?<!\d)(?<n>\d{{1,3}})\s*(?<u>[^\W\d_]+)\s+{name}\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (!m.Success) m = System.Text.RegularExpressions.Regex.Match(text, $@"\b{name}\s+(?<n>\d{{1,3}})\s*(?<u>[^\W\d_]+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             if (!m.Success || CommandParser.NormalizeUnit(m.Groups["u"].Value) is not { } said) continue;
             var own = CommandParser.NormalizeUnit(item.UnitType ?? "") ?? (item.UnitType ?? "piece").Trim().ToLowerInvariant();
+            if (own != said && catalog.FirstOrDefault(c => c.Product.Id == item.ProductId) is { } listed && IsPackOfOne(listed.Product, own, said))
+            {
+                // Shown on the confirm card, so the seller sees how the pack was counted before saving.
+                draft.Assumed.Add(MessageTemplates.Get("order-notes.match", $"{m.Groups["n"].Value} {m.Groups["u"].Value}", $"{item.Quantity} {own}"));
+                continue;
+            }
             if (own != said) return (item.ProductName, own, said);
             // "2 kg chini" for a "Chini 5 kg" listing: the same unit, but the count is whole 5 kg packs, so it would save 10 kg at two pack prices.
-            if (item.UnitQty is > 1) return (item.ProductName, $"{item.UnitQty:0.##} {own} pack", said);
+            // "10kg atta" drafted as one 10 kg pack is the amount asked for.
+            if (item.UnitQty is > 1 && int.Parse(m.Groups["n"].Value) != item.UnitQty * item.Quantity) return (item.ProductName, $"{item.UnitQty:0.##} {own} pack", said);
         }
         return null;
     }

@@ -1,11 +1,29 @@
 namespace OrderTrackerBot.Infrastructure.Ai;
 
+public enum OpenAiKeyState { Configured, Missing, Placeholder }
+
 public class OpenAiOptions
 {
     public const string SectionName = "OpenAi";
 
     public string BaseUrl { get; set; } = "https://api.openai.com/v1";
     public string ApiKey { get; set; } = "";
+
+    private static readonly System.Text.RegularExpressions.Regex PlaceholderKey = new(
+        @"your|change[-_ ]?me|placeholder|example|dummy|<|>|\.\.\.|\*{3}|x{4,}|\$\{", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>Whether <see cref="ApiKey"/> looks like a real key: set, and not a template value. OpenAI's own keys start with "sk-"; another BaseUrl may use any form.</summary>
+    public OpenAiKeyState KeyState
+    {
+        get
+        {
+            var key = ApiKey?.Trim() ?? "";
+            if (key.Length == 0) return OpenAiKeyState.Missing;
+            var openAi = BaseUrl.Contains("api.openai.com", StringComparison.OrdinalIgnoreCase);
+            return PlaceholderKey.IsMatch(key) || openAi && (!key.StartsWith("sk-", StringComparison.Ordinal) || key.Length < 20)
+                ? OpenAiKeyState.Placeholder : OpenAiKeyState.Configured;
+        }
+    }
     /// <summary>Cheap, fast model is enough — this is the whole per-message cost driver (see spec's ~$1-2/month target).</summary>
     public string Model { get; set; } = "gpt-4o-mini";
     /// <summary>Stronger model for understanding a voice transcript in context (Urdu meaning, not sounds); one call per voice note.</summary>

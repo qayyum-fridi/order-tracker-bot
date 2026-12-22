@@ -104,9 +104,13 @@ public partial class ConversationEngine
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
 
     // Every fact that will be saved is shown (cost and category included); a fact the seller did not give is left out, not shown as "-".
+    /// <summary>The name with its pack ("Atta (10 kg)", "Sugar (1 kg)"), as it will be listed: the seller sees what the price is for before saving.</summary>
+    private static string PreviewName(ProductLine line) =>
+        Formatters.ProductLabel(new Product { Name = line.Name, UnitType = line.UnitType, UnitQty = line.UnitQty });
+
     private static List<string> ProductPreviewRows(ProductLine line)
     {
-        var rows = new List<string> { MessageTemplates.Get("product.row.name", line.Name), MessageTemplates.Get("product.row.price", Formatters.Money(line.Price)) };
+        var rows = new List<string> { MessageTemplates.Get("product.row.name", PreviewName(line)), MessageTemplates.Get("product.row.price", Formatters.Money(line.Price)) };
         var e = line.Extras;
         if (e?.Cost is { } cost)
         {

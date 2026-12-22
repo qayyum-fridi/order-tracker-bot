@@ -171,6 +171,8 @@ public sealed class SessionContextData
     public DateTime? BroadcastAskedAt { get; set; }
     /// <summary>A tap-by-tap order being built for <see cref="OrderForCustomer"/>: products tapped so far, with how many of each.</summary>
     public List<TapCartItem>? TapCart { get; set; }
+    /// <summary>The numbered product list is the last thing shown: a lone number is a line of it. Off once the cart is shown, where a number is a quantity.</summary>
+    public bool TapPickerOpen { get; set; }
     /// <summary>Products are being added after "Add product": after each Save the next plain line is read as the next product.</summary>
     public bool ProductChain { get; set; }
     /// <summary>The product picker's next page ("🔍 Aur products") and the search it shows, if one was typed.</summary>

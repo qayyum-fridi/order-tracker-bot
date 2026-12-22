@@ -126,7 +126,7 @@ public partial class ConversationEngine
             case TurnAction.SkipField:
                 if (!CanSkip(state, ctx))
                 {
-                    await ReplyAsync(seller, MessageTemplates.Get("midflow.required", GuidanceFor(state, ctx, seller)), ct);
+                    await ReplyAsync(seller, MessageTemplates.Get("midflow.required", GuidanceFor(state, ctx, seller, _features.Discounts)), ct);
                     return true;
                 }
                 answer = "skip";
@@ -138,7 +138,7 @@ public partial class ConversationEngine
                     : null;
                 if (phone is null)
                 {
-                    await ReplyAsync(seller, MessageTemplates.Get("midflow.numberinskip", GuidanceFor(state, ctx, seller)), ct);
+                    await ReplyAsync(seller, MessageTemplates.Get("midflow.numberinskip", GuidanceFor(state, ctx, seller, _features.Discounts)), ct);
                     return true;
                 }
                 answer = phone;
@@ -146,7 +146,7 @@ public partial class ConversationEngine
             case TurnAction.ConfirmAction:
                 if (!IsYesNoPrompt(state, ctx))
                 {
-                    await ReplyAsync(seller, MessageTemplates.Get("guidance.001", GuidanceFor(state, ctx, seller)), ct);
+                    await ReplyAsync(seller, MessageTemplates.Get("guidance.001", GuidanceFor(state, ctx, seller, _features.Discounts)), ct);
                     return true;
                 }
                 // A model's reading never saves an order: "ok" keeps the draft and shows it again with its Save button. The one exception is the

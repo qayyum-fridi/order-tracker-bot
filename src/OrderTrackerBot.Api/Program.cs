@@ -38,8 +38,8 @@ builder.Services.AddHostedService<OrderTrackerBot.Api.ScheduledMessagesService>(
 builder.Services.AddHostedService<OrderTrackerBot.Api.WarmupService>(); // keeps the first message after a quiet spell fast (JIT, DB, OpenAI/Meta connections)
 builder.Services.AddHostedService<OrderTrackerBot.Api.WebhookWorkerService>(); // handles queued WhatsApp messages and Instagram comments after the webhook has answered 200
 
-var backupOptions = builder.Configuration.GetSection(BackupOptions.SectionName).Get<BackupOptions>();
-if (backupOptions is { Enabled: true, IsConfigured: true } &&
+var backupOptions = builder.Configuration.GetSection(BackupOptions.SectionName).Get<BackupOptions>() ?? new BackupOptions();
+if (backupOptions.Enabled &&
     string.Equals(builder.Configuration["Database:Provider"], "Sqlite", StringComparison.OrdinalIgnoreCase))
     builder.Services.AddHostedService<OrderTrackerBot.Api.BackupService>();
 
@@ -61,6 +61,7 @@ app.UseHttpsRedirection();
 app.UseAuthorization();
 app.MapControllers();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+app.MapGet("/health/ready", OrderTrackerBot.Api.Readiness.Check);
 
 // Manual check of the error log / Drive / email path. Mapped only when ErrorLog:TestToken is set; wrong or missing token looks like a 404.
 var testToken = app.Configuration["ErrorLog:TestToken"];

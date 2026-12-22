@@ -61,7 +61,7 @@ public partial class ConversationEngine
     {
         if (ctx.PendingPictureMediaIds is not { Count: > 0 }) return false;
         var text = message.Trim();
-        if (text.StartsWith("📋", StringComparison.Ordinal)) return true;
+        if (text.StartsWith("📋", StringComparison.Ordinal) || PictureLabels.IsNavigation(text)) return true;
         return !PictureLabels.TryParseReply(text, out _)
             && !PictureTypeChoices.Any(c => c.Label.Equals(text, StringComparison.OrdinalIgnoreCase))
             && CommandParser.TryParse(text) is not null;
@@ -144,6 +144,7 @@ public partial class ConversationEngine
         var steps = new List<string>();
         var doubtful = new HashSet<string>();
         var failed = 0;
+        _pictureAiDown = false;
         var income = new List<AiLedgerEntry>();
         foreach (var id in ids)
         {
@@ -210,6 +211,7 @@ public partial class ConversationEngine
             var catalog = await LoadCatalogAsync(seller, ct);
             var analysis = await _ai.AnalyzeImageAsync(AiContext(seller, catalog), new AiImageInput(media.Bytes, media.MimeType, string.IsNullOrWhiteSpace(note) ? "order" : note), ct);
             if (analysis.Receipt is { Amount: > 0 } receipt) await StartReceiptMatchAsync(seller, session, ctx, receipt, ct);
+            else if (analysis.Order is null && analysis.AiUnavailable) await ReportPictureAiDownAsync(seller, ct);
             else if (LooksLikeRegisterPage(analysis))
             {
                 // Many unrelated rows and no customer: this is a ledger page, not one order. Nothing is saved; the seller picks what to read.
@@ -284,8 +286,27 @@ public partial class ConversationEngine
     {
         if (kind == PictureLabels.Products) await ChargeHeavyReadAsync(seller, ct);
         var reading = await _ai.ReadPictureAsync(kind, new AiImageInput(media.Bytes, media.MimeType, string.IsNullOrWhiteSpace(note) ? null : note), ct);
-        if (kind == PictureLabels.Products) await ApplyAliasesToReadingAsync(seller, reading, ct);
+        if (reading is null) NotePictureAiDown(seller);
+        else if (kind == PictureLabels.Products) await ApplyAliasesToReadingAsync(seller, reading, ct);
         return (BuildPictureStep(kind, reading, note), DoubtfulPictureLines(kind, reading));
+    }
+
+    /// <summary>Set when a picture read of this message got no answer from the AI, as opposed to an answer with nothing usable in it.</summary>
+    private bool _pictureAiDown;
+
+    private void NotePictureAiDown(Seller seller)
+    {
+        _pictureAiDown = true;
+        RefundUnreadPicture(seller);
+    }
+
+    /// <summary>The picture reader is unavailable: the seller is told so, the founder hears about it, and nothing stays charged for the picture.</summary>
+    private async Task ReportPictureAiDownAsync(Seller seller, CancellationToken ct)
+    {
+        NotePictureAiDown(seller);
+        if (_issues is not null)
+            await _issues.ReportAsync(Abstractions.IssueCodes.OpenAiAnalysisFailed, seller.WhatsAppPhoneNumber, "picture read unavailable", null, ct);
+        await ReplyAsync(seller, MessageTemplates.Get("media.011"), ct);
     }
 
     /// <summary>A picture that read as nothing under another type is tried as a ledger page (one extra read, only after a failure). True when rows were found and parked behind YES.</summary>
@@ -308,6 +329,7 @@ public partial class ConversationEngine
         if (_features.VoiceAck) await ReplyAsync(seller, MessageTemplates.Get("voice-confirm.037"), ct);
         await ChargeHeavyReadAsync(seller, ct);
         var reading = await _ai.ReadPictureAsync(PictureLabels.Ledger, new AiImageInput(media.Bytes, media.MimeType, string.IsNullOrWhiteSpace(note) ? null : note), ct);
+        if (reading is null) NotePictureAiDown(seller);
         var skipped = new List<string>();
         var rows = BuildLedgerSteps(reading, DateTime.UtcNow, skipped);
         // A row left out for its date is named, never dropped silently.
@@ -451,7 +473,9 @@ public partial class ConversationEngine
     {
         if (steps.Count == 0)
         {
-            if (failed > 0) await ReplyAsync(seller, MessageTemplates.Get("voice-confirm.022", PictureExample(kind)), ct);
+            // The reader gave no answer at all (network, key, limit): that says nothing about the photo, so it is not called unclear.
+            if (failed > 0 && _pictureAiDown) await ReportPictureAiDownAsync(seller, ct);
+            else if (failed > 0) await ReplyAsync(seller, MessageTemplates.Get("voice-confirm.022", PictureExample(kind)), ct);
             return;
         }
 

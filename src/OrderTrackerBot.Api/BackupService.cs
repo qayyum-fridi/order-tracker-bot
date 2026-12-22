@@ -4,7 +4,7 @@ using OrderTrackerBot.Infrastructure.Backup;
 
 namespace OrderTrackerBot.Api;
 
-/// <summary>Checks every 10 minutes whether the newest Drive backup is older than <c>Backup:IntervalHours</c> and takes a new one if so. Survives restarts because "last backup" is read from Drive.</summary>
+/// <summary>Checks every 10 minutes whether the newest backup is older than <c>Backup:IntervalHours</c> and takes a new one if so. Survives restarts because "last backup" is read from the backup storage.</summary>
 public sealed class BackupService : BackgroundService
 {
     private static readonly TimeSpan Tick = TimeSpan.FromMinutes(10);

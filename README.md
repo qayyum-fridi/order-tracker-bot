@@ -67,7 +67,7 @@ dotnet run   # ASPNETCORE_ENVIRONMENT defaults to Development -> Sqlite, no setu
 
 The dev DB (`ordertrackerbot.dev.db`) is created automatically via `EnsureCreated()` on
 startup — no migrations needed for Sqlite. Swagger UI is available at `/swagger`, and a
-plain health check at `/health`.
+plain health check at `/health`; `/health/ready` answers 503 while `OpenAi:ApiKey` is missing, a placeholder, or refused by OpenAI (401; asked at most once in 10 minutes).
 
 Without `OpenAi:ApiKey` and `WhatsApp:AccessToken` configured, the bot still runs: it logs
 outbound messages instead of sending them, and free-form (non-deterministic-command)
@@ -214,9 +214,12 @@ dotnet ef migrations add <Name> \
   --output-dir Persistence/Migrations
 ```
 
-## Backups (Google Drive) and auto-restore
+## Backups and auto-restore
 
-With `Backup:Enabled=true` (Sqlite only) the app uploads a gzip snapshot of the database to a Drive folder every
+Backups are on by default (Sqlite only; off in Development). Until the Google Drive values below are set they go to `Backup:LocalFolder`
+(default: `backups` next to the database, `/data/backups` in Docker). That covers a damaged file, **not** a lost volume or server: set up Drive for production.
+
+With `Backup:Enabled=true` the app saves a gzip snapshot of the database (to the Drive folder once it is set up) every
 `IntervalHours` (default 6, so a restore loses at most ~6 h) and keeps the newest `KeepCount` (default 40). On every start,
 **before the database is opened**, it checks the file with `PRAGMA integrity_check`; if the file is corrupt or missing it is
 replaced by the newest backup that downloads and passes its own integrity check (the damaged file is kept next to it as

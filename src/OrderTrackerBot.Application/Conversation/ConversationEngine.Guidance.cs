@@ -18,7 +18,7 @@ public partial class ConversationEngine
         }
 
         await ReplyAsync(seller,
-            MessageTemplates.Get("guidance.001", GuidanceFor(session.State, ctx, seller)), ct);
+            MessageTemplates.Get("guidance.001", GuidanceFor(session.State, ctx, seller, _features.Discounts)), ct);
     }
 
     /// <summary>How many numbered options the open question shows ("1 se {n}"): the stored pick list, else the default two.</summary>
@@ -50,7 +50,7 @@ public partial class ConversationEngine
         _ => "the buyer's name or phone",
     };
 
-    internal static string GuidanceFor(ConversationState state, SessionContextData ctx, Seller? seller = null) => state switch
+    internal static string GuidanceFor(ConversationState state, SessionContextData ctx, Seller? seller = null, bool discounts = false) => state switch
     {
         // Only a seller who has not finished setup is told to type "start"; a set-up seller is never sent back to it.
         ConversationState.Idle when ctx.PendingProductJson is not null => MessageTemplates.Get("guidance.idle.product"),
@@ -78,7 +78,7 @@ public partial class ConversationEngine
             or ConversationState.AwaitingLoyaltyDiscountConfirmation or ConversationState.AwaitingSupportReplyConfirmation
             or ConversationState.AwaitingImportConfirmation => MessageTemplates.Get("guidance.013"),
         ConversationState.AwaitingVoiceConfirmation => MessageTemplates.Get("guidance.014"),
-        ConversationState.AwaitingOrderEdit => OrderEditHelp,
+        ConversationState.AwaitingOrderEdit => OrderEditHelpText(discounts),
         ConversationState.AwaitingReceiptDesign => ReceiptDesignHelp,
         ConversationState.AwaitingDiscountDetails => MessageTemplates.Get("guidance.015"),
         ConversationState.AwaitingPaymentMethodInput => MessageTemplates.Get("guidance.016"),

@@ -134,7 +134,7 @@ public partial class ConversationEngine
         _turnRouteIntent = null;
         _turnGuess = null;
         _agentRun = null;
-        _aiTextChargedThisTurn = false;
+        ResetAiTextUnit();
         // The seller's kind of shop for every reply this message produces (templates, LLM prompts, the transcriber).
         var scopedSeller = await LoadOrCreateSellerAsync(fromPhoneNumber, ct);
         using var industry = SellerIndustry.Use(scopedSeller.BusinessType);
@@ -515,7 +515,16 @@ public partial class ConversationEngine
             SetState(session, ConversationState.Idle);
 
         // Before anything below can read the message as the waiting picture's type.
-        if (LeavesPictureQuestion(ctx, message)) ForgetPictures(ctx);
+        if (LeavesPictureQuestion(ctx, message))
+        {
+            ForgetPictures(ctx);
+            // The type list goes with the picture: its options must not catch the command ("catalog" is not "Products ki list").
+            if (session.State == ConversationState.AwaitingClarificationChoice)
+            {
+                ctx.ClarificationOptions = null;
+                SetState(session, ConversationState.Idle);
+            }
+        }
 
         // AI-first: free text goes to the turn interpreter before the keyword layers below. Taps and bare yes / no / number answers stay deterministic.
         if (UsesAiFirst(seller, message) && !AnswersVariantQuestion(ctx, message) && !AnswersPictureLabelQuestion(session, ctx, message) && await TryModelFirstAsync(seller, session, ctx, message, ct, parkOnly: HasOpenPrompt(session.State, ctx), aiFirst: true))
@@ -1297,7 +1306,7 @@ public sealed class FeatureOptions
     /// <summary>Short replies (see the spoken-reply list) are also sent as a voice note; the typed text is always sent too. Off until the voice-note send path exists.</summary>
     public bool SpokenReplies { get; set; }
 
-    /// <summary>Menu: discount rows (menu discounts, discount list, add discount, discount performance). Off = hidden from the menu; the typed commands still work.</summary>
+    /// <summary>Discounts: codes, category sales and a hand-given discount on an order. Off = not offered anywhere, and none can be applied (one already saved on an order stays, and can be removed).</summary>
     public bool Discounts { get; set; } = false;
 
     /// <summary>Menu: loyalty rows (add loyalty rule, loyal customers). Off = hidden from the menu; the typed commands still work.</summary>

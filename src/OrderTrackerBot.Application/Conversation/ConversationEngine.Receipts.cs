@@ -45,7 +45,7 @@ public partial class ConversationEngine
         var suggestBranding = await ShouldSuggestBrandingAsync(seller, branding, ct);
         var chat = ChatLink(order.Customer?.Phone);
         await ReplyAsync(seller,
-            MessageTemplates.Get("receipts.002", (chat is null ? "." : $", ya unki chat yahan kholein:\n{chat}"), (IsThermalSize(seller.ReceiptSize) ? $"\n\n🖨️ Receipt {seller.ReceiptSize} ke hisab se bani hai. Print karne ka tareeqa: \"printer\" likhein." : ""), (suggestBranding ? "\n\n💡 Receipt par apna logo ya banner lagana chahte hain? \"logo\" ya \"banner\" likhein — main bata dunga kaise." : "")), ct);
+            MessageTemplates.Get("receipts.002", (chat is null ? "." : MessageTemplates.Get("receipts.002.chat", chat)), (IsThermalSize(seller.ReceiptSize) ? MessageTemplates.Get("receipts.002.thermal", seller.ReceiptSize) : ""), (suggestBranding ? MessageTemplates.Get("receipts.002.branding") : "")), ct);
         if (fromList)
             await ReplyAsync(seller, MessageTemplates.Get("receipts.003", cmd.Number, order.Id), ct);
     }

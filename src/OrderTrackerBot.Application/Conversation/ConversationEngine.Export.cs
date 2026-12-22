@@ -16,17 +16,17 @@ public partial class ConversationEngine
     private const string XlsxMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
     // Row ids are real commands — a tapped row arrives as that text. WhatsApp row titles max out at 24 characters.
-    private static readonly IReadOnlyList<MenuSection> ExportSections = new[]
+    private static IReadOnlyList<MenuSection> ExportSections => new[]
     {
-        new MenuSection("Kya export karna hai?", new[]
+        new MenuSection(MessageTemplates.Get("export.list.title"), new[]
         {
-            new MenuRow("export orders", "📦 Orders (sab)"),
-            new MenuRow("export orders 30 days", "📦 Orders (30 din)"),
-            new MenuRow("export orders last month", "📦 Orders (pichla maah)"),
+            new MenuRow("export orders", MessageTemplates.Get("export.list.orders")),
+            new MenuRow("export orders 30 days", MessageTemplates.Get("export.list.days")),
+            new MenuRow("export orders last month", MessageTemplates.Get("export.list.month")),
             new MenuRow("export customers", "👥 Customers"),
             new MenuRow("export catalog", "🛍️ Catalog"),
             new MenuRow("export discounts", "🎟️ Discounts + loyalty"),
-            new MenuRow("export all", "📁 Sab kuch (ek file)")
+            new MenuRow("export all", MessageTemplates.Get("export.list.all"))
         })
     };
 

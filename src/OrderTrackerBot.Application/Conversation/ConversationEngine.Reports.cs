@@ -28,7 +28,7 @@ public partial class ConversationEngine
 
         if (items.Count == 0)
         {
-            await ReplyAsync(seller, MessageTemplates.Get("reports.002", Formatters.ProductLabel(product)), ct);
+            await ReplyAsync(seller, MessageTemplates.Get(_features.Discounts ? "reports.002" : "reports.002.nodiscount", Formatters.ProductLabel(product)), ct);
             return;
         }
 

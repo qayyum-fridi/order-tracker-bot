@@ -96,6 +96,9 @@ public sealed class TurnAction
     /// <summary>edit_customer: the one detail of a saved customer that changes.</summary>
     public static readonly IReadOnlyList<string> CustomerFields = new[] { "phone", "address", "city", "name" };
 
+    /// <summary>cod_pending with this value: the money customers owe (udhar), not what couriers still have to pay.</summary>
+    public const string OwedByCustomers = "customers";
+
     /// <summary>edit_order: one change to a saved order's items. set_quantity / set_price / remove name an item; add names a product and a quantity.</summary>
     public static readonly IReadOnlyList<string> OrderEditOps = new[] { "set_quantity", "remove", "add", "set_price", "discount" };
 

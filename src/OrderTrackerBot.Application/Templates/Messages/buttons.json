@@ -1,0 +1,17 @@
+{
+  "button.daily": "📋 Rozana",
+  "button.daily.plain": "Rozana",
+  "button.owed": "Paisa lena hai",
+  "button.cart.onemore": "➕ 1 aur",
+  "button.cart.another": "🛍️ Aur product",
+  "button.cart.done": "✅ Order banayein",
+  "button.order.repeat": "🔁 Pichla order",
+  "button.products.more": "🔍 Aur products",
+  "button.customer.new": "➕ Naya customer",
+  "button.customer.pick": "Customer chunein",
+  "button.product.pick": "Product chunein",
+  "button.orders.today": "📦 Aaj ke orders",
+  "button.delivery": "🚚 Delivery {0}",
+  "button.delivery.free": "🆓 Free delivery",
+  "button.discount.ten": "🏷️ Discount 10%"
+}

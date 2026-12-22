@@ -90,7 +90,9 @@ public partial class ConversationEngine
         if (orders.Count > 0)
         {
             var days = (SellerClock.LocalToday(null, DateTime.UtcNow) - SellerClock.LocalToday(null, orders[0].CreatedAt)).Days;
-            lines.Add($"🕐 Last order: {(days == 0 ? "aaj" : $"{days} din pehle")} ({Formatters.Status(orders[0].Status)})");
+            lines.Add(days == 0
+                ? MessageTemplates.Get("customer-card.last.today", Formatters.Status(orders[0].Status))
+                : MessageTemplates.Get("customer-card.last.days", days, Formatters.Status(orders[0].Status)));
         }
         if (!string.IsNullOrWhiteSpace(customer.Notes)) lines.Add($"📝 {customer.Notes}");
         lines.AddRange(await CustomFieldLinesAsync(seller, CustomFieldEntity.Customer, customer.Id, ct));

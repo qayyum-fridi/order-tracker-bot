@@ -36,7 +36,7 @@ public class FirstRunTests : IDisposable
     public void Dispose() => _dbFactory.Dispose();
 
     private ConversationEngine Engine(AppDbContext db) =>
-        new(db, _ai.Object, _sender.Object, Mock.Of<IFounderAlertNotifier>(), features: new FeatureOptions { ShortcutButtons = false, SuggestionButtons = true, ProductConfirmation = true });
+        new(db, _ai.Object, _sender.Object, Mock.Of<IFounderAlertNotifier>(), features: new FeatureOptions { ShortcutButtons = false, SuggestionButtons = true, ProductConfirmation = true, Discounts = true });
 
     private async Task<(AppDbContext Db, ConversationEngine Engine)> SetUpSellerAsync(SessionContextData? ctx = null)
     {
@@ -368,7 +368,7 @@ public class FirstRunTests : IDisposable
 
         var close = Assert.Single(_sent, m => m.Contains("hisaab —"));
         // 2 left; 2 sold in the last two weeks, so about 1 a week.
-        Assert.Contains(MessageTemplates.Get("day-close.tip.lowstock", "Chini (5 kg) (2, ~1/hafta)"), close);
+        Assert.Contains(MessageTemplates.Get("day-close.tip.lowstock", "Chini (5 kg) (2, ~1/week)"), close);
         Assert.Contains(MessageTemplates.Get("day-close.rough", 1, 2, "Rs.140"), close);
     }
 

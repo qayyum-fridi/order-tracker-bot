@@ -72,7 +72,7 @@ internal static class InsightParser
     private static readonly Regex DaysLast = W(@"kitne\s+din|kitn[ae]\s+dino|how\s+many\s+days|days?\s+(?:chal|last)|chal\s*eg\w*|chale\s*g\w*|din\s+chal\w*|کتنے\s+دن|چلے\s*گا|چلے\s*گی");
     private static readonly Regex LastsWord = W(@"chal\s*eg\w*|chale\s*g\w*|chalta|chalti|last\s*s?|چلے\s*گ\w*");
     private static readonly Regex SoldWord = W(@"bik\w*|sell\w*|sold|بک\w*");
-    private static readonly Regex Reorder = W(@"restock|re-?order|naya\s+batch|new\s+batch|batch|mangwa\w*|mangw\w*|supplier|wholesale|منگوا\w*|نیا\s+بیچ|بیچ");
+    private static readonly Regex Reorder = W(@"restock|re-?order|naya\s+batch|new\s+batch|batch|mangw(?!a?[aiy]\w*\s+(?:tha|thi|the|hai|hain)(?!\p{L}))\w*|supplier|wholesale|منگوا\w*|نیا\s+بیچ|بیچ");
     private static readonly Regex Track = W(@"track\w*|ٹریک");
     private static readonly Regex Not = W(@"nahi|nahin|na|not|never|without|bina|بغیر|نہیں");
 

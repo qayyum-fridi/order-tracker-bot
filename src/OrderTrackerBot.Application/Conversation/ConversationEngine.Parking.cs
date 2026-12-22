@@ -80,7 +80,7 @@ public partial class ConversationEngine
             await SendChoicesAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("park.004", open.Count), options, ct);
             return;
         }
-        await ReplyAsync(seller, MessageTemplates.Get("park.001", GuidanceFor(session.State, ctx, seller)), ct);
+        await ReplyAsync(seller, MessageTemplates.Get("park.001", GuidanceFor(session.State, ctx, seller, _features.Discounts)), ct);
     }
 
     /// <summary>A 1 / 2 pick question older than this is dropped: the seller has moved on, and every new request would otherwise be parked behind it.</summary>

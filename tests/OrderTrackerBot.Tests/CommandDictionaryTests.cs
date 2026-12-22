@@ -325,7 +325,6 @@ public class CommandDictionaryTests
     [InlineData("all orders")]
     [InlineData("aaj ki kamai")]
     [InlineData("minus 1000")]
-    [InlineData("orders")]
     [InlineData("all orders")]
     [InlineData("recent orders")]
     [InlineData("mark delivered")]

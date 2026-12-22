@@ -264,6 +264,7 @@ public partial class ConversationEngine
         ctx.TapCart ??= new List<TapCartItem>();
         ctx.TapPickerPage = page + 1;
         ctx.TapPickerFilter = filter;
+        ctx.TapPickerOpen = true;
         var rows = picks.Select(p => new MenuRow(p.Title, p.Title)).ToList();
         var more = matching.Count > (page + 1) * PickerProducts;
         if (more) rows.Add(new MenuRow(MoreProductsRowId, "🔍 Aur products"));
@@ -276,12 +277,14 @@ public partial class ConversationEngine
 
     private static readonly System.Text.RegularExpressions.Regex SearchWords = new(@"^[\p{L}][\p{L} .'’-]{1,29}$", System.Text.RegularExpressions.RegexOptions.Compiled);
 
-    /// <summary>The delivery / discount taps under the draft of a tap-by-tap order (the draft's own buttons are Save / Edit / Cancel).</summary>
+    /// <summary>The delivery (and, with Features:Discounts, discount) taps under the draft of a tap-by-tap order (the draft's own buttons are Save / Edit / Cancel).</summary>
     private async Task SendOrderExtrasAsync(Seller seller, CancellationToken ct)
     {
         var charge = seller.DefaultDeliveryCharge > 0 ? seller.DefaultDeliveryCharge : 200m;
-        await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, MessageTemplates.Get("tapflow.order.extras"),
-            new[] { $"🚚 Delivery {charge.ToString("0.##", CultureInfo.InvariantCulture)}", "🆓 Free delivery", "🏷️ Discount 10%" }, ct);
+        var taps = new List<string> { $"🚚 Delivery {charge.ToString("0.##", CultureInfo.InvariantCulture)}", "🆓 Free delivery" };
+        if (_features.Discounts) taps.Add("🏷️ Discount 10%");
+        await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber,
+            MessageTemplates.Get(_features.Discounts ? "tapflow.order.extras" : "tapflow.order.extras.nodiscount"), taps, ct);
     }
 
     // The cart's buttons; the engine matches on these labels, so they stay in code.
@@ -318,11 +321,15 @@ public partial class ConversationEngine
             if (cart.FirstOrDefault(i => i.Label == label) is { } same) same.Qty++;
             else cart.Add(new TapCartItem { Label = label });
             MoveToEnd(cart, label); // "➕ 1 aur" and a typed number act on the product tapped last
-            await SendCartAsync(seller, target.Name, cart, ct);
+            await SendCartAsync(seller, ctx, target.Name, cart, ct);
             return true;
         }
-        // "1, 3x10, 5x2": several products of the shown page at once (numbers from the picker body; x = pieces). A lone number stays a quantity.
-        if (ctx.ProductSuggestions is { Count: > 0 } shown && TryParseMultiPick(text, shown.Count) is { } picks)
+        // "1, 3x10, 5x2": several products of the shown page at once (numbers from the picker body; x = pieces). A lone number is a product
+        // while the list is what the seller is looking at ("2" = the second product, 1 piece), and a quantity once the cart is shown.
+        // One product has no numbered list, so there a lone number is how many of it.
+        if (ctx.ProductSuggestions is { Count: > 0 } shown
+            && (TryParseMultiPick(text, shown.Count, loneNumberPicks: ctx.TapPickerOpen && shown.Count > 1)
+                ?? (ctx.TapPickerOpen && shown.Count == 1 && TapQuantity(text) is { } onlyOne ? new List<(int Index, int Pieces)> { (0, onlyOne) } : null)) is { } picks)
         {
             foreach (var (index, pieces) in picks)
             {
@@ -331,19 +338,31 @@ public partial class ConversationEngine
                 else cart.Add(new TapCartItem { Label = label, Qty = pieces });
                 MoveToEnd(cart, label);
             }
-            await SendCartAsync(seller, target.Name, cart, ct);
+            await SendCartAsync(seller, ctx, target.Name, cart, ct);
             return true;
         }
         if (cart.Count > 0 && text == CartOneMore)
         {
             cart[^1].Qty++;
-            await SendCartAsync(seller, target.Name, cart, ct);
+            await SendCartAsync(seller, ctx, target.Name, cart, ct);
             return true;
         }
-        if (cart.Count > 0 && int.TryParse(text, out var qty) && qty is >= 1 and <= 999)
+        if (cart.Count > 0 && !ctx.TapPickerOpen && TapQuantity(text) is { } qty)
         {
             cart[^1].Qty = qty;
-            await SendCartAsync(seller, target.Name, cart, ct);
+            await SendCartAsync(seller, ctx, target.Name, cart, ct);
+            return true;
+        }
+        // "2.5", "3x2.5", "0", "1200", or a list number that is not shown: orders count whole pieces. Said here, with the cart kept as it was.
+        if (TapNumberOnly.IsMatch(text) || (text.Length > 0 && text.Split(PickSeparators, StringSplitOptions.RemoveEmptyEntries).All(t => TapNumberOnly.IsMatch(t))))
+        {
+            if (ctx.TapPickerOpen && ctx.ProductSuggestions is { Count: > 1 } listed)
+                await ReplyAsync(seller, MessageTemplates.Get("tapflow.pick.invalid", text, listed.Count), ct);
+            else
+            {
+                await ReplyAsync(seller, MessageTemplates.Get("tapflow.qty.invalid", text), ct);
+                if (cart.Count > 0) await SendCartAsync(seller, ctx, target.Name, cart, ct);
+            }
             return true;
         }
         if (text == CartAnotherProduct)
@@ -383,10 +402,24 @@ public partial class ConversationEngine
 
     private static readonly System.Text.RegularExpressions.Regex MultiPickToken = new(@"^(\d{1,2})(?:[x×*](\d{1,3}))?$", System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
-    /// <summary>"1, 3x10 5" → (index, pieces) pairs, 0-based; null unless it has 2+ tokens or a "x" token and every token is a number of a shown product.</summary>
-    internal static List<(int Index, int Pieces)>? TryParseMultiPick(string text, int shown)
+    // Only a number, or a list number with pieces, decimals or not; longer digit runs (a phone number) are not a cart step.
+    private static readonly Regex TapNumberOnly = new(@"^\d{0,5}(?:[.]\d{1,3})?(?:\s*[x×*]\s*\d{0,5}(?:[.]\d{1,3})?)?(?<=\d)(?:\s*(?:kg|kilo|g|gram|l|ltr|liter|litre|ml|pcs?|pieces?|dozen))?$",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    private static readonly char[] PickSeparators = { ',', '،', ' ', ';' };
+
+    /// <summary>A typed quantity in the cart: 1 to 999, "2.0" is 2. Null for anything else ("2.5": orders hold whole pieces).</summary>
+    internal static int? TapQuantity(string text) =>
+        decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var n) && n == decimal.Truncate(n) && n is >= 1 and <= 999
+            ? (int)n : null;
+
+    /// <summary>
+    /// "1, 3x10 5" → (index, pieces) pairs, 0-based; null unless every token is a number of a shown product and there are 2+ tokens or an "x" token.
+    /// With <paramref name="loneNumberPicks"/> a single number is a pick too: that product, 1 piece.
+    /// </summary>
+    internal static List<(int Index, int Pieces)>? TryParseMultiPick(string text, int shown, bool loneNumberPicks = false)
     {
-        var tokens = text.Split(new[] { ',', '،', ' ', ';' }, StringSplitOptions.RemoveEmptyEntries);
+        var tokens = text.Split(PickSeparators, StringSplitOptions.RemoveEmptyEntries);
         if (tokens.Length == 0 || tokens.Length > 20) return null;
         var result = new List<(int, int)>();
         var hasX = false;
@@ -400,7 +433,7 @@ public partial class ConversationEngine
             if (n < 1 || n > shown || pieces < 1) return null;
             result.Add((n - 1, pieces));
         }
-        return tokens.Length >= 2 || hasX ? result : null;
+        return tokens.Length >= 2 || hasX || loneNumberPicks ? result : null;
     }
 
     private static void MoveToEnd(List<TapCartItem> cart, string label)
@@ -410,8 +443,9 @@ public partial class ConversationEngine
         cart.Add(item);
     }
 
-    private async Task SendCartAsync(Seller seller, string customer, List<TapCartItem> cart, CancellationToken ct)
+    private async Task SendCartAsync(Seller seller, SessionContextData ctx, string customer, List<TapCartItem> cart, CancellationToken ct)
     {
+        ctx.TapPickerOpen = false;
         var catalog = await LoadCatalogAsync(seller, ct);
         var lines = cart.Select(i =>
         {

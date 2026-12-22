@@ -37,6 +37,7 @@
   "onboarding.033": "ℹ️ Now type your shop's name (for example \"Ayesha Collections\"). Products will be added in the next part of the setup.",
   "onboarding.034": "ℹ️ Now choose your kind of shop: a number from 1 to 7 from the list below, or type \"General dukaan\". Products will be added in the next part of the setup.",
   "onboarding.035": "ℹ️ Now type the city and Instagram (for example \"Lahore, @ayesha\"), or type \"skip\". Products will be added in the next part of the setup.",
+  "onboarding.city.invalid": "ℹ️ This does not look like a city name, so it was not saved. Please type only the name of your city, for example: Lahore\n\nOr type \"skip\". Products and orders are added in the next part.",
   "onboarding.036": "ℹ️ This command will be available after setup is complete.\n\nFor now, please select your shop category. Send a number from 1 to 7 or type the category name.",
   "onboarding.037": "✅ {0} is saved in your customer list.",
   "onboarding.038": "ℹ️ {0} is already in your customer list. To change details, type:\n• {0} ka phone 03001234567\n• {0} ka address Model Town\n• {0} ka email name@mail.com\nTo place an order: {0} ka order",

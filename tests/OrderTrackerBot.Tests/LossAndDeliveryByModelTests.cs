@@ -22,7 +22,7 @@ public class LossAndDeliveryByModelTests : IDisposable
 
     public void Dispose() => _dbFactory.Dispose();
 
-    private async Task<(AppDbContext Db, Func<string, Task> Say)> ShopAsync()
+    private async Task<(AppDbContext Db, Func<string, Task> Say)> ShopAsync(bool discounts = false)
     {
         var db = _dbFactory.CreateContext();
         var seller = new Seller { WhatsAppPhoneNumber = Phone, BusinessName = "Ayesha Collection", BusinessType = "Clothing", OnboardingComplete = true,
@@ -54,7 +54,7 @@ public class LossAndDeliveryByModelTests : IDisposable
         var turn = new Mock<ITurnInterpreter>();
         turn.Setup(t => t.UnderstandAsync(It.IsAny<TurnContext>(), It.IsAny<string>(), It.IsAny<AiImageInput?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((TurnContext _, string text, AiImageInput? _, CancellationToken _) => _model.GetValueOrDefault(text));
-        var features = new FeatureOptions { ModelFirst = "on", MvpOnly = true, ShortcutButtons = false, SuggestionButtons = false };
+        var features = new FeatureOptions { ModelFirst = "on", MvpOnly = true, ShortcutButtons = false, SuggestionButtons = false, Discounts = discounts };
 
         return (db, async message =>
         {
@@ -118,7 +118,7 @@ public class LossAndDeliveryByModelTests : IDisposable
     [InlineData("Sara wale parcel pe 10 feesad chhoot de do", null, 10, 3600)]
     public async Task ADiscountOnACustomersOrder_AsksYes_AndUndoTakesItOff(string text, int? rupees, int? percent, int total)
     {
-        var (db, say) = await ShopAsync();
+        var (db, say) = await ShopAsync(discounts: true);
         using var _ = db;
         _model[text] = new TurnAction { Action = TurnAction.EditOrder, CustomerName = "Sara", OrderEdits = [new AiOrderEdit { Op = "discount", Price = rupees, Quantity = percent }] };
 
@@ -132,6 +132,21 @@ public class LossAndDeliveryByModelTests : IDisposable
         var order = await db.Orders.AsNoTracking().SingleAsync(o => o.Id == _saraOrder);
         Assert.Equal(4000, order.Total);
         Assert.Null(order.DiscountCode);
+    }
+
+    [Fact]
+    public async Task ADiscountOnACustomersOrder_WithDiscountsOff_IsRefusedAndTheTotalStays()
+    {
+        var (db, say) = await ShopAsync();
+        using var _ = db;
+        const string text = "Sara wale parcel pe 400 ki chhoot de do";
+        _model[text] = new TurnAction { Action = TurnAction.EditOrder, CustomerName = "Sara", OrderEdits = [new AiOrderEdit { Op = "discount", Price = 400 }] };
+
+        await say(text);
+        Assert.Contains(_sent, t => t.Contains(MessageTemplates.Get("feature.inactive")));
+        await say("yes");
+
+        Assert.Equal(4000, (await db.Orders.AsNoTracking().SingleAsync(o => o.Id == _saraOrder)).Total);
     }
 
     [Fact]

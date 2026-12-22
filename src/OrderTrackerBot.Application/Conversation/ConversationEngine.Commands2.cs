@@ -822,7 +822,7 @@ public partial class ConversationEngine
 
         var lines = top.Select((c, i) => $"{i + 1}. {c.Name} - {c.Orders} orders - {Formatters.Money(c.Total)}");
         var reply = MessageTemplates.Get("commands2.054", string.Join("\n", lines));
-        if (top.Count > 0)
+        if (top.Count > 0 && _features.Discounts)
             reply += $"\n\n🌟 Tip: {top[0].Name} ko discount code bhej kar retain karein — \"create discount\" try karein.";
         await ReplyAsync(seller, reply, ct);
     }

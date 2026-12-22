@@ -142,7 +142,7 @@ SQL Server migration status is NOT tracked here; check it with `dotnet ef migrat
 - Free first sellers + media caps: `Billing:FreeSellerLimit` (appsettings/compose default 20, code default 0 = off; `Plan = Free` grants free use to any seller, see admin subscription endpoint): sellers with `Id <= limit` are free for good — `BillingApplies(seller)` (Billing.cs) is false for them, so
   no trial, plan/subscribe text, trial reminder, Pro-only block or "subscribe" menu row (typed "subscribe" answers that the account is free). Seller 21+ follow the normal 14-day trial. `MediaRateLimiter` (singleton, in-memory,
   rolling hour per seller) has count caps per kind (`MediaLimits:TextPerHour` 150 / `VoicePerHour` 30 / `ImagePerHour` 15, 0 = unlimited) and one USD budget per hour (`FreeUsdPerHour` 1.00 for `!BillingApplies` sellers, `PaidUsdPerHour` 5.00 otherwise; unit costs `TextUsd`/`VoiceUsd`/`ImageUsd` are estimates). Text is checked on every inbound message in `HandleIncomingCoreAsync`; voice and images before the paid transcription / vision call; logo/banner pictures are not counted; a restart resets it.
-- Backups (`Infrastructure/Backup`, `Api/BackupService.cs`, `Api/BackupStartup.cs`; README "Backups"): Sqlite only, off unless `Backup:Enabled` + all of FolderId/ClientId/ClientSecret/RefreshToken.
+- Backups (`Infrastructure/Backup`, `Api/BackupService.cs`, `Api/BackupStartup.cs`; README "Backups"): Sqlite only, on by default (off in Development). To Drive with all of FolderId/ClientId/ClientSecret/RefreshToken, otherwise to a local folder (`LocalFolderBackupStorage`, same disk).
   `BackupService` snapshots with SQLite's online backup API (safe while writing), integrity-checks it (a corrupt snapshot is never uploaded), gzips and uploads to Drive (`drive.file` scope, plain
   HTTP in `GoogleDriveBackupStorage`, OAuth refresh token) when the newest Drive backup is older than `IntervalHours`; prunes to `KeepCount`. `BackupStartup.RestoreIfNeededAsync` runs in `Program.cs` before
   the DB is opened: corrupt/missing file -> newest healthy backup (damaged file kept as `.corrupt-*`), alerts OTB-5002/5003/5004. Data written after the last backup is lost on restore. Runtime corruption
@@ -268,3 +268,27 @@ SQL Server migration status is NOT tracked here; check it with `dotnet ef migrat
 - An open draft takes free-form changes (quantity, add, remove, this order's price, discount, buyer name / phone / address, delivery, advance). Figures the seller did not say are not applied.
 - "Samajh nahi aa rahi" style messages get help for the current step. "Undo" said in a sentence asks YES first. A receipt can be asked for in a sentence.
 - Not verified: the live model reading of these phrases (`TurnUnderstandingEval`) has not been run since this change.
+
+## MVP audit fixes (2026-12-22; `MvpAuditFixTests`)
+
+- AI units: `AiQuotas:Free` 3000, pictures `ImageQuotas:Free` 300 a month. A unit is given back when the AI call gave no answer (error, timeout, 401/429). A Free seller at the limit is told to go on with taps / commands or support, never to subscribe.
+- `/health/ready` is 503 while `OpenAi:ApiKey` is missing, a placeholder, or refused by OpenAI (`GET /models` says 401; the answer is cached 10 minutes). When OpenAI cannot be reached it stays 200 with `unverified`. A webhook status `failed` is logged and alerted (OTB-2004).
+- City step: text that looks like goods (price, unit, `add`, `stock`) is refused (`LooksLikeGoodsNotCity`) and the city asked again.
+- `Sugar - 160 per kg, stock 50` is a product line (also `/kg`, per liter / dozen / piece). A per-kg price on a bigger pack is not guessed. `stock Atta 10kg 30` finds "Atta (10 kg)" (`ProductVariants.MatchKey`).
+- Tap-by-tap order: a lone number at the product list picks that row (1 piece); after a pick it is the quantity. Quantities are whole numbers: `2.5` is refused with the cart kept, no AI call.
+- `Features:Discounts` off: no discount is offered, shown or applied (code, category sale, percent or rupees given by hand, model route). `discount 0` still clears an old one.
+- Photo type question: `catalog`, `menu`, `orders`, `help`, `cancel` typed alone leave it. As a caption, `catalog` still means a product list.
+- Languages: engine-matched button labels have translations under `button.*` (`Templates/Messages/buttons.json`; the Roman text must equal the constant in code). Messages joined from several templates are translated part by part
+  (`MessageTranslations.TranslateKnownParts`); with no AI translation the known parts are still translated. `customfields.*` was left as it is.
+
+## Real-seller messages (2026-12-22; `RealSellerScenarioTests`, `ChaosMessagesTests`, `TurnUnderstandingEval.Chaos_`)
+
+- The 10 WhatsApp scenarios and the 30 "chaos" messages run offline with a scripted AI reading, and once more with the AI down (nothing saved, open draft kept). The live-model run needs `OTB_TURN_EVAL=1` and a working `OPENAI_API_KEY`.
+- The interpreter's periods map to `ReportPeriods` keys (`lastweek`, `thisweek`, `thismonth`, `7d`, `30d`); an unknown key shows today. With a customer named, only that buyer's orders of the period are listed.
+- A phone followed by a quantity ("0333-9876543, 1 suit") ends at its 11th digit (`SpokenNumbers.DictatedPhone`).
+- A typed fraction ("sugar 2.5kg") that is not a pack size or price is asked about before drafting: an order keeps whole numbers only.
+- Open draft: "red nahi blue" swaps the line (also the only line) and keeps the quantity. Adding another colour is its own line.
+- "chini ka rate" / "kitne piece bache" shows that product (`product-one.001`). "kis kis ke paas udhar" lists what customers owe (`cod_pending` with value `customers`), not courier payouts.
+- "1 suit wapas" of a bigger order: the YES question says it returns the whole order and names the way for some pieces. There is no one-step partial return.
+- "10kg atta" for a 10 kg listing is one pack. "2 pack X" for a per-piece product is 2 pieces, shown on the confirm card, unless the product has its own pack size; a dozen is still refused.
+- `orders` alone is `orders today`.

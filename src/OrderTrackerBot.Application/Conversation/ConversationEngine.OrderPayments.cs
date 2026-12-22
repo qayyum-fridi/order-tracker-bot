@@ -25,7 +25,7 @@ public partial class ConversationEngine
         var placed = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(order.CreatedAt, DateTimeKind.Utc), tz);
         var lines = new List<string>
         {
-            $"📦 Order #{order.Id} — {Formatters.Status(order.Status)}" + (fromList ? $" (list ka #{number})" : ""),
+            fromList ? MessageTemplates.Get("order-detail.listed", order.Id, Formatters.Status(order.Status), number) : $"📦 Order #{order.Id} — {Formatters.Status(order.Status)}",
             $"👤 {order.Customer?.Name}" + (string.IsNullOrWhiteSpace(order.Customer?.Phone) ? "" : $" · {order.Customer!.Phone}")
         };
         if (!string.IsNullOrWhiteSpace(order.Customer?.Address)) lines.Add($"📍 {order.Customer!.Address}");
@@ -36,7 +36,7 @@ public partial class ConversationEngine
         if (order.SalesTaxRate > 0) lines.Add($"Sales tax ({SalesTax.Percent(order.SalesTaxRate)}% shamil): {Formatters.Money(SalesTax.Amount(order))}");
         if (order.TaxWithheld > 0) lines.Add($"Tax withheld: {Formatters.Money(order.TaxWithheld)} → aap ko milenge {Formatters.Money(SalesTax.NetOfWithheld(order))}");
         if (order.ReceiptNumber is { } receiptNo) lines.Add($"🧾 {(order.SalesTaxRate > 0 ? "Invoice" : "Receipt")} No. {receiptNo}");
-        lines.Add($"💰 {PaymentLabel(order.PaymentMethod, null)} — {OrderMoney.State(order)}");
+        lines.Add(order.PaymentMethod == OrderPaymentMethod.Cod ? MessageTemplates.Get("order-detail.cod", OrderMoney.State(order)) : $"💰 {PaymentLabel(order.PaymentMethod, null)} — {OrderMoney.State(order)}");
         if (!string.IsNullOrWhiteSpace(order.TrackingNumber)) lines.Add($"🚚 {order.TrackingCourier} {order.TrackingNumber}".TrimEnd());
         lines.Add($"🗓️ {placed:dd MMM yyyy, hh:mm tt}" + (string.IsNullOrWhiteSpace(order.OrderSource) ? "" : $" · {Formatters.SourceLabel(order.OrderSource)}"));
         if (!string.IsNullOrWhiteSpace(order.Notes)) lines.Add($"📝 {order.Notes}");
@@ -82,7 +82,7 @@ public partial class ConversationEngine
             order.AmountPaid = order.Total;
             order.PaymentStatus = PaymentStatus.Paid;
             order.PaidAt = RecordTimeUtc();
-            await ReplyAsync(seller, MessageTemplates.Get("order-payments.004", order.Id, order.Customer?.Name, Formatters.Money(amount), (extra > 0 ? $"\n⚠️ {Formatters.Money(extra)} total se zyada aaye — wapas karne hon to yaad rakhein." : ""), note), ct);
+            await ReplyAsync(seller, MessageTemplates.Get("order-payments.004", order.Id, order.Customer?.Name, Formatters.Money(amount), (extra > 0 ? MessageTemplates.Get("order-payments.extra", Formatters.Money(extra)) : ""), note), ct);
             return;
         }
 

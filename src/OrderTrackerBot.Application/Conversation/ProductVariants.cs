@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using OrderTrackerBot.Application.Formatting;
 using OrderTrackerBot.Domain.Entities;
@@ -70,6 +71,28 @@ internal static class ProductVariants
         if (rest.Length == 0) return false;
         return (color.Length > 0 && rest == color) || (size.Length > 0 && rest == size)
             || (color.Length > 0 && size.Length > 0 && (rest == $"{color} {size}" || rest == $"{size} {color}"));
+    }
+
+    // A number (with its decimals) or a word: "10kg" is "10" and "kg", "(1.5 L)" is "1.5" and "L".
+    private static readonly Regex KeyTokens = new(@"\d+(?:\.\d+)?|[\p{L}\p{M}]+", RegexOptions.Compiled);
+
+    /// <summary>
+    /// A label or typed name for comparing, with the pack written one way: "Atta 10kg", "atta 10 KG" and "Atta (10 kg)" are the same key, and so
+    /// are "Pepsi 1.5L", "Pepsi 1.5 ltr" and "Pepsi (1.5 L)".
+    /// </summary>
+    public static string MatchKey(string text)
+    {
+        var words = new List<string>();
+        foreach (Match m in KeyTokens.Matches(text))
+        {
+            var word = m.Value.ToLowerInvariant();
+            if (char.IsDigit(word[0]) && decimal.TryParse(word, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var n))
+                word = Formatters.Quantity(n);
+            else if (words.Count > 0 && char.IsDigit(words[^1][0]))
+                word = UnitRegistry.Normalize(word) ?? word;
+            words.Add(word);
+        }
+        return string.Join(' ', words);
     }
 
     private static bool Same(string? a, string? b) => string.Equals(Clean(a), Clean(b), StringComparison.OrdinalIgnoreCase);

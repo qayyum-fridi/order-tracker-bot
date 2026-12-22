@@ -1,4 +1,5 @@
 {
   "order-flow.suggest.list": "یہ ملتے جلتے پروڈکٹس ملے ہیں:\n{0}",
-  "order-flow.undo.hint": "↩️ واپس کرنے کے لیے \"undo\" لکھیں۔"
+  "order-flow.undo.hint": "↩️ واپس کرنے کے لیے \"undo\" لکھیں۔",
+  "order-flow.edit.hint": "✏️ کچھ بدلنا ہو تو: \"edit order {0}\""
 }

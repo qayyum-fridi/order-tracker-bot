@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using OrderTrackerBot.Application.Abstractions;
 using OrderTrackerBot.Infrastructure.WhatsApp;
 
 namespace OrderTrackerBot.Api.Controllers;
@@ -19,9 +20,11 @@ public class WhatsAppWebhookController : ControllerBase
     private readonly ILogger<WhatsAppWebhookController> _logger;
     private readonly WebhookInbox _inbox;
     private readonly IHostEnvironment _environment;
+    private readonly IIssueReporter _issues;
 
-    public WhatsAppWebhookController(IOptions<WhatsAppOptions> options, ILogger<WhatsAppWebhookController> logger, WebhookInbox inbox, IHostEnvironment environment)
+    public WhatsAppWebhookController(IOptions<WhatsAppOptions> options, ILogger<WhatsAppWebhookController> logger, WebhookInbox inbox, IHostEnvironment environment, IIssueReporter issues)
     {
+        _issues = issues;
         _inbox = inbox;
         _options = options.Value;
         _logger = logger;
@@ -110,8 +113,19 @@ public class WhatsAppWebhookController : ControllerBase
             }
         }
 
+        await ReportFailedDeliveriesAsync(payload);
+
         return accepted ? Ok() : StatusCode(StatusCodes.Status503ServiceUnavailable);
     }
+
+    /// <summary>
+    /// Meta took the message but the seller never got it (window closed, blocked, number not on WhatsApp): the send call saw a success, so this is the
+    /// only sign of it. One report per recipient; the reporter logs every one, never throws and holds back repeats of the same alert.
+    /// </summary>
+    private Task ReportFailedDeliveriesAsync(WhatsAppWebhookPayload payload) =>
+        Task.WhenAll(payload.ExtractFailedDeliveries().GroupBy(f => f.Recipient).Select(g =>
+            _issues.ReportAsync(IssueCodes.WhatsAppDeliveryFailed, g.Key,
+                string.Join(" | ", g.Select(f => $"{f.Reason} (message {f.MessageId ?? "unknown"})")), null, CancellationToken.None)));
 
     private static string IdOrNew(string? id) => string.IsNullOrWhiteSpace(id) ? $"noid-{Guid.NewGuid():N}" : id;
 }

@@ -125,6 +125,147 @@ public class AiQuotaTests : IDisposable
         Assert.Single(_sent, m => m.Contains("10 AI units mein se 8 istemal ho chuki hain"));
     }
 
+    // --- A free seller is never sent to "subscribe", which only answers that the account is free ---
+
+    [Fact]
+    public void The_free_plan_has_3000_units_a_month() => Assert.Equal(3000, new AiQuotaOptions().Free);
+
+    [Fact]
+    public async Task A_free_seller_at_the_limit_is_shown_taps_commands_and_support_never_subscribe()
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = Engine(db, new AiQuotaOptions { Free = 5 });
+        await OnboardAsync(engine);
+        await SetUsageAsync(db, 5);
+        _sent.Clear();
+
+        await engine.HandleIncomingMessageAsync(Phone, "meri baat suno zara", default);
+        await engine.HandleAudioMessageAsync(Phone, "voice-1");
+
+        Assert.Equal(2, _sent.Count(m => m.Contains("Is mahine ki 5 AI units") && m.Contains("naya order") && m.Contains("support")));
+        Assert.DoesNotContain(_sent, m => m.Contains("subscribe"));
+        // Every command the reply names really runs without the AI.
+        foreach (var command in new[] { "naya order", "orders today", "mark 3 shipped", "menu", "support" }) Assert.NotNull(CommandParser.TryParse(command));
+    }
+
+    [Fact]
+    public async Task A_billed_seller_below_Pro_is_still_told_how_to_upgrade()
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = new ConversationEngine(db, _ai.Object, _sender.Object, _founder.Object, new BillingOptions { Enabled = true, FreeSellerLimit = 0 }, _media.Object,
+            transcriber: _transcriber.Object, aiQuota: new AiQuotaOptions { Trial = 5 });
+        await OnboardAsync(engine);
+        await SetUsageAsync(db, 5);
+        _sent.Clear();
+
+        await engine.HandleIncomingMessageAsync(Phone, "meri baat suno zara", default);
+
+        Assert.Single(_sent, m => m.Contains("AI units poori") && m.Contains("subscribe"));
+    }
+
+    // --- A call that fails costs nothing ---
+
+    [Fact]
+    public async Task A_failed_text_reading_gives_its_unit_back()
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = Engine(db, new AiQuotaOptions { Free = 100 });
+        await OnboardAsync(engine);
+        await SetUsageAsync(db, 7);
+        _ai.Setup(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiMessageAnalysis { AiUnavailable = true });
+
+        for (var i = 0; i < 3; i++) await engine.HandleIncomingMessageAsync(Phone, "meri baat suno zara", default);
+
+        _ai.Verify(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), "meri baat suno zara", It.IsAny<CancellationToken>()), Times.Exactly(3));
+        Assert.Equal(7, (await SellerAsync(db)).AiUnitsUsed);
+    }
+
+    [Fact]
+    public async Task A_text_reading_that_throws_leaves_no_unit_used()
+    {
+        using (var db = _dbFactory.CreateContext())
+        {
+            var engine = Engine(db, new AiQuotaOptions { Free = 100 });
+            await OnboardAsync(engine);
+            await SetUsageAsync(db, 7);
+            _ai.Setup(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new TimeoutException("OpenAI did not answer"));
+            await Assert.ThrowsAsync<TimeoutException>(() => engine.HandleIncomingMessageAsync(Phone, "meri baat suno zara", default));
+            await db.SaveChangesAsync();
+        }
+        using var fresh = _dbFactory.CreateContext();
+        Assert.Equal(7, (await SellerAsync(fresh)).AiUnitsUsed);
+    }
+
+    [Theory]
+    [InlineData(false, 7)]   // the understanding call and every reader after it are down
+    [InlineData(true, 8)]    // the understanding call answered: one unit, whatever a later call does
+    public async Task Model_first_reading_is_paid_only_when_it_answers(bool answers, int expected)
+    {
+        using var db = _dbFactory.CreateContext();
+        var turn = new Mock<ITurnInterpreter>();
+        var engine = new ConversationEngine(db, _ai.Object, _sender.Object, _founder.Object, new BillingOptions { Enabled = false }, _media.Object,
+            transcriber: _transcriber.Object, aiQuota: new AiQuotaOptions { Free = 100 }, turn: turn.Object,
+            features: new FeatureOptions { ModelFirst = "on", ShortcutButtons = false, SetupNudges = false, IndustryQuestion = false });
+        await OnboardAsync(engine);
+        await SetUsageAsync(db, 7);
+        turn.Setup(t => t.UnderstandAsync(It.IsAny<TurnContext>(), It.IsAny<string>(), It.IsAny<AiImageInput?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(answers ? new TurnAction { Action = TurnAction.HelpOrChat } : null);
+        turn.Invocations.Clear();
+
+        await engine.HandleIncomingMessageAsync(Phone, "meri baat suno zara", default);
+
+        Assert.NotEmpty(turn.Invocations);
+        Assert.Equal(expected, (await SellerAsync(db)).AiUnitsUsed);
+    }
+
+    [Fact]
+    public async Task A_voice_note_that_could_not_be_transcribed_gives_both_units_back()
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = Engine(db, new AiQuotaOptions { Free = 100 });
+        await OnboardAsync(engine);
+        await SetUsageAsync(db, 7);
+        _transcriber.Setup(t => t.TranscribeAsync(It.IsAny<byte[]>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string?)null);
+
+        await engine.HandleAudioMessageAsync(Phone, "voice-1");
+
+        Assert.Equal(7, (await SellerAsync(db)).AiUnitsUsed);
+    }
+
+    [Fact]
+    public async Task A_voice_note_that_timed_out_gives_both_units_back()
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = Engine(db, new AiQuotaOptions { Free = 100 });
+        await OnboardAsync(engine);
+        await SetUsageAsync(db, 7);
+        _transcriber.Setup(t => t.TranscribeAsync(It.IsAny<byte[]>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>?>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new OperationCanceledException());
+
+        await engine.HandleAudioMessageAsync(Phone, "voice-1");
+
+        Assert.Equal(7, (await SellerAsync(db)).AiUnitsUsed);
+    }
+
+    [Fact]
+    public async Task A_transcribed_voice_note_whose_reading_failed_pays_for_the_transcript_only()
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = Engine(db, new AiQuotaOptions { Free = 100 });
+        await OnboardAsync(engine);
+        await SetUsageAsync(db, 7);
+
+        _ai.Setup(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiMessageAnalysis { AiUnavailable = true });
+
+        await engine.HandleAudioMessageAsync(Phone, "voice-1");
+
+        Assert.Equal(8, (await SellerAsync(db)).AiUnitsUsed);
+    }
+
     [Fact]
     public void Gpt_transcribe_is_priced_by_audio_duration()
     {

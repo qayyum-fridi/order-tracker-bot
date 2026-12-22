@@ -554,13 +554,15 @@ public partial class ConversationEngine
                 await ReplyAsync(seller, MessageTemplates.Get("commands.003"), ct);
                 return;
             case CommandKind.Notice:
-                await ReplyAsync(seller, MessageTemplates.Get(cmd.Text!), ct);
+                // The date notice offers a counter sale on an earlier day; with walk-in sales off it only says the date cannot be changed.
+                var notice = cmd.Text == "notice.orderdate.001" && IsOutOfMvp(CommandKind.WalkInSale) ? "notice.orderdate.002" : cmd.Text!;
+                await ReplyAsync(seller, MessageTemplates.Get(notice), ct);
                 return;
             case CommandKind.Greeting:
                 // A bare "hi" gets no reply: the stats greeting was sent unprompted. The kind stays so "hi" never reaches the AI path.
                 return;
             case CommandKind.Help:
-                await _sender.SendListMessageAsync(seller.WhatsAppPhoneNumber, HelpTextFor(seller), "Commands dekhein", VisibleSections(HelpSections), ct);
+                await _sender.SendListMessageAsync(seller.WhatsAppPhoneNumber, HelpTextFor(seller), MessageTemplates.Get("help.list.button"), VisibleSections(HelpSections), ct);
                 return;
             case CommandKind.Menu:
                 await _sender.SendListMessageAsync(seller.WhatsAppPhoneNumber, MenuTextFor(seller), "Menu kholein", VisibleSections(MainMenuSections), ct);
@@ -948,8 +950,9 @@ public partial class ConversationEngine
 
         var expenses = (await LoadExpensesAsync(seller, start, end, ct)).OrderByDescending(x => x.Amount).ToList();
         lines.Add(expenses.Count == 0
-            ? "💸 Kharcha: koi nahi"
-            : $"💸 Kharcha: {Formatters.Money(expenses.Sum(x => x.Amount))}" + (expenses.Count == 1 ? $" ({expenses[0].Note ?? expenses[0].Category})" : $" ({expenses.Count} entries, sab se bara: {expenses[0].Note ?? expenses[0].Category})"));
+            ? MessageTemplates.Get("day-close.expense.none")
+            : expenses.Count == 1 ? MessageTemplates.Get("day-close.expense.one", Formatters.Money(expenses[0].Amount), expenses[0].Note ?? expenses[0].Category)
+            : MessageTemplates.Get("day-close.expense.many", Formatters.Money(expenses.Sum(x => x.Amount)), expenses.Count, expenses[0].Note ?? expenses[0].Category));
 
         // The day's real result: product profit less what went out (expenses, wages). Never "all fine" on a day that lost money.
         var spent = expenses.Sum(x => x.Amount);
@@ -977,9 +980,9 @@ public partial class ConversationEngine
         if (open is not null)
         {
             var cash = await SummariseCashAsync(seller, open, _clock.GetUtcNow().UtcDateTime, ct);
-            lines.Add($"💵 Drawer mein hona chahiye: {Formatters.Money(cash.Expected)}");
+            lines.Add(MessageTemplates.Get("day-close.drawer.open", Formatters.Money(cash.Expected)));
         }
-        else if (!IsCutCommandText("drawer open 5000")) lines.Add("💵 Drawer band hai (kholne ke liye: drawer open 5000)");
+        else if (!IsCutCommandText("drawer open 5000")) lines.Add(MessageTemplates.Get("day-close.drawer.closed"));
 
         lines.AddRange(await DayTipsAsync(seller, orders, start, ct));
         return ("\n" + string.Join("\n", lines) + "\n", open is not null, verdict);
@@ -1022,7 +1025,7 @@ public partial class ConversationEngine
             {
                 var weekly = (int)Math.Ceiling(recent.GetValueOrDefault(p.Id) / 2m);
                 var extra = new List<string> { p.StockQty!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) };
-                if (weekly > 0) extra.Add($"~{weekly}/hafta");
+                if (weekly > 0) extra.Add($"~{weekly}/week");
                 if (ProductDetail(p, "vendor") is { Length: > 0 } supplier) extra.Add(supplier);
                 return $"{Formatters.ProductLabel(p)} ({string.Join(", ", extra)})";
             }))));
@@ -1223,7 +1226,7 @@ public partial class ConversationEngine
             : MessageTemplates.Get("product.saved", label, SavedProductRows(product)), ct);
         // A shop that sells only at the counter: a new product is saved to the catalog, and a sale is written with "walkin" (no product question on the way).
         // Once per product, not once per variant: a later colour / size listing of the same product (variants.Count > 0) does not repeat it.
-        if (!updated && existingReply is null && variants.Count == 0 && seller.SalesMode == "counter")
+        if (!updated && existingReply is null && variants.Count == 0 && seller.SalesMode == "counter" && !IsOutOfMvp(CommandKind.WalkInSale))
             await ReplyAsync(seller, MessageTemplates.Get("counter-tip.001", product.Name), ct);
         // A new variant of a product the catalog already has: name its siblings, so the seller sees the listings were kept apart.
         if (batch is null && !updated && variants.Count > 0)
@@ -1728,7 +1731,9 @@ public partial class ConversationEngine
         var product = products.FirstOrDefault(p => Formatters.ProductLabel(p).ToLower() == wanted)
                ?? products.FirstOrDefault(p => p.Name.ToLower() == wanted)
                ?? ProductVariants.Find(products, name)
-               ?? (coded.Count == 1 ? coded[0] : null);
+               ?? (coded.Count == 1 ? coded[0] : null)
+               // "Atta 10kg", "Cooking Oil 1L": the listing named with its pack, however the pack is written.
+               ?? (products.Where(p => ProductVariants.MatchKey(Formatters.ProductLabel(p)) == ProductVariants.MatchKey(name)).ToList() is [var packed] ? packed : null);
         if (product is null && _features?.SemanticMatching == true) return await SemanticProductMatchAsync(seller, name, products, ct);
         return (product, new List<Product>());
     }
@@ -1889,9 +1894,7 @@ public partial class ConversationEngine
 
         var reply = MessageTemplates.Get("commands.045", order.Id, order.Customer?.Name, Formatters.ItemsSummary(order), Formatters.Status(newStatus));
         if (newStatus == OrderStatus.Returned)
-            reply += order.PaymentStatus == PaymentStatus.Paid
-                ? "\nIs ki payment PAID thi — paise wapas kiye hon to yaad rakhein. Sales reports se yeh order nikal diya gaya hai."
-                : "\nSales reports se yeh order nikal diya gaya hai.";
+            reply += MessageTemplates.Get(order.PaymentStatus == PaymentStatus.Paid ? "commands.status.returned.paid" : "commands.status.returned");
         if (newStatus == OrderStatus.Shipped && string.IsNullOrEmpty(order.TrackingNumber))
             reply += MessageTemplates.Get("commands.status.tracking");
         if (newStatus == OrderStatus.Shipped && !IsCutCommandText($"label {order.Id}"))

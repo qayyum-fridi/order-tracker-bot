@@ -21,7 +21,7 @@ public static class MessageTranslations
     private const string ResourcePrefix = "Templates.Translations.";
     private const string JsonExtension = ".json";
     private const string IndustryFile = "industry-profiles.json";
-    // A template with less fixed text than this would match almost any message, so it is never matched.
+    // A template with slots and less fixed text than this would match almost any message, so it is never matched. A fixed word ("aaj") matches only itself.
     private const int MinFixedLength = 4;
     private const string ParagraphBreak = "\n\n";
     private static readonly Regex PlaceholderPattern = new(@"\{(\d+)\}", RegexOptions.Compiled);
@@ -103,10 +103,31 @@ public static class MessageTranslations
         if (text.Contains(ParagraphBreak) && TryTranslateParagraphs(text, language, out translated)) return true;
         translated = text;
 
+        if (TryMatchTemplate(text, language, state, texts, shop, out translated, out var known)) return true;
+        translated = text;
+        if (known) return false;
+        // A message of lines, each a template of its own (the data check), is translated line by line; blank lines stay.
+        if (text.Contains('\n') && TryTranslateLines(text, language, out translated)) return true;
+        translated = text;
+        // Templates joined in one message ("... ka status SHIPPED" + the tracking question + the undo hint), some of them several lines long.
+        if (!text.Contains('\n')) return false;
+        var parts = TranslateKnownParts(text, language, out var complete);
+        if (complete) translated = parts;
+        return complete;
+    }
+
+    /// <summary>The template the whole text was rendered from. <paramref name="known"/> is true when one matched, translated or not.</summary>
+    private static bool TryMatchTemplate(string text, string language, State state, IReadOnlyDictionary<string, string> texts,
+        IReadOnlyDictionary<string, string> shop, out string translated, out bool known)
+    {
+        translated = text;
+        known = false;
         foreach (var matcher in state.Matchers)
         {
+            if (!text.StartsWith(matcher.Head, StringComparison.Ordinal)) continue;
             var match = matcher.Pattern.Match(text);
             if (!match.Success) continue;
+            known = true;
             if (!texts.TryGetValue(matcher.Key, out var template)) return false;
 
             var args = new string[matcher.ArgumentCount];
@@ -132,9 +153,76 @@ public static class MessageTranslations
             translated = text;
             return false;
         }
-        // A message of lines, each a template of its own (the data check), is translated line by line; blank lines stay.
-        if (text.Contains('\n') && TryTranslateLines(text, language, out translated)) return true;
-        translated = text;
+        return false;
+    }
+
+    // The longest template inside a joined message that is looked for, in lines.
+    private const int MaxPartLines = 8;
+    // A template listed as a point of a message ("• Payment: COD farz ki").
+    private const string Bullet = "• ";
+
+    /// <summary>
+    /// A message made of several templates and data (a list of products, then two tips): every run of lines that is a template is translated, the
+    /// other lines stay as they are. <paramref name="complete"/> is true when no line with words was left.
+    /// </summary>
+    internal static string TranslateKnownParts(string text, string language, out bool complete)
+    {
+        complete = true;
+        var state = _state;
+        if (!state.Texts.TryGetValue(language, out var texts) || !state.Shop.TryGetValue(language, out var shop)) { complete = false; return text; }
+        var lines = text.Split('\n');
+        var result = new List<string>();
+        for (var i = 0; i < lines.Length;)
+        {
+            var taken = 0;
+            for (var length = Math.Min(MaxPartLines, lines.Length - i); length > 0 && taken == 0 && !string.IsNullOrWhiteSpace(lines[i]); length--)
+            {
+                if (string.IsNullOrWhiteSpace(lines[i + length - 1])) continue;
+                // The whole text was already tried by the caller.
+                if (length == lines.Length) continue;
+                var run = string.Join('\n', lines, i, length);
+                // A template added to the end of another starts with its own line breaks ("\n\nAgar tracking number hai ...").
+                if (length == 1 && run.StartsWith(Bullet, StringComparison.Ordinal) && TryMatchTemplate(run[Bullet.Length..], language, state, texts, shop, out var note, out _))
+                {
+                    result.Add(Bullet + note);
+                    taken = 1;
+                    break;
+                }
+                foreach (var breaks in new[] { "", "\n", ParagraphBreak })
+                {
+                    if (!TryMatchTemplate(breaks + run, language, state, texts, shop, out var part, out _)) continue;
+                    result.Add(part.StartsWith(breaks, StringComparison.Ordinal) ? part[breaks.Length..] : part);
+                    taken = length;
+                    break;
+                }
+            }
+            if (taken == 0)
+            {
+                result.Add(lines[i]);
+                complete &= !lines[i].Any(char.IsLetter);
+                taken = 1;
+            }
+            i += taken;
+        }
+        return string.Join('\n', result);
+    }
+
+    // The button labels the engine matches on, as templates: the way back from a translated label.
+    private const string ButtonKeyPrefix = "button.";
+
+    /// <summary>"✅ Make the order" -> "✅ Order banayein": the label in the code for a hand-written translated one.</summary>
+    internal static bool TryRestoreButton(string label, string language, out string original)
+    {
+        original = label;
+        if (!_state.Texts.TryGetValue(language, out var texts)) return false;
+        foreach (var (key, translated) in texts)
+        {
+            if (!key.StartsWith(ButtonKeyPrefix, StringComparison.Ordinal) || !MessageTemplates.All.TryGetValue(key, out var roman)) continue;
+            var pattern = "\\A" + Regex.Escape(translated).Replace("\\{0}", "(.+)") + "\\z";
+            if (Regex.Match(label, pattern) is not { Success: true } match) continue;
+            original = roman.Replace("{0}", match.Groups[1].Value);
+            return true;
+        }
         return false;
     }
 
@@ -192,6 +280,8 @@ public static class MessageTranslations
     private static string TranslateArgument(string value, string language, IReadOnlyDictionary<string, string> shop)
     {
         if (TryTranslate(value, language, out var translated)) return translated;
+        // The rest of a joined message held by one slot (the catalog's rows and the tips under them).
+        if (value.Contains('\n') && TranslateKnownParts(value, language, out _) is var parts && parts != value) return parts;
         var localized = Localize(value, shop);
         if (localized != value || !value.Contains(", ")) return localized;
         return string.Join(", ", value.Split(", ").Select(part => TryTranslate(part, language, out var piece) ? piece : Localize(part, shop)));
@@ -348,6 +438,8 @@ public static class MessageTranslations
         foreach (Match m in SlotOrToken.Matches(template))
         {
             var literal = template[last..m.Index];
+            // "baqi {5}.{6}": the dot in "Rs.2,600" is part of the amount, not the end of the sentence.
+            if (last > 0 && literal.StartsWith('.')) pattern.Append("(?<!\\bRs)");
             pattern.Append(Regex.Escape(literal));
             fixedLength += literal.Count(c => !char.IsWhiteSpace(c));
             if (m.Groups[1].Success)
@@ -365,16 +457,17 @@ public static class MessageTranslations
             last = m.Index + m.Length;
         }
         var tail = template[last..];
+        if (last > 0 && tail.StartsWith('.')) pattern.Append("(?<!\\bRs)");
         pattern.Append(Regex.Escape(tail)).Append("\\z");
         fixedLength += tail.Count(c => !char.IsWhiteSpace(c));
 
-        if (fixedLength < MinFixedLength) return null;
+        if (fixedLength == 0 || fixedLength < MinFixedLength && (slots.Count > 0 || tokens.Count > 0)) return null;
         var regex = new Regex(pattern.ToString(), RegexOptions.Singleline | RegexOptions.CultureInvariant);
         var distinct = slots.Distinct().ToArray();
-        return new Matcher(key, regex, fixedLength, distinct, distinct.Length == 0 ? 0 : distinct.Max() + 1, tokens.Distinct().ToArray());
+        return new Matcher(key, regex, SlotOrToken.Match(template) is { Success: true } firstSlot ? template[..firstSlot.Index] : template, fixedLength, distinct, distinct.Length == 0 ? 0 : distinct.Max() + 1, tokens.Distinct().ToArray());
     }
 
-    private sealed record Matcher(string Key, Regex Pattern, int FixedLength, int[] ArgumentSlots, int ArgumentCount, string[] Tokens);
+    private sealed record Matcher(string Key, Regex Pattern, string Head, int FixedLength, int[] ArgumentSlots, int ArgumentCount, string[] Tokens);
 
     private static string TokenGroup(string token) => "t_" + token;
 

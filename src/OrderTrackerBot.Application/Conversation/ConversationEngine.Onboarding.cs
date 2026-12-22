@@ -341,6 +341,14 @@ public partial class ConversationEngine
         MessageTemplates.Get("onboarding.022");
 
     /// <summary>"Lahore, Clothing, @ayesha.collections" — the @handle can be anywhere; the rest is city then business type.</summary>
+    // Words and numbers a product, a price or an order has and a city name never does.
+    private static readonly Regex GoodsNotCity = new(
+        @"\p{Nd}|(?<!\p{L})(?:add|at|rs|pkr|rupees?|rupay|rupaye|price|stock|cost|qty|quantity|kg|kilo|gram|ltr|liter|litre|l|ml|dozen|order)(?!\p{L})|[=+]",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    /// <summary>True when the answer to "which city?" is really products, prices or an order. An Instagram handle (it may have digits) is not looked at.</summary>
+    internal static bool LooksLikeGoodsNotCity(string text) => GoodsNotCity.IsMatch(InstagramHandle.Replace(text, " "));
+
     private static void ApplyBusinessInfo(Seller seller, string message, bool keepType = false)
     {
         var handle = InstagramHandle.Match(message);
@@ -382,6 +390,14 @@ public partial class ConversationEngine
             return;
         }
 
+        // The first part is the city: product text is never saved there; the question stays open.
+        if (LooksLikeGoodsNotCity(InstagramHandle.Replace(message, "").Split(new[] { ',', '\n', '|' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault() ?? ""))
+        {
+            SetState(session, ConversationState.AwaitingBusinessInfo);
+            await ReplyAsync(seller, MessageTemplates.Get("onboarding.city.invalid"), ct);
+            return;
+        }
+
         ApplyBusinessInfo(seller, message);
         await ReplyAsync(seller, MessageTemplates.Get("onboarding.004", BusinessInfoSummary(seller), (IndustryProfiles.Resolve(seller.BusinessType) != IndustryProfiles.General ? "\n💡 Is qism ki dukaan ke examples aur tips ke liye \"industry\" likhein." : "")), ct);
     }
@@ -394,12 +410,12 @@ public partial class ConversationEngine
     private static readonly string[] AddProductChoices = { "➕ Aur product", "📋 Catalog dekhein", "✅ Done" };
 
     // Row ids are real commands — a tapped row arrives as that text.
-    private static IReadOnlyList<Abstractions.MenuSection> AfterSetupSections()
+    private IReadOnlyList<Abstractions.MenuSection> AfterSetupSections()
     {
         static Abstractions.MenuRow Row(string command, string key) => new(command, MessageTemplates.Get(key));
         return new[]
         {
-            new Abstractions.MenuSection(MessageTemplates.Get("onboarding.section"), new[]
+            new Abstractions.MenuSection(MessageTemplates.Get("onboarding.section"), VisibleRows(new[]
             {
                 // Products first: the tap-by-tap order picks from the catalog.
                 Row("add product", "onboarding.row.product"),
@@ -410,7 +426,7 @@ public partial class ConversationEngine
                 Row("add payment", "onboarding.row.payment"),
                 Row("menu", "onboarding.row.menu"),
                 Row("help", "onboarding.row.help")
-            })
+            }))
         };
     }
 
@@ -568,6 +584,12 @@ public partial class ConversationEngine
                 // A product line is not the city or Instagram handle: it is saved and this step stays open.
                 if (await TrySaveProductDuringOnboardingAsync(seller, session, ctx, message, ct)) return;
                 if (await TryOrderDuringOnboardingAsync(seller, session, ctx, message, requirePhoneHint: true, ct)) return;
+                // "Add Sugar 5kg at 900 and Pepsi 1.5L at 220" is products or an order, never a city: nothing is saved and the city is asked again.
+                if (!DoneOrSkip.IsMatch(message) && LooksLikeGoodsNotCity(message))
+                {
+                    await ReplyAsync(seller, MessageTemplates.Get("onboarding.city.invalid"), ct);
+                    return;
+                }
                 // The city was the answer here; the kind of shop comes next as taps, then the first product (no product-count question).
                 if (!DoneOrSkip.IsMatch(message)) ApplyBusinessInfo(seller, message, keepType: true);
                 if (_features.IndustryQuestion)

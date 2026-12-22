@@ -29,7 +29,10 @@ public sealed partial class ConversationEngine
     private async Task HandleCommandListAsync(Seller seller, CancellationToken ct)
     {
         var shop = Industry(seller);
-        foreach (var key in new[] { "cmdlist.001", "cmdlist.002", "cmdlist.003", "cmdlist.004" })
+        // The ".mvp" texts leave out the commands that would only answer "not available" (walkin; create discount and drawer).
+        var orders = IsOutOfMvp(CommandKind.WalkInSale) ? "cmdlist.002.mvp" : "cmdlist.002";
+        var money = IsOutOfMvp(CommandKind.CreateDiscount) ? "cmdlist.003.mvp" : "cmdlist.003";
+        foreach (var key in new[] { "cmdlist.001", orders, money, "cmdlist.004" })
             await ReplyAsync(seller, MessageTemplates.Get(key, CommandListArgs(key, shop)), ct);
     }
 
@@ -38,6 +41,7 @@ public sealed partial class ConversationEngine
     {
         "cmdlist.001" => new object[] { shop.MainLine, shop.FullProduct, shop.MainName, shop.Category },
         "cmdlist.002" => new object[] { shop.OrderExample, shop.MainName },
+        "cmdlist.002.mvp" => new object[] { shop.OrderExample },
         _ => Array.Empty<object>()
     };
 

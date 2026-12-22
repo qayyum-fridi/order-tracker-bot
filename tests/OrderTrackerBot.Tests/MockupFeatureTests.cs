@@ -38,7 +38,7 @@ public class MockupFeatureTests : IDisposable
     public void Dispose() => _dbFactory.Dispose();
 
     private ConversationEngine Engine(AppDbContext db, BillingOptions? billing = null) =>
-        new(db, _ai.Object, _sender.Object, _founderAlerts.Object, billing, _media.Object, features: new FeatureOptions { Loyalty = true, ShortcutButtons = false, ConfirmButtons = false, SuggestionButtons = false });
+        new(db, _ai.Object, _sender.Object, _founderAlerts.Object, billing, _media.Object, features: new FeatureOptions { Discounts = true, Loyalty = true, ShortcutButtons = false, ConfirmButtons = false, SuggestionButtons = false });
 
     // The production setup asks the kind of shop as taps (appsettings: Features:IndustryQuestion).
     private static readonly FeatureOptions IndustryFeatures = new() { ShortcutButtons = false, IndustryQuestion = true };

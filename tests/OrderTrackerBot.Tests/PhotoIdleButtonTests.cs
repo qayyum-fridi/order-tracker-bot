@@ -1,4 +1,5 @@
-﻿using Moq;
+﻿using Microsoft.EntityFrameworkCore;
+using Moq;
 using OrderTrackerBot.Application.Abstractions;
 using OrderTrackerBot.Application.Ai;
 using OrderTrackerBot.Application.Conversation;
@@ -30,6 +31,8 @@ public class PhotoIdleButtonTests : IDisposable
             .ReturnsAsync(new AiMessageAnalysis { Intent = "unclear" });
         _ai.Setup(a => a.ReadPictureAsync(It.IsAny<string>(), It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AiPictureReading());
+        _ai.Setup(a => a.AnalyzeMessageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiMessageAnalysis { Intent = "unclear", AiUnavailable = true });
         _media.Setup(m => m.DownloadAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((new byte[3000], "image/jpeg"));
     }
 
@@ -107,8 +110,39 @@ public class PhotoIdleButtonTests : IDisposable
     }
 
     [Theory]
-    [InlineData("catalog")]
+    [InlineData("catalog", "Aapka Product Catalog")]
+    [InlineData("Catalog", "Aapka Product Catalog")]
+    [InlineData("menu", null)]
+    [InlineData("orders", null)]
+    [InlineData("cancel", null)]
+    [InlineData("help", null)]
+    public async Task ACommandTypedAtThePhotoTypeQuestion_LeavesItAndReadsNoPicture(string command, string? shown)
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = await OnboardAsync(db);
+        await engine.HandleImageMessageAsync(Phone, "media-1", null, default);
+        Assert.NotNull(WaitingPictures(db));
+        _ai.Invocations.Clear();
+        _media.Invocations.Clear();
+        _sender.Invocations.Clear();
+
+        await engine.HandleIncomingMessageAsync(Phone, command, default);
+
+        _media.Verify(m => m.DownloadAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        _ai.Verify(a => a.ReadPictureAsync(It.IsAny<string>(), It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Null(WaitingPictures(db));
+        // The photo question is over: idle, or (for a word the AI must place) the general "what do you want" list, never the picture types.
+        var session = db.Sessions.AsNoTracking().Single();
+        var options = SessionContextData.FromJson(session.ContextJson).ClarificationOptions ?? new();
+        Assert.True(session.State == OrderTrackerBot.Domain.Enums.ConversationState.Idle || options.Count > 0);
+        Assert.DoesNotContain(options, o => o.Contains("Products ki list"));
+        Assert.NotEmpty(_sender.Invocations);
+        if (shown is not null) Assert.Contains(_sender.Invocations, i => i.Arguments.OfType<string>().Any(a => a.Contains(shown)));
+    }
+
+    [Theory]
     [InlineData("products")]
+    [InlineData("yeh catalog hai")]
     [InlineData("Products ki list")]
     public async Task AnswerToThePhotoTypeQuestion_StillReadsThePictureAsProducts(string answer)
     {

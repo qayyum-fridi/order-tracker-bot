@@ -1,0 +1,17 @@
+{
+  "button.daily": "📋 روزانہ",
+  "button.daily.plain": "روزانہ",
+  "button.owed": "پیسہ لینا ہے",
+  "button.cart.onemore": "➕ 1 اور",
+  "button.cart.another": "🛍️ اور پروڈکٹ",
+  "button.cart.done": "✅ آرڈر بنائیں",
+  "button.order.repeat": "🔁 پچھلا آرڈر",
+  "button.products.more": "🔍 اور پروڈکٹس",
+  "button.customer.new": "➕ نیا کسٹمر",
+  "button.customer.pick": "کسٹمر چنیں",
+  "button.product.pick": "پروڈکٹ چنیں",
+  "button.orders.today": "📦 آج کے آرڈرز",
+  "button.delivery": "🚚 ڈیلیوری {0}",
+  "button.delivery.free": "🆓 مفت ڈیلیوری",
+  "button.discount.ten": "🏷️ ڈسکاؤنٹ 10%"
+}

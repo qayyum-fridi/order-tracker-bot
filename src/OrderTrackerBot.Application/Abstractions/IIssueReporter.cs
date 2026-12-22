@@ -18,6 +18,8 @@ public static class IssueCodes
     public static readonly IssueCode WhatsAppSendThrew = new("OTB-2002", "WhatsApp send failed (network/exception)", IssueSeverity.Error);
     public static readonly IssueCode WhatsAppTokenRejected = new("OTB-2003", "WhatsApp access token rejected (401/403)", IssueSeverity.Error);
 
+    public static readonly IssueCode WhatsAppDeliveryFailed = new("OTB-2004", "WhatsApp could not deliver a message to the seller", IssueSeverity.Error);
+
     // 3xxx — OpenAI, 4xxx — Instagram, 5xxx — background jobs
     public static readonly IssueCode OpenAiAnalysisFailed = new("OTB-3001", "OpenAI order analysis failed", IssueSeverity.Error);
     public static readonly IssueCode VoiceTranscriptionFailed = new("OTB-3002", "Voice note could not be transcribed", IssueSeverity.Warning);
@@ -29,7 +31,7 @@ public static class IssueCodes
     public static readonly IssueCode InstagramCommentFailed = new("OTB-4001", "Instagram comment processing failed", IssueSeverity.Error);
     public static readonly IssueCode ScheduledJobFailed = new("OTB-5001", "Scheduled job run failed", IssueSeverity.Error);
     public static readonly IssueCode WebhookMessageInterrupted = new("OTB-5005", "A WhatsApp message was cut off by a restart; the seller was asked to resend", IssueSeverity.Warning);
-    public static readonly IssueCode BackupFailed = new("OTB-5002", "Database backup to Google Drive failed", IssueSeverity.Error);
+    public static readonly IssueCode BackupFailed = new("OTB-5002", "Database backup failed", IssueSeverity.Error);
     public static readonly IssueCode DatabaseRestored = new("OTB-5003", "Database was corrupt or missing and was restored from backup", IssueSeverity.Error);
     public static readonly IssueCode DatabaseRestoreFailed = new("OTB-5004", "Database is corrupt and no usable backup could be restored", IssueSeverity.Error);
 }

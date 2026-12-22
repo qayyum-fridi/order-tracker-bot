@@ -116,9 +116,15 @@ internal sealed class TranslatingSender : IWhatsAppSender
         await _inner.SendButtonsMessageAsync(toPhoneNumber, bodyText, buttonLabels, cancellationToken);
     }
 
-    /// <summary>A tapped (translated) button arrives as its label; map it back to the original label the engine matches on.</summary>
+    /// <summary>
+    /// A tapped (translated) button arrives as its label; map it back to the original label the engine matches on. The hand-written labels
+    /// (Templates "button.*") are known without the memory of what was sent, so their taps still work after a restart.
+    /// </summary>
     public string RestoreButtonLabel(string message) =>
-        Seller is not null && ButtonLabelOrigins.TryGetValue(OriginKey(Seller.WhatsAppPhoneNumber, message.Trim()), out var original) ? original : message;
+        Seller is null ? message
+        : ButtonLabelOrigins.TryGetValue(OriginKey(Seller.WhatsAppPhoneNumber, message.Trim()), out var original) ? original
+        : TargetFor(Seller.WhatsAppPhoneNumber) is { } language && MessageTranslations.TryRestoreButton(message.Trim(), language, out var known) ? known
+        : message;
 
     private static string OriginKey(string phone, string label) => $"{phone}\u0001{label}";
 
@@ -169,13 +175,18 @@ internal sealed class TranslatingSender : IWhatsAppSender
             // Translation is a nicety: never lose the message because of it.
         }
 
-        if (translated is null || translated.Count != pending.Count) return result;
+        if (translated is not null && translated.Count != pending.Count) translated = null;
 
         if (Cache.Count > MaxCachedTranslations) Cache.Clear();
         for (var k = 0; k < pending.Count; k++)
         {
             var original = texts[pending[k]];
-            if (!SameNumbers(original, translated[k])) continue;
+            if (translated is null || !SameNumbers(original, translated[k]))
+            {
+                // No usable AI translation: the parts that are templates still go out in the seller's language, the rest as written.
+                result[pending[k]] = MessageTranslations.TranslateKnownParts(original, language, out _);
+                continue;
+            }
             result[pending[k]] = translated[k];
             Cache[CacheKey(language, original)] = translated[k];
         }

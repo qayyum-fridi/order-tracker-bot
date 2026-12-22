@@ -264,7 +264,7 @@ public sealed partial class ConversationEngine
             if (entry is null || qty <= 0) return false;
             var own = CommandParser.NormalizeUnit(entry.Product.UnitType ?? "") ?? (entry.Product.UnitType ?? "piece").Trim().ToLowerInvariant();
             if (own == "" ) own = "piece";
-            if (own != unit)
+            if (own != unit && !IsPackOfOne(entry.Product, own, unit))
             {
                 await ReplyAsync(seller, MessageTemplates.Get("order-flow.unitmismatch", entry.Product.Name, own, unit), ct);
                 return true;

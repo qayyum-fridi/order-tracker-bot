@@ -59,6 +59,12 @@ public partial class ConversationEngine
 
             if (edit.Op == "discount")
             {
+                // Off: said now, not after the seller has answered YES.
+                if (!_features.Discounts)
+                {
+                    await ReplyAsync(seller, MessageTemplates.Get("feature.inactive"), ct);
+                    return;
+                }
                 // price = rupees off, quantity = percent off; the figure must be one the seller said.
                 var percent = edit.Price is null && edit.Quantity is not null;
                 var off = edit.Price ?? edit.Quantity;

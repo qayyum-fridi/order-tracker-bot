@@ -21,7 +21,7 @@ public sealed class ImageQuotaOptions
     public int Basic { get; set; } = 30;
     public int Pro { get; set; } = 80;
     /// <summary>Sellers who are not billed (the free tier, or billing off).</summary>
-    public int Free { get; set; } = 30;
+    public int Free { get; set; } = 300;
 }
 
 // Monthly picture quota. Checked in the same place as the hourly cap, before the picture is downloaded, so a refused picture costs nothing.
@@ -115,11 +115,27 @@ public partial class ConversationEngine
         await WarnImageQuotaAsync(seller, ct);
     }
 
+    /// <summary>Gives the extra units of the current picture back: the price-list or register read gave no answer.</summary>
+    private void RefundHeavyRead(Seller seller)
+    {
+        if (_imageQuota is null || _quotaMediaId is null || _quotaCtx?.ChargedImageIds?.Remove(_quotaMediaId + HeavySuffix) != true) return;
+        seller.ImagesUsed = Math.Max(0, seller.ImagesUsed - (ImageQuotaOptions.HeavyReadUnits - 1));
+    }
+
+    /// <summary>The AI gave no answer for the current picture: nothing it cost stays charged.</summary>
+    private void RefundUnreadPicture(Seller seller)
+    {
+        RefundHeavyRead(seller);
+        if (_quotaMediaId is not null && _quotaCtx is not null) RefundImageQuota(seller, _quotaCtx, _quotaMediaId);
+    }
+
     /// <summary>The price-list / menu read on the stronger model: the extra units are taken first, then the read runs.</summary>
     private async Task<Ai.AiPictureReading?> ReadPriceListAsync(Seller seller, Ai.AiImageInput image, CancellationToken ct)
     {
         await ChargeHeavyReadAsync(seller, ct);
-        return await _ai.ReadPictureAsync(PictureLabels.Products, image, ct);
+        var reading = await _ai.ReadPictureAsync(PictureLabels.Products, image, ct);
+        if (reading is null) RefundHeavyRead(seller);
+        return reading;
     }
 
     /// <summary>Sent once a month, when 80% of the quota is used. Sent on its own so it never replaces the answer to the picture.</summary>
@@ -130,7 +146,7 @@ public partial class ConversationEngine
         if (limit <= 0 || seller.ImageQuotaWarnedAt is not null || seller.ImagesUsed * 100 < limit * ImageQuotaOptions.WarnPercent) return;
         seller.ImageQuotaWarnedAt = _clock.GetUtcNow().UtcDateTime;
         await _sender.SendTextMessageAsync(seller.WhatsAppPhoneNumber,
-            MessageTemplates.Get("usage.005", limit, Math.Min(seller.ImagesUsed, limit), Math.Max(0, limit - seller.ImagesUsed)), ct);
+            MessageTemplates.Get(CanUpgradeQuota(seller) ? "usage.005" : "usage.014", limit, Math.Min(seller.ImagesUsed, limit), Math.Max(0, limit - seller.ImagesUsed)), ct);
     }
 
     private string ImageQuotaReachedText(Seller seller, int limit)
@@ -138,7 +154,7 @@ public partial class ConversationEngine
         var nextMonth = SellerClock.ToLocal(null, SellerClock.CurrentMonthRangeUtc(null, _clock.GetUtcNow().UtcDateTime).EndUtc)
             .ToString("d MMMM", System.Globalization.CultureInfo.InvariantCulture);
         // A seller who can still upgrade is told how; Pro and unbilled sellers are pointed to support.
-        return BillingApplies(seller) && seller.Plan != SubscriptionPlan.Pro
+        return CanUpgradeQuota(seller)
             ? MessageTemplates.Get("usage.006", limit, $"{_billing.ProPrice:0}", nextMonth)
             : MessageTemplates.Get("usage.007", limit, nextMonth);
     }

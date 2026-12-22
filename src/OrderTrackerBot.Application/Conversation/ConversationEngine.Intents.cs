@@ -53,9 +53,9 @@ public partial class ConversationEngine
         // The router is an AI reading of the text: the monthly AI quota is charged first. Used up, no model call is made and the message is not routed.
         if (seller is not null && !await ChargeAiTextAsync(seller, ct)) return null;
         // With the flag on and a seller known, the router also gets the seller's context (what kind of shop, its products, what the bot was doing, the last messages).
-        var route = await Trace.AiAsync(async () => seller is not null && _features.RouterContext
+        var route = await MeteredReadAsync(seller, () => Trace.AiAsync(async () => seller is not null && _features.RouterContext
             ? await _ai.RouteIntentWithContextAsync(message, IntentCatalog.All, await BuildRouteContextAsync(seller, message, ct), ct)
-            : await _ai.RouteIntentAsync(message, IntentCatalog.All, ct));
+            : await _ai.RouteIntentAsync(message, IntentCatalog.All, ct)), r => r is not null);
         // A guess the router is not sure of (between the two bars) is offered to the seller as a Yes / No tap instead of run.
         if (!isHowTo && route is not null && route.Confidence >= MinGuessConfidence && route.Confidence < MinRouteConfidence
             && IntentCatalog.Find(route.Intent) is { } guessed && guessed.Id != IntentCatalog.HowToId

@@ -86,7 +86,7 @@ public sealed class SqliteBackupManager
         }
 
         await PruneAsync(cancellationToken);
-        _logger.LogInformation("Database backup uploaded: {Name}", name);
+        _logger.LogInformation("Database backup saved: {Name}", name);
         return name;
     }
 

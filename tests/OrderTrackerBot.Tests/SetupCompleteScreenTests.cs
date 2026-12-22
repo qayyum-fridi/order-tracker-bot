@@ -36,7 +36,7 @@ public class SetupCompleteScreenTests : IDisposable
         {
             using var db = _dbFactory.CreateContext();
             var engine = new ConversationEngine(db, Mock.Of<IAiOrderAssistant>(), _sender.Object, Mock.Of<IFounderAlertNotifier>(),
-                new BillingOptions(), features: new FeatureOptions { IndustryQuestion = industryQuestion, OldDataImport = false });
+                new BillingOptions(), features: new FeatureOptions { IndustryQuestion = industryQuestion, OldDataImport = false, Payments = true });
             await engine.HandleIncomingMessageAsync(Phone, message, default);
         }
     }

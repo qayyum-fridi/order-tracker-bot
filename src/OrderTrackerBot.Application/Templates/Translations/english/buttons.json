@@ -1,0 +1,17 @@
+{
+  "button.daily": "📋 Daily",
+  "button.daily.plain": "Daily",
+  "button.owed": "Money owed to me",
+  "button.cart.onemore": "➕ 1 more",
+  "button.cart.another": "🛍️ Add a product",
+  "button.cart.done": "✅ Make the order",
+  "button.order.repeat": "🔁 Last order",
+  "button.products.more": "🔍 More products",
+  "button.customer.new": "➕ New customer",
+  "button.customer.pick": "Choose a customer",
+  "button.product.pick": "Choose a product",
+  "button.orders.today": "📦 Today's orders",
+  "button.delivery": "🚚 Delivery {0}",
+  "button.delivery.free": "🆓 Free delivery",
+  "button.discount.ten": "🏷️ Discount 10%"
+}

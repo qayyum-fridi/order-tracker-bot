@@ -7,8 +7,8 @@ namespace OrderTrackerBot.Api;
 public static class BackupStartup
 {
     /// <summary>
-    /// Runs before the database is opened. If the Sqlite file is corrupt or missing, the newest healthy Drive backup replaces it
-    /// and the founder is alerted. A healthy file never touches Drive, so a Drive outage cannot stop the bot from starting.
+    /// Runs before the database is opened. If the Sqlite file is corrupt or missing, the newest healthy backup replaces it
+    /// and the founder is alerted. A healthy file never touches the backups, so a Drive outage cannot stop the bot from starting.
     /// When a damaged or missing file cannot be restored, startup stops: going on would create an empty database, and its
     /// backups would in time push the good ones out.
     /// </summary>
@@ -17,7 +17,7 @@ public static class BackupStartup
         var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("BackupStartup");
         var options = app.Configuration.GetSection(BackupOptions.SectionName).Get<BackupOptions>() ?? new BackupOptions();
         if (options.Enabled && !options.IsConfigured)
-            logger.LogWarning("Backup:Enabled is true but Backup:FolderId/ClientId/ClientSecret/RefreshToken are not all set; backups and auto-restore are OFF.");
+            logger.LogWarning("Backup:FolderId/ClientId/ClientSecret/RefreshToken are not all set: backups are kept on this machine only, so a lost disk or volume loses them too.");
 
         var manager = app.Services.GetService<SqliteBackupManager>();
         if (manager is null) return;
@@ -34,7 +34,7 @@ public static class BackupStartup
                         $"Restored from {outcome.BackupName}. Damaged file kept as {outcome.CorruptCopy ?? "(none, file was missing)"}. Data after that backup is lost.");
                     break;
                 case RestoreResult.NoUsableBackup:
-                    var problem = $"{path} is corrupt/missing and no Drive backup passed its integrity check.";
+                    var problem = $"{path} is corrupt/missing and no backup passed its integrity check.";
                     await reporter.ReportAsync(IssueCodes.DatabaseRestoreFailed, null, problem);
                     throw await StopAsync(app, problem);
             }
@@ -42,7 +42,7 @@ public static class BackupStartup
         catch (Exception ex) when (ex is not RestoreFailedException)
         {
             logger.LogError(ex, "Database restore check failed");
-            const string problem = "Could not check/restore the database from Drive.";
+            const string problem = "Could not check/restore the database from the backups.";
             await reporter.ReportAsync(IssueCodes.DatabaseRestoreFailed, null, problem, ex);
             throw await StopAsync(app, problem, ex);
         }

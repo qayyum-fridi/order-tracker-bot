@@ -1,4 +1,5 @@
 ﻿using OrderTrackerBot.Application.Safety;
+using OrderTrackerBot.Application.Time;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using OrderTrackerBot.Application.Agent;
@@ -114,9 +115,11 @@ public partial class ConversationEngine
         var catalog = await LoadCatalogAsync(seller, ct);
         var context = await BuildTurnContextAsync(seller, ctx, catalog, message, fromVoice, null, ct);
 
-        var action = fromVoice
-            ? await VoiceStageAsync("TurnInterpretMs", VoiceRetryStageBudget, t => Trace.AiAsync(() => _turnInterpreter.UnderstandAsync(context, message, image, t)), ct)
-            : await Trace.AiAsync(() => _turnInterpreter.UnderstandAsync(context, message, image, ct));
+        Task<TurnAction?> Understand() => fromVoice
+            ? VoiceStageAsync("TurnInterpretMs", VoiceRetryStageBudget, t => Trace.AiAsync(() => _turnInterpreter.UnderstandAsync(context, message, image, t)), ct)
+            : Trace.AiAsync(() => _turnInterpreter.UnderstandAsync(context, message, image, ct));
+        // A picture has its own quota (ConversationEngine.ImageQuota.cs) and takes no text unit.
+        var action = image is null ? await MeteredReadAsync(seller, Understand, a => a is not null) : await Understand();
         // Metadata only: the message holds customer names and phone numbers, so its text is never logged.
         _logger?.LogInformation("ModelFirst {Mode}: action={Action} actions={Count} length={Length} all={All}", _features.ModelFirst, action?.Action ?? "none",
             action is null ? 0 : 1 + action.Also.Count, message.Length, action is null ? "" : string.Join(",", new[] { action.Action }.Concat(action.Also.Select(a => a.Action))));
@@ -692,11 +695,34 @@ public partial class ConversationEngine
     private async Task<bool> ReplyQuantityUnmatchedAsync(Seller seller, TurnAction action, string message, List<CatalogEntry> catalog, CancellationToken ct)
     {
         var items = action.Orders.SelectMany(o => o.Items).ToList();
+        // "2.5kg": the model can only return a whole number, so the fraction would be rounded without a word.
+        if (UnkeptFraction(message, items, catalog) is { } fraction)
+        {
+            await ReplyAsync(seller, MessageTemplates.Get("model-qty.fraction", fraction), ct);
+            return true;
+        }
         var prices = items.Where(i => i.StatedUnitPrice is not null).Select(i => i.StatedUnitPrice!.Value).ToList();
         if (ProductQuantityParser.UnmatchedQuantity(message, items.Select(i => i.Quantity), prices, ListingNumbers(catalog, message)) is not { } said) return false;
         var drafted = string.Join(", ", items.Select(i => i.Quantity).Distinct());
         await ReplyAsync(seller, MessageTemplates.Get("model-qty.001", said.ToString(), drafted), ct);
         return true;
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex TypedFraction = new(@"(?<![\d.,/])(?<n>\d{1,3}\.\d{1,2})(?![\d]|[.,/]\d)\s*(?:kg|kilo|gm?|gram|l|ltr|lit(?:er|re)|dozen|darjan|meter|gaz)?\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    /// <summary>A typed fraction that is neither a pack size in the catalog ("Pepsi 1.5L") nor a price of the order; null when there is none.</summary>
+    private static string? UnkeptFraction(string message, IReadOnlyList<AiOrderItemDraft> items, IReadOnlyList<CatalogEntry> catalog)
+    {
+        foreach (System.Text.RegularExpressions.Match m in TypedFraction.Matches(message))
+        {
+            var typed = m.Groups["n"].Value;
+            var value = decimal.Parse(typed, System.Globalization.CultureInfo.InvariantCulture);
+            if (value == decimal.Truncate(value) || items.Any(i => i.StatedUnitPrice == value)) continue;
+            if (catalog.Any(e => e.Product.UnitQty == value || e.Product.Name.Contains(typed, StringComparison.Ordinal) || e.Product.Size?.Contains(typed, StringComparison.Ordinal) == true)) continue;
+            return m.Value.Trim();
+        }
+        return null;
     }
 
     /// <summary>
@@ -729,6 +755,32 @@ public partial class ConversationEngine
             _ => MessageTemplates.Get("model-first.unclear", profile.MainLine, profile.OrderExample),
         };
         await ReplyAsync(seller, reply, ct);
+    }
+
+    /// <summary>"chini ka rate kya hai", "black kurti S mein kitne piece bache": that product's price and stock, or its variants; else a catalog search.</summary>
+    private async Task ShowOneProductAsync(Seller seller, SessionContextData ctx, string name, CancellationToken ct)
+    {
+        var (product, variants) = await FindProductMatchAsync(seller, name, ct);
+        if (product is not null) variants = [product];
+        if (variants.Count == 0) { await HandleCatalogAsync(seller, ctx, "q:" + name, ct); return; }
+        await ReplyAsync(seller, MessageTemplates.Get("product-one.001", string.Join("\n", variants.Select(p =>
+            $"• {Formatters.Isolate(Formatters.ProductLabel(p))} - {Formatters.Money(p.Price)}" + (p.StockQty is { } q ? $" (stock {q})" : "")))), ct);
+    }
+
+    private const int CustomerOrdersShown = 10;
+
+    /// <summary>"pichle haftay Zara ne kya mangwaya tha": that buyer's latest orders of the period, never everyone's.</summary>
+    private async Task ShowCustomerOrdersAsync(Seller seller, SessionContextData ctx, Customer customer, string? period, CancellationToken ct)
+    {
+        var (start, end) = ReportRange(seller, period);
+        var orders = await _db.Orders.AsNoTracking().Include(o => o.Customer).Include(o => o.Items)
+            .Where(o => o.SellerId == seller.Id && o.CustomerId == customer.Id && o.CreatedAt >= start && o.CreatedAt < end)
+            .OrderByDescending(o => o.CreatedAt).Take(CustomerOrdersShown).ToListAsync(ct);
+        var label = PeriodLabel(seller, period);
+        if (orders.Count == 0) { await ReplyAsync(seller, MessageTemplates.Get("model-orders.customer.none", customer.Name, label), ct); return; }
+        ctx.LastListOrderIds = orders.Select(o => o.Id).ToList();
+        await ReplyAsync(seller, MessageTemplates.Get("model-orders.customer", customer.Name, label,
+            string.Join("\n", orders.Select((o, i) => Formatters.OrderLine(i + 1, o, seller.TimeZoneId ?? SellerClock.DefaultTimeZoneId)))), ct);
     }
 
     /// <summary>The saved customer the model's name points at: an exact name, or the only customer whose name contains it. Null when none or several match.</summary>
@@ -900,6 +952,10 @@ public partial class ConversationEngine
                 await HandleModelStockAsync(seller, session, ctx, action.Products[0], saidNumbers, confirmed, ct);
                 return true;
 
+            case TurnAction.ShowCatalog when action.Products.Count > 0 && !string.IsNullOrWhiteSpace(action.Products[0].Name):
+                await ShowOneProductAsync(seller, ctx, action.Products[0].Name.Trim(), ct);
+                return true;
+
             case TurnAction.ShowCatalog:
                 await HandleCatalogAsync(seller, ctx, null, ct);
                 return true;
@@ -910,6 +966,10 @@ public partial class ConversationEngine
 
             case TurnAction.ShowOrders when !action.PendingOnly && action.Period is null && await ModelCustomerAsync(seller, action.CustomerName, ct) is { } orderCustomer:
                 await HandleCustomerOrderLookupAsync(seller, new ParsedCommand { Kind = CommandKind.CustomerOrderLookup, Text = orderCustomer.Name }, ct);
+                return true;
+
+            case TurnAction.ShowOrders when !action.PendingOnly && await ModelCustomerAsync(seller, action.CustomerName, ct) is { } periodCustomer:
+                await ShowCustomerOrdersAsync(seller, ctx, periodCustomer, ModelFirstPeriod(action.Period), ct);
                 return true;
 
             case TurnAction.ShowOrders when action.PendingOnly:
@@ -1099,6 +1159,10 @@ public partial class ConversationEngine
                         Formatters.Money(Math.Max(0, owed - payAmount.Value))), ct);
                 return true;
 
+            case TurnAction.CodPending when action.Value == TurnAction.OwedByCustomers:
+                await InsightCustomerBalanceAsync(seller, "", ct);
+                return true;
+
             case TurnAction.CodPending:
                 // What each courier still owes for delivered COD parcels (ConversationEngine.Payouts.cs).
                 await HandlePayoutAsync(seller, new ParsedCommand { Kind = CommandKind.Payout, Text = "pending" }, ct);
@@ -1219,6 +1283,8 @@ public partial class ConversationEngine
         var wanted = said.Name.Trim();
         var products = await _db.Products.Where(p => p.SellerId == seller.Id && p.IsActive).ToListAsync(ct);
         var matches = products.Where(p => string.Equals(p.Name, wanted, StringComparison.OrdinalIgnoreCase)).ToList();
+        // The catalog label the model was shown ("Kurti (Black, S)"), or the pack as the seller writes it ("Atta 10kg").
+        if (matches.Count != 1 && (await FindProductMatchAsync(seller, wanted, ct)).Product is { } labelled) matches = [labelled];
         if (matches.Count == 0) matches = products.Where(p => p.Name.Contains(wanted, StringComparison.OrdinalIgnoreCase)).ToList();
         if (matches.Count != 1)
         {
@@ -1434,7 +1500,19 @@ public partial class ConversationEngine
         }
         ctx.ConfirmationId = decision.ConfirmationId;
         SetState(session, ConversationState.AwaitingModelStatusConfirmation);
-        await AskYesNoAsync(seller, question, ct);
+        await AskYesNoAsync(seller, question + (status == "returned" ? await WholeOrderReturnNoteAsync(seller, orderId, ct) : ""), ct);
+    }
+
+    /// <summary>"1 suit wapas kar diya" of a 2-piece order: a returned order is the whole order, so the question says so and names the way for some pieces.</summary>
+    private async Task<string> WholeOrderReturnNoteAsync(Seller seller, int orderId, CancellationToken ct)
+    {
+        var order = await _db.Orders.AsNoTracking().Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == orderId && o.SellerId == seller.Id, ct);
+        var pieces = order?.Items.Sum(i => i.Quantity) ?? 0;
+        if (order is null || pieces < 2) return "";
+        // Money came in: the counter return takes the refund off the sale and the cash. Nothing paid yet: the order itself gets smaller.
+        return order.PaymentStatus == PaymentStatus.Paid
+            ? MessageTemplates.Get("model-status.whole.paid", pieces, order.Items.OrderBy(i => i.Id).First().ProductNameSnapshot)
+            : MessageTemplates.Get("model-status.whole.unpaid", pieces, orderId);
     }
 
     /// <summary>The seller's answer to a status change the model picked: only YES runs it; anything else leaves the order as it was.</summary>
@@ -1591,15 +1669,16 @@ public partial class ConversationEngine
     }
 
     /// <summary>The model's period name mapped to the phrase the report code reads; null = today.</summary>
-    private static string? ModelFirstPeriod(string? period) => period switch
+    /// <summary>The interpreter's period as a <see cref="ReportPeriods"/> key: an unknown key would silently show today.</summary>
+    internal static string? ModelFirstPeriod(string? period) => period switch
     {
         "yesterday" => "yesterday",
         "last_month" => "lastmonth",
-        "this_week" => "this week",
-        "last_week" => "last week",
-        "this_month" => "this month",
-        "last_7_days" => "7 days",
-        "last_30_days" => "30 days",
+        "this_week" => "thisweek",
+        "last_week" => "lastweek",
+        "this_month" => "thismonth",
+        "last_7_days" => "7d",
+        "last_30_days" => "30d",
         _ => null,
     };
 }

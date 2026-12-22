@@ -37,6 +37,7 @@ public class WebhookAdversarialTests : IDisposable
     private readonly TestDbContextFactory _dbFactory = new();
     private readonly ServiceProvider _services;
     private readonly WebhookInbox _inbox;
+    private readonly Mock<IIssueReporter> _issues = new();
 
     public WebhookAdversarialTests()
     {
@@ -56,7 +57,7 @@ public class WebhookAdversarialTests : IDisposable
     {
         var controller = new WhatsAppWebhookController(
             Options.Create(new WhatsAppOptions { AppSecret = secret, VerifyToken = VerifyToken }),
-            NullLogger<WhatsAppWebhookController>.Instance, _inbox, Environment(development));
+            NullLogger<WhatsAppWebhookController>.Instance, _inbox, Environment(development), _issues.Object);
         controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
         return controller;
     }
@@ -87,6 +88,53 @@ public class WebhookAdversarialTests : IDisposable
     {
         using var db = _dbFactory.CreateContext();
         return await db.PendingWebhookMessages.OrderBy(m => m.CreatedAt).Select(m => m.MessageId).ToListAsync();
+    }
+
+    private static byte[] StatusPayload(params string[] statuses) =>
+        Encoding.UTF8.GetBytes("{\"entry\":[{\"changes\":[{\"value\":{\"statuses\":[" + string.Join(",", statuses) + "]}}]}]}");
+
+    [Fact]
+    public async Task A_failed_delivery_status_is_reported_with_metas_reason_and_queues_nothing()
+    {
+        var body = StatusPayload("""{"id":"wamid.out1","status":"failed","timestamp":"1766400000","recipient_id":"923001234567","errors":[{"code":131047,"title":"Re-engagement message","message":"Re-engagement message","error_data":{"details":"More than 24 hours have passed"}}]}""");
+
+        Assert.IsType<OkResult>(await PostAsync(WhatsApp(), body, Sign(Secret, body)));
+
+        _issues.Verify(i => i.ReportAsync(IssueCodes.WhatsAppDeliveryFailed, Phone,
+            It.Is<string>(d => d.Contains("131047 Re-engagement message") && d.Contains("More than 24 hours") && d.Contains("wamid.out1")),
+            null, It.IsAny<CancellationToken>()), Times.Once);
+        Assert.Empty(await PendingIdsAsync());
+    }
+
+    [Fact]
+    public async Task Sent_delivered_and_read_statuses_are_not_reported()
+    {
+        var body = StatusPayload("""{"id":"a","status":"sent","recipient_id":"1"}""", """{"id":"a","status":"delivered","recipient_id":"1"}""", """{"id":"a","status":"read","recipient_id":"1"}""");
+
+        Assert.IsType<OkResult>(await PostAsync(WhatsApp(), body, Sign(Secret, body)));
+
+        _issues.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Failed_statuses_are_grouped_per_recipient_and_a_missing_reason_is_not_an_error()
+    {
+        var body = StatusPayload("""{"id":"m1","status":"failed","recipient_id":"111"}""", """{"id":"m2","status":"failed","recipient_id":"111"}""", """{"id":"m3","status":"failed","recipient_id":"222"}""");
+
+        Assert.IsType<OkResult>(await PostAsync(WhatsApp(), body, Sign(Secret, body)));
+
+        _issues.Verify(i => i.ReportAsync(IssueCodes.WhatsAppDeliveryFailed, "111", It.Is<string>(d => d.Contains("m1") && d.Contains("m2")), null, It.IsAny<CancellationToken>()), Times.Once);
+        _issues.Verify(i => i.ReportAsync(IssueCodes.WhatsAppDeliveryFailed, "222", It.Is<string>(d => d.Contains("no reason given")), null, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task An_unsigned_failed_status_is_never_reported()
+    {
+        var body = StatusPayload("""{"id":"m1","status":"failed","recipient_id":"111"}""");
+
+        Assert.IsType<UnauthorizedResult>(await PostAsync(WhatsApp(), body, null));
+
+        _issues.VerifyNoOtherCalls();
     }
 
     [Fact]
@@ -165,7 +213,7 @@ public class WebhookAdversarialTests : IDisposable
     {
         var controller = new WhatsAppWebhookController(
             Options.Create(new WhatsAppOptions { AppSecret = Secret, VerifyToken = "" }),
-            NullLogger<WhatsAppWebhookController>.Instance, _inbox, Environment(development: false));
+            NullLogger<WhatsAppWebhookController>.Instance, _inbox, Environment(development: false), _issues.Object);
         var result = controller.Verify("subscribe", "", "12345");
         Assert.IsNotType<ContentResult>(result);
     }

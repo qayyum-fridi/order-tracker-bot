@@ -103,6 +103,9 @@ public partial class ConversationEngine
         var byLabel = products.Where(p => string.Equals(Formatters.ProductLabel(p), cmd.Text, StringComparison.OrdinalIgnoreCase)).ToList();
         var matches = byLabel.Count == 1 ? byLabel : products.Where(p => string.Equals(p.Name, cmd.Text, StringComparison.OrdinalIgnoreCase)
                                           || string.Equals(Formatters.ProductLabel(p), cmd.Text, StringComparison.OrdinalIgnoreCase)).ToList();
+        // "Atta 10kg" / "Pepsi 1.5L" as sellers type them are the listings shown as "Atta (10 kg)" / "Pepsi (1.5 L)".
+        if (matches.Count == 0 && ProductVariants.MatchKey(cmd.Text) is { Length: > 0 } typedKey)
+            matches = products.Where(p => ProductVariants.MatchKey(Formatters.ProductLabel(p)) == typedKey).ToList();
         // "Polo Shirt white" names one variant; the bare name lists them all below.
         if (matches.Count == 0 && ProductVariants.Find(products, cmd.Text) is { } variant) matches = new List<Product> { variant };
         if (matches.Count == 0)

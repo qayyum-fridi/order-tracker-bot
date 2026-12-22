@@ -12,8 +12,9 @@ namespace OrderTrackerBot.Application.Conversation;
 // phone/address/name, delivery and payment method — until "done". The first change logs a snapshot so "undo" restores it all.
 public partial class ConversationEngine
 {
-    private static readonly string OrderEditHelp =
-        MessageTemplates.Get("order-edit.017");
+    private string OrderEditHelp => OrderEditHelpText(_features.Discounts);
+
+    private static string OrderEditHelpText(bool discounts) => MessageTemplates.Get(discounts ? "order-edit.017" : "order-edit.017.nodiscount");
 
     private const int MaxEditQuantity = 1000;
 
@@ -381,6 +382,8 @@ public partial class ConversationEngine
             case "discount":
             {
                 var value = change.Amount!.Value;
+                // Features:Discounts off: none is given, but one saved earlier can still be taken off ("discount 0").
+                if (!_features.Discounts && value > 0) return (false, MessageTemplates.Get("feature.inactive"));
                 var subtotal = order.Items.Sum(i => i.UnitPrice * i.Quantity);
                 var percent = change.Text == "%";
                 if (percent ? value > 100 : value > subtotal)

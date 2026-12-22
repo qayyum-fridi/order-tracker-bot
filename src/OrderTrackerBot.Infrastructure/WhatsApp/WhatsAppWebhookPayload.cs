@@ -5,7 +5,7 @@ using OrderTrackerBot.Application.Abstractions;
 
 namespace OrderTrackerBot.Infrastructure.WhatsApp;
 
-// Minimal shape of Meta's Cloud API webhook payload — only what the bot needs (inbound text messages).
+// Minimal shape of Meta's Cloud API webhook payload — only what the bot needs (inbound messages and failed deliveries).
 public class WhatsAppWebhookPayload
 {
     [JsonPropertyName("entry")] public List<Entry> Entries { get; set; } = new();
@@ -23,6 +23,29 @@ public class WhatsAppWebhookPayload
     public class ChangeValue
     {
         [JsonPropertyName("messages")] public List<InboundMessage>? Messages { get; set; }
+        [JsonPropertyName("statuses")] public List<DeliveryStatus>? Statuses { get; set; }
+    }
+
+    /// <summary>What happened to a message the bot sent: "sent", "delivered", "read" or "failed" (then with <see cref="Errors"/>).</summary>
+    public class DeliveryStatus
+    {
+        [JsonPropertyName("id")] public string? Id { get; set; }
+        [JsonPropertyName("status")] public string? Status { get; set; }
+        [JsonPropertyName("recipient_id")] public string? RecipientId { get; set; }
+        [JsonPropertyName("errors")] public List<DeliveryError>? Errors { get; set; }
+    }
+
+    public class DeliveryError
+    {
+        [JsonPropertyName("code")] public int? Code { get; set; }
+        [JsonPropertyName("title")] public string? Title { get; set; }
+        [JsonPropertyName("message")] public string? Message { get; set; }
+        [JsonPropertyName("error_data")] public DeliveryErrorData? Data { get; set; }
+    }
+
+    public class DeliveryErrorData
+    {
+        [JsonPropertyName("details")] public string? Details { get; set; }
     }
 
     public class InboundMessage
@@ -83,6 +106,21 @@ public class WhatsAppWebhookPayload
     public class InboundText
     {
         [JsonPropertyName("body")] public string? Body { get; set; }
+    }
+
+    /// <summary>Messages Meta accepted but could not deliver, with its reason ("131047 Re-engagement message: ...").</summary>
+    public IEnumerable<(string? Recipient, string? MessageId, string Reason)> ExtractFailedDeliveries()
+    {
+        foreach (var entry in Entries)
+        foreach (var change in entry.Changes)
+        foreach (var status in change.Value?.Statuses ?? Enumerable.Empty<DeliveryStatus>())
+        {
+            if (!string.Equals(status.Status, "failed", StringComparison.OrdinalIgnoreCase)) continue;
+            var reasons = (status.Errors ?? new()).Select(e =>
+                string.Join(": ", new[] { $"{e.Code} {e.Title ?? e.Message}".Trim(), e.Data?.Details }.Where(p => !string.IsNullOrWhiteSpace(p))));
+            var reason = string.Join("; ", reasons.Where(r => r.Length > 0));
+            yield return (status.RecipientId, status.Id, reason.Length > 0 ? reason : "no reason given");
+        }
     }
 
     /// <summary>Every (from, text) pair for a "text" message found in this payload.</summary>

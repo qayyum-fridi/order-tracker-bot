@@ -2,7 +2,7 @@ namespace OrderTrackerBot.Infrastructure.Backup;
 
 public sealed record BackupFile(string Id, string Name, DateTime CreatedUtc);
 
-/// <summary>Where backup files live (Google Drive in production, a folder in tests).</summary>
+/// <summary>Where backup files live (Google Drive, or a local folder while Drive is not set up).</summary>
 public interface IBackupStorage
 {
     Task UploadAsync(string name, Stream content, CancellationToken cancellationToken);

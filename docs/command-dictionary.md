@@ -22,7 +22,7 @@ Capital words in `[ ]` are values you fill in. Case does not matter. Roman Urdu,
 | Task | Write | Also works |
 |---|---|---|
 | New order | `new order` · `naya order banao` · forward the customer's message, send a 🎤 voice note or a 📷 screenshot | `Ayesha, 2 suit, 03001234567` |
-| Orders of a day / period | `orders today` | `show orders` · `today orders` · `orders yesterday` · `orders tomorrow` · `orders this week` · `orders last week` · `orders last month` · `orders 30 days` · `aaj ke orders` |
+| Orders of a day / period | `orders today` | `orders` · `show orders` · `today orders` · `orders yesterday` · `orders tomorrow` · `orders this week` · `orders last week` · `orders last month` · `orders 30 days` · `aaj ke orders` |
 | Customers / products by period | `customers this week` · `products this week` | `customers last month` · `products 7 days` · `products yesterday` |
 | Expenses / wages / losses by period | `expenses this week` · `wages last month` · `losses yesterday` | `expenses` · `wages` · `losses 7 days` |
 | How to enter data (formats) | `data help` | `how to add` · `kaise dalein` |

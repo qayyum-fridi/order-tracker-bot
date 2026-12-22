@@ -46,14 +46,16 @@ public static class DependencyInjection
         services.AddSingleton(configuration.GetSection(ImageQuotaOptions.SectionName).Get<ImageQuotaOptions>() ?? new ImageQuotaOptions());
         services.AddSingleton(configuration.GetSection(AiQuotaOptions.SectionName).Get<AiQuotaOptions>() ?? new AiQuotaOptions());
 
-        // Google Drive backups: Sqlite only, and only when switched on with complete credentials (see README "Backups").
+        // Backups: Sqlite only. To Google Drive with complete credentials, otherwise to a local folder (see README "Backups").
         services.Configure<BackupOptions>(configuration.GetSection(BackupOptions.SectionName));
         var backup = configuration.GetSection(BackupOptions.SectionName).Get<BackupOptions>() ?? new BackupOptions();
         if (backup.IsConfigured)
             services.AddHttpClient<GoogleDriveBackupStorage>(c => c.Timeout = TimeSpan.FromMinutes(5));
-        if (backup.Enabled && backup.IsConfigured && provider.Equals("Sqlite", StringComparison.OrdinalIgnoreCase))
+        if (backup.Enabled && provider.Equals("Sqlite", StringComparison.OrdinalIgnoreCase))
         {
-            services.AddTransient<IBackupStorage>(sp => sp.GetRequiredService<GoogleDriveBackupStorage>());
+            if (backup.IsConfigured) services.AddTransient<IBackupStorage>(sp => sp.GetRequiredService<GoogleDriveBackupStorage>());
+            else services.AddSingleton<IBackupStorage>(new LocalFolderBackupStorage(
+                LocalFolderBackupStorage.ResolveFolder(backup, SqliteBackupManager.ResolveDbPath(connectionString))));
             services.AddTransient<SqliteBackupManager>();
         }
 
@@ -84,6 +86,8 @@ public static class DependencyInjection
         // Every AI client is metered: each attempt's time, tokens and estimated cost go to the current message's trace.
         services.AddSingleton<AiSpendGuard>();
         services.AddTransient<AiUsageHandler>();
+        services.AddSingleton(p => new OpenAiKeyCheck(p.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(OpenAiKeyCheck)),
+            p.GetRequiredService<Microsoft.Extensions.Options.IOptions<OpenAiOptions>>(), TimeProvider.System));
         services.AddHttpClient<IAiOrderAssistant, OpenAiOrderAssistant>(c => c.Timeout = TimeSpan.FromSeconds(30)).ConfigurePrimaryHttpMessageHandler(KeepAliveHandler)
             .AddHttpMessageHandler<AiUsageHandler>();
         services.AddHttpClient<ITurnInterpreter, OpenAiTurnInterpreter>(c => c.Timeout = TimeSpan.FromSeconds(15)).ConfigurePrimaryHttpMessageHandler(KeepAliveHandler)

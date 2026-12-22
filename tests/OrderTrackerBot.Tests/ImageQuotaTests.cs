@@ -39,9 +39,9 @@ public class ImageQuotaTests : IDisposable
             .ReturnsAsync(() => { var bytes = new byte[4096]; bytes[0] = (byte)(++_downloads); return ((byte[] Bytes, string MimeType)?)(bytes, "image/jpeg"); });
         // The picture reader answers, so every picture counts as a paid read that ran.
         _ai.Setup(a => a.AnalyzeImageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new AiMessageAnalysis { AiUnavailable = true });
+            .ReturnsAsync(new AiMessageAnalysis { LooksLikeLedger = true, LedgerRows = 10 });
         _ai.Setup(a => a.ReadPictureAsync(It.IsAny<string>(), It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((AiPictureReading?)null);
+            .ReturnsAsync(new AiPictureReading());
     }
 
     public void Dispose() => _dbFactory.Dispose();
@@ -57,6 +57,26 @@ public class ImageQuotaTests : IDisposable
     }
 
     private static Task<Domain.Entities.Seller> SellerAsync(AppDbContext db) => db.Sellers.AsNoTracking().FirstAsync(s => s.WhatsAppPhoneNumber == Phone);
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("products")]
+    [InlineData("kharcha")]
+    [InlineData("roznamcha")]
+    public async Task A_picture_the_AI_gave_no_answer_for_costs_nothing(string? caption)
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = Engine(db, new ImageQuotaOptions { Free = 10 });
+        await OnboardAsync(engine);
+        _ai.Setup(a => a.AnalyzeImageAsync(It.IsAny<AiAnalysisContext>(), It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiMessageAnalysis { AiUnavailable = true });
+        _ai.Setup(a => a.ReadPictureAsync(It.IsAny<string>(), It.IsAny<AiImageInput>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((AiPictureReading?)null);
+
+        await engine.HandleImageMessageAsync(Phone, "img-1", caption);
+
+        Assert.Equal(0, (await SellerAsync(db)).ImagesUsed);
+    }
 
     [Fact]
     public async Task A_picture_over_the_quota_is_refused_before_the_download_and_the_paid_read()

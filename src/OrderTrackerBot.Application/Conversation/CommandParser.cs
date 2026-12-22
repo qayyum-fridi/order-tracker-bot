@@ -296,7 +296,7 @@ public static class CommandParser
     private const string LastMonth = @"(?:(?:pichle|pichhle|pichlay|پچھلے)\s+(?:mahine|mahinay|maheene|mahiny|مہینے))";
     // "kal ke orders" / "kal ke kitne orders the?" / "aaj kitne orders aaye": the period word, optional ka/ke, optional "kitne", the word orders, optional question tail.
     private const string OrdersOfPeriod = @"(?:\s+" + Of + @")?(?:\s+(?:kitne|kitnay|کتنے))?\s+" + OrdersWord + @"(?:\s+(?:the|thay|tha|hain|hai|aaye|aae|hue|تھے|تھا|ہیں|ہے|آئے|ہوئے))*\s*[?؟]?";
-    private static readonly Regex OrdersToday = new(@"^(?:orders?\s+today|today\s+orders?|show\s+orders?|today'?s\s+orders?|" + Today + OrdersOfPeriod + @")$", Opts);
+    private static readonly Regex OrdersToday = new(@"^(?:orders|orders?\s+today|today\s+orders?|show\s+orders?|today'?s\s+orders?|" + Today + OrdersOfPeriod + @")$", Opts);
     // "orders this week", "orders 7 days", "orders tomorrow", "آرڈرز پچھلے ہفتے": any period the report words understand (checked after the fixed forms).
     private static readonly Regex OrdersWithPeriod = new(@"^(?:orders?|آرڈرز?)\s+(?<p>.+?)\s*[?؟!.]*$", Opts);
     // "products last month" / "best sellers 7 days" / "trending products yesterday": best sellers in any report period.
@@ -1521,7 +1521,30 @@ public static class CommandParser
         return product with { UnitType = unit, Extras = product.Extras! with { Attributes = rest.Count == 0 ? null : rest } };
     }
 
+    // "160 per kg", "160/kg", "Rs.160 per dozen": the price of one unit, the words after it (", stock 50") kept.
+    private static readonly Regex PricePerUnit = new(
+        @"^(?<head>[^,;|\n]*?[-–=]\s*(?:rs\.?\s*)?\d[\d.]*)\s*(?:rs\.?|rupees?|rupay|rupaye)?\s*(?:per\s+|/\s*)(?<u>[a-z]+)(?![a-z\d])\.?(?<rest>.*)$", Opts);
+
+    /// <summary>
+    /// "Sugar - 160 per kg, stock 50": the same product line without the unit words, sold by one of that unit. A pack in the name wins when the
+    /// price is for that pack ("Atta 10kg - 1400 per bag"); a price per kg of a 10 kg pack is two different prices, so it is not read here.
+    /// </summary>
     private static bool ParseProductLineCore(string line, out ProductLine? product)
+    {
+        product = null;
+        var per = PricePerUnit.Match(NormalizeProductPriceText(line.Trim()));
+        if (!per.Success || NormalizeUnit(per.Groups["u"].Value) is not { } perUnit) return ParsePlainProductLine(line, out product);
+        if (!ParsePlainProductLine(per.Groups["head"].Value + per.Groups["rest"].Value, out product)) return false;
+        if (product!.UnitType == "piece") product = product with { UnitType = perUnit, UnitQty = 1 };
+        else if (product.UnitType == perUnit && product.UnitQty != 1)
+        {
+            product = null;
+            return false;
+        }
+        return true;
+    }
+
+    private static bool ParsePlainProductLine(string line, out ProductLine? product)
     {
         product = null;
         var text = NormalizeProductPriceText(line.Trim());
@@ -2127,7 +2150,9 @@ public static class CommandParser
         if ((m = StockOff.Match(message)).Success) return new ParsedCommand { Kind = CommandKind.Stock, Text = m.Groups["name"].Value.Trim(), Text2 = "off" };
         // "Frock - 1800, stock 10" ends in a stock amount but is a product line (price + details), not "Frock stock 10".
         // "Frock - 1800, stock 10" is a product line; "stock Shirt -5" / "Shirt ka stock -3" (a minus on the number) are stock changes.
-        if ((m = StockSet.Match(message)).Success && (StartsWithStock.IsMatch(message) || m.Groups["sign"].Value == "-" || !TryParseProductLine(message, out _)))
+        if ((m = StockSet.Match(message)).Success && (StartsWithStock.IsMatch(message) || m.Groups["sign"].Value == "-" || !TryParseProductLine(message, out _))
+            // "Sugar - 160 per xyz, stock 50" is a product line that could not be read, never a product called "Sugar - 160 per xyz,".
+            && !m.Groups["name"].Value.TrimEnd().EndsWith(','))
             return new ParsedCommand
             {
                 Kind = CommandKind.Stock, Text = m.Groups["name"].Value.Trim(), Text2 = m.Groups["sign"].Success ? "add" : "set",

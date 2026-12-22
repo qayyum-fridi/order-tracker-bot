@@ -104,7 +104,7 @@ public partial class ConversationEngine
         var open = session.State != ConversationState.Idle || HasUnsavedWork(session.State, ctx);
         var titles = open ? new[] { "Undo", "Cancel", "Menu" } : new[] { "Undo", "Menu" };
         await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber,
-            MessageTemplates.Get("model-first.confused", GuidanceFor(session.State, ctx, seller)), titles, ct);
+            MessageTemplates.Get("model-first.confused", GuidanceFor(session.State, ctx, seller, _features.Discounts)), titles, ct);
     }
 
     // ---- undo and receipt ----
@@ -212,9 +212,14 @@ public partial class ConversationEngine
                     else problem = MessageTemplates.Get("model-amount.001", change.Amount?.ToString("0.##", CultureInfo.InvariantCulture) ?? "advance");
                     break;
                 default:
+                    if (change.OrderEdits.Count == 2 && change.OrderEdits.FirstOrDefault(e => e.Op == "remove") is { } gone && change.OrderEdits.FirstOrDefault(e => e.Op == "add") is { } instead)
+                    {
+                        problem = SwapDraftLine(draft, gone, instead, catalog, Said);
+                        break;
+                    }
                     foreach (var edit in change.OrderEdits)
                     {
-                        problem = ApplyDraftLineEdit(draft, edit, catalog, Said);
+                        problem = edit.Op == "discount" && !_features.Discounts ? MessageTemplates.Get("feature.inactive") : ApplyDraftLineEdit(draft, edit, catalog, Said);
                         if (edit.Op == "discount" && problem is null) manualDiscount = true;
                         if (problem is not null) break;
                     }
@@ -235,6 +240,30 @@ public partial class ConversationEngine
         return true;
     }
 
+    /// <summary>
+    /// "red nahi blue": one line replaced by another, also when it is the order's only line. The new line keeps the old quantity unless the seller said one.
+    /// Null when applied; otherwise what to tell the seller, with the draft unchanged.
+    /// </summary>
+    private static string? SwapDraftLine(PendingOrderData draft, AiOrderEdit gone, AiOrderEdit instead, List<CatalogEntry> catalog, Func<decimal, bool> said)
+    {
+        if (DraftLine(draft, gone.Item) is not { } old) return MessageTemplates.Get("model-draft.noline", gone.Item ?? "?");
+        if (string.IsNullOrWhiteSpace(instead.Item)) return MessageTemplates.Get("model-draft.noline", "?");
+        var entry = FindCatalogEntry(catalog, instead.Item);
+        var sameProduct = entry is not null && old.ProductName.StartsWith(entry.Product.Name, StringComparison.OrdinalIgnoreCase);
+        var quantity = instead.Quantity ?? (sameProduct ? old.Quantity : 1);
+        if (quantity is < 1 or > MaxEditQuantity || quantity > 1 && quantity != old.Quantity && !said(quantity)) return MessageTemplates.Get("order-flow.edit.006", MaxEditQuantity);
+        var line = new PendingOrderItemData { ProductName = instead.Item.Trim(), Quantity = quantity, UnitPrice = -1m };
+        if (entry is not null) ApplyCatalogEntry(line, entry);
+        if (entry is not null && draft.Items.FirstOrDefault(i => i != old && i.ProductId == entry.Product.Id) is { } already)
+        {
+            already.Quantity += quantity;
+            already.PackCount = null;
+            draft.Items.Remove(old);
+        }
+        else draft.Items[draft.Items.IndexOf(old)] = line;
+        return null;
+    }
+
     /// <summary>One change to the draft's lines. Null when applied; otherwise what to tell the seller.</summary>
     private static string? ApplyDraftLineEdit(PendingOrderData draft, AiOrderEdit edit, List<CatalogEntry> catalog, Func<decimal, bool> said)
     {
@@ -252,6 +281,9 @@ public partial class ConversationEngine
         {
             var add = edit.Quantity ?? 1;
             if (add is < 1 or > MaxEditQuantity || add > 1 && !said(add)) return MessageTemplates.Get("order-flow.edit.006", MaxEditQuantity);
+            // "1 blue bhi" next to a red one is another listing, not one more red.
+            var listed = string.IsNullOrWhiteSpace(edit.Item) ? null : FindCatalogEntry(catalog, edit.Item);
+            if (listed is not null) line = draft.Items.FirstOrDefault(i => i.ProductId == listed.Product.Id);
             if (line is not null)
             {
                 line.Quantity += add;
@@ -260,7 +292,7 @@ public partial class ConversationEngine
             }
             if (string.IsNullOrWhiteSpace(edit.Item)) return MessageTemplates.Get("model-draft.noline", "?");
             var added = new PendingOrderItemData { ProductName = edit.Item.Trim(), Quantity = add, UnitPrice = -1m };
-            if (FindCatalogEntry(catalog, added.ProductName) is { } entry) ApplyCatalogEntry(added, entry);
+            if (listed is not null) ApplyCatalogEntry(added, listed);
             draft.Items.Add(added);
             return null;
         }

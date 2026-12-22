@@ -29,6 +29,13 @@ public static class PictureLabels
         ["روزنامچہ"] = Ledger, ["حساب"] = Ledger, ["کھاتہ"] = Ledger,
     };
 
+    // Words that open a screen when typed alone. As an answer to "what is this picture?" they leave the question ("catalog" shows the catalog, it never
+    // reads the picture as a product list). As a picture's caption they keep their type.
+    private static readonly HashSet<string> Navigation = new(StringComparer.OrdinalIgnoreCase) { "catalog", "catalogue", "orders", "menu", "help" };
+
+    /// <summary>"orders" alone is not a command of its own (the AI places it), yet it never answers what a picture is.</summary>
+    public static bool IsNavigation(string message) => Tokens(message) is [var only] && Navigation.Contains(only);
+
     // Filler around the label word: "yeh expense hai", "mark as wages", "this is a customer".
     private static readonly HashSet<string> Filler = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -46,6 +53,7 @@ public static class PictureLabels
         if (string.IsNullOrWhiteSpace(message)) return false;
         var tokens = Tokens(message);
         if (tokens.Length is 0 or > 6) return false;
+        if (IsNavigation(message)) return false;
         var rest = tokens.Where(t => !Filler.Contains(t)).ToArray();
         // Several words count only when every one names the same type ("Hisaab / register").
         if (rest.Length == 0 || !Words.TryGetValue(rest[0], out var found)

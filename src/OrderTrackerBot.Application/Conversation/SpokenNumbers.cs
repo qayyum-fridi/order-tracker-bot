@@ -118,6 +118,10 @@ public static class SpokenNumbers
         return sb.ToString();
     }
 
+    // Typed groups: "0333-9876543, 1 suit" ends at the 11th digit (the 1 is a quantity), and "2, 0333-9876543" starts at 0333.
+    private static bool StartsPhone(string group) => group.Length >= 4 && group.StartsWith("03", StringComparison.Ordinal);
+    private static bool IsWholePhone(System.Text.StringBuilder run) => run.Length == 11 && run[0] == '0' && run[1] == '3' || run.Length == 12 && run[0] == '9' && run[1] == '2';
+
     /// <summary>
     /// The one phone number dictated digit by digit ("zero teen do ek, paanch paanch paanch, saat saat, aath aath", "double"/"triple" repeat,
     /// "teen sau" is 300): its digits, or null when the text holds no such run or more than one. A mobile is 10 to 12 digits.
@@ -133,7 +137,7 @@ public static class SpokenNumbers
         {
             if (raw.Length == 0) continue;
             if (raw is "double" or "triple") { repeat = raw == "double" ? 2 : 3; continue; }
-            if (raw.All(char.IsDigit)) { run.Append(raw); if (raw.Length < 10) afterDigit = raw.Length == 1; else Flush(); repeat = 1; continue; }
+            if (raw.All(char.IsDigit)) { if (StartsPhone(raw)) Flush(); run.Append(raw); if (raw.Length < 10 && !IsWholePhone(run)) afterDigit = raw.Length == 1; else Flush(); repeat = 1; continue; }
             if (Words.TryGetValue(raw, out var value) && value is >= 0 and <= 9 && value == decimal.Truncate(value))
             { run.Append(((int)value).ToString()[0], repeat); afterDigit = true; repeat = 1; continue; }
             if (afterDigit && Multipliers.TryGetValue(raw, out var mult) && mult == 100) { run.Append("00"); afterDigit = false; continue; }
@@ -174,7 +178,7 @@ public static class SpokenNumbers
         {
             var raw = m.Value.ToLowerInvariant();
             if (raw is "double" or "triple") { if (start < 0) start = m.Index; repeat = raw == "double" ? 2 : 3; continue; }
-            if (raw.All(char.IsDigit)) { Add(raw, m); if (raw.Length < 10) afterDigit = raw.Length == 1; else Flush(); repeat = 1; continue; }
+            if (raw.All(char.IsDigit)) { if (StartsPhone(raw)) Flush(); Add(raw, m); if (raw.Length < 10 && !IsWholePhone(run)) afterDigit = raw.Length == 1; else Flush(); repeat = 1; continue; }
             if (Words.TryGetValue(raw, out var value) && value is >= 0 and <= 9 && value == decimal.Truncate(value))
             { Add(new string(((int)value).ToString()[0], repeat), m); afterDigit = true; repeat = 1; continue; }
             if (afterDigit && Multipliers.TryGetValue(raw, out var mult) && mult == 100) { Add("00", m); afterDigit = false; continue; }
