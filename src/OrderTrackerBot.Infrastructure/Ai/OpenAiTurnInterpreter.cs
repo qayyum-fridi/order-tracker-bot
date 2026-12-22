@@ -434,7 +434,9 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         // The model fills fields that do not belong to its action (a customer block on a "show" action, an order on a status change).
         // Only the fields of the chosen action are kept, so nothing is run or checked from a stray one.
         if (action != TurnAction.CreateOrder) orders.Clear();
-        if (action is not (TurnAction.AddProduct or TurnAction.EditProduct or TurnAction.AddStock or TurnAction.DeleteProduct or TurnAction.RestoreProduct or TurnAction.RecordLoss or TurnAction.SetStock))
+        // "chini ka rate?": the one product asked about, by name. Several names are the model copying the catalog, so the whole list is shown.
+        if (action == TurnAction.ShowCatalog) products = products.Count == 1 ? [new AiNewProduct { Name = products[0].Name }] : [];
+        else if (action is not (TurnAction.AddProduct or TurnAction.EditProduct or TurnAction.AddStock or TurnAction.DeleteProduct or TurnAction.RestoreProduct or TurnAction.RecordLoss or TurnAction.SetStock))
             products.Clear();
         // A product to remove or bring back is its name only: a price or stock the model copied from the catalog is not part of it.
         if (action is TurnAction.DeleteProduct or TurnAction.RestoreProduct) products = products.Select(p => new AiNewProduct { Name = p.Name }).ToList();
