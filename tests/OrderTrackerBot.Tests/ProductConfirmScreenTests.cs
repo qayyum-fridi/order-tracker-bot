@@ -112,27 +112,41 @@ public class ProductConfirmScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task OtherReply_SaysNothingWasSaved()
+    public async Task OtherReply_KeepsTheProductWaiting_AndAYesStillSavesIt()
     {
         await PreviewAsync("Roman Urdu", "Lawn Suit - 3500");
 
-        await SendAsync("maybe", "yes");
+        await SendAsync("maybe");
 
-        Assert.Contains(MessageTemplates.Get("product.pending.dropped", "Lawn Suit"), _sent);
-        using var db = _dbFactory.CreateContext();
-        Assert.Equal(0, await db.Products.CountAsync());
+        Assert.DoesNotContain(MessageTemplates.Get("product.pending.dropped", "Lawn Suit"), _sent);
+        using (var db = _dbFactory.CreateContext()) Assert.Equal(0, await db.Products.CountAsync());
+
+        await SendAsync("yes");
+        using var saved = _dbFactory.CreateContext();
+        Assert.Equal("Lawn Suit", (await saved.Products.SingleAsync()).Name);
     }
 
-    // The screen itself says "Sahi hai to Save dabayein": the everyday ways to agree in words must save, not drop the product.
+    // A new request is not small talk: it leaves the card, says so, and runs.
+    [Theory]
+    [InlineData("orders today")]
+    [InlineData("catalog")]
+    [InlineData("menu")]
+    [InlineData("naya order")]
+    public async Task ACommand_StillLeavesTheWaitingProduct(string command)
+    {
+        await PreviewAsync("Roman Urdu", "Lawn Suit - 3500");
+
+        await SendAsync(command);
+
+        Assert.Contains(MessageTemplates.Get("product.pending.dropped", "Lawn Suit"), _sent);
+    }
+
+    // Words that name the save do what the Save button does.
     [Theory]
     [InlineData("save")]
     [InlineData("Save karo")]
     [InlineData("save kar do")]
-    [InlineData("sahi hai")]
-    [InlineData("theek hai")]
-    [InlineData("kar do")]
-    [InlineData("ٹھیک ہے")]
-    public async Task EverydayYesWords_SaveTheProduct(string answer)
+    public async Task WordsThatNameTheSave_SaveTheProduct(string answer)
     {
         await PreviewAsync("Roman Urdu", "Lawn Suit - 3500");
 
@@ -143,7 +157,13 @@ public class ProductConfirmScreenTests : IDisposable
     }
 
     [Theory]
-    [InlineData("ok")]            // an acknowledgement is never a save
+    [InlineData("ok")]            // agreement is never a save, the same as at an order draft
+    [InlineData("sahi hai")]
+    [InlineData("theek hai")]
+    [InlineData("kar do")]
+    [InlineData("bilkul")]
+    [InlineData("yes please")]
+    [InlineData("ٹھیک ہے")]
     [InlineData("save nahi")]
     [InlineData("kar do maybe")]
     public async Task NotAYes_DoesNotSave(string answer)
@@ -157,7 +177,7 @@ public class ProductConfirmScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task AnAnswerInOtherWords_ReadByTheAi_Saves_WhenItsQuoteIsInTheMessage()
+    public async Task AnAnswerInOtherWords_ReadAsYesByTheAi_DoesNotSave_AndKeepsTheProduct()
     {
         _dynamicAnswers = true;
         _ai.Setup(a => a.ReadYesNoWithQuoteAsync(It.IsAny<string>(), "bilkul save kar dijiye", It.IsAny<CancellationToken>()))
@@ -165,9 +185,11 @@ public class ProductConfirmScreenTests : IDisposable
         await PreviewAsync("Roman Urdu", "Lawn Suit - 3500");
 
         await SendAsync("bilkul save kar dijiye");
+        using (var db = _dbFactory.CreateContext()) Assert.Equal(0, await db.Products.CountAsync());
 
-        using var db = _dbFactory.CreateContext();
-        Assert.Equal("Lawn Suit", (await db.Products.SingleAsync()).Name);
+        await SendAsync("yes");
+        using var saved = _dbFactory.CreateContext();
+        Assert.Equal("Lawn Suit", (await saved.Products.SingleAsync()).Name);
     }
 
     [Fact]
@@ -182,7 +204,6 @@ public class ProductConfirmScreenTests : IDisposable
 
         using var db = _dbFactory.CreateContext();
         Assert.Equal(0, await db.Products.CountAsync());
-        Assert.Contains(MessageTemplates.Get("product.pending.dropped", "Lawn Suit"), _sent);
     }
 
     [Fact]

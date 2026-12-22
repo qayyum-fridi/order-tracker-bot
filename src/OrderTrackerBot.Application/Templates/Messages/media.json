@@ -9,6 +9,7 @@
   "media.006": "Theek hai, kuch mark nahi kiya.",
   "media.007": "Order chunein (button dabayein ya order number likhein), ya \"cancel\".",
   "media.receipt.partial": "✅ Order #{0}: {1} mil gaye. Baqi {2} hai, is liye order abhi PAID nahi.",
+  "media.receipt.over": "⚠️ Raqam match nahi hui: receipt {1} ki hai, lekin Order #{0} par sirf {2} baqi hai ({3} zyada). Is liye order PAID mark nahi kiya.\n\nBarae meherbani receipt khud check karein. Agar yeh isi order ki payment hai, to likhein: mark {0} paid",
   "media.008": "✅ Order #{0} marked PAID ({1}{2}).",
   "media.010": "⚠️ Tasveer download nahi ho saki. Barae meherbani dobara bhejein.",
   "media.011": "⚠️ Abhi tasveer parhne mein masla aa raha hai. Barae meherbani thori der baad dobara bhejein, ya order likh kar bhej dein.",

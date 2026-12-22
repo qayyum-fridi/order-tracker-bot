@@ -8,7 +8,7 @@ Capital words in `[ ]` are values you fill in. Case does not matter. Roman Urdu,
 | Meaning | Words |
 |---|---|
 | Yes | `yes` `y` `ha` `haan` `han` `hanji` `ji` `jee` `ہاں` `جی` (a tap on ✅ Save also counts) |
-| OK (only for "save this order?") | `ok` `okay` `theek hai` `thik hai` `👍` `✅` |
+| OK (keeps an order draft or a product card open and shows it again; saves nothing) | `ok` `okay` `theek hai` `thik hai` `👍` `✅` |
 | No | `no` `n` `nahi` `nahin` `nhi` `nai` `نہیں` |
 | Cancel / leave a question | `cancel` `stop` `back` `chhod do` `chhodo` `rehne do` `رہنے دو` (a tap on ❌ Cancel too) |
 | Finished (edit / design / product list) | `done` |

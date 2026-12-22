@@ -22,6 +22,10 @@ public partial class ConversationEngine
         ConversationState.AwaitingOrderConfirmation, ConversationState.AwaitingMultiOrderConfirmation, ConversationState.AwaitingDuplicateOrderConfirmation,
     };
 
+    /// <summary>True where only the seller's own yes or the Save button saves: an order question, or a product card waiting for Save.</summary>
+    private static bool NeedsExplicitYes(ConversationState state, SessionContextData ctx) =>
+        ExplicitYesStates.Contains(state) || ctx.PendingProductJson is not null;
+
     /// <summary>"yes" or "no" when the AI reads the message that way and the words it quotes are in the message; null for everything else (the old flow then runs unchanged).</summary>
     private async Task<string?> TryReadYesNoAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {

@@ -159,7 +159,8 @@ public partial class ConversationEngine
         return string.Join(", ", parts);
     }
 
-    // Runs before any other handling while products wait: YES saves them, NO drops them, any other message drops them and runs as usual.
+    // Runs before any other handling while products wait: YES saves them, NO drops them, a command or a new request drops them and runs as usual.
+    // Agreement ("theek hai") and small talk save nothing and keep them.
     private async Task<bool> TryHandlePendingProductAsync(Seller seller, SessionContextData ctx, string message, CancellationToken ct)
     {
         if (ctx.PendingProductJson is null) return false;
@@ -270,19 +271,21 @@ public partial class ConversationEngine
             if (correction.VariantsInSheet) await ReplyAsync(seller, MessageTemplates.Get("commands.054"), ct);
             return true;
         }
-        // "ok" or a thumb is neither a yes nor a no: the product keeps waiting and is shown again, on the same clock.
-        if (CommandParser.IsAcknowledgement(answer) && seller.Session!.State == ConversationState.Idle)
+        // "ok", "theek hai" or a thumb is neither a yes nor a no: the product keeps waiting and is shown again.
+        if (CommandParser.IsProductAgreement(answer) && seller.Session!.State is ConversationState.Idle or ConversationState.OnboardingAddProduct)
         {
-            var askedAt = ctx.PendingProductAskedAt;
-            await AskProductConfirmationAsync(seller, ctx, pending, ct);
-            ctx.PendingProductAskedAt = askedAt;
+            await ShowPendingProductAgainAsync(seller, ctx, pending, ct);
             return true;
         }
         // A yes / no in other words ("bilkul save kar dijiye", "is ko rehne dijiye"): read by the AI, which must quote words that are in the message.
-        // A product save is harmless to undo, so the AI's yes is accepted here (it is not for order writes: ExplicitYesStates).
+        // The AI's yes is not the seller's: like at an order draft it saves nothing, the card is shown again with its Save button.
         ctx.PendingProductJson = JsonSerializer.Serialize(pending); // the reader and the situation text it sends need the waiting product
         var read = await TryReadYesNoAsync(seller, seller.Session!, ctx, message, ct);
-        if (read == "yes") return await TryHandlePendingProductAsync(seller, ctx, read, ct);
+        if (read == "yes")
+        {
+            await ShowPendingProductAgainAsync(seller, ctx, pending, ct);
+            return true;
+        }
         // A model-read "no" is a guess: ask before dropping. So is a rejection the understanding call finds in other words.
         if (read == "no")
         {
@@ -292,11 +295,30 @@ public partial class ConversationEngine
         if (await TryUnderstandTypedAsync(seller, seller.Session!, ctx, message, ct)) return true;
         // A read that was cut off (time ran out, the turn was cancelled) says nothing about the card: it stays open, never dropped for a failure.
         ct.ThrowIfCancellationRequested();
+        // Small talk ("kal mausam kaisa hai") is no answer and no request: the card stays. Taps (emoji labels) and anything with a figure run as usual.
+        if (seller.Session!.State == ConversationState.Idle && message.Trim() is { Length: > 0 } words && char.IsLetter(words[0]) && !words.Any(char.IsDigit)
+            && !words.Contains('\n') && !FailedCorrection.IsMatch(words) && CommandParser.TryParse(words) is null)
+        {
+            await ShowPendingProductAgainAsync(seller, ctx, pending, ct);
+            return true;
+        }
         ctx.PendingProductJson = null;
         // Anything else drops the waiting product: say so, so a later "yes" is not taken for a save. A new product line shows its own preview instead.
         if (CommandParser.TryParse(message) is not { Kind: CommandKind.AddProduct })
             await ReplyAsync(seller, MessageTemplates.Get("product.pending.dropped", string.Join(", ", pending.Select(p => p.Name))), ct);
         return false;
+    }
+
+    // "price abc": a correction that could not be read. The card is not kept, so a later "yes" cannot save the figure the seller wanted to change.
+    private static readonly System.Text.RegularExpressions.Regex FailedCorrection = new(
+        @"^(?:price|qeemat|qimat|rate|cost|stock|maal|tad+a+d)\b|^(?:قیمت|ریٹ|اسٹاک|تعداد)", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>The waiting product card once more, on the same clock: showing it again does not extend the time to confirm.</summary>
+    private async Task ShowPendingProductAgainAsync(Seller seller, SessionContextData ctx, IReadOnlyList<ProductLine> pending, CancellationToken ct)
+    {
+        var askedAt = ctx.PendingProductAskedAt;
+        await AskProductConfirmationAsync(seller, ctx, pending, ct);
+        ctx.PendingProductAskedAt = askedAt;
     }
 
     // A product answered during a setup question: that question is still open, so it is asked again. The product step has no question to repeat.

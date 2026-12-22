@@ -723,6 +723,8 @@ public partial class ConversationEngine
     internal static string? SpokenProductAnswer(string transcript)
     {
         var text = transcript.Trim().Trim('.', '!', '?', '،', '۔', ' ');
+        // "theek hai" is agreement, not a yes: as at an order, it goes in as "ok" and the card is shown again.
+        if (CommandParser.IsProductAgreement(text)) return "ok";
         if (CommandParser.IsAffirmative(text) || CommandParser.ProductSaveYes.IsMatch(text)) return "yes";
         if (CommandParser.IsNegative(text)) return "no";
         if (PendingPriceOrStock.IsMatch(text)) return text; // "price 3800": runs as typed, so the corrected product is shown again
@@ -857,7 +859,7 @@ public partial class ConversationEngine
                 .OrderByDescending(m => m.Id).Select(m => m.RawText).FirstOrDefaultAsync(ct) ?? "";
             var meaning = await _ai.ClassifyYesNoAsync(asked, transcript, ct);
             _logger?.LogInformation("Voice yes/no: the model read the answer as {Meaning}", meaning ?? "unavailable");
-            if (meaning == "yes" && ExplicitYesStates.Contains(seller.Session!.State))
+            if (meaning == "yes" && NeedsExplicitYes(seller.Session!.State, SessionContextData.FromJson(seller.Session.ContextJson)))
                 return TurnDecision.Execute(new[] { "ok" });
             if (meaning == "no" && HasUnsavedWork(seller.Session!.State, SessionContextData.FromJson(seller.Session.ContextJson)))
                 return DiscardQuestion();
@@ -1750,7 +1752,7 @@ public partial class ConversationEngine
 
     private async Task StartReceiptMatchAsync(Seller seller, ConversationSession session, SessionContextData ctx, AiPaymentReceipt receipt, CancellationToken ct)
     {
-        // MVP cut: payment from a receipt screenshot marks an order fully paid whatever the amount.
+        // MVP cut: payments are not read from a receipt screenshot.
         if (_features.MvpOnly)
         {
             await ReplyAsync(seller, MessageTemplates.Get("mvp.001"), ct);
@@ -1813,7 +1815,16 @@ public partial class ConversationEngine
         SetState(session, ConversationState.Idle);
         if (order is null) { ClearReceipt(ctx); return; }
 
-        var part = ctx.ReceiptAmount is { } received && received < OrderMoney.Balance(order) ? received : (decimal?)null;
+        // More than is due is not proof that this order was paid (another order's receipt, two orders together, a misread amount): the seller decides.
+        var due = OrderMoney.Balance(order);
+        if (ctx.ReceiptAmount is { } over && over > due)
+        {
+            await ReplyAsync(seller, MessageTemplates.Get("media.receipt.over", order.Id, Formatters.Money(over), Formatters.Money(due), Formatters.Money(over - due)), ct);
+            ClearReceipt(ctx);
+            return;
+        }
+
+        var part = ctx.ReceiptAmount is { } received && received < due ? received : (decimal?)null;
         if (part is { } paid) { LogPaymentChange(seller, order); order.AmountPaid += paid; }
         else MarkFullyPaid(seller, order);
         if (order.PaymentMethod != OrderPaymentMethod.Gateway) order.PaymentMethod = OrderPaymentMethod.Manual;

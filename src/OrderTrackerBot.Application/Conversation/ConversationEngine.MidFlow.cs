@@ -149,9 +149,9 @@ public partial class ConversationEngine
                     await ReplyAsync(seller, MessageTemplates.Get("guidance.001", GuidanceFor(state, ctx, seller, _features.Discounts)), ct);
                     return true;
                 }
-                // A model's reading never saves an order: "ok" keeps the draft and shows it again with its Save button. The one exception is the
+                // A model's reading never saves an order or a product: "ok" keeps the draft and shows it again with its Save button. The one exception is the
                 // seller's own yes word, said first, with a further request after it ("haan, aur Sara ka order bhi").
-                answer = ExplicitYesStates.Contains(state) && !(compound && OpensWithOwnYes(message)) ? "ok" : "yes";
+                answer = NeedsExplicitYes(state, ctx) && !(compound && OpensWithOwnYes(message)) ? "ok" : "yes";
                 break;
             case TurnAction.RejectAction:
                 if (HasUnsavedWork(state, ctx))

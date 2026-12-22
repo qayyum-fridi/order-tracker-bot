@@ -160,7 +160,7 @@ public class PictureIntentAcceptanceTests : IDisposable
 
     // ---------------------------------------------------------------- NO saves nothing
 
-    [AcceptanceFact]
+    [Fact]
     public async Task Ledger_photo_answered_NO_saves_nothing()
     {
         using var db = _dbFactory.CreateContext();
@@ -171,5 +171,6 @@ public class PictureIntentAcceptanceTests : IDisposable
         await engine.HandleIncomingMessageAsync(Phone, "no", default);
 
         Assert.Equal(0, await db.Expenses.CountAsync());
+        Assert.Contains(OrderTrackerBot.Application.Templates.MessageTemplates.Get("voice-confirm.023"), _sent);
     }
 }

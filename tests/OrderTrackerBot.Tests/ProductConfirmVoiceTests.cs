@@ -72,7 +72,6 @@ public class ProductConfirmVoiceTests : IDisposable
     [InlineData("haan")]
     [InlineData("Yes.")]
     [InlineData("haan kar do")]
-    [InlineData("theek hai")]
     [InlineData("save kar do")]
     [InlineData("ہاں")]
     [InlineData("حصے سیو کر دو.")]                                                    // Whisper's "اسے سیو کر دو"
@@ -87,6 +86,20 @@ public class ProductConfirmVoiceTests : IDisposable
         using var db = _dbFactory.CreateContext();
         Assert.Equal("Lawn Suit", (await db.Products.SingleAsync()).Name);
         _turn.Verify(t => t.UnderstandAsync(It.IsAny<TurnContext>(), It.IsAny<string>(), It.IsAny<AiImageInput?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData("theek hai")]
+    [InlineData("ٹھیک ہے۔")]
+    public async Task SpokenAgreement_SavesNothing_AndShowsTheCardAgain(string transcript)
+    {
+        await PreviewAsync();
+
+        await SpeakAsync(transcript);
+
+        using var db = _dbFactory.CreateContext();
+        Assert.Equal(0, await db.Products.CountAsync());
+        Assert.NotNull(SessionContextData.FromJson((await db.Sessions.SingleAsync()).ContextJson).PendingProductJson);
     }
 
     [Theory]

@@ -201,7 +201,7 @@ public class ConfirmationAcceptanceTests : IDisposable
         Assert.Equal(1, await _h.ProductCountAsync("Kurta"));
     }
 
-    [AcceptanceTheory]
+    [Theory]
     [InlineData("theek hai")]
     [InlineData("yes please")]
     [InlineData("kal mausam kaisa hai")]

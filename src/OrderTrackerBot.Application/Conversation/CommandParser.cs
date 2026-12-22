@@ -2471,10 +2471,11 @@ public static class CommandParser
     // Explicit approval: only when the bot has just asked for one (the caller decides which question is pending).
     private static readonly Regex ConfirmYes = new(@"^(yes|y|ha|haan|han|hanji|ha\s+ji|han\s+ji|han\s+g|ha\s+g|ji|ji\s+haan|jee|jee\s+haan|ہاں|جی|جی\s+ہاں)[.!]*$", Opts);
     private static readonly Regex ConfirmNo = new(@"^(no|n|nahi|nahin|nhi|nai|نہیں)$", Opts);
-    // The product screen asks "Sahi hai to Save dabayein": these everyday ways to agree also save a waiting product. Only that screen uses them
-    // (a product save is not money-changing); elsewhere "theek hai" stays an acknowledgement.
+    // Typed or spoken words that name the save itself ("save kar do") save a waiting product, like its Save button.
     internal static readonly Regex ProductSaveYes = new(
-        @"^(save(\s+(karo|kar\s+do|kardo|kijiye|kar\s+dijiye))?|sahi\s+hai|theek\s+hai|thik\s+hai|kar\s+do|kardo|bilkul|yes\s+please|ٹھیک\s+ہے|صحیح\s+ہے|(?:(?:اسے|حصے|اس|یہ)\s+)?(?:سیو|محفوظ)\s+(?:کر\s*دو|کر\s*دیں|کریں|کیجیے|کیجئے))[.!]*$", Opts);
+        @"^(save(\s+(karo|kar\s+do|kardo|kijiye|kar\s+dijiye))?|(?:(?:اسے|حصے|اس|یہ)\s+)?(?:سیو|محفوظ)\s+(?:کر\s*دو|کر\s*دیں|کریں|کیجیے|کیجئے))[.!]*$", Opts);
+    // Agreement at the product screen that does not name the save: like at an order draft it saves nothing, the card is shown again.
+    private static readonly Regex ProductAgreement = new(@"^(sahi\s+hai|theek\s+hai|thik\s+hai|kar\s+do|kardo|bilkul|yes\s+please|ٹھیک\s+ہے|صحیح\s+ہے)[.!]*$", Opts);
     // Agreement that is not an explicit yes: "ok", "theek hai", a thumb or a tick. It never saves anything.
     private static readonly Regex Acknowledgement = new(@"^(ok|okay|theek\s+hai|thik\s+hai|👍\S*|✅)[.!]*$", Opts);
 
@@ -2493,5 +2494,6 @@ public static class CommandParser
 
     public static bool IsAffirmative(string message) => ConfirmYes.IsMatch(message.Trim());
     public static bool IsAcknowledgement(string message) => Acknowledgement.IsMatch(message.Trim());
+    internal static bool IsProductAgreement(string message) => ProductAgreement.IsMatch(message.Trim()) || IsAcknowledgement(message);
     public static bool IsNegative(string message) => ConfirmNo.IsMatch(message.Trim());
 }

@@ -552,7 +552,9 @@ public partial class ConversationEngine
         // The reply is read the same way as any choice list: a typed type word, then its number, an exact label, or the AI by meaning.
         string? pictureKind = null;
         if (ctx.PendingPictureMediaIds is { Count: > 0 } && session.State is ConversationState.Idle or ConversationState.AwaitingClarificationChoice)
-            pictureKind = PictureLabels.TryParseReply(message, out var typedKind) ? typedKind
+            // "no" to "which type is it?" means none of them (no product or order card is open here).
+            pictureKind = CommandParser.IsNegative(message) && !HasUnsavedWork(session.State, ctx) ? PictureLabels.Other
+                : PictureLabels.TryParseReply(message, out var typedKind) ? typedKind
                 : await ResolveChoiceAsync(seller, ctx, message, PictureTypeChoices, allowNumber: true, ct);
         if (pictureKind is not null)
         {

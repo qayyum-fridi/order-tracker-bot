@@ -56,6 +56,7 @@
   "media.006": "Okay, nothing was marked.",
   "media.007": "Choose the order (tap a button or write the order number), or \"cancel\".",
   "media.receipt.partial": "✅ Order #{0}: {1} received. {2} is still due, so the order is not PAID yet.",
+  "media.receipt.over": "⚠️ The amounts do not match: the receipt is for {1}, but only {2} is due on Order #{0} ({3} too much). So the order was not marked PAID.\n\nPlease check the receipt yourself. If this payment is for this order, type: mark {0} paid",
   "media.008": "✅ Order #{0} marked PAID ({1}{2}).",
   "media.010": "⚠️ The picture could not be downloaded. Please send it again.",
   "media.013": "⚠️ This picture can no longer be retrieved. Please send the picture again and write what you need with it.",

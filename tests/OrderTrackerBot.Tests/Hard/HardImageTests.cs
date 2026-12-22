@@ -65,14 +65,24 @@ public class HardImageTests : IDisposable
         Assert.NotEqual(PaymentStatus.Paid, order.PaymentStatus);
     }
 
-    // Target behaviour. StartReceiptMatch / HandleReceiptOrderChoice today mark the order fully paid for any amount >= balance, with no discrepancy question.
-    [AcceptanceFact]
+    [Fact]
     public async Task ReceiptAboveTheTotal_IsFlagged_NotAutoMarkedPaid()
     {
         Receipt(9000);
         await _shop.Photo();
         await _shop.Say($"Order #{_shop.AyeshaOrder}");
-        Assert.NotEqual(PaymentStatus.Paid, (await _shop.OrderById(_shop.AyeshaOrder)).PaymentStatus);
+        var order = await _shop.OrderById(_shop.AyeshaOrder);
+        Assert.NotEqual(PaymentStatus.Paid, order.PaymentStatus);
+        Assert.Equal(0, order.AmountPaid); // flagged only: nothing is recorded until the seller checks it
+    }
+
+    [Fact]
+    public async Task ReceiptOfExactlyTheTotal_StillMarksTheOrderPaid()
+    {
+        Receipt((await _shop.OrderById(_shop.AyeshaOrder)).Total);
+        await _shop.Photo();
+        await _shop.Say($"Order #{_shop.AyeshaOrder}");
+        Assert.Equal(PaymentStatus.Paid, (await _shop.OrderById(_shop.AyeshaOrder)).PaymentStatus);
     }
 
     [Fact]
