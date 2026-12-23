@@ -54,8 +54,9 @@ public partial class ConversationEngine
     /// Handles one inbound message of <paramref name="phone"/> with its buttons scoped. <paramref name="tapPromptId"/> is set when the message is a tap on a
     /// scoped button or row; a tap that no longer applies is answered here and <paramref name="handle"/> is not called. Callers hold the sender's lock.
     /// </summary>
-    public async Task RunTurnAsync(string phone, string? text, string? tapPromptId, Func<Task> handle, CancellationToken ct)
+    public async Task RunTurnAsync(string phone, string? text, string? tapPromptId, Func<Task> handle, CancellationToken ct, bool isTap = false)
     {
+        _tapText = isTap || tapPromptId is not null ? text : null;
         var seller = await _db.Sellers.Include(s => s.Session).FirstOrDefaultAsync(s => s.WhatsAppPhoneNumber == phone, ct);
         if (tapPromptId is not null && text is not null && seller is null or { Status: SellerStatus.Active }
             && !await TryAcceptTapAsync(phone, seller, text, tapPromptId, ct))
@@ -79,6 +80,7 @@ public partial class ConversationEngine
         }
         finally
         {
+            _tapText = null;
             _turn.Scope = null;
             PromptScope.End();
         }
@@ -109,6 +111,17 @@ public partial class ConversationEngine
         session.ContextJson = ctx.ToJson();
         await _db.SaveChangesAsync(ct);
     }
+
+    /// <summary>The tapped button or row of this turn as the webhook delivered it; null when the seller typed.</summary>
+    private string? _tapText;
+    /// <summary>The same tap as the engine reads it (translated label restored), set while its own message is handled.</summary>
+    private string? _tappedMessage;
+
+    /// <summary>
+    /// The message is the tap itself, not text the seller typed: buttons carry fixed wording, so it is matched by code and never sent to a model.
+    /// Text that a tap releases (a held request after "Yes") is the seller's own words and is still read normally.
+    /// </summary>
+    private bool IsTapped(string message) => _tappedMessage is not null && message.Trim() == _tappedMessage;
 
     /// <summary>True when the tap may run. An answer is consumed, and that is saved, before the handler runs: a second tap finds it closed.</summary>
     private async Task<bool> TryAcceptTapAsync(string phone, Seller? seller, string text, string promptId, CancellationToken ct)

@@ -89,10 +89,10 @@ public class WhatsAppSender : IWhatsAppSender
                     {
                         Reply = new InteractiveReply
                         {
-                            // Scoped, the id carries what the tap means: the label when an icon was added, otherwise the title as shown.
-                            Id = scope is not null ? PromptTapId.Encode(scope.Id, titles[i] == label ? Cut(label) : label, PromptTapId.MaxButtonIdLength)
-                                : titles[i] == label ? $"btn_{i + 1}" : TapIcons.LabelIdPrefix + label,
-                            Title = Cut(titles[i])
+                            // The id carries what the tap means: the whole label, whatever the title shows of it.
+                            Id = scope is not null ? PromptTapId.Encode(scope.Id, label, PromptTapId.MaxButtonIdLength)
+                                : titles[i] == label && label.Length <= MaxButtonTitle ? $"btn_{i + 1}" : TapIcons.LabelIdPrefix + label,
+                            Title = TapIcons.Shorten(titles[i], MaxButtonTitle)
                         }
                     }).ToList()
                 }
@@ -103,7 +103,8 @@ public class WhatsAppSender : IWhatsAppSender
             await SendTextMessageAsync(toPhoneNumber, $"{bodyText}\n\n{string.Join(" / ", buttonLabels)}", cancellationToken);
     }
 
-    private static string Cut(string title) => title.Length > 20 ? title[..20] : title;
+    /// <summary>WhatsApp refuses a longer reply-button title.</summary>
+    private const int MaxButtonTitle = 20;
 
     public async Task SendListMessageAsync(string toPhoneNumber, string bodyText, string buttonLabel, IReadOnlyList<MenuSection> sections, CancellationToken cancellationToken = default)
     {

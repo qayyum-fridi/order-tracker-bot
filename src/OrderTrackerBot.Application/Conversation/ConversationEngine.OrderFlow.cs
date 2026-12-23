@@ -111,6 +111,11 @@ public partial class ConversationEngine
             await ReplyAsync(seller, MessageTemplates.Get("order-flow.cancel.idle"), ct);
             return;
         }
+        if (IsTapped(message))
+        {
+            await ReplyAsync(seller, MessageTemplates.Get("engine.001"), ct);
+            return;
+        }
         var catalog = await LoadCatalogAsync(seller, ct);
         if (!await ChargeAiTextAsync(seller, ct))
         {
@@ -2392,7 +2397,7 @@ public partial class ConversationEngine
 
         var text = message.Trim();
         var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
-        var obvious = IsPlausiblePhone(text) || CommandParser.IsAffirmative(text) || CommandParser.IsNegative(text) || CommandParser.IsAcknowledgement(text)
+        var obvious = IsTapped(text) || IsPlausiblePhone(text) || CommandParser.IsAffirmative(text) || CommandParser.IsNegative(text) || CommandParser.IsAcknowledgement(text)
             || CancelWords.Contains(text) || (text.Length <= 3 && text.All(char.IsDigit))
             || (words <= 2 && !text.Any(char.IsDigit) && !text.Contains('\n') && ctx.PendingMissingField != "Phone")
             || Array.IndexOf(ConfirmButtonLabels, text) >= 0;

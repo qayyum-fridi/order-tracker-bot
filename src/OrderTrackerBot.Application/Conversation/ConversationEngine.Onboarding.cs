@@ -165,7 +165,7 @@ public partial class ConversationEngine
     private async Task<bool> LooksLikeBasicActionAsync(Seller seller, string message, CancellationToken ct)
     {
         var text = message.Trim();
-        if (text.Length < 5 || InstagramHandle.IsMatch(text)) return false;
+        if (text.Length < 5 || IsTapped(text) || InstagramHandle.IsMatch(text)) return false;
         if (BasicActionCue.IsMatch(text)) return true;
 
         var words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
@@ -707,7 +707,7 @@ public partial class ConversationEngine
                 }
 
                 // "teen chadar aur do stole naye products hain": the seller is naming products (maybe without prices) — read it and ask for the prices.
-                var stockAnalysis = probe.Analysis ?? await _ai.AnalyzeMessageAsync(AiContext(seller, await LoadCatalogAsync(seller, ct), ctx), message, ct);
+                var stockAnalysis = IsTapped(message) ? new AiMessageAnalysis { Intent = "unclear" } : probe.Analysis ?? await _ai.AnalyzeMessageAsync(AiContext(seller, await LoadCatalogAsync(seller, ct), ctx), message, ct);
                 // "naya client Muhammad Ali, address Model Town Lahore": a buyer to save before any order (no items, so not an order).
                 if (stockAnalysis is { Intent: "add_customer", NewCustomer: { } buyer })
                 {

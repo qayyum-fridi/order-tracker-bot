@@ -147,7 +147,9 @@ public partial class ConversationEngine
         // A reply quoting a photo the bot kept: that photo is read again, with this text as its note. Any other reply is routed as usual.
         if (replyToId is not null && await TryRereadQuotedPhotoAsync(scopedSeller, fromPhoneNumber, replyToId, rawMessage, ct))
             return;
+        var isTapText = _tapText is not null && _tapText == rawMessage;
         rawMessage = UndecorateTap(scopedSeller, rawMessage);
+        if (isTapText) _tapText = rawMessage;
         var pictureWait = await BeginPictureWaitAsync(scopedSeller, rawMessage, ct);
         await ReportCutOffQueuedTurnAsync(fromPhoneNumber, ct);
         await LearnFromMissTapAsync(fromPhoneNumber, rawMessage, ct);
@@ -257,6 +259,7 @@ public partial class ConversationEngine
             return;
         }
         message = _translator.RestoreButtonLabel(message);
+        _tappedMessage = _tapText is not null && _tapText == rawMessage ? message.Trim() : null;
 
         var session = seller.Session!;
         var ctx = SessionContextData.FromJson(session.ContextJson);
@@ -374,7 +377,10 @@ public partial class ConversationEngine
                 message = tappedTitle == NewProductButtonTitle ? "1" : "2 " + offered.First(o => o.Title == tappedTitle).Label;
             else if (session.State == ConversationState.Idle && ctx.OrderForCustomer is not null && tappedTitle != NewProductButtonTitle)
                 // Read as typed items, where a comma starts the next item: "Kurta (White, M)" stays one product.
+            {
                 message = offered.First(o => o.Title == tappedTitle).Label.Replace(",", "");
+                _tappedMessage = null; // read as typed items from here on
+            }
             else
             {
                 await ReplyAsync(seller, MessageTemplates.Get("engine.001"), ct);
@@ -967,6 +973,12 @@ public partial class ConversationEngine
             await ExecuteCommandAsync(seller, session, ctx, learnedCommand, ct);
             return;
         }
+        // A button no question or command claims any more: say so, never guess what it meant.
+        if (command is null && IsTapped(message))
+        {
+            await ReplyAsync(seller, MessageTemplates.Get("engine.001"), ct);
+            return;
+        }
         // Not the exact sentence but a close one ("aaj ki sales dikha do" after "aaj ki sale dikhao"): the AI says whether it is the same request.
         if (command is null && SimilarLearnedPhrase(ctx, message) is { } similar
             && await _ai.ConfirmSamePhraseAsync(similar.Phrase, message, ct) == true
@@ -1078,7 +1090,7 @@ public partial class ConversationEngine
     {
         if (!LooseRuleKinds.Contains(command.Kind) && !(_features.RuleSecondOpinionReports && ReadOnlyReportKinds.Contains(command.Kind))) return false;
         // HowTo is a loose kind, but "add product" (the button) is exact syntax: the AI read it as "show the catalog".
-        if (CommandParser.IsExactHowTo(message)) return false;
+        if (CommandParser.IsExactHowTo(message) || IsTapped(message)) return false;
         if (message.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length < LooseRuleMinWords)
         {
             // Too short for the AI check (fewer than LooseRuleMinWords words): only recorded (with the text, Features:TurnLog) so the owner can see which short phrases the loose rules take.

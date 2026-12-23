@@ -285,7 +285,7 @@ public partial class ConversationEngine
                 await HandleCounterReturnAsync(seller, cmd, ct);
                 return;
             case CommandKind.ExpenseList:
-                await HandleExpenseListAsync(seller, cmd.Text, ct);
+                if (!_expensePickerOnly) await HandleExpenseListAsync(seller, cmd.Text, ct);
                 // "Kharcha likhna" tapped (bare "expenses" reads as this month's list): the next plain "kiraya 3000" is the expense.
                 if (cmd.Text is null or "month")
                 {

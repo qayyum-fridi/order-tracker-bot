@@ -73,7 +73,7 @@ public partial class ConversationEngine
     {
         if (!AiFirstActive || !seller.OnboardingComplete) return false;
         if (seller.Session is { } open && VerbatimStates.Contains(open.State)) return false;
-        return !IsDeterministicAnswer(message);
+        return !IsTapped(message) && !IsDeterministicAnswer(message);
     }
 
     /// <summary>A tap, or a bare yes / no / thanks / cancel / number: read by the step or command handler, never sent to the interpreter first.</summary>
@@ -103,6 +103,7 @@ public partial class ConversationEngine
     {
         message = InputTextNormalizer.Normalize(message);
         if (_turnInterpreter is null || _features.ModelFirst is not ("shadow" or "on")) return false;
+        if (image is null && IsTapped(message)) return false;
         // Exact typed commands ("orders today", "mark 3 shipped") keep their fast path; loose keyword rules are asked about. A picture is never an exact command.
         if (image is null && !aiFirst && SkipsModelFirst(message, fromVoice)) return false;
         // A text read by the model takes its unit first; used up, the seller gets the guide and no model call is made.
