@@ -134,6 +134,11 @@ public partial class ConversationEngine
             return true;
         }
         if (action is not null) VerifyOrderReferences(action, message, context.OrderIds);
+        if (action is not null && image is null)
+        {
+            RepairTakenBackAmount(action, message);
+            action = AnswerPaymentAsk(session, ctx, action, message);
+        }
         // Lost or upset: help for the step they are on. Nothing changes, so it is answered at any step.
         if (action is { Action: TurnAction.Confused, Also.Count: 0 } && image is null)
         {
@@ -1390,6 +1395,21 @@ public partial class ConversationEngine
         for (var i = 0; i < action.Products.Count; i++)
             if (action.Products[i].Cost is { } cost && (action.Products.Count == 1 || !said.Contains((long)Math.Round(cost, MidpointRounding.AwayFromZero))))
                 action.Products[i] = action.Products[i].WithCost(null);
+    }
+
+    /// <summary>
+    /// "2500 likhein, nahi sorry 2800": when the model returned the amount the seller took back and exactly one other amount is left, that one is meant.
+    /// </summary>
+    internal static void RepairTakenBackAmount(TurnAction action, string message)
+    {
+        var takenBack = SpokenNumbers.RetractedAmounts(message);
+        if (takenBack.Count == 0) return;
+        var left = SpokenNumbers.Amounts(message).Except(takenBack).Except(SpokenNumbers.NegatedAmounts(message)).ToList();
+        if (left.Count != 1) return;
+        decimal? Meant(decimal? read) => read is { } figure && takenBack.Contains((long)Math.Round(figure, MidpointRounding.AwayFromZero)) ? left[0] : read;
+        action.Amount = Meant(action.Amount);
+        foreach (var edit in action.OrderEdits) edit.Price = Meant(edit.Price);
+        foreach (var item in action.Orders.SelectMany(o => o.Items)) item.StatedUnitPrice = Meant(item.StatedUnitPrice);
     }
 
     /// <summary>

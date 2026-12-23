@@ -42,6 +42,28 @@ public partial class ConversationEngine
     }
 
     /// <summary>
+    /// The reply to "how much did Sara pay?" as the model read it: an amount with no order of its own is the payment of the order that was asked about.
+    /// Any other reading closes the question. The payment still waits for its own YES.
+    /// </summary>
+    private TurnAction AnswerPaymentAsk(ConversationSession session, SessionContextData ctx, TurnAction action, string message)
+    {
+        if (ctx.PaymentAsk is not { } ask) return action;
+        ctx.PaymentAsk = null;
+        if (session.State != ConversationState.Idle || _clock.GetUtcNow().UtcDateTime - ask.At > PickQuestionExpiry) return action;
+        var amount = action.Action switch
+        {
+            TurnAction.RecordPayment when SaidOrderId(action, message) is null && !SaidName(action.CustomerName, message) => action.Amount,
+            TurnAction.ProvideField when BareAmount.Match(action.Value ?? "") is { Success: true } said
+                && decimal.TryParse(said.Groups["n"].Value.Replace(",", ""), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var value) => value,
+            _ => null,
+        };
+        if (amount is not > 0 && !(action.Action == TurnAction.RecordPayment && (action.PaidInFull || action.PaidHalf) && !SaidName(action.CustomerName, message))) return action;
+        var payment = new TurnAction { Action = TurnAction.RecordPayment, OrderId = ask.OrderId, OrderRefVerified = true, Amount = amount, PaidInFull = action.PaidInFull, PaidHalf = action.PaidHalf };
+        payment.Also.AddRange(action.Also);
+        return payment;
+    }
+
+    /// <summary>
     /// The next message after that question. An order number ("#1032") or a customer's name (their newest unpaid order) becomes
     /// "order 1032 advance 4000"; anything else drops the kept amount and is read as usual. The amount is used once, within the pick-question limit.
     /// </summary>

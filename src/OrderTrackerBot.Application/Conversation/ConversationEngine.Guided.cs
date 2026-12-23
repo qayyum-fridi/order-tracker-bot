@@ -70,6 +70,7 @@ public partial class ConversationEngine
                 var payFor = (await ModelPaymentOrderAsync(seller, action, message, ct))!;
                 await ReplyAsync(seller, MessageTemplates.Get("guided.pay.amount", payFor.Customer?.Name ?? $"#{payFor.Id}", payFor.Id,
                     Formatters.Money(OrderMoney.Balance(payFor))), ct);
+                ctx.PaymentAsk = new PaymentAskData { OrderId = payFor.Id, At = _clock.GetUtcNow().UtcDateTime };
                 return true;
 
             // A tracking number with no order the bot can find: the orders to tap.

@@ -36,7 +36,7 @@ public sealed class AiOrderItemDraft
     /// <summary>The matched name only when it is sure enough to link without asking.</summary>
     public string? TrustedMatch => MatchConfidence is null or >= SureMatch ? MatchedCatalogProductName : null;
     /// <summary>The price of one unit as the seller wrote it in the order ("Lawn Suit 3500"); null when none was written. Only compared with the catalog price, never used as the price unasked.</summary>
-    public decimal? StatedUnitPrice { get; init; }
+    public decimal? StatedUnitPrice { get; set; }
     /// <summary>True when <see cref="Quantity"/> counts whole packs ("2 carton tel"), not pieces; <see cref="StatedUnitPrice"/> is then the price of one pack.</summary>
     public bool InPacks { get; init; }
 }

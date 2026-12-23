@@ -109,7 +109,7 @@ public partial class ConversationEngine
     private static bool AnswersPictureLabelQuestion(ConversationSession session, SessionContextData ctx, string message) =>
         ctx.PendingPictureMediaIds is { Count: > 0 }
         && session.State is ConversationState.Idle or ConversationState.AwaitingClarificationChoice
-        && (PictureLabels.TryParseReply(message, out _) || PictureTypeChoices.Any(c => c.Label.Equals(message.Trim(), StringComparison.OrdinalIgnoreCase)));
+        && (PictureLabels.TryParseReply(message, out _) || IsLabelledPrice(message) || PictureTypeChoices.Any(c => c.Label.Equals(message.Trim(), StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>True when fresh remembered pictures exist and <paramref name="message"/> is only a type word: they are then read as that type.</summary>
     private async Task<bool> TryHandlePictureLabelAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
@@ -121,7 +121,13 @@ public partial class ConversationEngine
             ctx.PendingPictureAt = null;
             return false;
         }
-        if (!PictureLabels.TryParseReply(message, out var kind)) return false;
+        // "Price 2400" for the picture just sent: it is a product, and the price goes along as its caption.
+        var priceNote = IsLabelledPrice(message) ? message.Trim() : "";
+        if (!PictureLabels.TryParseReply(message, out var kind))
+        {
+            if (priceNote.Length == 0) return false;
+            kind = PictureLabels.Products;
+        }
 
         // "Kharcha" for a register page means its خرچ rows; for any other picture it is one bill.
         var kharchaRowsOnly = kind == PictureLabels.Expense && ctx.PendingPictureIsRegister;
@@ -179,7 +185,7 @@ public partial class ConversationEngine
                 else if (kharchaRowsOnly || ledgerIncome.Count == 0) failed++;
                 continue;
             }
-            var (step, stepDoubtful) = await ReadPictureStepAsync(seller, kind, "", media.Value, ct);
+            var (step, stepDoubtful) = await ReadPictureStepAsync(seller, kind, priceNote, media.Value, ct);
             if (step is null) failed++; else { steps.Add(step); doubtful.UnionWith(stepDoubtful); }
         }
         await ShowLedgerIncomeAsync(seller, income, ct);

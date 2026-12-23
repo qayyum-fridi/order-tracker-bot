@@ -76,6 +76,20 @@ public class WhatsAppSender : IWhatsAppSender
         }
 
         var titles = TapIcons.DecorateButtons(buttonLabels);
+        // A label that would be cut on a button ("Order #1 - Muhammad…") goes out as a list instead: its rows have room for the whole wording below the title.
+        if (titles.Take(3).Any(t => t.Length > MaxButtonTitle || t.Contains('…')))
+        {
+            var rows = buttonLabels.Take(3).Select(label => new ListRow
+            {
+                Id = label,
+                Title = TapIcons.Decorate(TapIcons.Shorten(label, MaxRowTitle), MaxRowTitle),
+                Description = label.Length > MaxRowTitle ? TapIcons.Shorten(label, MaxRowDescription) : null
+            }).ToList();
+            if (!await PostListAsync(toPhoneNumber, bodyText, "Chunein 👇", new List<ListSection> { new() { Title = "Options", Rows = rows } }, cancellationToken))
+                await SendTextMessageAsync(toPhoneNumber, $"{bodyText}\n\n{string.Join(" / ", buttonLabels)}", cancellationToken);
+            return;
+        }
+
         var scope = PromptScope.Current is { } current && current.AppliesTo(toPhoneNumber) ? current : null;
         var ok = await PostAsync(toPhoneNumber, bodyText, new SendInteractiveRequest
         {
@@ -92,7 +106,7 @@ public class WhatsAppSender : IWhatsAppSender
                             // The id carries what the tap means: the whole label, whatever the title shows of it.
                             Id = scope is not null ? PromptTapId.Encode(scope.Id, label, PromptTapId.MaxButtonIdLength)
                                 : titles[i] == label && label.Length <= MaxButtonTitle ? $"btn_{i + 1}" : TapIcons.LabelIdPrefix + label,
-                            Title = TapIcons.Shorten(titles[i], MaxButtonTitle)
+                            Title = titles[i]
                         }
                     }).ToList()
                 }
@@ -105,6 +119,8 @@ public class WhatsAppSender : IWhatsAppSender
 
     /// <summary>WhatsApp refuses a longer reply-button title.</summary>
     private const int MaxButtonTitle = 20;
+    private const int MaxRowTitle = 24;
+    private const int MaxRowDescription = 72;
 
     public async Task SendListMessageAsync(string toPhoneNumber, string bodyText, string buttonLabel, IReadOnlyList<MenuSection> sections, CancellationToken cancellationToken = default)
     {
@@ -115,31 +131,30 @@ public class WhatsAppSender : IWhatsAppSender
             return;
         }
 
-        var scope = PromptScope.Current is { } current && current.AppliesTo(toPhoneNumber) ? current : null;
-        var ok = await PostAsync(toPhoneNumber, bodyText, new SendListRequest
+        var ok = await PostListAsync(toPhoneNumber, bodyText, buttonLabel, sections.Select(s => new ListSection
+        {
+            Title = s.Title.Length > 24 ? s.Title[..24] : s.Title,
+            Rows = s.Rows.Select(r => new ListRow { Id = r.Id, Title = TapIcons.Decorate(r.Title.Length > 24 ? r.Title[..24] : r.Title, 24) }).ToList()
+        }).ToList(), cancellationToken);
+
+        if (!ok)
+            await SendTextMessageAsync(toPhoneNumber, bodyText, cancellationToken);
+    }
+
+    private Task<bool> PostListAsync(string toPhoneNumber, string bodyText, string buttonLabel, List<ListSection> sections, CancellationToken cancellationToken)
+    {
+        // The row id carries which question it belongs to, so a tap on an old list is recognised.
+        if (PromptScope.Current is { } scope && scope.AppliesTo(toPhoneNumber))
+            foreach (var row in sections.SelectMany(s => s.Rows)) row.Id = PromptTapId.Encode(scope.Id, row.Id, PromptTapId.MaxRowIdLength);
+        return PostAsync(toPhoneNumber, bodyText, new SendListRequest
         {
             To = toPhoneNumber,
             Interactive = new ListBody
             {
                 Body = new InteractiveText { Text = bodyText },
-                Action = new ListAction
-                {
-                    Button = TapIcons.Decorate(buttonLabel, 20),
-                    Sections = sections.Select(s => new ListSection
-                    {
-                        Title = s.Title.Length > 24 ? s.Title[..24] : s.Title,
-                        Rows = s.Rows.Select(r => new ListRow
-                        {
-                            Id = scope is null ? r.Id : PromptTapId.Encode(scope.Id, r.Id, PromptTapId.MaxRowIdLength),
-                            Title = TapIcons.Decorate(r.Title.Length > 24 ? r.Title[..24] : r.Title, 24)
-                        }).ToList()
-                    }).ToList()
-                }
+                Action = new ListAction { Button = TapIcons.Decorate(buttonLabel, 20), Sections = sections }
             }
         }, cancellationToken);
-
-        if (!ok)
-            await SendTextMessageAsync(toPhoneNumber, bodyText, cancellationToken);
     }
 
     public Task<bool> SendFlowMessageAsync(string toPhoneNumber, string flowKind, string bodyText, string ctaLabel, CancellationToken cancellationToken = default)
@@ -420,6 +435,7 @@ public class WhatsAppSender : IWhatsAppSender
     {
         [JsonPropertyName("id")] public required string Id { get; set; }
         [JsonPropertyName("title")] public required string Title { get; set; }
+        [JsonPropertyName("description"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Description { get; set; }
     }
 
     private class SendFlowRequest

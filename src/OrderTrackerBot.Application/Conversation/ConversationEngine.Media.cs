@@ -190,6 +190,9 @@ public partial class ConversationEngine
     {
         var state = seller.Session!.State;
         if (IsSmallTalkOnly(transcript)) return null;
+        // "What is its price?" is open for one product: a spoken amount is the answer, as it is when typed.
+        if (state == ConversationState.Idle && SessionContextData.FromJson(seller.Session.ContextJson) is { PendingPriceProducts.Count: 1 }
+            && transcript.Trim().TrimEnd('.', '!', '۔') is var price && (IsLabelledPrice(price) || ReadPriceAnswer(price) is not null)) return price;
         if (NumberedChoiceStates.Contains(state) && SpokenNumbers.ChoiceNumber(transcript) is { } pick) return pick.ToString();
         if (state is ConversationState.OnboardingLanguage or ConversationState.AwaitingLanguageChoice && Lang.TryResolve(transcript, out _)) return transcript;
         if (CommandParser.TryParse(transcript) is { } readOnly && ReadOnlyVoiceCommands.Contains(readOnly.Kind)) return transcript;
@@ -280,6 +283,8 @@ public partial class ConversationEngine
         var transcription = media is null ? Task.FromResult<string?>(null) : VoiceStageAsync("WhisperTranscribeMs", VoiceRetryStageBudget, t => _transcriber.TranscribeAsync(media.Value.Bytes, media.Value.MimeType, vocabulary, t), ct);
         var prefetch = catalog is null ? null : await LoadVoiceContextAsync(seller, catalog, ct);
         var text = await transcription;
+        // Silence, noise or a tag of the speech model ("[inaudible]", "(music)") is a note nobody could hear: asked for again, never sent to the AI as words.
+        if (text is not null && !HasSpokenWords(text)) text = null;
         // An amount word the bot cannot read refuses the whole note. The speech model may have misheard it, so a second model (when one is set up)
         // hears the same audio once; its text is used only if every amount word in it is readable.
         if (text is not null && media is { } heardAudio && SpokenNumbers.UnknownAmountWords(text).Count > 0)
@@ -1766,6 +1771,11 @@ public partial class ConversationEngine
         _lastReply = body;
         await _sender.SendButtonsMessageAsync(phone, body, PhotoIdleButtons, ct);
     }
+
+    private static readonly Regex TranscriptTag = new(@"\[[^\]]*\]|\([^)]*\)|\*[^*]*\*|<[^>]*>", RegexOptions.Compiled);
+
+    /// <summary>A transcript holds words once the speech model's own tags (in brackets or stars) are left out.</summary>
+    internal static bool HasSpokenWords(string transcript) => TranscriptTag.Replace(transcript, " ").Any(char.IsLetterOrDigit);
 
     private async Task StartReceiptMatchAsync(Seller seller, ConversationSession session, SessionContextData ctx, AiPaymentReceipt receipt, CancellationToken ct)
     {

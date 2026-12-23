@@ -277,6 +277,9 @@ public sealed class SessionContextData
     /// <summary>The advance amount waiting for the order it belongs to (see ConversationEngine.PendingAdvance.cs).</summary>
     public PendingAdvanceData? PendingAdvance { get; set; }
 
+    /// <summary>The order the bot just asked "how much was paid?" about; only the next message can answer it.</summary>
+    public PaymentAskData? PaymentAsk { get; set; }
+
     /// <summary>A separate request ("Naya customer Zia add karo") held while an unsaved draft is open, until the seller picks finish-first or discard (ConversationEngine.IntentClash.cs).</summary>
     public QueuedModelTurn? ClashRequest { get; set; }
 
@@ -299,6 +302,8 @@ public sealed class SessionContextData
     public string? CommandPromptId { get; set; }
     /// <summary>The last taps that ran, as "promptId|value": the same tap again is ignored, another tap on an answered prompt is told so.</summary>
     public List<string>? ResolvedTaps { get; set; }
+    /// <summary>When the last of <see cref="ResolvedTaps"/> ran.</summary>
+    public DateTime? LastTapAt { get; set; }
 
     /// <summary>
     /// The queued action being run right now (set when it leaves <see cref="ModelQueue"/>, cleared when it ends). Still set at the start of the
@@ -634,6 +639,13 @@ public sealed class ActionChoiceOption
 public sealed class PendingAdvanceData
 {
     public decimal Amount { get; set; }
+    public DateTime At { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>"How much did Sara pay?" was asked about this order.</summary>
+public sealed class PaymentAskData
+{
+    public int OrderId { get; set; }
     public DateTime At { get; set; } = DateTime.UtcNow;
 }
 

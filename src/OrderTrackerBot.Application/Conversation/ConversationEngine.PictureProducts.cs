@@ -44,6 +44,13 @@ public partial class ConversationEngine
         var withoutPrice = action.Products.FirstOrDefault(p => p.Price is null);
         if (withoutPrice is not null)
         {
+            // One product: it waits for its price, so "2400" / "Price 2400" next completes this picture's product (TryHandlePriceWaitReplyAsync).
+            if (action.Products.Count == 1)
+            {
+                ctx.PendingPriceProducts = new List<string> { withoutPrice.Name };
+                ctx.PendingPriceSetAt = _clock.GetUtcNow().UtcDateTime;
+                ctx.PendingProductExtras = ExtrasOf(withoutPrice) is { } details ? new Dictionary<string, ProductExtras> { [withoutPrice.Name] = details } : null;
+            }
             await ReplyAsync(seller, MessageTemplates.Get("picture-product.002", withoutPrice.Name), ct);
             return;
         }

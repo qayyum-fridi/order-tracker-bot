@@ -545,6 +545,18 @@ public partial class ConversationEngine
     private async Task ContinueResolvingDraftAsync(Seller seller, ConversationSession session, SessionContextData ctx, CancellationToken ct)
     {
         var pending = ctx.PendingOrder!;
+        // "Sara 03001234567" with nothing ordered yet: her items are asked first ("order for Sara"), so the next message is read as items and never as the address.
+        if (pending.Items.Count == 0 && !string.IsNullOrWhiteSpace(pending.CustomerName) && !pending.FromScreenshot && ctx.QueuedOrders is not { Count: > 0 })
+        {
+            ctx.OrderForCustomer = new OrderForCustomerData { Name = pending.CustomerName, Phone = pending.Phone, Address = pending.Address, At = DateTime.UtcNow };
+            ctx.PendingOrder = null;
+            ctx.PendingMissingField = null;
+            SetState(session, ConversationState.Idle);
+            var shop = Industry(seller);
+            var askItems = MessageTemplates.Get("walk-in.items", pending.CustomerName, shop.MainName, shop.SimpleProductName, shop.MainLine);
+            if (!(_features.SuggestionButtons && await SendProductPickerAsync(seller, ctx, askItems, ct))) await ReplyAsync(seller, askItems, ct);
+            return;
+        }
         await ApplyBuyerPriceGroupAsync(seller, pending, ct);
 
         if (pending.Items.FirstOrDefault(i => i.VariantProductIds is { Count: > 0 }) is { } shared)
