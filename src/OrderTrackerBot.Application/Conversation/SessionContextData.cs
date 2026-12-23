@@ -199,6 +199,8 @@ public sealed class SessionContextData
     public PendingOrderData? PendingOrder { get; set; }
     /// <summary>When the draft was first shown for confirmation (UTC). Set by the engine on persist; cleared with the draft.</summary>
     public DateTime? PendingOrderAskedAt { get; set; }
+    /// <summary>The "cancel this draft?" question was the bot's last question, so the very next yes / no answers it, not the draft. Cleared by any message.</summary>
+    public bool DiscardAsked { get; set; }
     public string? PendingMissingField { get; set; }
     /// <summary>Draft edit menu: the field (name / phone / address / payment / qty / remove) whose new value the next plain message is. Cleared once used, with the draft, or when the flow resets.</summary>
     public string? PendingEditField { get; set; }

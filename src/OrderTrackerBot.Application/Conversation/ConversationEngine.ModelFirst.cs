@@ -703,7 +703,10 @@ public partial class ConversationEngine
             return true;
         }
         var prices = items.Where(i => i.StatedUnitPrice is not null).Select(i => i.StatedUnitPrice!.Value).ToList();
-        if (ProductQuantityParser.UnmatchedQuantity(message, items.Select(i => i.Quantity), prices, ListingNumbers(catalog, message)) is not { } said) return false;
+        // "House 5" in the address is never a quantity.
+        var withoutAddress = action.Orders.Select(o => o.Address?.Trim()).Where(a => !string.IsNullOrEmpty(a))
+            .Aggregate(message, (text, address) => text.Replace(address!, " ", StringComparison.OrdinalIgnoreCase));
+        if (ProductQuantityParser.UnmatchedQuantity(withoutAddress, items.Select(i => i.Quantity), prices, ListingNumbers(catalog, message)) is not { } said) return false;
         var drafted = string.Join(", ", items.Select(i => i.Quantity).Distinct());
         await ReplyAsync(seller, MessageTemplates.Get("model-qty.001", said.ToString(), drafted), ct);
         return true;
@@ -738,7 +741,9 @@ public partial class ConversationEngine
             var name = entry.Product.Name?.Trim().ToLowerInvariant();
             if (string.IsNullOrEmpty(name) || !lower.Contains(name, StringComparison.Ordinal)) continue;
             var pack = entry.Product.UnitQty;
-            if (pack > 0 && pack == decimal.Truncate(pack) && pack <= ProductQuantityParser.MaxQuantity) numbers.Add((int)pack);
+            // A plain listing sold by the piece has pack 1 by default: that is no number of its name, and ignoring it would hide "1 shirt".
+            var plain = pack == 1 && entry.Product.UnitType == "piece";
+            if (!plain && pack > 0 && pack == decimal.Truncate(pack) && pack <= ProductQuantityParser.MaxQuantity) numbers.Add((int)pack);
             if (int.TryParse(entry.Product.Size, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var size)) numbers.Add(size);
         }
         return numbers;
@@ -874,7 +879,9 @@ public partial class ConversationEngine
         DropUnknownCost(action, message);
         // A per-piece price worked out from a pack is never among the said amounts: it is not a misread, and the pack price must not replace it.
         if (!(action.Products is [{ Price: { } piece }] && derivedFigures.Contains(piece))) RepairSpokenPrices(action, message);
-        var unquoted = UnquotedFigureTexts(confirmed, action, message, recordAmounts, derivedFigures)
+        // An order screenshot: its figures, name and phone are in the picture, not in the words. The order is shown for Save / Cancel like any other.
+        var readFromPicture = fromScreenshot && action.Action == TurnAction.CreateOrder;
+        var unquoted = readFromPicture ? new List<string>() : UnquotedFigureTexts(confirmed, action, message, recordAmounts, derivedFigures)
             .Concat(UnquotedDetails(action, message, recordPhones, recordNames)).ToList();
         if (unquoted.Count > 0)
         {
@@ -936,7 +943,7 @@ public partial class ConversationEngine
                 return true;
 
             case TurnAction.CreateOrder when action.Orders.Count > 0:
-                if (await ReplyQuantityUnmatchedAsync(seller, action, message, catalog, ct)) return true;
+                if (!readFromPicture && await ReplyQuantityUnmatchedAsync(seller, action, message, catalog, ct)) return true;
                 await HandleAnalysisAsync(seller, session, ctx,
                     new AiMessageAnalysis { Intent = "new_order", IsOrderAttempt = true, Order = action.Orders[0], AdditionalOrders = action.Orders.Skip(1).ToList() },
                     catalog, fromScreenshot, ct, message);

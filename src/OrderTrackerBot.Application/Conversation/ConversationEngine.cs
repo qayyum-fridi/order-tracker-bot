@@ -280,6 +280,8 @@ public partial class ConversationEngine
             return;
         }
 
+        message = DiscardAnswer(session.State, ctx, message) ?? message;
+
         // The answer to "do you ship too?" asked at the end of setup.
         // "1" / "2" typed instead of a tap mean the first / second choice (shop only, delivery too), but only as the very next message:
         // a later "1" answers whatever was asked since, and so does a number while a picture waits for its type.

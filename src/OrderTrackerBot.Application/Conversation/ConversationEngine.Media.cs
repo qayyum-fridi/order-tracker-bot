@@ -336,6 +336,19 @@ public partial class ConversationEngine
         var pickCtx = SessionContextData.FromJson(seller.Session!.ContextJson);
         if (await DropExpiredPickQuestionAsync(seller, seller.Session!, pickCtx, ct)) await PersistAsync(seller.Session!, pickCtx, ct);
 
+        // A spoken yes / no to "cancel this draft?" is the tap of that question; anything else said closes the question.
+        if (pickCtx.DiscardAsked)
+        {
+            var discardAnswer = DiscardAnswer(seller.Session!.State, pickCtx, text);
+            await PersistAsync(seller.Session!, pickCtx, ct);
+            if (discardAnswer is not null)
+            {
+                await _sender.SendTextMessageAsync(fromPhoneNumber, heard, ct);
+                await RunVoiceStepsAsync(fromPhoneNumber, new[] { discardAnswer }, _sentAtUtc, ct);
+                return;
+            }
+        }
+
         // A product waits for Save / Cancel (the session is still Idle): a spoken yes / no answers that screen as typed, not a new sentence for the model.
         if (pickCtx.PendingProductJson is not null && SpokenProductAnswer(text) is { } productAnswer)
         {
@@ -398,8 +411,9 @@ public partial class ConversationEngine
         if (IsDiscardQuestion(decision))
         {
             // Sent without the clarification state: the draft's own step must still be open when the seller taps.
-            await AskBeforeDiscardAsync(seller, seller.Session!.State, SessionContextData.FromJson(seller.Session.ContextJson), ct, heard);
-            await _db.SaveChangesAsync(ct);
+            var openCtx = SessionContextData.FromJson(seller.Session!.ContextJson);
+            await AskBeforeDiscardAsync(seller, seller.Session.State, openCtx, ct, heard);
+            await PersistAsync(seller.Session, openCtx, ct);
             return;
         }
         if (decision.Kind == DecisionKind.Clarify)
@@ -1494,6 +1508,7 @@ public partial class ConversationEngine
         if (await TryBlockInactiveSellerAsync(seller, ct)) return;
         var session = seller.Session!;
         var ctx = SessionContextData.FromJson(session.ContextJson);
+        ctx.DiscardAsked = false; // a picture is no answer to "cancel this draft?"
         // A new photo is kept under its message id (a re-read from a reply is not a new photo, so it is not kept again).
         if (messageId is not null && retryNote is null) RememberPhoto(ctx, messageId, mediaId);
         // A photo sent after "photo customers" (etc.) is read as that kind, when it has no caption of its own.

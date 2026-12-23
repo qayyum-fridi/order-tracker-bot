@@ -51,14 +51,28 @@ public partial class ConversationEngine
 
     /// <summary>
     /// The one question asked before a model's reading (the understanding call or an older reader) discards unsaved work. The state is not
-    /// changed, so the seller's tap, or a typed answer, still reaches the step that was open.
+    /// changed, so the seller's tap still reaches the step that was open; the very next yes / no is read as that tap (<see cref="DiscardAnswer"/>).
     /// </summary>
     private async Task AskBeforeDiscardAsync(Seller seller, ConversationState state, SessionContextData ctx, CancellationToken ct, string? heard = null)
     {
         var taps = CanSkip(state, ctx) ? new[] { CancelDraftTap, KeepDraftTap, SkipDetailTap } : new[] { CancelDraftTap, KeepDraftTap };
+        ctx.DiscardAsked = true;
         var question = MessageTemplates.Get("midflow.cancelask");
         await SendChoicesAsync(seller.WhatsAppPhoneNumber, heard is null ? question : $"{heard}\n\n{question}",
             taps.Select(t => new ChoiceOption(t, t)).ToList(), ct);
+    }
+
+    /// <summary>
+    /// Takes the open "cancel this draft?" question off the context and returns the tap a yes / no means; null when it was not asked or the
+    /// message is something else. Without this a "yes" to "cancel?" reached the order confirmation and saved the order.
+    /// </summary>
+    private static string? DiscardAnswer(ConversationState state, SessionContextData ctx, string message)
+    {
+        var asked = ctx.DiscardAsked;
+        ctx.DiscardAsked = false;
+        if (!asked || !HasUnsavedWork(state, ctx)) return null;
+        var text = message.Trim().Trim('.', '!', '?', '،', '۔', ' ');
+        return CommandParser.IsAffirmative(text) ? CancelDraftTap : CommandParser.IsNegative(text) ? KeepDraftTap : null;
     }
 
     /// <summary>The voice rewrite's form of the same question: the caller sends it with <see cref="AskBeforeDiscardAsync"/>.</summary>
