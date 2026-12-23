@@ -30,7 +30,7 @@ public static class InputTextNormalizer
             previousWasSpace = false;
         }
 
-        return builder.ToString().Trim();
+        return ItemCountNormalizer.Normalize(builder.ToString().Trim());
     }
 
     private static string NormalizeDigits(string text)

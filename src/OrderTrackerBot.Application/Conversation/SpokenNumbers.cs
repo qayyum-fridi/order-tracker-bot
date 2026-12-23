@@ -662,8 +662,11 @@ public static class SpokenNumbers
     // English number words as the speech model writes them in Urdu script ("نمبر ون"). Only read as a pick from a list: in an amount "ون" would be noise.
     private static readonly Dictionary<string, int> ChoiceUrduScriptEnglish = new()
     {
-        ["ون"] = 1, ["ٹو"] = 2, ["تھری"] = 3, ["فور"] = 4, ["فائیو"] = 5, ["فائو"] = 5, ["سکس"] = 6, ["سیون"] = 7, ["ایٹ"] = 8, ["نائن"] = 9,
+        ["ون"] = 1, ["ٹو"] = 2, ["تھری"] = 3, ["فور"] = 4, ["فائیو"] = 5, ["فائو"] = 5, ["سکس"] = 6, ["سیون"] = 7, ["ایٹ"] = 8, ["نائن"] = 9, ["ٹین"] = 10,
     };
+
+    /// <summary>"ٹو" = 2: an English digit word in Urdu letters. The caller decides whether it stands where a count does.</summary>
+    internal static int? EnglishDigitInUrduLetters(string word) => ChoiceUrduScriptEnglish.TryGetValue(word, out var n) ? n : null;
 
     /// <summary>
     /// The pick from a numbered list the bot showed: "tisre number wala mere hai" = 3, "teen" = 3, "3" = 3, "pehla wala" = 1. Null unless the words are

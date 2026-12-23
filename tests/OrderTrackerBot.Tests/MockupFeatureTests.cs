@@ -2704,6 +2704,24 @@ public class MockupFeatureTests : IDisposable
         Assert.Equal(ConversationState.Idle, (await db.Sessions.FirstAsync()).State);
     }
 
+    /// <summary>Live run: "two lawn suit", written "ٹو لان سوٹ" by the speech model, was saved as one piece of an item called "ٹو لان سوٹ".</summary>
+    [Fact]
+    public async Task VoiceNote_EnglishCountInUrduLetters_ReachesTheAiAsANumber()
+    {
+        using var db = _dbFactory.CreateContext();
+        await OnboardAsync(db);
+        var voice = VoiceEngine(db, "یار، ثنا کا آرڈر لکھ لو۔ ٹو لان سوٹ، پرائس چار ہزار ایچ");
+        string? read = null;
+        _ai.Setup(a => a.InterpretVoiceAsync(It.IsAny<AiVoiceContext>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<AiVoiceContext, string, CancellationToken>((_, said, _) => read = said)
+            .ReturnsAsync(new AiVoiceInterpretation { Question = "?" });
+
+        await voice.HandleAudioMessageAsync(Phone, "voice-ctx");
+
+        Assert.Contains("2 لان سوٹ", read);
+        Assert.DoesNotContain("ٹو", read);
+    }
+
     [Fact]
     public async Task VoiceNote_QuestionWithShortOptions_ShowsTapButtons()
     {
