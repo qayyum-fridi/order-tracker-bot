@@ -74,6 +74,8 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "'sarhay chay sau' = 650, 'sarhay barah sau' = 1250, 'saadhe teen hazar' = 3500. Tens: bees 20, tees 30, chalees 40, pachaas 50, saath 60, sattar 70, assi 80, nabbe 90. " +
         "Units: gyarah 11, barah 12, terah 13, chaudah 14, pandrah 15, solah 16, satrah 17, atharah 18, unnees 19, ikkees 21, bais 22, teis 23, chaubees 24, pachees 25, chhabbees/chabbees 26, sattaees 27, atthaees 28, untees 29, " +
         "paintees 35, saintees 37, untaalees 39. Never shorten 'bais sau' to 250 or 'paintees sau' to 500. " +
+        "English number words may be written in Urdu letters: before an item they are its quantity, never part of its name ('ٹو لان سوٹ' = quantity 2 of 'لان سوٹ', 'فور کھدر سوٹ' = quantity 4, 'ایٹ شرٹس' = quantity 8). " +
+        "But 'ٹو پیس' / 'تھری پیس' is the kind of suit: 'تھری پیس سوٹ' = quantity 1 of '3 Piece Suit', 'ٹو تھری پیس سوٹ' = quantity 2 of it. " +
         "A number the owner takes back ('saintees sau nahi') is not used.\n" +
         "PRICE DIRECTION: 'sell' / 'bech' / 'rate' is ALWAYS price (selling) and 'buy' / 'kharid' / 'cost' is ALWAYS cost, whichever is said first: " +
         "'sell 1100, buy 950' = price 1100, cost 950. Never swap them because of the order.\n" +

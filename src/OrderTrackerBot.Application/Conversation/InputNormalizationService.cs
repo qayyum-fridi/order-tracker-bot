@@ -46,18 +46,41 @@ public static class VoiceTranscriptNormalizer
 
     // "ثنا کا آرڈر لکھ لو۔ ٹو لان سوٹ": an English count the speech model wrote in Urdu letters was read as part of the item name (1 piece saved, not 2).
     // Only where a count stands: at the start of a clause, after "aur" or after "write", before a word. Kept as said: before another number or an amount word
-    // (a dictated phone, "ٹو تھاؤزنڈ") and in names that start with a number ("تھری پیس سوٹ", "ٹو ایکس ایل", "فائیو جی"). "فور" and "ایٹ" are left alone: they are also "for" and "at" ("ایٹ گلبرگ").
+    // (a dictated phone, "ٹو تھاؤزنڈ") and in names that start with a number ("تھری پیس سوٹ", "ٹو ایکس ایل", "فائیو جی"). "فور" and "ایٹ" are also "for" and "at" ("ایٹ گلبرگ"): they need an item word, see <see cref="ItemCountNormalizer"/>.
     private static readonly Regex EnglishCount = new(
-        @"(?<=(?:^|[.،,۔:؛!؟\n]|(?<!\p{L})(?:اور|لکھو|لکھیں|لکھ\s+لو|لکھ\s+لیں|لکھ\s+دیں|لکھ\s+دو))\s*)(?<!\p{L})(?:ون|ٹو|تھری|فائیو|سکس|سیون|نائن)(?=\s+\p{L})" +
+        @"(?<=(?:^|[.،,۔:؛!؟\n]|(?<!\p{L})(?:اور|لکھو|لکھیں|لکھ\s+لو|لکھ\s+لیں|لکھ\s+دیں|لکھ\s+دو))\s*)(?<!\p{L})(?:ون|ٹو|تھری|فائیو|فائو|سکس|سیون|نائن)(?=\s+\p{L})" +
         @"(?!\s+(?:زیرو|ون|ٹو|تھری|فور|فائیو|سکس|سیون|ایٹ|نائن|ڈبل|ٹرپل|سو|ہزار|لاکھ|ہنڈرڈ|تھاؤزنڈ|تھاوزنڈ|تھاؤزینڈ|پوائنٹ|پیس|پیسز|ایکس|جی|فیز|پلائی|ان|ٹائم)(?!\p{L}))",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     public static string Normalize(string text)
     {
         var cleaned = Filler.Replace(text, string.Empty).Trim();
-        cleaned = EnglishCount.Replace(cleaned, m => SpokenNumbers.EnglishDigitInUrduLetters(m.Value) is { } n ? n.ToString(CultureInfo.InvariantCulture) : m.Value);
+        cleaned = EnglishCount.Replace(cleaned, ItemCountNormalizer.AsDigit);
         return cleaned.Length == 0 ? text : cleaned;
     }
+}
+
+/// <summary>
+/// English counts in Urdu letters in front of an item, typed or spoken: "فور لان سوٹ" is 4, "ثنا کو ٹو بلیک شرٹ" is 2, "ایٹ پیس" is 8, "ٹو تھری پیس سوٹ" is 2 of a
+/// three-piece suit. The item word is the proof, so "فور" / "ایٹ" ("for" / "at") count only here: "پرائس فور لان سوٹ" and "ایٹ گلبرگ" stay.
+/// "ون / ٹو / تھری / فور پیس" is the kind of suit, never a count.
+/// </summary>
+public static class ItemCountNormalizer
+{
+    private const string Descriptors = "لان|کھدر|کاٹن|لینن|سلک|شیفون|ویلوٹ|جارجٹ|واش|ڈینم|ایمبرائیڈرڈ|پرنٹڈ|پلین|بلیک|وائٹ|ریڈ|بلیو|گرین|پنک|کالے|کالی|کالا|سفید|لال|نیلے|نیلی|سبز|لیڈیز|جینٹس|کڈز|سمال|میڈیم|لارج|پولو|چاکلیٹ|چکن|بیف";
+    private const string Nouns = @"سوٹ|سوٹس|سوٹوں|شرٹ|شرٹس|ٹی\s*شرٹ|کرتا|کرتے|کرتی|کرتیاں|دوپٹہ|دوپٹے|شال|شالیں|ٹراؤزر|پینٹ|جینز|عبایا|عبائے|حجاب|فراک|جوڑا|جوڑے|جوتے|بیگ|بیگز|گھڑی|گھڑیاں|موبائل|چارجر|ہینڈ\s*فری|کور|کورز|کیک|برگر|پیزا|بوتل|بوتلیں|ڈبہ|ڈبے|پیکٹ|کارٹن|کلو|درجن|میٹر|لیٹر";
+
+    // Where a count stands: the start of a clause, after "aur", "ko" / "ne" / "liye", or "write".
+    private static readonly Regex Count = new(
+        @"(?<=(?:^|[.،,۔:؛!؟\n]|(?<!\p{L})(?:اور|کو|نے|لیے|لئے|لکھو|لکھیں|لکھ\s+لو|لکھ\s+لیں|لکھ\s+دیں|لکھ\s+دو))\s*)(?<!\p{L})" +
+        @"(?:(?:ون|ٹو|تھری|فور|فائیو|فائو|سکس|سیون|ایٹ|نائن|ٹین)(?=\s+(?:ون|ٹو|تھری|فور)\s+پیس(?!\p{L})|(?:\s+(?:" + Descriptors + @")){0,3}\s+(?:" + Nouns + @")(?!\p{L}))" +
+        @"|(?:فائیو|فائو|سکس|سیون|ایٹ|نائن|ٹین)(?=\s+پیس(?!\p{L})))",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    public static string Normalize(string text) => Count.Replace(text, AsDigit);
+
+    internal static string AsDigit(Match m) =>
+        SpokenNumbers.EnglishDigitInUrduLetters(m.Value) is { } n ? n.ToString(CultureInfo.InvariantCulture) : m.Value;
 }
 
 /// <summary>Currency markers around an amount: "Rs. 5,000/-" becomes "5,000" and is then grouped by <see cref="NumberNormalizer"/>.</summary>
