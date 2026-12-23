@@ -37,6 +37,8 @@
   "catalog.price.changed": "✅ {0} pehle se catalog mein hai — price badal gayi: {1} → {2}{3}",
   "commands.033": "✅ {0} ki price badal gayi: {1}{2}",
   "product.saved": "✅ {0} catalog mein add ho gaya!\n{1}",
+  "product.saved.variants": "✅ *{0}* catalog mein add ho gaya!\n• Price: {1}\n• Variants ({2}):\n{3}",
+  "product.saved.variants.stock": "✅ *{0}* catalog mein add ho gaya!\n• Price: {1}\n• Har variant ka stock: {2}\n• Variants ({3}):\n{4}",
   "product.saved.next": "Agla product likhein ya neeche se option chunein:",
   "commands.036": "Order #{0} pehle se RETURNED hai.",
   "commands.037": "Order #{0} abhi {1} hai — bheja hi nahi gaya to wapas nahi aa sakta. Hatana ho to: \"cancel order {2}\"",
@@ -63,6 +65,8 @@
   "commands.status.tracking": "\n\nAgar tracking number hai, to yahin likh dein. Misal: `TCS 1234567890`",
   "commands.status.label": "\n\nParcel label chahiye? `label {0}` likhein.",
   "commands.status.cod": "\n\nKya customer se cash receive ho gaya hai?",
+  "commands.status.cod.one": "Order #{0}: kya customer se cash receive ho gaya hai?",
+  "commands.status.cod.many": "💵 In COD orders ka cash abhi baqi hai: {0}. Cash mil gaya ho to har order ke liye likhein, jaise: mark #{1} paid",
   "commands.status.returned.paid": "\nIs ki payment PAID thi — paise wapas kiye hon to yaad rakhein. Sales reports se yeh order nikal diya gaya hai.",
   "commands.status.returned": "\nSales reports se yeh order nikal diya gaya hai."
 }

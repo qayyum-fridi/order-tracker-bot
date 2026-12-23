@@ -114,6 +114,9 @@ public partial class ConversationEngine
         await AskYesNoAsync(seller, MessageTemplates.Get("model-edit.004", order.Id, string.Join("\n", described.Select(d => "• " + d))), ct);
     }
 
+    /// <summary>Several edits run on one YES: each answers with its result only, without the whole order.</summary>
+    private bool _orderEditBatch;
+
     /// <summary>On YES: opens "edit order" for the order and runs each change as the seller's typed edit instruction, then closes edit mode.</summary>
     private async Task ApplyModelOrderEditAsync(Seller seller, ConversationSession session, SessionContextData ctx, ModelEditData edit, CancellationToken ct)
     {
@@ -136,13 +139,22 @@ public partial class ConversationEngine
         }
 
         await OpenOrderEditAsync(seller, session, ctx, order, ct);
-        foreach (var line in edit.Lines)
+        // One reply: what each change did, then the order once ("done").
+        _orderEditBatch = true;
+        try
         {
-            if (session.State != ConversationState.AwaitingOrderEdit) break;
-            await HandleOrderEditAsync(seller, session, ctx, line, ct);
+            await SendAsOneReplyAsync(seller, async () =>
+            {
+                foreach (var line in edit.Lines)
+                {
+                    if (session.State != ConversationState.AwaitingOrderEdit) break;
+                    await HandleOrderEditAsync(seller, session, ctx, line, ct);
+                }
+                if (session.State == ConversationState.AwaitingOrderEdit)
+                    await HandleOrderEditAsync(seller, session, ctx, "done", ct);
+            }, ct);
         }
-        if (session.State == ConversationState.AwaitingOrderEdit)
-            await HandleOrderEditAsync(seller, session, ctx, "done", ct);
+        finally { _orderEditBatch = false; }
     }
 
     /// <summary>The item number ("1" = first line of the order, by the order's own numbering) for a product name the seller said; null when none or several match.</summary>

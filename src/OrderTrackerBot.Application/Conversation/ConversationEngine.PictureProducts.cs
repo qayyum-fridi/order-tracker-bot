@@ -218,20 +218,32 @@ public partial class ConversationEngine
     private async Task SaveScreenshotProductsAsync(Seller seller, SessionContextData ctx, IReadOnlyList<string> lines, string? newCategories, CancellationToken ct,
         bool separate = false)
     {
-        foreach (var category in (newCategories ?? "").Split('|', StringSplitOptions.RemoveEmptyEntries))
-            await HandleCreateCategoryAsync(seller, category, ct);
-        foreach (var line in lines)
+        var batch = new List<SavedListing>();
+        var notes = new List<string>();
+        // Everything is written first, all or nothing; the seller then gets one message for the whole batch, not one per variant.
+        var categories = await InSaveTransactionAsync(async () =>
         {
-            var parsed = CommandParser.TryParse(line);
-            if (parsed?.Kind != CommandKind.AddProduct)
+            var created = await HoldRepliesAsync(async () =>
             {
-                await ReplyAsync(seller, MessageTemplates.Get("picture-product.004", line), ct);
-                continue;
-            }
-            var listings = ExpandSizes(separate ? await AsSeparateProductAsync(seller, parsed.Product!, ct) : parsed.Product!).ToList();
-            foreach (var listing in listings)
-                await HandleAddProductAsync(seller, new ParsedCommand { Kind = CommandKind.AddProduct, Product = listing }, ct,
-                    offerNext: lines.Count == 1 && listings.Count == 1);
-        }
+                foreach (var category in (newCategories ?? "").Split('|', StringSplitOptions.RemoveEmptyEntries))
+                    await HandleCreateCategoryAsync(seller, category, ct);
+            });
+            notes.AddRange(await HoldRepliesAsync(async () =>
+            {
+                foreach (var line in lines)
+                {
+                    var parsed = CommandParser.TryParse(line);
+                    if (parsed?.Kind != CommandKind.AddProduct)
+                    {
+                        await ReplyAsync(seller, MessageTemplates.Get("picture-product.004", line), ct);
+                        continue;
+                    }
+                    foreach (var listing in ExpandSizes(separate ? await AsSeparateProductAsync(seller, parsed.Product!, ct) : parsed.Product!))
+                        await HandleAddProductAsync(seller, new ParsedCommand { Kind = CommandKind.AddProduct, Product = listing }, ct, batch);
+                }
+            }));
+            return created;
+        }, ct);
+        await SendSavedListingsAsync(seller, batch, ct, before: categories, after: notes.Distinct());
     }
 }
