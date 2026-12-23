@@ -8,6 +8,18 @@ namespace OrderTrackerBot.Tests;
 [Collection("UnknownNumberWordLog")]
 public class TurnDecisionTests
 {
+    /// <summary>The rewrite dropped the corrected price: the seller's own words are read, never "yes" to a step without it (the catalog price was saved).</summary>
+    [Theory]
+    [InlineData("بلال کا آرڈر لکھیں، ایک کھدر سوٹ بتیس سو۔ نہیں، سوری، پینتیس سو لکھیں، ڈلیوری ملا کے۔", "Bilal, 1 کھدر سوٹ, Faisalabad")]
+    [InlineData("Bilal ka order likho, ek khaddar suit battees sau, nahi sorry paintees sau likho", "Bilal, 1 khaddar suit")]
+    public void AnOrderWhoseAmountWasLost_IsReadFromTheSellersOwnWords(string transcript, string step)
+    {
+        var decision = ConversationEngine.DecideRewrite(transcript, new[] { step }, null);
+
+        Assert.Equal(DecisionKind.Execute, decision.Kind);
+        Assert.Equal(transcript, Assert.Single(decision.Steps));
+    }
+
     [Fact]
     public void AmountWordTheEngineCannotRead_OnARiskyStepWithOneAmount_IsShownForATapNamingThatAmount()
     {

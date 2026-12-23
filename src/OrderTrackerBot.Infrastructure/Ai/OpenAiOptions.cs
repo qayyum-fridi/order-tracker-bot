@@ -25,19 +25,19 @@ public class OpenAiOptions
         }
     }
     /// <summary>Cheap, fast model is enough — this is the whole per-message cost driver (see spec's ~$1-2/month target).</summary>
-    public string Model { get; set; } = "gpt-4o-mini";
+    public string Model { get; set; } = "gpt-5.4-mini";
     /// <summary>Stronger model for understanding a voice transcript in context (Urdu meaning, not sounds); one call per voice note.</summary>
-    public string VoiceModel { get; set; } = "gpt-4o";
+    public string VoiceModel { get; set; } = "gpt-5.4-mini";
 
-    /// <summary>Model for reading a menu / price list photo: names in Urdu script need the stronger vision model (gpt-4o-mini garbles them).</summary>
-    public string ProductReadModel { get; set; } = "gpt-4o";
+    /// <summary>Model for reading a menu / price list photo: names in Urdu script need a model that reads them well (gpt-4o-mini garbled them).</summary>
+    public string ProductReadModel { get; set; } = "gpt-5.4-mini";
     /// <summary>Embedding model for matching a new sentence to taught phrases by meaning (Features:SemanticLearning).</summary>
     public string EmbeddingModel { get; set; } = "text-embedding-3-small";
     /// <summary>Faster model for SHORT voice transcripts (a yes / no / number / simple command, up to <see cref="VoiceFastMaxWords"/> words); empty = always <see cref="VoiceModel"/>.</summary>
-    public string VoiceFastModel { get; set; } = "gpt-4o-mini";
+    public string VoiceFastModel { get; set; } = "gpt-5.4-mini";
     public int VoiceFastMaxWords { get; set; } = 8;
-    /// <summary>Text-to-speech model for spoken replies (Features:SpokenReplies). Empty = spoken replies unavailable.</summary>
-    public string SpeechModel { get; set; } = "gpt-4o-mini-tts";
+    /// <summary>Text-to-speech model for spoken replies (Features:SpokenReplies). Empty = spoken replies unavailable. OpenAI shuts gpt-4o-mini-tts and tts-1 down on 2027-01-06 with no drop-in model for this endpoint.</summary>
+    public string SpeechModel { get; set; } = "";
     /// <summary>Voice used for spoken replies.</summary>
     public string SpeechVoice { get; set; } = "alloy";
     /// <summary>Speech-to-text model for voice notes. whisper-1 / gpt-4o-transcribe are being shut down on 2027-02-26; gpt-transcribe replaces them.</summary>
@@ -79,6 +79,8 @@ public class AiTokenRate
 {
     public decimal InputPerMillion { get; set; }
     public decimal OutputPerMillion { get; set; }
+    /// <summary>USD per 1M input tokens OpenAI served from its prompt cache (part of the input count). Null = charged like other input.</summary>
+    public decimal? CachedInputPerMillion { get; set; }
     /// <summary>USD per minute of audio, for speech models billed by duration (gpt-transcribe). 0 = not billed by duration.</summary>
     public decimal AudioUsdPerMinute { get; set; }
 }

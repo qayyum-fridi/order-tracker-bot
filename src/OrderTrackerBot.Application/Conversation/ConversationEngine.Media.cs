@@ -130,6 +130,9 @@ public partial class ConversationEngine
         return open ? id : null;
     }
 
+    /// <summary>A way out under "I could not hear that": a seller whose recordings keep failing is never left with only "say it again".</summary>
+    private static readonly string[] UnheardVoiceButtons = { "Main Menu" };
+
     // WhatsApp voice notes are about 2 KB per second: under ~1 s is silence or a tap, over ~3 MB is a recording of many minutes.
     internal const int MinVoiceBytes = 2000;
     internal const int MaxVoiceSeconds = 90;           // longer notes cost more to transcribe (gpt-transcribe is billed per minute); the seller is asked to split them
@@ -260,7 +263,7 @@ public partial class ConversationEngine
             VoiceStats.Record(audio.Bytes.Length < MinVoiceBytes ? "refused_too_short" : "refused_too_long");
             RefundUsage(fromPhoneNumber, MediaKind.Voice);
             GiveBackVoiceAiUnits(seller);
-            await _sender.SendTextMessageAsync(fromPhoneNumber, MessageTemplates.Get(audio.Bytes.Length < MinVoiceBytes ? "voice-confirm.018" : "voice-confirm.019"), ct);
+            await _sender.SendButtonsMessageAsync(fromPhoneNumber, MessageTemplates.Get(audio.Bytes.Length < MinVoiceBytes ? "voice-confirm.018" : "voice-confirm.019"), UnheardVoiceButtons, ct);
             await _db.SaveChangesAsync(ct);
             return;
         }
@@ -310,8 +313,7 @@ public partial class ConversationEngine
             if (_issues is not null)
                 await _issues.ReportAsync(Abstractions.IssueCodes.VoiceTranscriptionFailed, fromPhoneNumber,
                     media is null ? "media download failed" : "transcription returned nothing", null, ct);
-            await _sender.SendTextMessageAsync(fromPhoneNumber,
-                MessageTemplates.Get("media.001"), ct);
+            await _sender.SendButtonsMessageAsync(fromPhoneNumber, MessageTemplates.Get("media.001"), UnheardVoiceButtons, ct);
             await _db.SaveChangesAsync(ct);
             return;
         }
@@ -1202,6 +1204,11 @@ public partial class ConversationEngine
         // A hedged risky step ("shayad order 12 cancel kar dun") is also refused: a hesitant seller must not be nudged into a cancel by a button.
         if (why is "empty rewrite" or "rewrite too long" || why.Contains("was refused") || (HedgeWord.IsMatch(transcript) && StepsAreRisky(steps)))
             return StepsAreRisky(steps) ? TurnDecision.Reject(RejectedUnfaithful) : TurnDecision.Clarify(UnfaithfulQuestion);
+        // The rewrite lost an amount of one free-form request ("battees sau, nahi sorry paintees sau" came back without any price, and the catalog price was
+        // saved after a YES). The seller's own words still hold it, so they are read instead of the damaged rewrite.
+        if (steps.Count == 1 && why.EndsWith("is missing from the rewrite") && !StepsAreRisky(steps) && CommandParser.TryParse(steps[0]) is null
+            && SpokenNumbers.UnknownAmountWords(transcript).Count == 0)
+            return TurnDecision.Execute(new[] { transcript });
         var number = UncheckedNumber(why);
         return TurnDecision.Confirm(steps, number is null ? MessageTemplates.Get("voice-confirm.030") : MessageTemplates.Get("voice-confirm.014", number));
     }

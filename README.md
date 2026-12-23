@@ -318,7 +318,7 @@ Sellers shouldn't have to remember command words:
   the typed commands via `CommandParser.SlashCommands`; keep the two in sync — a test checks that):
 
 ```bash
-curl -X POST "https://graph.facebook.com/v20.0/$PHONE_NUMBER_ID/conversational_automation" \
+curl -X POST "https://graph.facebook.com/v23.0/$PHONE_NUMBER_ID/conversational_automation" \
   -H "Authorization: Bearer $WHATSAPP_ACCESS_TOKEN" -H "Content-Type: application/json" \
   -d @deploy/whatsapp-conversational-components.json
 ```

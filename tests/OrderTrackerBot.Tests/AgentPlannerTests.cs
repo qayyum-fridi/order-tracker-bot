@@ -121,7 +121,7 @@ public class AgentPlannerTests
     }
 
     private static OpenAiOrderAssistant Assistant(HttpMessageHandler handler, string apiKey = "k") =>
-        new(new HttpClient(handler), Options.Create(new OpenAiOptions { ApiKey = apiKey }), NullLogger<OpenAiOrderAssistant>.Instance, new Mock<IIssueReporter>().Object);
+        new(new HttpClient(handler), Options.Create(new OpenAiOptions { ApiKey = apiKey, Model = "gpt-4o-mini", VoiceModel = "gpt-4o" }), NullLogger<OpenAiOrderAssistant>.Instance, new Mock<IIssueReporter>().Object);
 
     [Fact]
     public async Task PlanAsync_SendsTheSellerContextAndEveryTool_AndReturnsThePlan()

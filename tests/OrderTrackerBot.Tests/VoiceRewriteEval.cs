@@ -83,8 +83,10 @@ public class VoiceRewriteEval
         var key = Environment.GetEnvironmentVariable("OPENAI_API_KEY");
         if (Environment.GetEnvironmentVariable("OTB_VOICE_EVAL") != "1" || string.IsNullOrWhiteSpace(key)) return;
 
+        var options = new OpenAiOptions { ApiKey = key };
+        if (Environment.GetEnvironmentVariable("OTB_VOICE_EVAL_MODEL") is { Length: > 0 } model) options.VoiceModel = model;
         var assistant = new OpenAiOrderAssistant(new HttpClient { Timeout = TimeSpan.FromSeconds(60) },
-            Options.Create(new OpenAiOptions { ApiKey = key }), NullLogger<OpenAiOrderAssistant>.Instance, Mock.Of<IIssueReporter>());
+            Options.Create(options), NullLogger<OpenAiOrderAssistant>.Instance, Mock.Of<IIssueReporter>());
 
         // Two pipelines on the same sentences: the full rewrite alone (Features:VoiceIntentFirst off) and intent-first (on).
         var rewriteByKind = new Dictionary<string, (int Right, int Total)>();

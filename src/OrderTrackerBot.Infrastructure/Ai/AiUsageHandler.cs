@@ -41,7 +41,7 @@ public sealed class AiUsageHandler : DelegatingHandler
         var picture = ConversationTrace.CurrentAiKind;
         var started = Stopwatch.GetTimestamp();
         HttpResponseMessage? response = null;
-        (int Prompt, int Completion)? tokens = null;
+        (int Prompt, int Completion, int Cached)? tokens = null;
         double? audioSeconds = null;
         try
         {
@@ -58,7 +58,7 @@ public sealed class AiUsageHandler : DelegatingHandler
         {
             var ms = (int)Stopwatch.GetElapsedTime(started).TotalMilliseconds;
             var usd = audioSeconds is { } seconds ? EstimateAudioUsd(_options.Prices, model, seconds)
-                : tokens is { } t ? EstimateUsd(_options.Prices, model, t.Prompt, t.Completion) : null;
+                : tokens is { } t ? EstimateUsd(_options.Prices, model, t.Prompt, t.Completion, t.Cached) : null;
             trace?.RecordApiCall(new AiApiCall(
                 endpoint, model, ms, response is null ? 0 : (int)response.StatusCode, tokens?.Prompt, tokens?.Completion, usd,
                 picture is null ? null : trace?.MediaId, picture));
@@ -69,9 +69,9 @@ public sealed class AiUsageHandler : DelegatingHandler
     }
 
     /// <summary>Tokens × the model's rate per million. Null when the model has no configured rate (unknown, not free).</summary>
-    public static decimal? EstimateUsd(IReadOnlyDictionary<string, AiTokenRate> prices, string? model, int promptTokens, int completionTokens) =>
+    public static decimal? EstimateUsd(IReadOnlyDictionary<string, AiTokenRate> prices, string? model, int promptTokens, int completionTokens, int cachedTokens = 0) =>
         model is not null && prices.TryGetValue(model, out var rate)
-            ? (promptTokens * rate.InputPerMillion + completionTokens * rate.OutputPerMillion) / 1_000_000m
+            ? ((promptTokens - cachedTokens) * rate.InputPerMillion + cachedTokens * (rate.CachedInputPerMillion ?? rate.InputPerMillion) + completionTokens * rate.OutputPerMillion) / 1_000_000m
             : null;
 
     /// <summary>Seconds of audio times the model's per-minute rate (gpt-transcribe, billed by duration). Null when the model has no such rate.</summary>
@@ -98,7 +98,7 @@ public sealed class AiUsageHandler : DelegatingHandler
     /// Reads "usage" from a JSON answer: prompt_tokens / completion_tokens (chat, embeddings) or input_tokens / output_tokens (transcription).
     /// Null when there is none: a speech (audio) answer, a duration-only usage, or a body that is not JSON.
     /// </summary>
-    public static (int Prompt, int Completion)? ParseUsage(string json)
+    public static (int Prompt, int Completion, int Cached)? ParseUsage(string json)
     {
         try
         {
@@ -107,12 +107,13 @@ public sealed class AiUsageHandler : DelegatingHandler
                 || usage.ValueKind != JsonValueKind.Object) return null;
             var prompt = Int(usage, "prompt_tokens") ?? Int(usage, "input_tokens");
             if (prompt is null) return null;
-            return (prompt.Value, Int(usage, "completion_tokens") ?? Int(usage, "output_tokens") ?? 0);
+            var cached = usage.TryGetProperty("prompt_tokens_details", out var details) && details.ValueKind == JsonValueKind.Object ? Int(details, "cached_tokens") ?? 0 : 0;
+            return (prompt.Value, Int(usage, "completion_tokens") ?? Int(usage, "output_tokens") ?? 0, Math.Clamp(cached, 0, prompt.Value));
         }
         catch (JsonException) { return null; }
     }
 
-    private static async Task<((int, int)?, double?)> ReadUsageAsync(HttpResponseMessage response, CancellationToken ct)
+    private static async Task<((int Prompt, int Completion, int Cached)?, double?)> ReadUsageAsync(HttpResponseMessage response, CancellationToken ct)
     {
         if (response.Content.Headers.ContentType?.MediaType is not { } type || !type.Contains("json", StringComparison.OrdinalIgnoreCase))
             return (null, null);
