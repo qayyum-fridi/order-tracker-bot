@@ -105,11 +105,22 @@ public partial class ConversationEngine
         await PersistAsync(session, ctx, ct);
     }
 
+    // "Is ki price 2800 rakhni hai", "Its price should be 2800", "اس کی قیمت 2800 رکھنی ہے": "it" is the picture just sent.
+    private static readonly System.Text.RegularExpressions.Regex ItsPrice = new(
+        @"^(?:its|is\s*ki|is\s*ka|اس\s*کی|اس\s*کا)\s+(?:price|rate|qeemat|qimat|قیمت|ریٹ|پرائس)\s+(?:(?:is|should\s+be|will\s+be)\s+)?(?<amount>.+?)(?:\s+(?:rakhni|rakhna|rakh|رکھنی|رکھنا|رکھ))?(?:\s+(?:hai|do|dein|ہے|دو|دیں))?\s*[.!۔]*$",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    /// <summary>The caption for a waiting picture when the message is only its price, or null.</summary>
+    internal static string? PicturePrice(string message) =>
+        IsLabelledPrice(message) ? message.Trim()
+        : ItsPrice.Match(message.Trim()) is { Success: true } m && ReadPriceAnswer(m.Groups["amount"].Value) is { } price
+            ? "Price " + price.ToString("0.##", CultureInfo.InvariantCulture) : null;
+
     /// <summary>A type word or a type button's label while a remembered picture waits for it: read by the label handler, never by the turn interpreter.</summary>
     private static bool AnswersPictureLabelQuestion(ConversationSession session, SessionContextData ctx, string message) =>
         ctx.PendingPictureMediaIds is { Count: > 0 }
         && session.State is ConversationState.Idle or ConversationState.AwaitingClarificationChoice
-        && (PictureLabels.TryParseReply(message, out _) || PictureTypeChoices.Any(c => c.Label.Equals(message.Trim(), StringComparison.OrdinalIgnoreCase)));
+        && (PictureLabels.TryParseReply(message, out _) || PicturePrice(message) is not null || PictureTypeChoices.Any(c => c.Label.Equals(message.Trim(), StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>True when fresh remembered pictures exist and <paramref name="message"/> is only a type word: they are then read as that type.</summary>
     private async Task<bool> TryHandlePictureLabelAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
@@ -121,7 +132,13 @@ public partial class ConversationEngine
             ctx.PendingPictureAt = null;
             return false;
         }
-        if (!PictureLabels.TryParseReply(message, out var kind)) return false;
+        // "Price 2400" for the picture just sent: it is a product, and the price goes along as its caption.
+        var priceNote = PicturePrice(message) ?? "";
+        if (!PictureLabels.TryParseReply(message, out var kind))
+        {
+            if (priceNote.Length == 0) return false;
+            kind = PictureLabels.Products;
+        }
 
         // "Kharcha" for a register page means its خرچ rows; for any other picture it is one bill.
         var kharchaRowsOnly = kind == PictureLabels.Expense && ctx.PendingPictureIsRegister;
@@ -179,7 +196,7 @@ public partial class ConversationEngine
                 else if (kharchaRowsOnly || ledgerIncome.Count == 0) failed++;
                 continue;
             }
-            var (step, stepDoubtful) = await ReadPictureStepAsync(seller, kind, "", media.Value, ct);
+            var (step, stepDoubtful) = await ReadPictureStepAsync(seller, kind, priceNote, media.Value, ct);
             if (step is null) failed++; else { steps.Add(step); doubtful.UnionWith(stepDoubtful); }
         }
         await ShowLedgerIncomeAsync(seller, income, ct);
@@ -195,7 +212,7 @@ public partial class ConversationEngine
         // Register (roznamcha) reading is off for MVP: a ledger label, typed or tapped, saves and reads nothing.
         if (kind == PictureLabels.Ledger && !_features.LedgerOcr)
         {
-            await ReplyAsync(seller, MessageTemplates.Get("ledger.off"), ct);
+            await RefusePictureAsync(seller, ctx, MessageTemplates.Get("ledger.off"), ct);
             return true;
         }
         if (kind == PictureLabels.Other)

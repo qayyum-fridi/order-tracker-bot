@@ -180,8 +180,11 @@ public partial class ConversationEngine
     {
         if (ctx.PendingOrder is not { } draft
             || session.State is not (ConversationState.AwaitingOrderConfirmation or ConversationState.AwaitingOrderMissingFields)) return false;
-        var changes = new[] { action }.Concat(action.Also).ToList();
-        if (!changes.All(a => IsDraftChange(a, draft, message))) return false;
+        var requests = new[] { action }.Concat(action.Also).ToList();
+        // "1000 advance mil gaya, aur 300 petrol ka kharcha": the draft is changed first, the other request waits in the queue until the draft is answered.
+        var changes = requests.Where(a => IsDraftChange(a, draft, message)).ToList();
+        var later = requests.Except(changes).ToList();
+        if (changes.Count == 0 || changes[0] != action || later.Any(a => !RequestActions.Contains(a.Action))) return false;
 
         if (beforeRun is not null) await beforeRun();
         RepairDictatedPhones(action, message);
@@ -236,7 +239,9 @@ public partial class ConversationEngine
         ctx.PendingMissingField = null;
         ctx.PendingNewProductName = null;
         ctx.ProductSuggestions = null;
+        ctx.ModelQueue.AddRange(later.Select(a => new QueuedModelTurn(Plain(a), message)));
         await ContinueResolvingDraftAsync(seller, session, ctx, ct);
+        if (later.Count > 0) await SendParkedNoticeAsync(seller, session, ctx, ct);
         return true;
     }
 

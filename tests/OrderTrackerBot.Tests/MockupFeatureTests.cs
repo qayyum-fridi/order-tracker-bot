@@ -821,6 +821,7 @@ public class MockupFeatureTests : IDisposable
         await voice.HandleAudioMessageAsync(Phone, "voice-size", "wamid.size");
 
         Assert.Contains(_sent, m => m.Contains(reply));
+        _sender.Verify(x => x.SendButtonsMessageAsync(Phone, It.Is<string>(b => b.Contains(reply)), It.Is<IReadOnlyList<string>>(b => b.Contains("Main Menu")), It.IsAny<CancellationToken>()), Times.Once);
         transcriber.Verify(t => t.TranscribeAsync(It.IsAny<byte[]>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -2338,7 +2339,7 @@ public class MockupFeatureTests : IDisposable
         await voice.HandleAudioMessageAsync(Phone, "voice-ctx");
 
         var session = await db.Sessions.FirstAsync();
-        Assert.Equal(new[] { "cancel 1" }, SessionContextData.FromJson(session.ContextJson).PendingVoiceSteps);
+        Assert.Equal(new[] { "cancel 1" }, SessionContextData.FromJson(session.ContextJson).PendingVoiceSteps!);
     }
 
     [Fact]
@@ -2356,7 +2357,7 @@ public class MockupFeatureTests : IDisposable
 
         var session = await db.Sessions.FirstAsync();
         Assert.Equal(ConversationState.AwaitingVoiceConfirmation, session.State);
-        Assert.Equal(new[] { "cancel 1" }, SessionContextData.FromJson(session.ContextJson).PendingVoiceSteps);
+        Assert.Equal(new[] { "cancel 1" }, SessionContextData.FromJson(session.ContextJson).PendingVoiceSteps!);
         Assert.Equal(1, await db.Orders.CountAsync(o => o.Status == OrderStatus.Pending));
     }
 

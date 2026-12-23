@@ -62,7 +62,7 @@ Checked **in this order**; the first rule that handles the message ends the turn
 8. Otherwise → the **AI order reader** (`HandleFreeformMessageAsync`, below).
 
 ### Free-form order (AI) — `HandleFreeformMessageAsync` → `HandleAnalysisAsync`
-1. Load the catalog. One OpenAI call (`gpt-4o-mini`, strict JSON schema, seller name and catalog at the END of the prompt so the long fixed part can be cached): intent + orders + products + clarification options.
+1. Load the catalog. One OpenAI call (`gpt-5.4-mini`, strict JSON schema, seller name and catalog at the END of the prompt so the long fixed part can be cached): intent + orders + products + clarification options.
 2. Plain code overrides the model for delivery charge and advance written in the text.
 3. By intent: `add_products` (save products, ask missing prices), `support_query`, `create_discount`, `off_topic`, `unclear` (clarification taps — logged as `NotUnderstood ai-clarify`).
 4. `new_order`: unit mismatch check, "phone baad mein" detection, build drafts (`BuildPendingOrder`: match products to the catalog, price guard data).
@@ -82,7 +82,7 @@ download audio ─► vocabulary (shop, 40 customers, 30 products, bot words) �
   │ "sizes/colours are in a sheet" ─► ask for the file
   │ bare phone number ─► used as is (no rewrite call)
   ▼
-InterpretVoiceAsync  (one AI call: gpt-4o, or gpt-4o-mini when the transcript has ≤ 8 words; OpenAi:VoiceFastModel)
+InterpretVoiceAsync  (one AI call: OpenAi:VoiceModel, or OpenAi:VoiceFastModel when the transcript has ≤ 8 words)
   context given to the AI: what the bot is waiting for (state, options), catalog, last 5 orders, 40 customers, last 6 chat messages
   output: typed STEPS or ONE question. Prompt rules in force:
     (1) keep every digit  (2) yes/no  (3) numbered choice  (4) exact catalog names  (5) products being added "Name - price, cost, stock"

@@ -280,6 +280,8 @@ public partial class ConversationEngine
             return;
         }
 
+        message = DiscardAnswer(session.State, ctx, message) ?? message;
+
         // The answer to "do you ship too?" asked at the end of setup.
         // "1" / "2" typed instead of a tap mean the first / second choice (shop only, delivery too), but only as the very next message:
         // a later "1" answers whatever was asked since, and so does a number while a picture waits for its type.
@@ -472,6 +474,12 @@ public partial class ConversationEngine
         // The order named after "kis order ka advance?": the kept amount joins it as the existing advance command (ConversationEngine.PendingAdvance.cs).
         if (ctx.PendingAdvance is not null && session.State == ConversationState.Idle && await TakePendingAdvanceAsync(seller, ctx, message, ct) is { } advanceCommand)
             message = advanceCommand;
+        // Only an amount after "how much did Sara pay?" is that order's payment; a sentence is read by the model with the question still open.
+        else if (ctx.PaymentAsk is { } paymentAsk && session.State == ConversationState.Idle && BareAmount.Match(message.Trim()) is { Success: true } paidAmount)
+        {
+            ctx.PaymentAsk = null;
+            if (_clock.GetUtcNow().UtcDateTime - paymentAsk.At <= PickQuestionExpiry) message = $"order {paymentAsk.OrderId} advance {paidAmount.Groups["n"].Value.Replace(",", "")}";
+        }
 
         // Stage 6: a tap or number answering a guided question that has expired is not run as a new message; the seller is asked to start again.
         if (await TryReplyStaleGuidedAnswerAsync(seller, session, ctx, message, ct))
@@ -608,7 +616,7 @@ public partial class ConversationEngine
         var stateBefore = session.State;
         var contextBefore = ctx.ToJson();
         _guidedThisTurn = false;
-        await RouteToStateHandlerAsync(seller, session, ctx, message, rawMessage, ct);
+        await RouteToStateHandlerAsync(seller, session, ctx, message, rawMessage!, ct);
         await NoteQuestionProgressAsync(seller, session, ctx, stateBefore, contextBefore, ct);
 
         await PersistAsync(session, ctx, ct);
@@ -882,6 +890,8 @@ public partial class ConversationEngine
         }
         if (waiting.Count != 1) return false;
         var name = waiting[0];
+        // "Price 2400": the field that was asked for, written before its value.
+        text = message = PriceLabel.Replace(text, "");
         if (ReadPriceAnswer(message) is { } amount)
         {
             await HandleNewProductsAsync(seller, ctx, new[] { new AiNewProduct { Name = name, Price = amount } }, message, ct);
@@ -905,6 +915,12 @@ public partial class ConversationEngine
         return CommandParser.TryParseProductLine("Item - " + rest, out var line)
             && line is { Name: "Item", UnitType: "piece", Price: > 0, Extras: not null } ? line : null;
     }
+
+    private static readonly System.Text.RegularExpressions.Regex PriceLabel = new(@"^(?:price|qeemat|qimat|rate|قیمت|ریٹ)\s*(?:hai|is|ہے)?\s*[:=\-–]?\s*(?=\S)",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    /// <summary>"Price 2400": a price with its label and nothing else.</summary>
+    private static bool IsLabelledPrice(string message) => PriceLabel.IsMatch(message.Trim()) && ReadPriceAnswer(PriceLabel.Replace(message.Trim(), "")) is not null;
 
     private static decimal? ReadPriceAnswer(string message) =>
         BareAmount.Match(message.Trim()) is { Success: true } bare

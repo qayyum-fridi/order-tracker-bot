@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OrderTrackerBot.Application.Conversation;
 using OrderTrackerBot.Application.Intents;
-using OrderTrackerBot.Application.Intents;
 using OrderTrackerBot.Application.Templates;
 using OrderTrackerBot.Domain.Entities;
 using OrderTrackerBot.Infrastructure.Persistence;

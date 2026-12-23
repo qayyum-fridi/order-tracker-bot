@@ -53,11 +53,12 @@ public class AiUsageMeteringTests
     [Fact]
     public void ParseUsage_ReadsChatAndTranscriptionShapes_AndReturnsNullWithoutUsage()
     {
-        Assert.Equal((120, 30), AiUsageHandler.ParseUsage("""{"usage":{"prompt_tokens":120,"completion_tokens":30}}"""));
-        Assert.Equal((50, 0), AiUsageHandler.ParseUsage("""{"usage":{"prompt_tokens":50,"total_tokens":50}}"""));
-        Assert.Equal((400, 12), AiUsageHandler.ParseUsage("""{"text":"x","usage":{"type":"tokens","input_tokens":400,"output_tokens":12}}"""));
+        Assert.Equal((120, 30, 0), AiUsageHandler.ParseUsage("""{"usage":{"prompt_tokens":120,"completion_tokens":30}}"""));
+        Assert.Equal((50, 0, 0), AiUsageHandler.ParseUsage("""{"usage":{"prompt_tokens":50,"total_tokens":50}}"""));
+        Assert.Equal((400, 12, 0), AiUsageHandler.ParseUsage("""{"text":"x","usage":{"type":"tokens","input_tokens":400,"output_tokens":12}}"""));
         Assert.Null(AiUsageHandler.ParseUsage("""{"text":"x","usage":{"type":"duration","seconds":9}}"""));
         Assert.Null(AiUsageHandler.ParseUsage("""{"choices":[]}"""));
+        Assert.Equal((8258, 223, 7957), AiUsageHandler.ParseUsage("""{"usage":{"prompt_tokens":8258,"completion_tokens":223,"prompt_tokens_details":{"cached_tokens":7957}}}"""));
         Assert.Null(AiUsageHandler.ParseUsage("not json"));
         Assert.Null(AiUsageHandler.ParseUsage("[1,2]"));
     }
@@ -68,6 +69,11 @@ public class AiUsageMeteringTests
         Assert.Equal(0.000036m, AiUsageHandler.EstimateUsd(Options.Prices, "gpt-4o-mini", 120, 30));
         Assert.Null(AiUsageHandler.EstimateUsd(Options.Prices, "gpt-transcribe", 120, 30));
         Assert.Null(AiUsageHandler.EstimateUsd(Options.Prices, null, 120, 30));
+
+        // Cached input has its own rate; without one it is charged like the rest.
+        var rates = new Dictionary<string, AiTokenRate> { ["m"] = new() { InputPerMillion = 0.75m, CachedInputPerMillion = 0.075m, OutputPerMillion = 4.5m }, ["n"] = new() { InputPerMillion = 0.75m, OutputPerMillion = 4.5m } };
+        Assert.Equal(0.001826025m, AiUsageHandler.EstimateUsd(rates, "m", 8258, 223, 7957));
+        Assert.Equal(0.007197m, AiUsageHandler.EstimateUsd(rates, "n", 8258, 223, 7957));
     }
 
     [Fact]

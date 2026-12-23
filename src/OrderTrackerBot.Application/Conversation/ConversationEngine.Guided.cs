@@ -70,6 +70,7 @@ public partial class ConversationEngine
                 var payFor = (await ModelPaymentOrderAsync(seller, action, message, ct))!;
                 await ReplyAsync(seller, MessageTemplates.Get("guided.pay.amount", payFor.Customer?.Name ?? $"#{payFor.Id}", payFor.Id,
                     Formatters.Money(OrderMoney.Balance(payFor))), ct);
+                ctx.PaymentAsk = new PaymentAskData { OrderId = payFor.Id, At = _clock.GetUtcNow().UtcDateTime };
                 return true;
 
             // A tracking number with no order the bot can find: the orders to tap.
@@ -421,7 +422,7 @@ public partial class ConversationEngine
                     // The answer is saved, but the record stays open until the action has run or been refused (SettleGuidedPendingAsync).
                     // The action still goes through the reference and safety checks in RunGuidedAsync, never straight to a handler.
                     // The tapped record is the resolved reference; the run below re-checks that it still exists for this seller.
-                    if (pick[0] is '#' or '@' or '%' && int.TryParse(pick[1..], out var refId))
+                    if (pick![0] is '#' or '@' or '%' && int.TryParse(pick[1..], out var refId))
                         pending!.ResolvedReferences[pick[0] switch { '#' => "order", '@' => "customer", _ => "product" }] = refId;
                     await store.TrackAsync(pending!, ct);
                     settleId = pendingId;

@@ -205,7 +205,9 @@ public sealed partial class ConversationEngine
         var sale = ParseWalkIn(message);
         if (sale.Items.Count == 0 || sale.Items.Any(i => i.Name == "Counter sale")) return false;
 
-        var pending = BuildPendingFromWalkIn(await LoadCatalogAsync(seller, ct), sale);
+        var catalog = await LoadCatalogAsync(seller, ct);
+        for (var i = 0; i < sale.Items.Count; i++) sale.Items[i] = WithTrailingPrice(sale.Items[i], catalog);
+        var pending = BuildPendingFromWalkIn(catalog, sale);
         pending.CustomerName = target.Name;
         pending.Phone = target.Phone;
         pending.Address = target.Address;
@@ -214,6 +216,17 @@ public sealed partial class ConversationEngine
         ctx.PendingOrder = pending;
         await ContinueResolvingDraftAsync(seller, session, ctx, ct);
         return true;
+    }
+
+    private static readonly Regex TrailingPrice = new(@"^(?<n>.*[^\W\d_].*?)\s+(?:rs\.?\s*)?(?<p>\d{3,6})$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>"2 suit 4500": the number at the end is the rate, unless a product is really named that way. The catalog price times the quantity is the line's total.</summary>
+    private static WalkInItem WithTrailingPrice(WalkInItem item, List<CatalogEntry> catalog)
+    {
+        if (item.Price is not null || FindCatalogEntry(catalog, item.Name) is not null || TrailingPrice.Match(item.Name) is not { Success: true } m) return item;
+        var price = decimal.Parse(m.Groups["p"].Value, System.Globalization.CultureInfo.InvariantCulture);
+        var name = m.Groups["n"].Value.Trim();
+        return price <= 0 ? item : item with { Name = name, Price = FindCatalogEntry(catalog, name)?.Product.Price * item.Quantity == price ? price / item.Quantity : price };
     }
 
     // "2x Frock, 1 x Stole": every part is "<qty>x <catalog product>" — items with no customer. Plain code (no AI call); the draft then asks for the name and phone.

@@ -82,7 +82,7 @@ public class SalesImportPlannerTests
             """);
 
         Assert.Single(parse.Orders);
-        Assert.Equal(1, parse.Orders[0].Lines.Count);
+        Assert.Single(parse.Orders[0].Lines);
         Assert.Contains(parse.Errors, e => e.Row == 3 && e.Message.Contains("differs"));
     }
 

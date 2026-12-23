@@ -99,6 +99,12 @@ internal static class ProductVariants
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
+    /// <summary>The words of a text, lower case, without punctuation.</summary>
+    public static List<string> WordsOf(string text) => Words(text).Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
+
+    /// <summary>The words of a listing's name with its colour and size.</summary>
+    public static List<string> NameWords(Product product) => WordsOf($"{product.Name} {product.Color} {product.Size}");
+
     /// <summary>Lower case, punctuation as spaces: "Polo Shirt (White)" and "polo shirt white" compare equal.</summary>
     private static string Words(string value) => NonWords.Replace(value.ToLowerInvariant(), " ").Trim();
 }

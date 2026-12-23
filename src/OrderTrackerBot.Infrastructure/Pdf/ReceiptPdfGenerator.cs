@@ -23,19 +23,18 @@ public sealed class ReceiptPdfGenerator : IReceiptPdfGenerator
     {
         QuestPDF.Settings.License = LicenseType.Community;
         // A glyph no font covers must render as a box, never throw and lose the receipt.
-        QuestPDF.Settings.CheckIfAllTextGlyphsAreAvailable = false;
+        QuestPDF.Settings.ThrowOnMissingTextGlyphs = false;
 
         var assembly = typeof(ReceiptPdfGenerator).Assembly;
         foreach (var name in assembly.GetManifestResourceNames().Where(n => n.EndsWith(".ttf", StringComparison.OrdinalIgnoreCase)))
         {
             using var stream = assembly.GetManifestResourceStream(name)!;
-            QuestPDF.Drawing.FontManager.RegisterFont(stream);
+            QuestPDF.Drawing.FontManager.RegisterFontFromStream(stream);
         }
     }
 
     // Lato (bundled with QuestPDF) for Latin, embedded Noto Naskh Arabic for Urdu-script names and addresses.
-    private static TextStyle Base => TextStyle.Default.FontSize(10).FontColor(Ink).FontFamily("Lato")
-        .Fallback(a => a.FontFamily("Noto Naskh Arabic"));
+    private static TextStyle Base => TextStyle.Default.FontSize(10).FontColor(Ink).FontFamily("Lato", "Noto Naskh Arabic");
 
     private static string Money(decimal amount) => "Rs. " + amount.ToString("#,0.##", CultureInfo.InvariantCulture);
 

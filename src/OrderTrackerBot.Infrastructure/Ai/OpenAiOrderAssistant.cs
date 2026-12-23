@@ -593,7 +593,7 @@ public class OpenAiOrderAssistant : IAiOrderAssistant
             if (!doc.RootElement.TryGetProperty("texts", out var array) || array.ValueKind != JsonValueKind.Array || array.GetArrayLength() != texts.Count)
                 return null;
             var result = array.EnumerateArray().Select(e => e.ValueKind == JsonValueKind.String ? e.GetString() : null).ToList();
-            return result.Any(string.IsNullOrWhiteSpace) ? null : result!;
+            return result.Any(string.IsNullOrWhiteSpace) ? null : result.Select(r => r!).ToList();
         }
         catch (JsonException ex)
         {

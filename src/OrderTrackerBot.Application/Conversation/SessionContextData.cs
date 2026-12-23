@@ -199,6 +199,8 @@ public sealed class SessionContextData
     public PendingOrderData? PendingOrder { get; set; }
     /// <summary>When the draft was first shown for confirmation (UTC). Set by the engine on persist; cleared with the draft.</summary>
     public DateTime? PendingOrderAskedAt { get; set; }
+    /// <summary>The "cancel this draft?" question was the bot's last question, so the very next yes / no answers it, not the draft. Cleared by any message.</summary>
+    public bool DiscardAsked { get; set; }
     public string? PendingMissingField { get; set; }
     /// <summary>Draft edit menu: the field (name / phone / address / payment / qty / remove) whose new value the next plain message is. Cleared once used, with the draft, or when the flow resets.</summary>
     public string? PendingEditField { get; set; }
@@ -275,6 +277,9 @@ public sealed class SessionContextData
     /// <summary>The advance amount waiting for the order it belongs to (see ConversationEngine.PendingAdvance.cs).</summary>
     public PendingAdvanceData? PendingAdvance { get; set; }
 
+    /// <summary>The order the bot just asked "how much was paid?" about; only the next message can answer it.</summary>
+    public PaymentAskData? PaymentAsk { get; set; }
+
     /// <summary>A separate request ("Naya customer Zia add karo") held while an unsaved draft is open, until the seller picks finish-first or discard (ConversationEngine.IntentClash.cs).</summary>
     public QueuedModelTurn? ClashRequest { get; set; }
 
@@ -297,6 +302,8 @@ public sealed class SessionContextData
     public string? CommandPromptId { get; set; }
     /// <summary>The last taps that ran, as "promptId|value": the same tap again is ignored, another tap on an answered prompt is told so.</summary>
     public List<string>? ResolvedTaps { get; set; }
+    /// <summary>When the last of <see cref="ResolvedTaps"/> ran.</summary>
+    public DateTime? LastTapAt { get; set; }
 
     /// <summary>
     /// The queued action being run right now (set when it leaves <see cref="ModelQueue"/>, cleared when it ends). Still set at the start of the
@@ -632,6 +639,13 @@ public sealed class ActionChoiceOption
 public sealed class PendingAdvanceData
 {
     public decimal Amount { get; set; }
+    public DateTime At { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>"How much did Sara pay?" was asked about this order.</summary>
+public sealed class PaymentAskData
+{
+    public int OrderId { get; set; }
     public DateTime At { get; set; } = DateTime.UtcNow;
 }
 

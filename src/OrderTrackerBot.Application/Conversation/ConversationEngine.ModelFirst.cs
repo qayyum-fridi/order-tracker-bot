@@ -82,6 +82,8 @@ public partial class ConversationEngine
         var text = message.Trim().Trim('.', '!', '?', '،', '۔', ' ');
         // A pasted block that is command syntax (a bulk product list) or a customer table is read by code; other text on several lines is for the model.
         if (text.Contains('\n') && (CommandParser.TryParse(message) is not null || LooksLikePastedCustomerTable(message))) return true;
+        // "skip" is the word the bot's own questions tell the seller to type.
+        if (DoneOrSkip.IsMatch(text)) return true;
         // "edit" is what the Edit button sends.
         return text.Length == 0 || text.Equals("edit", StringComparison.OrdinalIgnoreCase) || GuidedTapToken.IsMatch(text) || IsDraftSyntax(text) || IsTapLabel(text) || CommandParser.IsAffirmative(text) || CommandParser.IsNegative(text)
                || CommandParser.IsAcknowledgement(text) || CancelWords.Contains(text) || JustANumber.IsMatch(text);
@@ -133,7 +135,14 @@ public partial class ConversationEngine
             await AskLedgerPictureAsync(seller, ctx, mediaId ?? "", ct);
             return true;
         }
+        if (image is null && seller.OnboardingComplete && session.State == ConversationState.Idle) action = CompoundExpenses.Check(action, message);
         if (action is not null) VerifyOrderReferences(action, message, context.OrderIds);
+        if (action is not null && image is null)
+        {
+            RepairTakenBackAmount(action, message);
+            DropPriceReadAsDelivery(action, message);
+            action = AnswerPaymentAsk(session, ctx, action, message);
+        }
         // Lost or upset: help for the step they are on. Nothing changes, so it is answered at any step.
         if (action is { Action: TurnAction.Confused, Also.Count: 0 } && image is null)
         {
@@ -271,8 +280,10 @@ public partial class ConversationEngine
         }
         if (beforeRun is not null) await beforeRun();
         // Each request in its turn: one missing a detail asks its guided question when it comes up; the ones after it wait in the queue.
+        _notRunReplies = new HashSet<string>();
         for (var i = 0; i < actions.Count; i++)
             await RunOrQueueAsync(seller, session, ctx, actions[i], catalog, message, ct, fromScreenshot, guide: final);
+        _notRunReplies = null;
         RecordPipelineOutcome(pipeline, ConversationPipelineStage.Execute);
         return true;
     }
@@ -417,6 +428,9 @@ public partial class ConversationEngine
         var real = all.Where(a => a.Action != TurnAction.Clarify).ToList();
         if (real.Count > 0 && real.Count < all.Count) all = real;
         all = MergeNewProducts(all);
+        // "profit and pending payments summary" can come back as the same summary twice: it is one answer.
+        all = all.Where((a, i) => a.Action != TurnAction.ShowSummary
+            || all.FindIndex(b => b.Action == TurnAction.ShowSummary && ModelFirstPeriod(b.Period) == ModelFirstPeriod(a.Period)) == i).ToList();
         if (all.Count(a => a.Action == TurnAction.CreateOrder) < 2) return all;
         var orders = all.Where(a => a.Action == TurnAction.CreateOrder).SelectMany(a => a.Orders).ToList();
         // The merged order is only as sure as the first of its parts.
@@ -703,7 +717,10 @@ public partial class ConversationEngine
             return true;
         }
         var prices = items.Where(i => i.StatedUnitPrice is not null).Select(i => i.StatedUnitPrice!.Value).ToList();
-        if (ProductQuantityParser.UnmatchedQuantity(message, items.Select(i => i.Quantity), prices, ListingNumbers(catalog, message)) is not { } said) return false;
+        // "House 5" in the address is never a quantity.
+        var withoutAddress = action.Orders.Select(o => o.Address?.Trim()).Where(a => !string.IsNullOrEmpty(a))
+            .Aggregate(message, (text, address) => text.Replace(address!, " ", StringComparison.OrdinalIgnoreCase));
+        if (ProductQuantityParser.UnmatchedQuantity(withoutAddress, items.Select(i => i.Quantity), prices, ListingNumbers(catalog, message)) is not { } said) return false;
         var drafted = string.Join(", ", items.Select(i => i.Quantity).Distinct());
         await ReplyAsync(seller, MessageTemplates.Get("model-qty.001", said.ToString(), drafted), ct);
         return true;
@@ -738,7 +755,9 @@ public partial class ConversationEngine
             var name = entry.Product.Name?.Trim().ToLowerInvariant();
             if (string.IsNullOrEmpty(name) || !lower.Contains(name, StringComparison.Ordinal)) continue;
             var pack = entry.Product.UnitQty;
-            if (pack > 0 && pack == decimal.Truncate(pack) && pack <= ProductQuantityParser.MaxQuantity) numbers.Add((int)pack);
+            // A plain listing sold by the piece has pack 1 by default: that is no number of its name, and ignoring it would hide "1 shirt".
+            var plain = pack == 1 && entry.Product.UnitType == "piece";
+            if (!plain && pack > 0 && pack == decimal.Truncate(pack) && pack <= ProductQuantityParser.MaxQuantity) numbers.Add((int)pack);
             if (int.TryParse(entry.Product.Size, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var size)) numbers.Add(size);
         }
         return numbers;
@@ -755,8 +774,12 @@ public partial class ConversationEngine
             TurnAction.Undo => MessageTemplates.Get("model-first.howto.undo"),
             _ => MessageTemplates.Get("model-first.unclear", profile.MainLine, profile.OrderExample),
         };
+        if (_notRunReplies?.Add(reply) == false) return;
         await ReplyAsync(seller, reply, ct);
     }
+
+    /// <summary>What was already answered for a request of this message that could not run: two such requests get one "samajh nahi aayi", not two.</summary>
+    private HashSet<string>? _notRunReplies;
 
     /// <summary>"chini ka rate kya hai", "black kurti S mein kitne piece bache": that product's price and stock, or its variants; else a catalog search.</summary>
     private async Task ShowOneProductAsync(Seller seller, SessionContextData ctx, string name, CancellationToken ct)
@@ -874,7 +897,9 @@ public partial class ConversationEngine
         DropUnknownCost(action, message);
         // A per-piece price worked out from a pack is never among the said amounts: it is not a misread, and the pack price must not replace it.
         if (!(action.Products is [{ Price: { } piece }] && derivedFigures.Contains(piece))) RepairSpokenPrices(action, message);
-        var unquoted = UnquotedFigureTexts(confirmed, action, message, recordAmounts, derivedFigures)
+        // An order screenshot: its figures, name and phone are in the picture, not in the words. The order is shown for Save / Cancel like any other.
+        var readFromPicture = fromScreenshot && action.Action == TurnAction.CreateOrder;
+        var unquoted = readFromPicture ? new List<string>() : UnquotedFigureTexts(confirmed, action, message, recordAmounts, derivedFigures)
             .Concat(UnquotedDetails(action, message, recordPhones, recordNames)).ToList();
         if (unquoted.Count > 0)
         {
@@ -936,7 +961,7 @@ public partial class ConversationEngine
                 return true;
 
             case TurnAction.CreateOrder when action.Orders.Count > 0:
-                if (await ReplyQuantityUnmatchedAsync(seller, action, message, catalog, ct)) return true;
+                if (!readFromPicture && await ReplyQuantityUnmatchedAsync(seller, action, message, catalog, ct)) return true;
                 await HandleAnalysisAsync(seller, session, ctx,
                     new AiMessageAnalysis { Intent = "new_order", IsOrderAttempt = true, Order = action.Orders[0], AdditionalOrders = action.Orders.Skip(1).ToList() },
                     catalog, fromScreenshot, ct, message);
@@ -1383,6 +1408,48 @@ public partial class ConversationEngine
         for (var i = 0; i < action.Products.Count; i++)
             if (action.Products[i].Cost is { } cost && (action.Products.Count == 1 || !said.Contains((long)Math.Round(cost, MidpointRounding.AwayFromZero))))
                 action.Products[i] = action.Products[i].WithCost(null);
+    }
+
+    /// <summary>
+    /// "2500 likhein, nahi sorry 2800": when the model returned the amount the seller took back and exactly one other amount is left, that one is meant.
+    /// </summary>
+    internal static void RepairTakenBackAmount(TurnAction action, string message)
+    {
+        var takenBack = SpokenNumbers.RetractedAmounts(message);
+        if (takenBack.Count == 0) return;
+        var left = SpokenNumbers.Amounts(message).Except(takenBack).Except(SpokenNumbers.NegatedAmounts(message)).ToList();
+        if (left.Count != 1) return;
+        decimal? Meant(decimal? read) => read is { } figure && takenBack.Contains((long)Math.Round(figure, MidpointRounding.AwayFromZero)) ? left[0] : read;
+        action.Amount = Meant(action.Amount);
+        foreach (var edit in action.OrderEdits) edit.Price = Meant(edit.Price);
+        foreach (var item in action.Orders.SelectMany(o => o.Items)) item.StatedUnitPrice = Meant(item.StatedUnitPrice);
+    }
+
+    // "naye orders ki delivery 300 kar do" beside a new order is the shop's own charge, not that order's.
+    private static readonly System.Text.RegularExpressions.Regex EveryOrderWords = new(@"\b(?:orders|har\s+order|sab|sabhi|hamesha|default|always|every|all)\b|آرڈرز|ہر\s+آرڈر|سب|ہمیشہ", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    /// <summary>
+    /// "ek suit 3500, delivery mila ke": the model sometimes puts the one amount said in both the price and the delivery charge, which doubles the total.
+    /// An amount said once is the price only.
+    /// </summary>
+    internal static void DropPriceReadAsDelivery(TurnAction action, string message)
+    {
+        foreach (var order in action.Orders)
+            if (order.DeliveryCharge is > 0 and var charge && order.Items.Any(i => i.StatedUnitPrice == charge || i.StatedUnitPrice * i.Quantity == charge)
+                && SpokenNumbers.TimesSaid(message, (long)charge) == 1)
+                order.DeliveryCharge = null;
+
+        // The same words can also come back as a separate set_delivery beside the new order. That order is not saved yet, so there is no charge to change:
+        // a charge the seller really said goes on the order, anything else ("delivery mila ke") is dropped, so the order itself still runs.
+        if (action.Action != TurnAction.CreateOrder || action.Orders.Count != 1) return;
+        var draft = action.Orders[0];
+        foreach (var extra in action.Also.Where(a => a.Action == TurnAction.SetDelivery && a.OrderId is null && !EveryOrderWords.IsMatch(message)
+                     && (string.IsNullOrWhiteSpace(a.CustomerName) || SaidName(a.CustomerName, draft.CustomerName ?? ""))).ToList())
+        {
+            action.Also.Remove(extra);
+            var isPrice = draft.Items.Any(i => i.StatedUnitPrice == extra.Amount || i.StatedUnitPrice * i.Quantity == extra.Amount) && SpokenNumbers.TimesSaid(message, (long)(extra.Amount ?? 0)) == 1;
+            if (extra.Amount is > 0 && !isPrice && SaidDelivery(extra, message)) draft.DeliveryCharge ??= extra.Amount;
+        }
     }
 
     /// <summary>

@@ -81,8 +81,9 @@ public class CoreIntentResolverTests
     [InlineData("profit", "last month", "", "profit last month", "Profit")]
     [InlineData("net", "", "", "monthly net", "MonthlyNet")]
     [InlineData("slow_seller", "", "", "slow movers", "SlowMovers")]
-    public void BusinessAnalytics_ResolvesToItsCommand(string metric, string period, string groupBy, string _, string kind)
+    public void BusinessAnalytics_ResolvesToItsCommand(string metric, string period, string groupBy, string said, string kind)
     {
+        Assert.NotEmpty(said); // the owner's words, for the reader
         var r = CoreIntentResolver.Resolve("BUSINESS_ANALYTICS", new Dictionary<string, string> { ["metric"] = metric, ["period"] = period, ["group_by"] = groupBy });
         Assert.NotNull(r.Command);
         Assert.Equal(kind, CommandParser.TryParse(r.Command!)!.Kind.ToString());
@@ -100,8 +101,9 @@ public class CoreIntentResolverTests
     [InlineData("show", "stock", "Stock")]
     [InlineData("low", "low stock", "Stock")]
     [InlineData("untrack", "stock Shirt off", "Stock")]
-    public void Stock_ResolvesToItsCommand(string action, string _, string kind)
+    public void Stock_ResolvesToItsCommand(string action, string said, string kind)
     {
+        Assert.NotEmpty(said); // the owner's words, for the reader
         var r = CoreIntentResolver.Resolve("STOCK", new Dictionary<string, string> { ["action"] = action, ["product"] = "Shirt", ["qty"] = "20" });
         Assert.Equal(kind, CommandParser.TryParse(r.Command!)!.Kind.ToString());
     }
@@ -109,8 +111,9 @@ public class CoreIntentResolverTests
     [Theory]
     [InlineData("list", "customers", "CustomerList")]
     [InlineData("balance", "Bilal ka kitna udhaar hai", "Insight")]
-    public void Customer_ResolvesToItsCommand(string action, string _, string kind)
+    public void Customer_ResolvesToItsCommand(string action, string said, string kind)
     {
+        Assert.NotEmpty(said); // the owner's words, for the reader
         var r = CoreIntentResolver.Resolve("CUSTOMER", new Dictionary<string, string> { ["action"] = action, ["customer"] = "Bilal" });
         Assert.Equal(kind, CommandParser.TryParse(r.Command!)!.Kind.ToString());
     }

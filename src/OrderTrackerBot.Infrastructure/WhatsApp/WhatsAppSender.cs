@@ -76,6 +76,20 @@ public class WhatsAppSender : IWhatsAppSender
         }
 
         var titles = TapIcons.DecorateButtons(buttonLabels);
+        // A label that would be cut on a button ("Order #1 - Muhammad…") goes out as a list instead: its rows have room for the whole wording below the title.
+        if (titles.Take(3).Any(t => t.Length > MaxButtonTitle || t.Contains('…')))
+        {
+            var rows = buttonLabels.Take(3).Select(label => new ListRow
+            {
+                Id = label,
+                Title = TapIcons.Decorate(TapIcons.Shorten(label, MaxRowTitle), MaxRowTitle),
+                Description = label.Length > MaxRowTitle ? TapIcons.Shorten(label, MaxRowDescription) : null
+            }).ToList();
+            if (!await PostListAsync(toPhoneNumber, bodyText, "Chunein 👇", new List<ListSection> { new() { Title = "Options", Rows = rows } }, cancellationToken))
+                await SendTextMessageAsync(toPhoneNumber, $"{bodyText}\n\n{string.Join(" / ", buttonLabels)}", cancellationToken);
+            return;
+        }
+
         var scope = PromptScope.Current is { } current && current.AppliesTo(toPhoneNumber) ? current : null;
         var ok = await PostAsync(toPhoneNumber, bodyText, new SendInteractiveRequest
         {
@@ -92,7 +106,7 @@ public class WhatsAppSender : IWhatsAppSender
                             // The id carries what the tap means: the whole label, whatever the title shows of it.
                             Id = scope is not null ? PromptTapId.Encode(scope.Id, label, PromptTapId.MaxButtonIdLength)
                                 : titles[i] == label && label.Length <= MaxButtonTitle ? $"btn_{i + 1}" : TapIcons.LabelIdPrefix + label,
-                            Title = TapIcons.Shorten(titles[i], MaxButtonTitle)
+                            Title = titles[i]
                         }
                     }).ToList()
                 }
@@ -105,6 +119,8 @@ public class WhatsAppSender : IWhatsAppSender
 
     /// <summary>WhatsApp refuses a longer reply-button title.</summary>
     private const int MaxButtonTitle = 20;
+    private const int MaxRowTitle = 24;
+    private const int MaxRowDescription = 72;
 
     public async Task SendListMessageAsync(string toPhoneNumber, string bodyText, string buttonLabel, IReadOnlyList<MenuSection> sections, CancellationToken cancellationToken = default)
     {
@@ -115,31 +131,30 @@ public class WhatsAppSender : IWhatsAppSender
             return;
         }
 
-        var scope = PromptScope.Current is { } current && current.AppliesTo(toPhoneNumber) ? current : null;
-        var ok = await PostAsync(toPhoneNumber, bodyText, new SendListRequest
+        var ok = await PostListAsync(toPhoneNumber, bodyText, buttonLabel, sections.Select(s => new ListSection
+        {
+            Title = s.Title.Length > 24 ? s.Title[..24] : s.Title,
+            Rows = s.Rows.Select(r => new ListRow { Id = r.Id, Title = TapIcons.Decorate(r.Title.Length > 24 ? r.Title[..24] : r.Title, 24) }).ToList()
+        }).ToList(), cancellationToken);
+
+        if (!ok)
+            await SendTextMessageAsync(toPhoneNumber, bodyText, cancellationToken);
+    }
+
+    private Task<bool> PostListAsync(string toPhoneNumber, string bodyText, string buttonLabel, List<ListSection> sections, CancellationToken cancellationToken)
+    {
+        // The row id carries which question it belongs to, so a tap on an old list is recognised.
+        if (PromptScope.Current is { } scope && scope.AppliesTo(toPhoneNumber))
+            foreach (var row in sections.SelectMany(s => s.Rows)) row.Id = PromptTapId.Encode(scope.Id, row.Id, PromptTapId.MaxRowIdLength);
+        return PostAsync(toPhoneNumber, bodyText, new SendListRequest
         {
             To = toPhoneNumber,
             Interactive = new ListBody
             {
                 Body = new InteractiveText { Text = bodyText },
-                Action = new ListAction
-                {
-                    Button = TapIcons.Decorate(buttonLabel, 20),
-                    Sections = sections.Select(s => new ListSection
-                    {
-                        Title = s.Title.Length > 24 ? s.Title[..24] : s.Title,
-                        Rows = s.Rows.Select(r => new ListRow
-                        {
-                            Id = scope is null ? r.Id : PromptTapId.Encode(scope.Id, r.Id, PromptTapId.MaxRowIdLength),
-                            Title = TapIcons.Decorate(r.Title.Length > 24 ? r.Title[..24] : r.Title, 24)
-                        }).ToList()
-                    }).ToList()
-                }
+                Action = new ListAction { Button = TapIcons.Decorate(buttonLabel, 20), Sections = sections }
             }
         }, cancellationToken);
-
-        if (!ok)
-            await SendTextMessageAsync(toPhoneNumber, bodyText, cancellationToken);
     }
 
     public Task<bool> SendFlowMessageAsync(string toPhoneNumber, string flowKind, string bodyText, string ctaLabel, CancellationToken cancellationToken = default)
@@ -329,6 +344,55 @@ public class WhatsAppSender : IWhatsAppSender
         }
     }
 
+    /// <summary>
+    /// Waits before a message refused by a rate limit is sent again. Meta takes about one message per 6 seconds to the same phone once a burst is used up.
+    /// Kept short: the seller's later messages (and the others in the same worker lane) wait meanwhile.
+    /// </summary>
+    internal static TimeSpan[] RateLimitDelays = { TimeSpan.FromSeconds(6.5), TimeSpan.FromSeconds(13) };
+
+    // One message at a time per phone, so a message waiting for its retry is not overtaken by a later one (a scheduled report, say). Shared: the sender is transient.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim> RecipientLocks = new();
+
+    /// <summary>Sends one message, again after a rate limit. Body is null when Meta took it, else its last refusal.</summary>
+    private async Task<(System.Net.HttpStatusCode Status, string? Body)> PostInOrderAsync(string url, string toPhoneNumber, object payload, CancellationToken cancellationToken)
+    {
+        var turn = RecipientLocks.GetOrAdd(toPhoneNumber, _ => new SemaphoreSlim(1, 1));
+        await turn.WaitAsync(cancellationToken);
+        try
+        {
+            for (var attempt = 0; ; attempt++)
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(payload, payload.GetType()) };
+                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _options.AccessToken);
+                using var response = await _httpClient.SendAsync(request, cancellationToken);
+                if (response.IsSuccessStatusCode) return (response.StatusCode, null);
+
+                var body = await response.Content.ReadAsStringAsync(cancellationToken);
+                if (attempt >= RateLimitDelays.Length || response.StatusCode != System.Net.HttpStatusCode.TooManyRequests && !IsRateLimited(body))
+                    return (response.StatusCode, body);
+
+                // Up to 10% on top, so sellers held up together do not all try again at the same moment.
+                var wait = RateLimitDelays[attempt] * (1 + Random.Shared.NextDouble() * 0.1);
+                _logger.LogWarning("WhatsApp rate limit for {Phone}; trying again in {Seconds:0.0} s", toPhoneNumber, wait.TotalSeconds);
+                await Task.Delay(wait, cancellationToken);
+            }
+        }
+        finally { turn.Release(); }
+    }
+
+    /// <summary>131056 = too many messages to this phone, 130429 = too many from this business number. Meta did not send the message, so sending it again makes no copy.</summary>
+    private static bool IsRateLimited(string body)
+    {
+        try
+        {
+            return System.Text.Json.Nodes.JsonNode.Parse(body)?["error"]?["code"]?.GetValue<int>() is 131056 or 130429;
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidOperationException or FormatException)
+        {
+            return false;
+        }
+    }
+
     private async Task<bool> PostAsync(string toPhoneNumber, string logText, object payload, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(_options.AccessToken))
@@ -338,25 +402,17 @@ public class WhatsAppSender : IWhatsAppSender
         }
 
         var url = $"{_options.GraphApiBaseUrl.TrimEnd('/')}/{_options.PhoneNumberId}/messages";
-        var request = new HttpRequestMessage(HttpMethod.Post, url)
-        {
-            Content = JsonContent.Create(payload, payload.GetType())
-        };
-        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _options.AccessToken);
-
         try
         {
-            var response = await _httpClient.SendAsync(request, cancellationToken);
-            if (!response.IsSuccessStatusCode)
-            {
-                var body = await response.Content.ReadAsStringAsync(cancellationToken);
-                _logger.LogError("WhatsApp send failed ({Status}) to {Phone}: {Body}", response.StatusCode, toPhoneNumber, body);
-                var tokenRejected = response.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden;
-                await _issues.ReportAsync(tokenRejected ? IssueCodes.WhatsAppTokenRejected : IssueCodes.WhatsAppSendRejected,
-                    toPhoneNumber, $"HTTP {(int)response.StatusCode}: {body}", null, cancellationToken);
-                return false;
-            }
-            return true;
+            var (status, body) = await PostInOrderAsync(url, toPhoneNumber, payload, cancellationToken);
+            if (body is null) return true;
+
+            // Reported after the recipient's lock is released: an alert may itself be a WhatsApp message.
+            _logger.LogError("WhatsApp send failed ({Status}) to {Phone}: {Body}", status, toPhoneNumber, body);
+            var tokenRejected = status is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden;
+            await _issues.ReportAsync(tokenRejected ? IssueCodes.WhatsAppTokenRejected : IssueCodes.WhatsAppSendRejected,
+                toPhoneNumber, $"HTTP {(int)status}: {body}", null, cancellationToken);
+            return false;
         }
         catch (Exception ex)
         {
@@ -420,6 +476,7 @@ public class WhatsAppSender : IWhatsAppSender
     {
         [JsonPropertyName("id")] public required string Id { get; set; }
         [JsonPropertyName("title")] public required string Title { get; set; }
+        [JsonPropertyName("description"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Description { get; set; }
     }
 
     private class SendFlowRequest

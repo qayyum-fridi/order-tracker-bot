@@ -157,7 +157,10 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "order_id or customer_name; courier; value = the tracking number exactly as said.\n" +
         "- record_expense: the shop SPENT money once on something (rent, electricity, petrol, tea, packaging): 'kiraya 15000 diya', 'petrol 1000', 'پندرہ ہزار کا کرایہ ڈال دیں'. " +
         "value = what it was for, in the owner's own word (kiraya, bijli, petrol), ALWAYS filled when an amount is said; amount = the money said. Money from a customer is record_payment, never this. " +
-        "'Rickshaw wale ko 400 diye', 'bijli ka bill 3500 bhar diya', 'packing ki thaili 900 ki aayi' are record_expense (the shop paid out or bought supplies); buying supplies or materials is never add_product.\n" +
+        "'Rickshaw wale ko 400 diye', 'bijli ka bill 3500 bhar diya', 'packing ki thaili 900 ki aayi' are record_expense (the shop paid out or bought supplies); buying supplies or materials is never add_product. " +
+        "Several costs in one sentence are one record_expense EACH, every one with its own value and amount ('Aaj 450 petrol aur 1200 packing bags ka kharcha hua' = value petrol, amount 450; and value packing bags, amount 1200. " +
+        "'آج 300 چائے اور 800 رکشہ کا خرچہ ہوا' = value چائے, amount 300; and value رکشہ, amount 800. 'Spent 600 on lunch, 250 on tape and 1500 on courier' = three entries: lunch 600, tape 250, courier 1500). " +
+        "Never add the amounts together, never leave one out, never join two names in one value.\n" +
         "- monthly_expense: a cost that repeats EVERY MONTH and should be added by itself on the 1st ('kiraya har mahine 15000', 'mahine ka 15000 kiraya', 'مہینے کا پندرہ ہزار پہ کرائے کا', 'monthly bijli 8000'). " +
         "The words month / mahine / mahana / har mahine / monthly mark it; without them it is record_expense. value = what it is for; amount = the money said. It is never show_summary.\n" +
         "- record_loss: pieces of the shop's OWN stock were damaged, stained, torn, spoiled or lost ('2 [[sample]] kharab ho gayi', 'teen [[sample]] zaya ho gayin', 'ek suit phat gaya'). " +
@@ -165,7 +168,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "A parcel a CUSTOMER sent back is update_status returned, not record_loss.\n" +
         "- set_delivery: the delivery charge changes ('delivery 300 kar do', 'order 12 ki delivery 250', 'naye orders ki delivery free'). amount = the charge, 0 when free. " +
         "order_id or customer_name only when the owner means one existing order; both null = the usual charge for new orders. A delivery charge said while recording a new order " +
-        "stays in that order's delivery_charge. Money the courier paid is record_payout.\n" +
+        "stays in that order's delivery_charge. A price that already includes delivery ('1 suit 3500, delivery mila ke', '4000 delivery samet') is the unit_price, with delivery_charge 0. Money the courier paid is record_payout.\n" +
         "- out_of_scope: the owner clearly ASKS the bot to do a shop task it does not do yet (making discount codes by voice, profit reports, recording purchases from a supplier as money or a bill, " +
         "messaging buyers). It needs a request: chatter, thanks or a remark is help_or_chat, and a task that one of the actions above covers is that action, never out_of_scope.\n" +
         "Never invent a number, name or phone that is not in the text. Use null for anything not said. " +

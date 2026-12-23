@@ -697,7 +697,7 @@ public static class CommandParser
     // A delivery charge written inside an order ("Sara, 1 frock, 0300..., delivery 300" / "+250 delivery" / "free delivery").
     // Small bare numbers are left alone — "delivery 15 tareekh ko" is a date, not Rs.15 — unless "Rs"/"rupay" says it's money.
     private static readonly Regex DeliveryInTextAfter = new(@"(?<![\p{L}\p{N}])(?:delivery|deliveri|shipping|ڈیلیوری)(?:\s+(?:charges?|fee|fees|kharcha))?\s*(?:[:=]|(?<neg>-))?\s*(?<rs>rs\.?\s*)?(?<n>\d{1,5})(?!\d)(?<rs2>\s*(?:rs|rupees?|rupay|روپے))?", Opts);
-    private static readonly Regex DeliveryInTextBefore = new(@"(?<![\p{L}\p{N}])(?<neg>-)?\+?\s*(?<rs>rs\.?\s*)?(?<n>\d{1,5})(?<rs2>\s*(?:rs|rupees?|rupay|روپے))?\s+(?:delivery|ڈیلیوری)(?:\s+(?:charges?|fee|kharcha))?(?![\p{L}])", Opts);
+    private static readonly Regex DeliveryInTextBefore = new(@"(?<![\p{L}\p{N}])(?<neg>-)?\+?\s*(?<rs>rs\.?\s*)?(?<n>\d{1,5})(?<rs2>\s*(?:rs|rupees?|rupay|روپے))?\s+(?:delivery|ڈیلیوری)(?:\s+(?:charges?|fee|kharcha))?(?![\p{L}])(?!\s+(?:mila|samet|included|ملا|سمیت)(?![\p{L}]))", Opts); // "3500 delivery mila ke" is a price
     private static readonly Regex DeliveryFreeInText = new(@"(?<![\p{L}])(?:free\s+delivery|delivery\s+free|فری\s+ڈیلیوری)(?![\p{L}])", Opts);
 
     /// <summary>Finds a delivery charge the seller wrote inside an order message; false when none is stated.</summary>
@@ -1713,7 +1713,7 @@ public static class CommandParser
     }
 
     // Eastern Arabic-Indic (٠-٩) and Extended (۰-۹) digits that Urdu keyboards produce -> ASCII, so "آرڈر ۳ شپ ہو گیا" parses.
-    private static string NormalizeDigits(string text)
+    internal static string NormalizeDigits(string text)
     {
         if (!text.Any(c => c is >= '\u0660' and <= '\u0669' or >= '\u06F0' and <= '\u06F9')) return text;
         return string.Create(text.Length, text, (span, src) =>

@@ -157,7 +157,13 @@ public partial class ConversationEngine
             if (analysis.ClarificationQuestion is null && !TryKeywordClarification(message, out _, out _)
                 && await TrySendMissChoicesAsync(seller, session, ctx, message, ct)) return;
         }
-        // The seller's own words beat the model: "delivery 300" in a single order is that order's delivery charge.
+        TakeMoneyFromWords(analysis, message);
+        await HandleAnalysisAsync(seller, session, ctx, analysis, catalog, fromScreenshot: false, ct, message);
+    }
+
+    /// <summary>The seller's own words beat the model: "delivery 300" / "1000 advance" in a single order is that order's delivery charge / advance.</summary>
+    private static void TakeMoneyFromWords(AiMessageAnalysis analysis, string message)
+    {
         if (analysis.Order is { } single && analysis.AdditionalOrders.Count == 0 && CommandParser.TryFindDeliveryInOrderText(message, out var delivery))
         {
             single.DeliveryCharge = delivery;
@@ -165,7 +171,6 @@ public partial class ConversationEngine
         }
         if (analysis.Order is { } one && analysis.AdditionalOrders.Count == 0 && CommandParser.TryFindAdvanceInOrderText(message, out var advance))
             one.AdvancePaid = advance;
-        await HandleAnalysisAsync(seller, session, ctx, analysis, catalog, fromScreenshot: false, ct, message);
     }
 
     // "aaj kitna bika", "kya becha?" are questions about sales, not a sale to record.
@@ -272,7 +277,9 @@ public partial class ConversationEngine
 
         await ApplyProductAliasesAsync(seller, allOrders, catalog, ct);
         await ApplySemanticItemMatchesAsync(seller, allOrders, catalog, ct);
-        var drafts = allOrders.Select(d => BuildPendingOrder(d, catalog, fromScreenshot)).ToList();
+        var aliases = await LoadAliasMapAsync(seller, ct);
+        var drafts = allOrders.Select(d => BuildPendingOrder(d, catalog, fromScreenshot,
+            item => SharedNameEntries(catalog, item, fromScreenshot ? null : sourceText, aliases))).ToList();
         if (sourceText is not null && drafts.Count > 0)
             drafts[0].Ignored.AddRange(ActionRisk.SelfCorrections(sourceText).Select(c => MessageTemplates.Get("order-notes.fixed", c.From, c.To)));
 
@@ -345,7 +352,8 @@ public partial class ConversationEngine
 
     private static string ShortItem(PendingOrderItemData i) => $"{i.Quantity}x {Formatters.Isolate(i.ProductName)}";
 
-    private static PendingOrderData BuildPendingOrder(AiOrderDraft draft, List<CatalogEntry> catalog, bool fromScreenshot)
+    private static PendingOrderData BuildPendingOrder(AiOrderDraft draft, List<CatalogEntry> catalog, bool fromScreenshot,
+        Func<AiOrderItemDraft, (string Said, List<CatalogEntry> Entries)?>? sharedName = null)
     {
         var pending = new PendingOrderData
         {
@@ -372,6 +380,16 @@ public partial class ConversationEngine
                 {
                     ProductName = item.ProductName, Quantity = quantity, UnitPrice = -1m,
                     VariantProductIds = variants.Select(v => v.Product.Id).ToList(), WrittenPrice = stated
+                });
+                continue;
+            }
+            // "1 Samsung" with A15 and A25 in the catalog: same question, whichever of them the model picked.
+            if (sharedName?.Invoke(item) is { } several)
+            {
+                pending.Items.Add(new PendingOrderItemData
+                {
+                    ProductName = several.Said, Quantity = quantity, UnitPrice = -1m,
+                    VariantProductIds = several.Entries.Select(v => v.Product.Id).ToList(), WrittenPrice = stated
                 });
                 continue;
             }
@@ -437,6 +455,38 @@ public partial class ConversationEngine
         return catalog.Where(c => variants.Any(v => v.Id == c.Product.Id)).ToList();
     }
 
+    /// <summary>
+    /// The products a line's words fit equally well, when the words are only the part of the name they share; null when they name one product.
+    /// The model may return a full name the seller never said ("Samsung A15" for "1 Samsung"), so the seller's own message decides when there is one.
+    /// A word the seller taught for a product (alias) is never asked about. Compared letter by letter, so a name said in another script is not checked.
+    /// </summary>
+    private static (string Said, List<CatalogEntry> Entries)? SharedNameEntries(List<CatalogEntry> catalog, AiOrderItemDraft item, string? message,
+        IReadOnlyDictionary<string, int> aliases)
+    {
+        var said = item.ProductName.Trim();
+        if (FindCatalogEntry(catalog, said) is { } picked)
+        {
+            if (message is null) return null;
+            var nameWords = ProductVariants.NameWords(picked.Product);
+            var words = ProductVariants.WordsOf(message);
+            var joined = string.Concat(words);
+            // "A 15" and "A-15" say "A15".
+            bool IsSaid(string w) => words.Contains(w) || w.Length > 1 && w.Any(char.IsDigit) && joined.Contains(w, StringComparison.Ordinal);
+            var kept = nameWords.Where(IsSaid).ToList();
+            if (kept.Count == 0 || kept.Count == nameWords.Count) return null;
+            // "2 neeli shirt" read as Blue Shirt: another word stands before the shared one, so the missing word was said in other words.
+            // A missing model number ("A15") has no other words.
+            var first = words.FindIndex(kept.Contains);
+            if (!nameWords.Except(kept).Any(w => w.Any(char.IsDigit)) && first > 0 && !words[first - 1].All(char.IsDigit)) return null;
+            said = string.Join(' ', kept);
+        }
+        if (aliases.ContainsKey(NormalizeAlias(said)) || FindCatalogEntry(catalog, said) is { } exact && !ProductVariants.NamesVariant(exact.Product, said)) return null;
+        var wanted = ProductVariants.WordsOf(said);
+        if (wanted.Count == 0) return null;
+        var entries = catalog.Where(c => wanted.All(ProductVariants.NameWords(c.Product).Contains)).ToList();
+        return entries.Count > 1 ? (said, entries) : null;
+    }
+
     /// <summary>The variant choices of a draft line, in catalog order, so the numbers the seller sees are the numbers answered.</summary>
     private static List<CatalogEntry> VariantChoicesOf(List<CatalogEntry> catalog, PendingOrderItemData line) =>
         catalog.Where(c => line.VariantProductIds?.Contains(c.Product.Id) == true).ToList();
@@ -500,6 +550,18 @@ public partial class ConversationEngine
     private async Task ContinueResolvingDraftAsync(Seller seller, ConversationSession session, SessionContextData ctx, CancellationToken ct)
     {
         var pending = ctx.PendingOrder!;
+        // "Sara 03001234567" with nothing ordered yet: her items are asked first ("order for Sara"), so the next message is read as items and never as the address.
+        if (pending.Items.Count == 0 && !string.IsNullOrWhiteSpace(pending.CustomerName) && !pending.FromScreenshot && ctx.QueuedOrders is not { Count: > 0 })
+        {
+            ctx.OrderForCustomer = new OrderForCustomerData { Name = pending.CustomerName, Phone = pending.Phone, Address = pending.Address, At = DateTime.UtcNow };
+            ctx.PendingOrder = null;
+            ctx.PendingMissingField = null;
+            SetState(session, ConversationState.Idle);
+            var shop = Industry(seller);
+            var askItems = MessageTemplates.Get("walk-in.items", pending.CustomerName, shop.MainName, shop.SimpleProductName, shop.MainLine);
+            if (!(_features.SuggestionButtons && await SendProductPickerAsync(seller, ctx, askItems, ct))) await ReplyAsync(seller, askItems, ct);
+            return;
+        }
         await ApplyBuyerPriceGroupAsync(seller, pending, ct);
 
         if (pending.Items.FirstOrDefault(i => i.VariantProductIds is { Count: > 0 }) is { } shared)

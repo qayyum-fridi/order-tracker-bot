@@ -130,6 +130,9 @@ public partial class ConversationEngine
         return open ? id : null;
     }
 
+    /// <summary>A way out under "I could not hear that": a seller whose recordings keep failing is never left with only "say it again".</summary>
+    private static readonly string[] UnheardVoiceButtons = { "Main Menu" };
+
     // WhatsApp voice notes are about 2 KB per second: under ~1 s is silence or a tap, over ~3 MB is a recording of many minutes.
     internal const int MinVoiceBytes = 2000;
     internal const int MaxVoiceSeconds = 90;           // longer notes cost more to transcribe (gpt-transcribe is billed per minute); the seller is asked to split them
@@ -190,6 +193,9 @@ public partial class ConversationEngine
     {
         var state = seller.Session!.State;
         if (IsSmallTalkOnly(transcript)) return null;
+        // "What is its price?" is open for one product: a spoken amount is the answer, as it is when typed.
+        if (state == ConversationState.Idle && SessionContextData.FromJson(seller.Session.ContextJson) is { PendingPriceProducts.Count: 1 }
+            && transcript.Trim().TrimEnd('.', '!', '۔') is var price && (IsLabelledPrice(price) || ReadPriceAnswer(price) is not null)) return price;
         if (NumberedChoiceStates.Contains(state) && SpokenNumbers.ChoiceNumber(transcript) is { } pick) return pick.ToString();
         if (state is ConversationState.OnboardingLanguage or ConversationState.AwaitingLanguageChoice && Lang.TryResolve(transcript, out _)) return transcript;
         if (CommandParser.TryParse(transcript) is { } readOnly && ReadOnlyVoiceCommands.Contains(readOnly.Kind)) return transcript;
@@ -257,7 +263,7 @@ public partial class ConversationEngine
             VoiceStats.Record(audio.Bytes.Length < MinVoiceBytes ? "refused_too_short" : "refused_too_long");
             RefundUsage(fromPhoneNumber, MediaKind.Voice);
             GiveBackVoiceAiUnits(seller);
-            await _sender.SendTextMessageAsync(fromPhoneNumber, MessageTemplates.Get(audio.Bytes.Length < MinVoiceBytes ? "voice-confirm.018" : "voice-confirm.019"), ct);
+            await _sender.SendButtonsMessageAsync(fromPhoneNumber, MessageTemplates.Get(audio.Bytes.Length < MinVoiceBytes ? "voice-confirm.018" : "voice-confirm.019"), UnheardVoiceButtons, ct);
             await _db.SaveChangesAsync(ct);
             return;
         }
@@ -280,6 +286,8 @@ public partial class ConversationEngine
         var transcription = media is null ? Task.FromResult<string?>(null) : VoiceStageAsync("WhisperTranscribeMs", VoiceRetryStageBudget, t => _transcriber.TranscribeAsync(media.Value.Bytes, media.Value.MimeType, vocabulary, t), ct);
         var prefetch = catalog is null ? null : await LoadVoiceContextAsync(seller, catalog, ct);
         var text = await transcription;
+        // Silence, noise or a tag of the speech model ("[inaudible]", "(music)") is a note nobody could hear: asked for again, never sent to the AI as words.
+        if (text is not null && !HasSpokenWords(text)) text = null;
         // An amount word the bot cannot read refuses the whole note. The speech model may have misheard it, so a second model (when one is set up)
         // hears the same audio once; its text is used only if every amount word in it is readable.
         if (text is not null && media is { } heardAudio && SpokenNumbers.UnknownAmountWords(text).Count > 0)
@@ -305,8 +313,7 @@ public partial class ConversationEngine
             if (_issues is not null)
                 await _issues.ReportAsync(Abstractions.IssueCodes.VoiceTranscriptionFailed, fromPhoneNumber,
                     media is null ? "media download failed" : "transcription returned nothing", null, ct);
-            await _sender.SendTextMessageAsync(fromPhoneNumber,
-                MessageTemplates.Get("media.001"), ct);
+            await _sender.SendButtonsMessageAsync(fromPhoneNumber, MessageTemplates.Get("media.001"), UnheardVoiceButtons, ct);
             await _db.SaveChangesAsync(ct);
             return;
         }
@@ -335,6 +342,19 @@ public partial class ConversationEngine
         // An old 1 / 2 pick question is dropped before the note is read, so the note is not parked behind a question nobody sees any more.
         var pickCtx = SessionContextData.FromJson(seller.Session!.ContextJson);
         if (await DropExpiredPickQuestionAsync(seller, seller.Session!, pickCtx, ct)) await PersistAsync(seller.Session!, pickCtx, ct);
+
+        // A spoken yes / no to "cancel this draft?" is the tap of that question; anything else said closes the question.
+        if (pickCtx.DiscardAsked)
+        {
+            var discardAnswer = DiscardAnswer(seller.Session!.State, pickCtx, text);
+            await PersistAsync(seller.Session!, pickCtx, ct);
+            if (discardAnswer is not null)
+            {
+                await _sender.SendTextMessageAsync(fromPhoneNumber, heard, ct);
+                await RunVoiceStepsAsync(fromPhoneNumber, new[] { discardAnswer }, _sentAtUtc, ct);
+                return;
+            }
+        }
 
         // A product waits for Save / Cancel (the session is still Idle): a spoken yes / no answers that screen as typed, not a new sentence for the model.
         if (pickCtx.PendingProductJson is not null && SpokenProductAnswer(text) is { } productAnswer)
@@ -392,14 +412,16 @@ public partial class ConversationEngine
         if (decision.Kind != DecisionKind.Execute) LogNotUnderstood("voice-" + decision.Kind.ToString().ToLowerInvariant(), seller.Session!.State, text);
         if (decision.Kind != DecisionKind.Execute) await RecordUnplacedAsync(seller, "voice_" + decision.Kind.ToString().ToLowerInvariant(), text, null, null, ct);
         // Steps the AI made up or that do not match the words spoken are not run; the seller is told which ones, so nothing vanishes silently.
-        // Shown on every reply path (clarify, refuse and run), not only the run path.
+        // Shown on every reply path (clarify, refuse and run), not only the run path. When the seller's own whole note runs instead, nothing was left out.
+        if (decision.Kind == DecisionKind.Execute && decision.Steps is [var whole] && whole == text) _droppedVoiceSteps.Clear();
         foreach (var (step, template) in _droppedVoiceSteps)
             heard += $"\n{MessageTemplates.Get(template, step)}";
         if (IsDiscardQuestion(decision))
         {
             // Sent without the clarification state: the draft's own step must still be open when the seller taps.
-            await AskBeforeDiscardAsync(seller, seller.Session!.State, SessionContextData.FromJson(seller.Session.ContextJson), ct, heard);
-            await _db.SaveChangesAsync(ct);
+            var openCtx = SessionContextData.FromJson(seller.Session!.ContextJson);
+            await AskBeforeDiscardAsync(seller, seller.Session.State, openCtx, ct, heard);
+            await PersistAsync(seller.Session, openCtx, ct);
             return;
         }
         if (decision.Kind == DecisionKind.Clarify)
@@ -1182,6 +1204,11 @@ public partial class ConversationEngine
         // A hedged risky step ("shayad order 12 cancel kar dun") is also refused: a hesitant seller must not be nudged into a cancel by a button.
         if (why is "empty rewrite" or "rewrite too long" || why.Contains("was refused") || (HedgeWord.IsMatch(transcript) && StepsAreRisky(steps)))
             return StepsAreRisky(steps) ? TurnDecision.Reject(RejectedUnfaithful) : TurnDecision.Clarify(UnfaithfulQuestion);
+        // The rewrite lost an amount of one free-form request ("battees sau, nahi sorry paintees sau" came back without any price, and the catalog price was
+        // saved after a YES). The seller's own words still hold it, so they are read instead of the damaged rewrite.
+        if (steps.Count == 1 && why.EndsWith("is missing from the rewrite") && !StepsAreRisky(steps) && CommandParser.TryParse(steps[0]) is null
+            && SpokenNumbers.UnknownAmountWords(transcript).Count == 0)
+            return TurnDecision.Execute(new[] { transcript });
         var number = UncheckedNumber(why);
         return TurnDecision.Confirm(steps, number is null ? MessageTemplates.Get("voice-confirm.030") : MessageTemplates.Get("voice-confirm.014", number));
     }
@@ -1494,6 +1521,7 @@ public partial class ConversationEngine
         if (await TryBlockInactiveSellerAsync(seller, ct)) return;
         var session = seller.Session!;
         var ctx = SessionContextData.FromJson(session.ContextJson);
+        ctx.DiscardAsked = false; // a picture is no answer to "cancel this draft?"
         // A new photo is kept under its message id (a re-read from a reply is not a new photo, so it is not kept again).
         if (messageId is not null && retryNote is null) RememberPhoto(ctx, messageId, mediaId);
         // A photo sent after "photo customers" (etc.) is read as that kind, when it has no caption of its own.
@@ -1729,11 +1757,7 @@ public partial class ConversationEngine
         // MVP: no register taps. The picture is answered like an ordinary product / order photo, and nothing is kept for a ledger read.
         if (!_features.LedgerOcr)
         {
-            // The rejected page is over: nothing about it (or an older picture) may catch the tap that follows. See PhotoButtonCommand.
-            ForgetPictures(ctx);
-            var off = MessageTemplates.Get("ledger.off");
-            _lastReply = off;
-            await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, off, PhotoIdleButtons, ct);
+            await RefusePictureAsync(seller, ctx, MessageTemplates.Get("ledger.off"), ct);
             return;
         }
         if (!string.IsNullOrEmpty(mediaId))
@@ -1746,18 +1770,31 @@ public partial class ConversationEngine
         await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, body, offerOrder ? LedgerPhotoButtons : LedgerPhotoButtons[..2], ct);
     }
 
+    /// <summary>A kind of picture the MVP does not read: say what works, with those jobs as buttons. Nothing about it (or an older picture) may
+    /// catch the tap that follows, so the tap opens its job at once. See PhotoButtonCommand.</summary>
+    private async Task RefusePictureAsync(Seller seller, SessionContextData ctx, string body, CancellationToken ct)
+    {
+        ForgetPictures(ctx);
+        await SendPhotoIdleButtonsAsync(seller.WhatsAppPhoneNumber, body, ct);
+    }
+
     private async Task SendPhotoIdleButtonsAsync(string phone, string body, CancellationToken ct)
     {
         _lastReply = body;
         await _sender.SendButtonsMessageAsync(phone, body, PhotoIdleButtons, ct);
     }
 
+    private static readonly Regex TranscriptTag = new(@"\[[^\]]*\]|\([^)]*\)|\*[^*]*\*|<[^>]*>", RegexOptions.Compiled);
+
+    /// <summary>A transcript holds words once the speech model's own tags (in brackets or stars) are left out.</summary>
+    internal static bool HasSpokenWords(string transcript) => TranscriptTag.Replace(transcript, " ").Any(char.IsLetterOrDigit);
+
     private async Task StartReceiptMatchAsync(Seller seller, ConversationSession session, SessionContextData ctx, AiPaymentReceipt receipt, CancellationToken ct)
     {
         // MVP cut: payments are not read from a receipt screenshot.
         if (_features.MvpOnly)
         {
-            await ReplyAsync(seller, MessageTemplates.Get("mvp.001"), ct);
+            await RefusePictureAsync(seller, ctx, MessageTemplates.Get("receipt.off"), ct);
             return;
         }
         var unpaid = await _db.Orders.Include(o => o.Customer)
@@ -1790,7 +1827,7 @@ public partial class ConversationEngine
         {
             ClearReceipt(ctx);
             SetState(session, ConversationState.Idle);
-            await ReplyAsync(seller, MessageTemplates.Get("mvp.001"), ct);
+            await RefusePictureAsync(seller, ctx, MessageTemplates.Get("receipt.off"), ct);
             return;
         }
         var ids = ctx.ReceiptCandidateOrderIds ?? new List<int>();

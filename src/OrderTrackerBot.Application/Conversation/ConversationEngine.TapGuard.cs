@@ -89,6 +89,13 @@ public partial class ConversationEngine
         if (seller?.Session is not { } session || !SessionContextData.IsReadable(session.ContextJson)) return;
         var ctx = SessionContextData.FromJson(session.ContextJson);
         var after = QuestionKey(session.State, ctx);
+        // Another message came in between: the same button after it is no double tap any more.
+        if (tapPromptId is null && ctx.LastTapAt is not null)
+        {
+            ctx.LastTapAt = null;
+            session.ContextJson = ctx.ToJson();
+            await _db.SaveChangesAsync(ct);
+        }
         if (PictureWaitKey(ctx) is { } pictureAfter && pictureAfter != pictureBefore)
         {
             ctx.PendingPicturePromptId = scope.Id;
@@ -123,6 +130,8 @@ public partial class ConversationEngine
     /// </summary>
     private bool IsTapped(string message) => _tappedMessage is not null && message.Trim() == _tappedMessage;
 
+    private static readonly TimeSpan DoubleTapWindow = TimeSpan.FromSeconds(30);
+
     /// <summary>True when the tap may run. An answer is consumed, and that is saved, before the handler runs: a second tap finds it closed.</summary>
     private async Task<bool> TryAcceptTapAsync(string phone, Seller? seller, string text, string promptId, CancellationToken ct)
     {
@@ -137,7 +146,13 @@ public partial class ConversationEngine
             if (!SessionContextData.IsReadable(session.ContextJson)) return true;
             var ctx = SessionContextData.FromJson(session.ContextJson);
             var tap = $"{promptId}|{value}";
-            if (ctx.ResolvedTaps?.Contains(tap) == true) return false; // the same button again: already done, nothing to say
+            if (ctx.ResolvedTaps?.Contains(tap) == true)
+            {
+                // A double tap: already done, nothing to say. Later, or after other taps, the seller may mean what is open now, so they are told.
+                if (ctx.ResolvedTaps[^1] != tap || ctx.LastTapAt is not { } at || _clock.GetUtcNow().UtcDateTime - at > DoubleTapWindow)
+                    await RefuseTapAsync(phone, text, "order-notes.already", ct);
+                return false;
+            }
 
             var current = kind == TapKind.Command
                 ? promptId == ctx.CommandPromptId || promptId == ctx.ActivePromptId
@@ -150,6 +165,7 @@ public partial class ConversationEngine
                     ctx.ActivePromptQuestion = null;
                 }
                 (ctx.ResolvedTaps ??= new()).Add(tap);
+                ctx.LastTapAt = _clock.GetUtcNow().UtcDateTime;
                 if (ctx.ResolvedTaps.Count > RememberedTaps) ctx.ResolvedTaps.RemoveAt(0);
                 session.ContextJson = ctx.ToJson();
                 await _db.SaveChangesAsync(ct);

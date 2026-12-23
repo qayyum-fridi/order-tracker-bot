@@ -97,7 +97,7 @@ public class OpenAiAudioTranscriber : IAudioTranscriber
         return (space > 0 ? cut[..space] : cut).Trim();
     }
 
-    private MultipartFormDataContent BuildForm(string model, byte[] audio, string extension, IReadOnlyList<string>? vocabulary, bool withHints)
+    private MultipartFormDataContent BuildForm(string model, byte[] audio, string extension, IReadOnlyList<string>? vocabulary, bool withHints, string? onlyLanguage = null)
     {
         var form = new MultipartFormDataContent
         {
@@ -109,6 +109,7 @@ public class OpenAiAudioTranscriber : IAudioTranscriber
         var prompt = hinted ? WithCommerceTerms(_options.TranscriptionPrompt) : BuildPrompt(_options.TranscriptionPrompt, vocabulary);
         if (!string.IsNullOrWhiteSpace(prompt)) form.Add(new StringContent(prompt), "prompt");
 
+        if (onlyLanguage is not null) form.Add(new StringContent(onlyLanguage), "language");
         if (hinted)
         {
             foreach (var keyword in (vocabulary ?? Array.Empty<string>()).Select(v => FitKeyword(v)).Where(v => !string.IsNullOrEmpty(v))
@@ -170,12 +171,35 @@ public class OpenAiAudioTranscriber : IAudioTranscriber
             {
                 response.EnsureSuccessStatusCode();
                 var result = await response.Content.ReadFromJsonAsync<TranscriptionResult>(cancellationToken: cancellationToken);
-                return string.IsNullOrWhiteSpace(result?.Text) ? null : result.Text.Trim();
+                var text = string.IsNullOrWhiteSpace(result?.Text) ? null : result.Text.Trim();
+                return text is not null && HasHindiLetters(text) ? await InUrduAsync(audio, extension, vocabulary, cancellationToken) ?? text : text;
             }
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
             _logger.LogWarning(ex, "Voice note transcription failed");
+            return null;
+        }
+    }
+
+    internal static bool HasHindiLetters(string text) => text.Any(c => c is >= '\u0900' and <= '\u097F');
+
+    /// <summary>The same note once more with the language fixed to Urdu; null (the first transcript stays) when that fails or is Hindi script again.</summary>
+    private async Task<string?> InUrduAsync(byte[] audio, string extension, IReadOnlyList<string>? vocabulary, CancellationToken cancellationToken)
+    {
+        var model = _options.TranscriptionUrduModel?.Trim();
+        if (string.IsNullOrEmpty(model)) return null;
+        try
+        {
+            using var response = await SendAsync(model, BuildForm(model, audio, extension, vocabulary, withHints: false, onlyLanguage: "ur"), cancellationToken);
+            _logger.LogInformation("Transcription: Hindi script, asked again in Urdu: HTTP {Status}", (int)response.StatusCode);
+            if (!response.IsSuccessStatusCode) return null;
+            var text = (await response.Content.ReadFromJsonAsync<TranscriptionResult>(cancellationToken: cancellationToken))?.Text?.Trim();
+            return string.IsNullOrEmpty(text) || HasHindiLetters(text) ? null : text;
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning(ex, "Transcription in Urdu failed; the first transcript is used");
             return null;
         }
     }

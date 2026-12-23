@@ -13,5 +13,8 @@
   "button.orders.today": "📦 آج کے آرڈرز",
   "button.delivery": "🚚 ڈیلیوری {0}",
   "button.delivery.free": "🆓 مفت ڈیلیوری",
-  "button.discount.ten": "🏷️ ڈسکاؤنٹ 10%"
+  "button.discount.ten": "🏷️ ڈسکاؤنٹ 10%",
+  "button.photo.product": "📦 نیا پروڈکٹ",
+  "button.photo.order": "🧾 نیا آرڈر",
+  "button.photo.expense": "💸 خرچہ"
 }

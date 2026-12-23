@@ -197,7 +197,7 @@ public sealed class TurnAction
     public string? Courier { get; init; }
 
     /// <summary>record_payment / record_payout: the money received, as said; null when no amount was said.</summary>
-    public decimal? Amount { get; init; }
+    public decimal? Amount { get; set; }
 
     // record_loss: the product and the pieces written off are in Products (name, stock); Value is the reason.
     // set_stock: the product and the figure are in Products (name, stock); Value "reduce" takes that many off, anything else makes it the total.
@@ -213,7 +213,7 @@ public sealed class AiOrderEdit
     public string Op { get; init; } = "";
     public string? Item { get; init; }
     public int? Quantity { get; init; }
-    public decimal? Price { get; init; }
+    public decimal? Price { get; set; }
 }
 
 /// <summary>What the model is shown besides the message, so its answer is about THIS seller's shop.</summary>
