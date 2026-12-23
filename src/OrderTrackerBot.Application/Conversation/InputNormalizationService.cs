@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace OrderTrackerBot.Application.Conversation;
@@ -43,9 +44,18 @@ public static class VoiceTranscriptNormalizer
         @"(?<![\p{L}\p{N}])(?:um+|uh+|hm+|mm+|ah+|er+m?)(?![\p{L}\p{N}])[,.]?\s*",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+    // "ثنا کا آرڈر لکھ لو۔ ٹو لان سوٹ": an English count the speech model wrote in Urdu letters was read as part of the item name (1 piece saved, not 2).
+    // Only where a count stands: at the start of a clause, after "aur" or after "write", before a word. Kept as said: before another number or an amount word
+    // (a dictated phone, "ٹو تھاؤزنڈ") and in names that start with a number ("تھری پیس سوٹ", "ٹو ایکس ایل", "فائیو جی"). "فور" and "ایٹ" are left alone: they are also "for" and "at" ("ایٹ گلبرگ").
+    private static readonly Regex EnglishCount = new(
+        @"(?<=(?:^|[.،,۔:؛!؟\n]|(?<!\p{L})(?:اور|لکھو|لکھیں|لکھ\s+لو|لکھ\s+لیں|لکھ\s+دیں|لکھ\s+دو))\s*)(?<!\p{L})(?:ون|ٹو|تھری|فائیو|سکس|سیون|نائن)(?=\s+\p{L})" +
+        @"(?!\s+(?:زیرو|ون|ٹو|تھری|فور|فائیو|سکس|سیون|ایٹ|نائن|ڈبل|ٹرپل|سو|ہزار|لاکھ|ہنڈرڈ|تھاؤزنڈ|تھاوزنڈ|تھاؤزینڈ|پوائنٹ|پیس|پیسز|ایکس|جی|فیز|پلائی|ان|ٹائم)(?!\p{L}))",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
     public static string Normalize(string text)
     {
         var cleaned = Filler.Replace(text, string.Empty).Trim();
+        cleaned = EnglishCount.Replace(cleaned, m => SpokenNumbers.EnglishDigitInUrduLetters(m.Value) is { } n ? n.ToString(CultureInfo.InvariantCulture) : m.Value);
         return cleaned.Length == 0 ? text : cleaned;
     }
 }

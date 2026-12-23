@@ -48,4 +48,27 @@ public class InputNormalizationServiceTests
     [Fact]
     public void Missing_input_normalizes_to_empty_text() =>
         Assert.Equal(string.Empty, InputNormalizationService.Normalize(null).Text);
+
+    [Theory]
+    [InlineData("یار، ثنا کا آرڈر لکھ لو۔ ٹو لان سوٹ، پرائس چار ہزار ایچ", "یار، ثنا کا آرڈر لکھ لو۔ 2 لان سوٹ، پرائس چار ہزار ایچ")]
+    [InlineData("ثنا کا آرڈر، ٹو لان سوٹ اور تھری شرٹ", "ثنا کا آرڈر، 2 لان سوٹ اور 3 شرٹ")]
+    [InlineData("ثنا کا آرڈر لکھیں ٹو لان سوٹ", "ثنا کا آرڈر لکھیں 2 لان سوٹ")]
+    [InlineData("ٹو لان سوٹ ثنا کو", "2 لان سوٹ ثنا کو")]
+    public void An_english_count_in_urdu_letters_is_a_number_in_a_voice_note(string said, string text) =>
+        Assert.Equal(text, InputNormalizationService.Normalize(said, InputModality.Voice).Text);
+
+    [Theory]
+    [InlineData("ثنا کا آرڈر، تھری پیس سوٹ")]
+    [InlineData("ثنا کا آرڈر، ٹو ایکس ایل شرٹ")]
+    [InlineData("نمبر لکھیں، زیرو تھری ٹو ون فور")]
+    [InlineData("پرائس، ٹو تھاؤزنڈ روپے")]
+    [InlineData("آرڈر ٹو علی")]
+    [InlineData("فور علی، ایٹ گلبرگ لاہور")]
+    [InlineData("ٹوٹل بتائیں، ٹوکری")]
+    public void Names_phones_amounts_and_prepositions_are_kept(string said) =>
+        Assert.Equal(said, InputNormalizationService.Normalize(said, InputModality.Voice).Text);
+
+    [Fact]
+    public void Typed_text_is_not_changed() =>
+        Assert.Equal("ٹو لان سوٹ", InputNormalizationService.Normalize("ٹو لان سوٹ").Text);
 }

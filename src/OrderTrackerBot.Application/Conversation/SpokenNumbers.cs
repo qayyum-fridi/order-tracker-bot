@@ -665,6 +665,9 @@ public static class SpokenNumbers
         ["ون"] = 1, ["ٹو"] = 2, ["تھری"] = 3, ["فور"] = 4, ["فائیو"] = 5, ["فائو"] = 5, ["سکس"] = 6, ["سیون"] = 7, ["ایٹ"] = 8, ["نائن"] = 9,
     };
 
+    /// <summary>"ٹو" = 2: an English digit word in Urdu letters. The caller decides whether it stands where a count does.</summary>
+    internal static int? EnglishDigitInUrduLetters(string word) => ChoiceUrduScriptEnglish.TryGetValue(word, out var n) ? n : null;
+
     /// <summary>
     /// The pick from a numbered list the bot showed: "tisre number wala mere hai" = 3, "teen" = 3, "3" = 3, "pehla wala" = 1. Null unless the words are
     /// one pick (1-9) plus filler, so a sentence that names an amount, an order or a product is never read as a choice.
