@@ -328,12 +328,25 @@ internal sealed class WhatsAppChatHarness : IAsyncDisposable
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($"{{\"messages\":[{{\"id\":\"wamid.out{n}\"}}]}}", Encoding.UTF8, "application/json") };
         }
 
+        // Meta takes about one message per 6 seconds to the same phone (error 131056 above that); a day is some 60 messages.
+        private static readonly TimeSpan PairInterval = TimeSpan.FromSeconds(6.2);
+        private static readonly SemaphoreSlim Pace = new(1, 1);
+        private static DateTime _lastSent = DateTime.MinValue;
+
         private async Task<HttpResponseMessage> ForwardAsync(string body, int n, CancellationToken ct)
         {
             var message = System.Text.Json.Nodes.JsonNode.Parse(body)!;
             message["to"] = Live!.TestPhone;
             using var request = new HttpRequestMessage(HttpMethod.Post, $"{Live.GraphUrl}/{Live.PhoneNumberId}/messages") { Content = new StringContent(message.ToJsonString(), Encoding.UTF8, "application/json") };
             request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", Live.WhatsAppToken);
+            await Pace.WaitAsync(ct);
+            try
+            {
+                var wait = _lastSent + PairInterval - DateTime.UtcNow;
+                if (wait > TimeSpan.Zero) await Task.Delay(wait, ct);
+                _lastSent = DateTime.UtcNow;
+            }
+            finally { Pace.Release(); }
             var response = await Meta.SendAsync(request, ct);
             var answer = await response.Content.ReadAsStringAsync(ct);
             var id = response.StatusCode == HttpStatusCode.OK ? System.Text.Json.Nodes.JsonNode.Parse(answer)?["messages"]?[0]?["id"]?.GetValue<string>() : null;
