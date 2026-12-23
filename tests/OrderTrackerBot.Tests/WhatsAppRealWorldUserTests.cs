@@ -235,6 +235,44 @@ public class WhatsAppRealWorldUserTests
         Assert.Equal("0|0|1|0", await chat.RecordsAsync());
     }
 
+    [Theory]
+    [InlineData("skip")]
+    [InlineData("abhi address nahi hai")]
+    public async Task SkipAtTheAddress_IsAccepted_AsTheQuestionSays(string words)
+    {
+        await using var chat = await ShopAsync(("Lawn Suit", 4500));
+        chat.Model["Sara 2 lawn suit 03001234567"] = NewOrder("Sara", "03001234567", Item("Lawn Suit", 2));
+        chat.Model["skip"] = chat.Model["abhi address nahi hai"] = new TurnAction { Action = TurnAction.SkipField };
+        Assert.Contains("skip", await chat.SayAsync("Sara 2 lawn suit 03001234567"));
+
+        Assert.Contains("✅ Save", await chat.SayAsync(words));
+        Assert.Null((await chat.SessionAsync()).Ctx.PendingOrder!.Address);
+    }
+
+    [Fact]
+    public async Task TwoRequestsThatCannotRun_GetOneAnswer()
+    {
+        await using var chat = await ShopAsync(("Lawn Suit", 4500));
+        const string text = "Aaj 450 petrol aur 1200 packing bags ka kharcha hua";
+        chat.Model[text] = new TurnAction { Action = TurnAction.RecordExpense, Also = { new TurnAction { Action = TurnAction.RecordExpense } } };
+
+        await chat.SayAsync(text);
+
+        Assert.Equal(chat.LastTurn.Distinct().Count(), chat.LastTurn.Count);
+    }
+
+    [Fact]
+    public async Task SameSummaryReadTwiceByTheModel_IsSentOnce()
+    {
+        await using var chat = await ShopAsync(("Lawn Suit", 4500));
+        const string text = "Today's profit and pending payments summary";
+        chat.Model[text] = new TurnAction { Action = TurnAction.ShowSummary, Period = "today", Also = { new TurnAction { Action = TurnAction.ShowSummary } } };
+
+        var reply = await chat.SayAsync(text);
+
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(reply, "Kul sale"));
+    }
+
     [Fact]
     public async Task ProductWithFifteenVariants_IsConfirmedInOneMessage()
     {

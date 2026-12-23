@@ -47,6 +47,11 @@ public class OpenAiOptions
     /// Set it to another model than <see cref="TranscriptionModel"/>, e.g. whisper-1 until it is shut down.
     /// </summary>
     public string TranscriptionSecondModel { get; set; } = "";
+    /// <summary>
+    /// Asked once, with the language fixed to Urdu, when a transcript comes back in Hindi (Devanagari) letters: gpt-transcribe does that for some Urdu
+    /// notes whatever hints it gets, and neither the seller nor the amount check can read it. Empty = off. gpt-4o-transcribe is shut down on 2027-02-26.
+    /// </summary>
+    public string TranscriptionUrduModel { get; set; } = "gpt-4o-transcribe";
     /// <summary>ISO 639 language hints sent to gpt-transcribe (the seller speaks Urdu mixed with English). Ignored by whisper-1.</summary>
     public List<string> TranscriptionLanguages { get; set; } = new() { "ur", "en" };
     /// <summary>Style hint for transcription: the language mix and formats sellers use (names, quantities, phone digits).</summary>

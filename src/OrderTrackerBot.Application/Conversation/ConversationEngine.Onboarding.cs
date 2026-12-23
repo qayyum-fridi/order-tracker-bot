@@ -147,6 +147,7 @@ public partial class ConversationEngine
         SetState(session, ConversationState.Idle);
         await ReplyAsync(seller,
             MessageTemplates.Get("onboarding.002", TrialStartedText(seller)), ct);
+        TakeMoneyFromWords(analysis, message);
         await HandleAnalysisAsync(seller, session, ctx, analysis, catalog, fromScreenshot: false, ct);
         return true;
     }

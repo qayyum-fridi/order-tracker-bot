@@ -1,6 +1,12 @@
 # MVP end-to-end test: first to last step (2026-12-23)
 
-**Verdict: NO-GO for a seller working alone** until B1 to B4 are fixed. Typed everyday sentences work well; screenshots and Roman Urdu / Urdu voice orders do not.
+**Verdict on the build tested here: NO-GO for a seller working alone.** Typed everyday sentences work well; screenshots and Roman Urdu / Urdu voice orders do not.
+
+**Update, same day:** B1 to B4, H2 and "skip" at the address question are fixed, each with an offline test. The case tables below are the results before the fixes and were not re-run as a whole.
+After the fixes, `LiveShopkeeperEndToEndTests` (real OpenAI, one shop's whole day, 17 steps) passed in Roman Urdu (4 of 5 runs), English (1 of 1) and Urdu (1 of 1).
+The one failed Roman Urdu run answered "Aaj 450 petrol aur 1200 packing bags ka kharcha hua" with "samajh nahi aayi"; that request, taken from passing runs and replayed 100 times, was read correctly, so the cause is not known.
+Still not covered: real WhatsApp delivery (no token, phone number id or test phone here), real people's voice notes (the clip is text-to-speech) and a handwritten register page (the picture is typeset).
+Payment-receipt pictures are answered "feature abhi available nahi" in the MVP cut (`Features:MvpOnly`); with it off, the Rs.6,600 receipt settles the balance.
 
 Real bot, real OpenAI, fake WhatsApp server that enforces Meta's message limits, plus a phone-size chat page clicked in Chromium. Product code was not changed.
 Unit and integration suite the same day: 6,972 passed, 22 skipped, 0 failed.

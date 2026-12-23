@@ -18,6 +18,7 @@ using OrderTrackerBot.Application.Ai;
 using OrderTrackerBot.Application.Conversation;
 using OrderTrackerBot.Domain.Entities;
 using OrderTrackerBot.Domain.Enums;
+using OrderTrackerBot.Infrastructure;
 using OrderTrackerBot.Infrastructure.Persistence;
 using OrderTrackerBot.Infrastructure.WhatsApp;
 using Xunit;
@@ -56,8 +57,13 @@ internal sealed class WhatsAppChatHarness : IAsyncDisposable
     public TimeSpan ModelDelay { get; set; }
     public List<string> ModelCalls { get; } = new();
 
-    public WhatsAppChatHarness()
+    /// <summary>Pictures and voice notes with real bytes, by media id. Any other id gets stand-in bytes that only the mocks can read.</summary>
+    public Dictionary<string, (byte[] Bytes, string MimeType)> MediaFiles { get; } = new();
+
+    /// <param name="live">Set: the real OpenAI services, and the real WhatsApp for every reply when a test phone is configured. Null: offline.</param>
+    public WhatsAppChatHarness(LiveE2ESettings? live = null)
     {
+        _graph.Live = live is { SendsToWhatsApp: true } ? live : null;
         using (var db = Db()) db.Database.EnsureCreated();
 
         var ai = new Mock<IAiOrderAssistant>();
@@ -79,7 +85,7 @@ internal sealed class WhatsAppChatHarness : IAsyncDisposable
 
         var media = new Mock<IWhatsAppMediaClient>();
         media.Setup(m => m.DownloadAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((string id, CancellationToken _) => (Encoding.UTF8.GetBytes(id.PadRight(4096)), Transcripts.ContainsKey(id) ? "audio/ogg" : "image/jpeg"));
+            .ReturnsAsync((string id, CancellationToken _) => MediaFiles.TryGetValue(id, out var file) ? file : (Encoding.UTF8.GetBytes(id.PadRight(4096)), Transcripts.ContainsKey(id) ? "audio/ogg" : "image/jpeg"));
 
         var transcriber = new Mock<IAudioTranscriber>();
         transcriber.Setup(t => t.IsConfigured).Returns(true);
@@ -87,10 +93,21 @@ internal sealed class WhatsAppChatHarness : IAsyncDisposable
             .ReturnsAsync((byte[] audio, string _, IReadOnlyList<string>? _, CancellationToken _) => Transcripts.GetValueOrDefault(MediaIdIn(audio)));
 
         var services = new ServiceCollection();
+        if (live is not null)
+        {
+            services.AddLogging();
+            services.AddInfrastructure(live.Configuration($"Data Source={_dbFile}"));
+            services.AddSingleton(Features);
+        }
         services.AddScoped<IAppDbContext>(_ => Db());
         services.AddScoped<WebhookMessageGate>();
         services.AddSingleton(Mock.Of<IIssueReporter>());
-        services.AddScoped(p => new ConversationEngine(p.GetRequiredService<IAppDbContext>(), ai.Object, Sender(), Mock.Of<IFounderAlertNotifier>(),
+        if (live is not null)
+        {
+            services.AddScoped<IWhatsAppSender>(_ => Sender());
+            services.AddSingleton(media.Object);
+        }
+        else services.AddScoped(p => new ConversationEngine(p.GetRequiredService<IAppDbContext>(), ai.Object, Sender(), Mock.Of<IFounderAlertNotifier>(),
             features: Features, turn: turn.Object, media: media.Object, transcriber: transcriber.Object));
         _services = services.BuildServiceProvider();
         var scopes = _services.GetRequiredService<IServiceScopeFactory>();
@@ -185,19 +202,26 @@ internal sealed class WhatsAppChatHarness : IAsyncDisposable
     /// <summary>Waits until every accepted message was handled, then returns what the bot said since the last call.</summary>
     public async Task<string> SettleAsync()
     {
-        var deadline = DateTime.UtcNow.AddSeconds(30);
+        var deadline = DateTime.UtcNow.AddSeconds(90);
         while (await QueryAsync(db => db.PendingWebhookMessages.AnyAsync()))
         {
             Assert.True(DateTime.UtcNow < deadline, "the worker did not finish");
             await Task.Delay(5);
         }
         var said = SaidSince(_heard);
+        LastTurn = _graph.Sent.Skip(_heard).Select(Describe).ToList();
         _heard = _graph.Count;
         AssertEveryTitleFits();
         return said;
     }
 
     private int _heard;
+
+    /// <summary>The messages the bot sent in the last turn, one per message.</summary>
+    public IReadOnlyList<string> LastTurn { get; private set; } = Array.Empty<string>();
+
+    /// <summary>Why Meta did not take a message of the bot; empty when every one got 200 and a wamid (always empty offline).</summary>
+    public IReadOnlyList<string> Refused => _graph.Refused;
 
     public async Task<string> SendAsync(params object[] messages)
     {
@@ -230,15 +254,15 @@ internal sealed class WhatsAppChatHarness : IAsyncDisposable
             if (!sent[i].TryGetProperty("interactive", out var interactive)) continue;
             var action = interactive.GetProperty("action");
             if (action.TryGetProperty("buttons", out var buttons))
-                found.AddRange(buttons.EnumerateArray().Select(b => b.GetProperty("reply")).Select(r => new Option($"wamid.out{i + 1}", r.GetProperty("id").GetString()!, r.GetProperty("title").GetString()!, false)));
+                found.AddRange(buttons.EnumerateArray().Select(b => b.GetProperty("reply")).Select(r => new Option(_graph.IdOf(i), r.GetProperty("id").GetString()!, r.GetProperty("title").GetString()!, false)));
             if (action.TryGetProperty("sections", out var sections))
-                found.AddRange(sections.EnumerateArray().SelectMany(s => s.GetProperty("rows").EnumerateArray()).Select(r => new Option($"wamid.out{i + 1}", r.GetProperty("id").GetString()!, r.GetProperty("title").GetString()!, true)));
+                found.AddRange(sections.EnumerateArray().SelectMany(s => s.GetProperty("rows").EnumerateArray()).Select(r => new Option(_graph.IdOf(i), r.GetProperty("id").GetString()!, r.GetProperty("title").GetString()!, true)));
         }
         return found;
     }
 
     /// <summary>The newest option whose title contains the words.</summary>
-    public Option Button(string title) => AllOptions().LastOrDefault(t => t.Title.Contains(title, StringComparison.OrdinalIgnoreCase))
+    public Option Button(string title) => AllOptions().LastOrDefault(t => t.Title.Contains(title, StringComparison.OrdinalIgnoreCase) || t.Id.Contains(title, StringComparison.OrdinalIgnoreCase))
         ?? throw new Xunit.Sdk.XunitException($"no button \"{title}\" in:\n{Transcript}");
 
     public int MessagesSent => _graph.Count;
@@ -262,6 +286,11 @@ internal sealed class WhatsAppChatHarness : IAsyncDisposable
     /// <summary>WhatsApp refuses a button title over 20 characters or a row title over 24; the shop owner must never see a cut button.</summary>
     private void AssertEveryTitleFits()
     {
+        foreach (var message in AllOptions().GroupBy(o => o.MessageId))
+        {
+            Assert.True(message.Count(o => !o.IsRow) <= 3, "more than 3 reply buttons");
+            Assert.True(message.Count(o => o.IsRow) <= 10, "more than 10 list rows");
+        }
         foreach (var option in AllOptions())
         {
             Assert.True(option.Title.Length <= (option.IsRow ? 24 : 20), $"title over WhatsApp's limit: \"{option.Title}\"");
@@ -275,6 +304,15 @@ internal sealed class WhatsAppChatHarness : IAsyncDisposable
 
     private sealed class FakeGraph : HttpMessageHandler
     {
+        private static readonly HttpClient Meta = new() { Timeout = TimeSpan.FromSeconds(30) };
+        private readonly Dictionary<int, string> _realIds = new();
+        private readonly List<string> _refused = new();
+
+        /// <summary>Set: every message also goes to the test phone through the real Graph API, and Meta's answer is the bot's answer.</summary>
+        public LiveE2ESettings? Live { get; set; }
+        public IReadOnlyList<string> Refused { get { lock (_sent) return _refused.ToList(); } }
+        public string IdOf(int index) { lock (_sent) return _realIds.GetValueOrDefault(index + 1) ?? $"wamid.out{index + 1}"; }
+
         private readonly List<JsonElement> _sent = new();
         public IReadOnlyList<JsonElement> Sent { get { lock (_sent) return _sent.ToList(); } }
         public int Count { get { lock (_sent) return _sent.Count; } }
@@ -286,7 +324,25 @@ internal sealed class WhatsAppChatHarness : IAsyncDisposable
             var n = 0;
             // The "typing…" signal is no message.
             if (json.TryGetProperty("to", out _)) lock (_sent) { _sent.Add(json); n = _sent.Count; }
+            if (Live is not null && n > 0) return await ForwardAsync(body, n, cancellationToken);
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($"{{\"messages\":[{{\"id\":\"wamid.out{n}\"}}]}}", Encoding.UTF8, "application/json") };
+        }
+
+        private async Task<HttpResponseMessage> ForwardAsync(string body, int n, CancellationToken ct)
+        {
+            var message = System.Text.Json.Nodes.JsonNode.Parse(body)!;
+            message["to"] = Live!.TestPhone;
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"{Live.GraphUrl}/{Live.PhoneNumberId}/messages") { Content = new StringContent(message.ToJsonString(), Encoding.UTF8, "application/json") };
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", Live.WhatsAppToken);
+            var response = await Meta.SendAsync(request, ct);
+            var answer = await response.Content.ReadAsStringAsync(ct);
+            var id = response.StatusCode == HttpStatusCode.OK ? System.Text.Json.Nodes.JsonNode.Parse(answer)?["messages"]?[0]?["id"]?.GetValue<string>() : null;
+            lock (_sent)
+            {
+                if (id?.StartsWith("wamid.", StringComparison.Ordinal) == true) _realIds[n] = id;
+                else _refused.Add($"message {n}: HTTP {(int)response.StatusCode} {answer}");
+            }
+            return new HttpResponseMessage(response.StatusCode) { Content = new StringContent(answer, Encoding.UTF8, "application/json") };
         }
     }
 }

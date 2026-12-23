@@ -59,6 +59,34 @@ public class VoiceNoteTests
     private static OpenAiAudioTranscriber Transcriber(HttpMessageHandler handler, string apiKey = "k", string model = "whisper-1") =>
         new(new HttpClient(handler), Options.Create(new OpenAiOptions { ApiKey = apiKey, TranscriptionModel = model }), NullLogger<OpenAiAudioTranscriber>.Instance);
 
+    private sealed class ScriptedApi(params string[] texts) : HttpMessageHandler
+    {
+        public List<string> Bodies { get; } = new();
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Bodies.Add(await request.Content!.ReadAsStringAsync(cancellationToken));
+            var text = texts[Bodies.Count - 1];
+            return text == "" ? new HttpResponseMessage(HttpStatusCode.BadRequest)
+                : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(System.Text.Json.JsonSerializer.Serialize(new { text })) };
+        }
+    }
+
+    [Theory]
+    [InlineData("بلال کا آرڈر، پینتیس سو", "بلال کا آرڈر، پینتیس سو")]
+    [InlineData("बिलाल का ऑर्डर", "Bilal ka ऑर्डर, पैंतीस सौ")]   // Hindi again, or a refusal: the first transcript stays
+    [InlineData("", "Bilal ka ऑर्डर, पैंतीस सौ")]
+    public async Task HindiLetters_AreAskedOnceMoreInUrdu(string second, string expected)
+    {
+        var api = new ScriptedApi("Bilal ka ऑर्डर, पैंतीस सौ", second);
+
+        Assert.Equal(expected, await Transcriber(api, model: "gpt-transcribe").TranscribeAsync(new byte[] { 1 }, "audio/ogg", null));
+
+        Assert.Equal(2, api.Bodies.Count);
+        Assert.Contains("gpt-4o-transcribe", api.Bodies[1]);
+        Assert.Matches("name=language\\s+ur", api.Bodies[1]);
+    }
+
     [Fact]
     public async Task SecondOpinion_IsOff_UntilASecondModelIsSet_AndThenAsksThatModel()
     {

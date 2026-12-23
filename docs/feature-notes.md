@@ -299,3 +299,9 @@ SQL Server migration status is NOT tracked here; check it with `dotnet ef migrat
 - "1 suit wapas" of a bigger order: the YES question says it returns the whole order and names the way for some pieces. There is no one-step partial return.
 - "10kg atta" for a 10 kg listing is one pack. "2 pack X" for a per-piece product is 2 pieces, shown on the confirm card, unless the product has its own pack size; a dozen is still refused.
 - `orders` alone is `orders today`.
+- Voice in Hindi letters: `gpt-transcribe` writes some Urdu notes in Devanagari whatever hints it gets. Such a transcript is asked once more from `OpenAi:TranscriptionUrduModel` (default `gpt-4o-transcribe`, language fixed to `ur`); if that fails the first one is used. OpenAI shuts `gpt-4o-transcribe` down on 2027-02-26: a replacement must be set before then.
+- `skip` is accepted at the address question as well as the phone question, without an AI call.
+- An order sent before setup is finished keeps its stated advance and delivery charge.
+- Reply buttons whose label is over 20 characters go out as a list, with the full label in the row's description, instead of being cut.
+- An old Save / Cancel button tapped again after another message gets "already done" instead of silence (a double tap within 30 seconds stays silent).
+- A voice note with no words ("[inaudible]", noise) is answered as unread, without an AI call.

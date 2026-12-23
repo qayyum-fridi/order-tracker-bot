@@ -145,6 +145,8 @@ public partial class TurnUnderstandingEval
         new("دکان کا کرایہ ہر مہینے پندرہ ہزار", new[] { TurnAction.MonthlyExpense }, a => a.Amount == 15000, Voice: true),
         new("kiraya har mahine 15000 hai dukaan ka", new[] { TurnAction.MonthlyExpense }, a => a.Amount == 15000),
         new("پندرہ ہزار کا کرایہ ڈال دیں", new[] { TurnAction.RecordExpense, TurnAction.MonthlyExpense }, a => a.Amount == 15000, Voice: true),
+        new("Aaj 450 petrol aur 1200 packing bags ka kharcha hua", new[] { TurnAction.RecordExpense }, a => a.Amount == 450 && !string.IsNullOrWhiteSpace(a.Value)
+            && a.Also is [{ Action: TurnAction.RecordExpense, Amount: 1200 } bags] && !string.IsNullOrWhiteSpace(bags.Value)),
         new("aaj petrol pe 1000 lag gaye", new[] { TurnAction.RecordExpense }, a => a.Amount == 1000),
         // damaged stock and delivery charge
         new("meri 2 frock paani se kharab ho gayin", new[] { TurnAction.RecordLoss }, a => a.Products.Count == 1 && a.Products[0].Stock == 2 && Has(a.Products[0].Name, "frock")),

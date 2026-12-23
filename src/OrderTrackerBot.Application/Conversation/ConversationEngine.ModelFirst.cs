@@ -82,6 +82,8 @@ public partial class ConversationEngine
         var text = message.Trim().Trim('.', '!', '?', '،', '۔', ' ');
         // A pasted block that is command syntax (a bulk product list) or a customer table is read by code; other text on several lines is for the model.
         if (text.Contains('\n') && (CommandParser.TryParse(message) is not null || LooksLikePastedCustomerTable(message))) return true;
+        // "skip" is the word the bot's own questions tell the seller to type.
+        if (DoneOrSkip.IsMatch(text)) return true;
         // "edit" is what the Edit button sends.
         return text.Length == 0 || text.Equals("edit", StringComparison.OrdinalIgnoreCase) || GuidedTapToken.IsMatch(text) || IsDraftSyntax(text) || IsTapLabel(text) || CommandParser.IsAffirmative(text) || CommandParser.IsNegative(text)
                || CommandParser.IsAcknowledgement(text) || CancelWords.Contains(text) || JustANumber.IsMatch(text);
@@ -276,8 +278,10 @@ public partial class ConversationEngine
         }
         if (beforeRun is not null) await beforeRun();
         // Each request in its turn: one missing a detail asks its guided question when it comes up; the ones after it wait in the queue.
+        _notRunReplies = new HashSet<string>();
         for (var i = 0; i < actions.Count; i++)
             await RunOrQueueAsync(seller, session, ctx, actions[i], catalog, message, ct, fromScreenshot, guide: final);
+        _notRunReplies = null;
         RecordPipelineOutcome(pipeline, ConversationPipelineStage.Execute);
         return true;
     }
@@ -422,6 +426,9 @@ public partial class ConversationEngine
         var real = all.Where(a => a.Action != TurnAction.Clarify).ToList();
         if (real.Count > 0 && real.Count < all.Count) all = real;
         all = MergeNewProducts(all);
+        // "profit and pending payments summary" can come back as the same summary twice: it is one answer.
+        all = all.Where((a, i) => a.Action != TurnAction.ShowSummary
+            || all.FindIndex(b => b.Action == TurnAction.ShowSummary && ModelFirstPeriod(b.Period) == ModelFirstPeriod(a.Period)) == i).ToList();
         if (all.Count(a => a.Action == TurnAction.CreateOrder) < 2) return all;
         var orders = all.Where(a => a.Action == TurnAction.CreateOrder).SelectMany(a => a.Orders).ToList();
         // The merged order is only as sure as the first of its parts.
@@ -765,8 +772,12 @@ public partial class ConversationEngine
             TurnAction.Undo => MessageTemplates.Get("model-first.howto.undo"),
             _ => MessageTemplates.Get("model-first.unclear", profile.MainLine, profile.OrderExample),
         };
+        if (_notRunReplies?.Add(reply) == false) return;
         await ReplyAsync(seller, reply, ct);
     }
+
+    /// <summary>What was already answered for a request of this message that could not run: two such requests get one "samajh nahi aayi", not two.</summary>
+    private HashSet<string>? _notRunReplies;
 
     /// <summary>"chini ka rate kya hai", "black kurti S mein kitne piece bache": that product's price and stock, or its variants; else a catalog search.</summary>
     private async Task ShowOneProductAsync(Seller seller, SessionContextData ctx, string name, CancellationToken ct)

@@ -31,9 +31,10 @@ cd src/OrderTrackerBot.Api
 dotnet run   # ASPNETCORE_ENVIRONMENT defaults to Development -> Sqlite, no setup needed
 ```
 
-**Test baseline:** `dotnet test` must pass fully (0 failed). As of 2026-12-23: 6,972 passed, 22 skipped, 0 failed (6,994 total) on a full run. The skipped tests are opt-in and need an environment variable (and usually
+**Test baseline:** `dotnet test` must pass fully (0 failed). As of 2026-12-23: 7,034 passed, 24 skipped, 0 failed (7,058 total) on a full run. The skipped tests are opt-in and need an environment variable (and usually
 `OPENAI_API_KEY`): `OTB_PERF`, `OTB_SIM`, `OTB_TURN_EVAL` / `OTB_TURN_LIVE`, `OTB_AGENT_EVAL` / `OTB_AGENT_LIVE` / `OTB_AGENT_REAL`,
-`OTB_VOICE_EVAL`, `VOICE_TRANSCRIPTS`. Expected noise that is not a failure: xUnit "Skipping test case with duplicate ID" for repeated
+`OTB_VOICE_EVAL`, `VOICE_TRANSCRIPTS`, `RUN_LIVE_E2E` (one shop's whole day on the real OpenAI, about $0.06 a run; also the real WhatsApp when `WHATSAPP_ACCESS_TOKEN`,
+`WHATSAPP_PHONE_NUMBER_ID` and `LIVE_WHATSAPP_TEST_PHONE` are set: `dotnet test --filter Category=LiveShopkeeperE2E`). Expected noise that is not a failure: xUnit "Skipping test case with duplicate ID" for repeated
 `CommandDictionaryTests` rows, and two CS8604 warnings in `MockupFeatureTests`.
 
 The dev DB (`ordertrackerbot.dev.db`) is created by `EnsureCreated()` on startup. Swagger at `/swagger`, health at `/health`.

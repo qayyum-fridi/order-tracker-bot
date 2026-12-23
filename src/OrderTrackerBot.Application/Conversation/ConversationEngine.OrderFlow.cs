@@ -157,7 +157,13 @@ public partial class ConversationEngine
             if (analysis.ClarificationQuestion is null && !TryKeywordClarification(message, out _, out _)
                 && await TrySendMissChoicesAsync(seller, session, ctx, message, ct)) return;
         }
-        // The seller's own words beat the model: "delivery 300" in a single order is that order's delivery charge.
+        TakeMoneyFromWords(analysis, message);
+        await HandleAnalysisAsync(seller, session, ctx, analysis, catalog, fromScreenshot: false, ct, message);
+    }
+
+    /// <summary>The seller's own words beat the model: "delivery 300" / "1000 advance" in a single order is that order's delivery charge / advance.</summary>
+    private static void TakeMoneyFromWords(AiMessageAnalysis analysis, string message)
+    {
         if (analysis.Order is { } single && analysis.AdditionalOrders.Count == 0 && CommandParser.TryFindDeliveryInOrderText(message, out var delivery))
         {
             single.DeliveryCharge = delivery;
@@ -165,7 +171,6 @@ public partial class ConversationEngine
         }
         if (analysis.Order is { } one && analysis.AdditionalOrders.Count == 0 && CommandParser.TryFindAdvanceInOrderText(message, out var advance))
             one.AdvancePaid = advance;
-        await HandleAnalysisAsync(seller, session, ctx, analysis, catalog, fromScreenshot: false, ct, message);
     }
 
     // "aaj kitna bika", "kya becha?" are questions about sales, not a sale to record.

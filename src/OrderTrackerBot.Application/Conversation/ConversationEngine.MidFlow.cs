@@ -34,7 +34,7 @@ public partial class ConversationEngine
 
     internal static bool CanSkip(ConversationState state, SessionContextData ctx) => state switch
     {
-        ConversationState.AwaitingOrderMissingFields => ctx.PendingMissingField == "Phone",
+        ConversationState.AwaitingOrderMissingFields => ctx.PendingMissingField is "Phone" or "Address",
         ConversationState.OnboardingStartChoice or ConversationState.OnboardingIndustry or ConversationState.OnboardingOptionalDetails
             or ConversationState.OnboardingAddProduct or ConversationState.AwaitingGuideStep or ConversationState.AwaitingCustomFieldChoice
             or ConversationState.AwaitingSupportReplyConfirmation => true,

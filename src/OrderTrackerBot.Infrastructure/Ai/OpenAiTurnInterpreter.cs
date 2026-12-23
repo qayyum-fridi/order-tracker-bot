@@ -157,7 +157,8 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "order_id or customer_name; courier; value = the tracking number exactly as said.\n" +
         "- record_expense: the shop SPENT money once on something (rent, electricity, petrol, tea, packaging): 'kiraya 15000 diya', 'petrol 1000', 'پندرہ ہزار کا کرایہ ڈال دیں'. " +
         "value = what it was for, in the owner's own word (kiraya, bijli, petrol), ALWAYS filled when an amount is said; amount = the money said. Money from a customer is record_payment, never this. " +
-        "'Rickshaw wale ko 400 diye', 'bijli ka bill 3500 bhar diya', 'packing ki thaili 900 ki aayi' are record_expense (the shop paid out or bought supplies); buying supplies or materials is never add_product.\n" +
+        "'Rickshaw wale ko 400 diye', 'bijli ka bill 3500 bhar diya', 'packing ki thaili 900 ki aayi' are record_expense (the shop paid out or bought supplies); buying supplies or materials is never add_product. " +
+        "Several costs in one sentence are one record_expense EACH, every one with its own value and amount ('500 chai aur 900 rickshaw ka kharcha' = value chai, amount 500; and value rickshaw, amount 900).\n" +
         "- monthly_expense: a cost that repeats EVERY MONTH and should be added by itself on the 1st ('kiraya har mahine 15000', 'mahine ka 15000 kiraya', 'مہینے کا پندرہ ہزار پہ کرائے کا', 'monthly bijli 8000'). " +
         "The words month / mahine / mahana / har mahine / monthly mark it; without them it is record_expense. value = what it is for; amount = the money said. It is never show_summary.\n" +
         "- record_loss: pieces of the shop's OWN stock were damaged, stained, torn, spoiled or lost ('2 [[sample]] kharab ho gayi', 'teen [[sample]] zaya ho gayin', 'ek suit phat gaya'). " +
