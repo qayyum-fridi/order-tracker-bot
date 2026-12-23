@@ -353,8 +353,11 @@ public partial class ConversationEngine
             ctx.PaidPickOrderIds = null;
             if (picked is not null)
             {
-                foreach (var id in picked)
-                    await HandleMarkStatusAsync(seller, session, ctx, new ParsedCommand { Kind = CommandKind.MarkStatus, Number = id, Text = "paid", Text2 = "id" }, ct);
+                await SendAsOneReplyAsync(seller, async () =>
+                {
+                    foreach (var id in picked)
+                        await HandleMarkStatusAsync(seller, session, ctx, new ParsedCommand { Kind = CommandKind.MarkStatus, Number = id, Text = "paid", Text2 = "id" }, ct);
+                }, ct);
                 await PersistAsync(session, ctx, ct);
                 return;
             }
@@ -921,7 +924,10 @@ public partial class ConversationEngine
         // "mark 99 shipped aur mark 12 shipped": each status runs in order, as if typed one by one.
         if (CommandParser.TryParseStatusBatch(message) is { } statusBatch)
         {
-            foreach (var status in statusBatch) await HandleMarkStatusAsync(seller, session, ctx, status, ct);
+            await RunStatusBatchAsync(seller, session, ctx, async () =>
+            {
+                foreach (var status in statusBatch) await HandleMarkStatusAsync(seller, session, ctx, status, ct);
+            }, ct);
             return;
         }
         // "Sara ke sab orders delivered": her open orders are listed for YES (ConversationEngine.Commands2.cs).

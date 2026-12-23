@@ -220,13 +220,16 @@ public partial class ConversationEngine
     {
         var orders = await _db.Orders.Include(o => o.Customer).Include(o => o.Items)
             .Where(o => o.SellerId == seller.Id && ids.Contains(o.Id)).OrderBy(o => o.Id).ToListAsync(ct);
-        var changed = 0;
-        foreach (var order in orders.Where(o => o.Status is not (OrderStatus.Cancelled or OrderStatus.Returned)))
+        await RunStatusBatchAsync(seller, session, ctx, async () =>
         {
-            await ApplyStatusChangeAsync(seller, session, ctx, order, status, ct);
-            changed++;
-        }
-        await ReplyAsync(seller, MessageTemplates.Get("bulk.customer.done", changed, status), ct);
+            var changed = 0;
+            foreach (var order in orders.Where(o => o.Status is not (OrderStatus.Cancelled or OrderStatus.Returned)))
+            {
+                await ApplyStatusChangeAsync(seller, session, ctx, order, status, ct);
+                changed++;
+            }
+            await ReplyAsync(seller, MessageTemplates.Get("bulk.customer.done", changed, status), ct);
+        }, ct);
     }
 
     private async Task HandleBulkStatusConfirmationAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
@@ -298,14 +301,17 @@ public partial class ConversationEngine
             return;
         }
 
-        foreach (var log in logs) await HandleUndoAsync(seller, ct, log);
+        var undone = await HoldRepliesAsync(async () =>
+        {
+            foreach (var log in logs) await HandleUndoAsync(seller, ct, log);
+        });
 
         // The range is used once: a second "undo note" must not undo the same work again.
         var latest = SessionContextData.FromJson(seller.Session!.ContextJson);
         latest.LastVoiceNoteEndLogId = start;
         if (latest.LastVoiceNoteHash is { } undoneHash) latest.ProcessedVoiceHashes?.Remove(undoneHash);
         await PersistAsync(seller.Session!, latest, ct);
-        await ReplyAsync(seller, MessageTemplates.Get("voice-undo.002", logs.Count), ct);
+        await ReplyAsync(seller, JoinReplies(undone.Append(MessageTemplates.Get("voice-undo.002", logs.Count))), ct);
     }
 
     private async Task HandleUndoAsync(Seller seller, CancellationToken ct, ActionLog? target = null)

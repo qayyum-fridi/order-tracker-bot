@@ -28,6 +28,7 @@ internal sealed class HardShopHarness : IDisposable
     public int AyeshaOrder { get; }
     public int BilalOrder { get; }
     public bool MvpOnly { get; set; } = true;
+    public bool ShortcutButtons { get; set; }
 
     public HardShopHarness()
     {
@@ -82,7 +83,7 @@ internal sealed class HardShopHarness : IDisposable
         transcriber.Setup(t => t.TranscribeAsync(It.IsAny<byte[]>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<string>?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(transcript ?? "");
         return new ConversationEngine(Db, Ai.Object, Sender.Object, Mock.Of<IFounderAlertNotifier>(), media: media.Object, transcriber: transcriber.Object,
-            features: new FeatureOptions { ModelFirst = modelFirst ? "on" : "off", MvpOnly = MvpOnly, ShortcutButtons = false, ConfirmButtons = false, SuggestionButtons = false, VoiceAck = false },
+            features: new FeatureOptions { ModelFirst = modelFirst ? "on" : "off", MvpOnly = MvpOnly, ShortcutButtons = ShortcutButtons, ConfirmButtons = false, SuggestionButtons = false, VoiceAck = false },
             turn: turn.Object);
     }
 

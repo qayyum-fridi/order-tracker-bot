@@ -631,7 +631,7 @@ public class ParkAndSpokenTests : IDisposable
         await type("yes");
         var kurtas = await db.Products.AsNoTracking().Where(p => p.Name == "Kurta").ToListAsync();
         Assert.Equal(4, kurtas.Count);
-        Assert.Contains("4 products", Assert.Single(_sent.Skip(before), m => m.Contains("Kurta")));
+        Assert.Contains("Variants (4)", Assert.Single(_sent.Skip(before), m => m.Contains("Kurta")));
 
         // The line the note tells the seller to type sets that variant's stock.
         var line = System.Text.RegularExpressions.Regex.Match(note, "\"(stock [^\"]+)\"").Groups[1].Value;

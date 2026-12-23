@@ -237,6 +237,10 @@ SQL Server migration status is NOT tracked here; check it with `dotnet ef migrat
   (`Basic Hijab - 1990, color Burgundy, sizes S/M/L, site sku: HDABV1026011`); YES splits it into one listing per colour / size with `ExpandSizes`. Page stock is left
   off when there are sizes or several colours. The page's SKU / product ID is the attribute `site sku`, never `Barcode` (all sizes would share one barcode);
   `stitching` is a plain attribute. Not done: numeric sizes (36, 38: dropped by `StandardSizes`), knowing which colour x size pairs really exist (all are made).
+- One reply per batch (`ConversationEngine.OneReply.cs`): work on several items sends one message. A save of several variants is all or nothing and lists them by colour
+  (`product.saved.variants`); variants from an earlier save, category notes and the counter tip go in the same message. Also merged: status batches, the paid picker, customer-wide status,
+  `undo note`, several AI order edits. COD in a status batch: one unpaid delivered order gets the cash question with its number; several get the `mark #N paid` line (one YES cannot say which).
+  Not merged: steps of one voice note or several different requests in one message (each may open its own question), loyalty offers, the four-part `commands` list.
 - Dashboard login link (`clientlogin.codelink`, `DashboardOptions`, `Dashboard:Url` / env `Dashboard__Url`): the WhatsApp "login" reply adds the
   dashboard address as a plain https link (tappable in WhatsApp). Unset, empty, non-https or not absolute = the code goes out without a link. The code
   never goes into the link. No dashboard address is set in the repo: set it per deployment.
