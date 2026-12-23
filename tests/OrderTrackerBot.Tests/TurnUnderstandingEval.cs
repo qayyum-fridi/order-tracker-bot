@@ -145,6 +145,7 @@ public partial class TurnUnderstandingEval
         new("دکان کا کرایہ ہر مہینے پندرہ ہزار", new[] { TurnAction.MonthlyExpense }, a => a.Amount == 15000, Voice: true),
         new("kiraya har mahine 15000 hai dukaan ka", new[] { TurnAction.MonthlyExpense }, a => a.Amount == 15000),
         new("پندرہ ہزار کا کرایہ ڈال دیں", new[] { TurnAction.RecordExpense, TurnAction.MonthlyExpense }, a => a.Amount == 15000, Voice: true),
+        new("Bilal ko 1 lawn suit bhejna hai 3500 ka, delivery mila ke", new[] { TurnAction.CreateOrder }, a => a.Orders is [{ DeliveryCharge: null or 0 }]),
         new("Aaj 450 petrol aur 1200 packing bags ka kharcha hua", new[] { TurnAction.RecordExpense }, a => a.Amount == 450 && !string.IsNullOrWhiteSpace(a.Value)
             && a.Also is [{ Action: TurnAction.RecordExpense, Amount: 1200 } bags] && !string.IsNullOrWhiteSpace(bags.Value)),
         new("aaj petrol pe 1000 lag gaye", new[] { TurnAction.RecordExpense }, a => a.Amount == 1000),

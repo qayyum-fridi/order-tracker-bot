@@ -139,6 +139,7 @@ public partial class ConversationEngine
         if (action is not null && image is null)
         {
             RepairTakenBackAmount(action, message);
+            DropPriceReadAsDelivery(action, message);
             action = AnswerPaymentAsk(session, ctx, action, message);
         }
         // Lost or upset: help for the step they are on. Nothing changes, so it is answered at any step.
@@ -1421,6 +1422,18 @@ public partial class ConversationEngine
         action.Amount = Meant(action.Amount);
         foreach (var edit in action.OrderEdits) edit.Price = Meant(edit.Price);
         foreach (var item in action.Orders.SelectMany(o => o.Items)) item.StatedUnitPrice = Meant(item.StatedUnitPrice);
+    }
+
+    /// <summary>
+    /// "ek suit 3500, delivery mila ke": the model sometimes puts the one amount said in both the price and the delivery charge, which doubles the total.
+    /// An amount said once is the price only.
+    /// </summary>
+    internal static void DropPriceReadAsDelivery(TurnAction action, string message)
+    {
+        foreach (var order in action.Orders)
+            if (order.DeliveryCharge is > 0 and var charge && order.Items.Any(i => i.StatedUnitPrice == charge || i.StatedUnitPrice * i.Quantity == charge)
+                && SpokenNumbers.TimesSaid(message, (long)charge) == 1)
+                order.DeliveryCharge = null;
     }
 
     /// <summary>

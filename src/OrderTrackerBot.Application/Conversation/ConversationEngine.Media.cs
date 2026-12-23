@@ -410,7 +410,8 @@ public partial class ConversationEngine
         if (decision.Kind != DecisionKind.Execute) LogNotUnderstood("voice-" + decision.Kind.ToString().ToLowerInvariant(), seller.Session!.State, text);
         if (decision.Kind != DecisionKind.Execute) await RecordUnplacedAsync(seller, "voice_" + decision.Kind.ToString().ToLowerInvariant(), text, null, null, ct);
         // Steps the AI made up or that do not match the words spoken are not run; the seller is told which ones, so nothing vanishes silently.
-        // Shown on every reply path (clarify, refuse and run), not only the run path.
+        // Shown on every reply path (clarify, refuse and run), not only the run path. When the seller's own whole note runs instead, nothing was left out.
+        if (decision.Kind == DecisionKind.Execute && decision.Steps is [var whole] && whole == text) _droppedVoiceSteps.Clear();
         foreach (var (step, template) in _droppedVoiceSteps)
             heard += $"\n{MessageTemplates.Get(template, step)}";
         if (IsDiscardQuestion(decision))

@@ -166,7 +166,7 @@ public sealed class OpenAiTurnInterpreter : ITurnInterpreter
         "A parcel a CUSTOMER sent back is update_status returned, not record_loss.\n" +
         "- set_delivery: the delivery charge changes ('delivery 300 kar do', 'order 12 ki delivery 250', 'naye orders ki delivery free'). amount = the charge, 0 when free. " +
         "order_id or customer_name only when the owner means one existing order; both null = the usual charge for new orders. A delivery charge said while recording a new order " +
-        "stays in that order's delivery_charge. Money the courier paid is record_payout.\n" +
+        "stays in that order's delivery_charge. A price that already includes delivery ('1 suit 3500, delivery mila ke', '4000 delivery samet') is the unit_price, with delivery_charge 0. Money the courier paid is record_payout.\n" +
         "- out_of_scope: the owner clearly ASKS the bot to do a shop task it does not do yet (making discount codes by voice, profit reports, recording purchases from a supplier as money or a bill, " +
         "messaging buyers). It needs a request: chatter, thanks or a remark is help_or_chat, and a task that one of the actions above covers is that action, never out_of_scope.\n" +
         "Never invent a number, name or phone that is not in the text. Use null for anything not said. " +

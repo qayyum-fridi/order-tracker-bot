@@ -249,6 +249,26 @@ public class WhatsAppRealWorldUserTests
         Assert.Null((await chat.SessionAsync()).Ctx.PendingOrder!.Address);
     }
 
+    [Theory]
+    [InlineData("Bilal ko 1 khaddar suit, 3500 delivery mila ke", null)]
+    [InlineData("بلال کو ایک کھدر سوٹ پینتیس سو لکھیں ڈیلیوری ملا کے", null)]
+    [InlineData("Bilal ko 1 khaddar suit 3500, delivery 3500", 3500)]   // said twice: both are meant
+    public void OneAmount_IsNotBothPriceAndDelivery(string message, int? delivery)
+    {
+        var action = NewOrder("Bilal", null, new AiOrderItemDraft { ProductName = "Khaddar Suit", Quantity = 1, StatedUnitPrice = 3500 });
+        action.Orders[0].DeliveryCharge = 3500;
+
+        ConversationEngine.DropPriceReadAsDelivery(action, message);
+
+        Assert.Equal(delivery, (int?)action.Orders[0].DeliveryCharge);
+    }
+
+    [Theory]
+    [InlineData("1 suit 3500 delivery mila ke", false)]
+    [InlineData("1 suit 3500, 250 delivery", true)]
+    public void PriceWithDeliveryIncluded_IsNoDeliveryCharge(string message, bool found) =>
+        Assert.Equal(found, CommandParser.TryFindDeliveryInOrderText(message, out _));
+
     [Fact]
     public async Task TwoRequestsThatCannotRun_GetOneAnswer()
     {
