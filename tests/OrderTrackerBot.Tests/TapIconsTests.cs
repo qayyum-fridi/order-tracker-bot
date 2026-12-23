@@ -30,6 +30,40 @@ public class TapIconsTests
         Assert.True(shown.Length <= max);
     }
 
+    [Theory]
+    [InlineData("add product details", "🛍️ Add product")]
+    [InlineData("Mark #1234 shipped", "Mark #1234 shipped")]
+    [InlineData("inactive customers", "inactive customers")]
+    public void Label_ThatFitsAlone_IsNeverCutForItsIcon(string label, string expected) => Assert.Equal(expected, TapIcons.Decorate(label, 20));
+
+    [Theory]
+    [InlineData("🛍️ add product details", "🛍️ add product…")]
+    [InlineData("Order #12 - Muhammad Ahmed", "Order #12 -…")]
+    [InlineData("Supercalifragilisticexpialidocious", "Supercalifragilisti…")]
+    [InlineData("✅ Save", "✅ Save")]
+    public void Shorten_CutsAfterAWholeWord(string title, string expected)
+    {
+        Assert.Equal(expected, TapIcons.Shorten(title, 20));
+        Assert.True(expected.Length <= 20);
+    }
+
+    /// <summary>Every fixed button label in the engine fits WhatsApp's 20 UTF-16 units as written, so none is ever cut on the way out.</summary>
+    [Fact]
+    public void EveryFixedButtonLabel_FitsTwentyUnits()
+    {
+        const System.Reflection.BindingFlags Statics = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+        var labels = typeof(OrderTrackerBot.Application.Conversation.ConversationEngine).GetFields(Statics)
+            .Where(f => f.Name.EndsWith("Buttons") || f.Name.EndsWith("ButtonLabels") || f.Name.EndsWith("Tap") || f.Name.EndsWith("ButtonTitle"))
+            .SelectMany(f => f.GetValue(null) switch
+            {
+                string one => new[] { (f.Name, Label: one) },
+                IEnumerable<string> many => many.Select(l => (f.Name, Label: l)),
+                _ => Array.Empty<(string, string)>()
+            }).ToList();
+        Assert.True(labels.Count > 30, $"only {labels.Count} labels found");
+        Assert.All(labels, l => Assert.True(l.Label.Length <= 20 && TapIcons.Decorate(l.Label, 20).Length <= 20, $"{l.Name}: \"{l.Label}\" is {l.Label.Length}"));
+    }
+
     [Fact]
     public void ButtonsThatWouldLookTheSame_KeepTheirLabels()
     {

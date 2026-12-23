@@ -564,6 +564,35 @@ public partial class ConversationEngine
         return string.Join("\n", asProducts);
     }
 
+    /// <summary>The "Kharcha" button asks for a new expense: the usual expenses as taps, without this month's list first.</summary>
+    private bool _expensePickerOnly;
+
+    /// <summary>
+    /// "📦 Naya product" / "🧾 Order mein" / "💸 Kharcha" (tapped or typed) with no picture waiting for its type: the command that opens that job, so no
+    /// model is asked. Null while a picture waits (the label then says what it is), during setup, or when unsaved work or another question is open.
+    /// </summary>
+    private string? PhotoButtonCommand(Seller seller, ConversationSession session, SessionContextData ctx, string message)
+    {
+        var command = ButtonWords(message) switch { "naya product" => "add product", "order mein" => "new order", "kharcha" => "expenses", _ => null };
+        if (command is null || !seller.OnboardingComplete || ctx.PendingPictureMediaIds is { Count: > 0 }
+            || ctx.PendingOrder is not null || ctx.MultiOrders is { Count: > 0 } || ctx.PendingProductJson is not null || ctx.PendingNewProductName is not null) return null;
+        // The photo button itself leaves an open pick question; the same words typed there, or another button's "Naya product", answer it.
+        var isPhotoButton = PhotoIdleButtons.Contains(message.Trim());
+        if (!isPhotoButton && (ctx.ProductSuggestions is { Count: > 0 } || ctx.PendingPriceProducts is { Count: > 0 })) return null;
+        if (session.State == ConversationState.AwaitingClarificationChoice && isPhotoButton)
+        {
+            ctx.ClarificationOptions = null;
+            ctx.ClarifiedText = null;
+            ctx.ActionChoice = null;
+            ctx.GuidedTurn = null;
+            SetState(session, ConversationState.Idle);
+        }
+        if (session.State != ConversationState.Idle) return null;
+        ctx.TapJob = null;
+        _expensePickerOnly = command == "expenses";
+        return command;
+    }
+
     /// <summary>
     /// The one message after a job was tapped ("Naya customer", "Add product", "Kharcha likhna", "Tankhwah dena"): a plain answer is that entry.
     /// Returns true when it was handled here; otherwise <paramref name="message"/> may come back rewritten as the command it means, to run as usual.
@@ -571,6 +600,7 @@ public partial class ConversationEngine
     /// </summary>
     private async Task<(bool Handled, string Message)> TryTapJobAnswerAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
+        if (PhotoButtonCommand(seller, session, ctx, message) is { } photoButton) return (false, photoButton);
         // A tapped row that starts a job: "➕ Kurta" in the stock list (restock), "🏠 Kiraya" under Kharcha (expense category).
         var tappedRow = message.Trim();
         if (tappedRow.StartsWith(RestockRowPrefix, StringComparison.Ordinal) && int.TryParse(tappedRow[RestockRowPrefix.Length..], out var restockId)

@@ -1729,6 +1729,8 @@ public partial class ConversationEngine
         // MVP: no register taps. The picture is answered like an ordinary product / order photo, and nothing is kept for a ledger read.
         if (!_features.LedgerOcr)
         {
+            // The rejected page is over: nothing about it (or an older picture) may catch the tap that follows. See PhotoButtonCommand.
+            ForgetPictures(ctx);
             var off = MessageTemplates.Get("ledger.off");
             _lastReply = off;
             await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, off, PhotoIdleButtons, ct);

@@ -39,6 +39,7 @@ public class TapIdempotencyTests : IDisposable
     private readonly FakeGraph _graph = new();
     private readonly Mock<IAiOrderAssistant> _ai = new();
     private readonly Mock<ITurnInterpreter> _turn = new();
+    private readonly Mock<IWhatsAppMediaClient> _media = new();
     private readonly Dictionary<string, TurnAction> _model = new();
     private FeatureOptions _features = new() { ShortcutButtons = false, ConfirmButtons = true, SuggestionButtons = false, SetupNudges = false, IndustryQuestion = false };
     private int _next;
@@ -151,7 +152,7 @@ public class TapIdempotencyTests : IDisposable
         while (reader.TryRead(out var work))
         {
             using var db = _dbFactory.CreateContext();
-            var engine = new ConversationEngine(db, _ai.Object, Sender(), Mock.Of<IFounderAlertNotifier>(), features: _features, turn: _turn.Object);
+            var engine = new ConversationEngine(db, _ai.Object, Sender(), Mock.Of<IFounderAlertNotifier>(), features: _features, turn: _turn.Object, media: _media.Object);
             await gate.RunOnceAsync(work.From, work.MessageId, () => work.Handle(engine, default), default);
             await _inbox.CompleteAsync(work.MessageId!);
         }
@@ -194,6 +195,98 @@ public class TapIdempotencyTests : IDisposable
     private Task<int> OrdersAsync() => QueryAsync(db => db.Orders.CountAsync());
 
     // ---- the tests ----
+
+    /// <summary>A register page is sent with register reading off (the live setup): refused with the three photo buttons.</summary>
+    private async Task RejectRegisterPhotoAsync()
+    {
+        await SeedAsync();
+        _features = new FeatureOptions { ModelFirst = "on", AiFirst = "on", LedgerOcr = false, DynamicAnswers = true, ShortcutButtons = false, ConfirmButtons = true, SuggestionButtons = false, SetupNudges = false, IndustryQuestion = false };
+        _media.Setup(m => m.DownloadAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((new byte[3000], "image/jpeg"));
+        _turn.Setup(t => t.UnderstandAsync(It.IsAny<TurnContext>(), It.IsAny<string>(), It.Is<AiImageInput?>(i => i != null), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TurnAction { Action = TurnAction.RegisterPage, LedgerRows = 12 });
+        await PostAsync(new { id = $"wamid.in{++_next}", from = Phone, type = "image", image = new { id = "page-1" } });
+        await WorkAsync();
+        Assert.Contains("Roznamcha", SaidSince(0));
+        _turn.Invocations.Clear();
+        _ai.Invocations.Clear();
+    }
+
+    private void AssertNoModelRead()
+    {
+        Assert.Empty(_turn.Invocations);
+        Assert.Empty(_ai.Invocations);
+    }
+
+    [Theory]
+    [InlineData("Naya product", "Product add karne ke tareeqe", "product")]
+    [InlineData("Order mein", "Naya customer", "order-pick-customer")]
+    [InlineData("Kharcha", "Kiraya", "expense")]
+    public async Task A_photo_button_after_a_refused_register_page_opens_its_job_at_once(string button, string expected, string job)
+    {
+        await RejectRegisterPhotoAsync();
+        var sent = _graph.Sent.Count;
+
+        await TapFastAsync(Button(button));
+
+        AssertNoModelRead();
+        Assert.Contains(expected, SaidSince(sent) + string.Join("\n", Tappables().Select(t => t.Title)));
+        Assert.DoesNotContain("samajh raha hoon", SaidSince(sent));
+        var ctx = SessionContextData.FromJson((await QueryAsync(db => db.Sessions.SingleAsync())).ContextJson);
+        Assert.Equal(job, ctx.TapJob);
+        Assert.Null(ctx.PendingPictureMediaIds);
+    }
+
+    [Theory]
+    [InlineData("Naya product", "product")]
+    [InlineData("Order mein", "order-pick-customer")]
+    [InlineData("Kharcha", "expense")]
+    public async Task The_same_words_typed_open_the_job_without_a_model(string text, string job)
+    {
+        await RejectRegisterPhotoAsync();
+
+        await SayAsync(text);
+
+        AssertNoModelRead();
+        Assert.Equal(job, SessionContextData.FromJson((await QueryAsync(db => db.Sessions.SingleAsync())).ContextJson).TapJob);
+    }
+
+    [Fact]
+    public async Task A_photo_button_leaves_an_open_which_one_question()
+    {
+        await RejectRegisterPhotoAsync();
+        var button = Button("Naya product");
+        using (var db = _dbFactory.CreateContext())
+        {
+            var session = await db.Sessions.SingleAsync();
+            var ctx = SessionContextData.FromJson(session.ContextJson);
+            ctx.ClarificationOptions = new List<string> { "Order dena", "Kuch aur" };
+            session.ContextJson = ctx.ToJson();
+            session.State = ConversationState.AwaitingClarificationChoice;
+            await db.SaveChangesAsync();
+        }
+
+        await TapFastAsync(button);
+
+        AssertNoModelRead();
+        var after = await QueryAsync(db => db.Sessions.SingleAsync());
+        Assert.Equal(ConversationState.Idle, after.State);
+        Assert.Equal("product", SessionContextData.FromJson(after.ContextJson).TapJob);
+    }
+
+    // A plain (unscoped) id, as on the shortcut bar and scheduled messages: still a tap, so an unknown one gets the "old button" line.
+    [Theory]
+    [InlineData("btn_1", "Koi purana button")]
+    [InlineData("lbl:Koi purana sa button", "Koi purana…")]
+    public async Task An_unknown_button_is_never_sent_to_a_model(string id, string title)
+    {
+        await RejectRegisterPhotoAsync();
+        var sent = _graph.Sent.Count;
+
+        await TapFastAsync(new Tappable("wamid.old", id, title, false));
+
+        AssertNoModelRead();
+        Assert.Contains("purane sawal ka tha", SaidSince(sent));
+    }
 
     [Fact]
     public async Task Yes_then_Yes_on_a_delivered_confirmation_does_not_answer_the_COD_question()

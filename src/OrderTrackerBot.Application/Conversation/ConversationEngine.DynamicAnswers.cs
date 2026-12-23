@@ -30,6 +30,7 @@ public partial class ConversationEngine
     private async Task<string?> TryReadYesNoAsync(Seller seller, ConversationSession session, SessionContextData ctx, string message, CancellationToken ct)
     {
         if (!_features.DynamicAnswers || !(DynamicYesNoStates.Contains(session.State) || ctx.PendingProductJson is not null)) return null;
+        if (IsTapped(message)) return null;
         var text = message.Trim();
         // The plain words, buttons, commands and longer or numeric messages are not this path's business.
         if (text.Length == 0 || text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length > 6 || text.Any(char.IsDigit) || text.Contains('\n')
@@ -50,7 +51,7 @@ public partial class ConversationEngine
     /// </summary>
     private async Task<int?> TryReadChoiceAsync(string situation, IReadOnlyList<string> options, string message, CancellationToken ct)
     {
-        if (!_features.DynamicAnswers || options.Count == 0) return null;
+        if (!_features.DynamicAnswers || options.Count == 0 || IsTapped(message)) return null;
         var text = message.Trim();
         if (text.Length == 0 || text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length > 8 || text.Any(char.IsDigit) || text.Contains('\n')
             || CommandParser.TryParse(text) is not null || HedgeWord.IsMatch(text))

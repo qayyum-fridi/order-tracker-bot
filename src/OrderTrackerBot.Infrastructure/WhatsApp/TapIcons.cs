@@ -18,6 +18,8 @@ internal static class TapIcons
         ["Setup shuru karein"] = "🚀 Setup karein",
         ["Pehle guide dekhein"] = "📖 Guide dekhein",
         ["1 order, sab items"] = "📦 1 order mein",
+        ["add product details"] = "🛍️ Add product",
+        ["add product detail"] = "🛍️ Add product",
     };
 
     // First match wins: the specific words come before the general ones (cancel order before order).
@@ -54,10 +56,19 @@ internal static class TapIcons
         var icon = IconFor(title);
         var room = maxLength - icon.Length - 1;
         if (title.Length <= room) return $"{icon} {title}";
+        // The whole wording without an icon reads better than a cut one with it.
+        return title.Length <= maxLength ? title : $"{icon} {Shorten(title, room)}";
+    }
 
-        var cut = room - 1;
-        if (char.IsHighSurrogate(title[cut - 1])) cut--;
-        return $"{icon} {title[..cut].TrimEnd()}…";
+    /// <summary>At most <paramref name="max"/> UTF-16 units (what WhatsApp counts), cut after a whole word where there is one, never inside an emoji.</summary>
+    public static string Shorten(string title, int max)
+    {
+        if (title.Length <= max) return title;
+        var cut = max - 1;
+        var space = title.LastIndexOf(' ', cut);
+        if (space >= max / 2) cut = space;
+        else if (char.IsHighSurrogate(title[cut - 1])) cut--;
+        return title[..cut].TrimEnd() + "…";
     }
 
     /// <summary>Titles for one message's buttons. WhatsApp refuses two equal titles, so labels that would collide stay as they are.</summary>

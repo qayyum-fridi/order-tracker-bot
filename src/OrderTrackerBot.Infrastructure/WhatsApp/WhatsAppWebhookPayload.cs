@@ -186,6 +186,11 @@ public class WhatsAppWebhookPayload
         }
     }
 
+    /// <summary>True when the message is a tapped reply button or list row, not typed text.</summary>
+    public bool IsTap(string messageId) =>
+        Entries.SelectMany(e => e.Changes).SelectMany(c => c.Value?.Messages ?? Enumerable.Empty<InboundMessage>())
+            .Any(m => m.Id == messageId && m.Type == "interactive" && (m.Interactive?.ButtonReply ?? (object?)m.Interactive?.ListReply) is not null);
+
     /// <summary>For a tap on a scoped button or list row: the id of the prompt it belongs to; null for anything else.</summary>
     public string? TapPromptIdOf(string messageId)
     {

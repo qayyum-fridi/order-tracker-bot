@@ -19,7 +19,8 @@ public sealed record WebhookMessage(
     string Id, WebhookMessageKind Kind, string From,
     string? Text = null, string? MediaId = null, string? Caption = null, string? FileName = null,
     string? MimeType = null, string? Json = null, string? Type = null, long? SentAt = null,
-    string? CommenterId = null, string? Username = null, string? ReplyToId = null, string? TapPromptId = null)
+    string? CommenterId = null, string? Username = null, string? ReplyToId = null, string? TapPromptId = null,
+    bool IsTap = false)
 {
     public string Serialize() => JsonSerializer.Serialize(this);
 
@@ -33,7 +34,7 @@ public sealed record WebhookMessage(
     {
         WebhookMessageKind.Text => new WebhookWork(From, Id, IssueCodes.InboundMessageFailed, null, true,
             (engine, ct) => engine.RunTurnAsync(From, Text, TapPromptId,
-                () => engine.HandleIncomingMessageAsync(From, Text!, ct, SentAt is { } s ? DateTimeOffset.FromUnixTimeSeconds(s).UtcDateTime : null, ReplyToId), ct)),
+                () => engine.HandleIncomingMessageAsync(From, Text!, ct, SentAt is { } s ? DateTimeOffset.FromUnixTimeSeconds(s).UtcDateTime : null, ReplyToId), ct, IsTap)),
         WebhookMessageKind.Image => new WebhookWork(From, Id, IssueCodes.ScreenshotFailed, null, true,
             (engine, ct) => engine.RunTurnAsync(From, null, null,
                 () => engine.HandleImageMessageAsync(From, MediaId!, Caption, ct, SentAt is { } imageSent ? DateTimeOffset.FromUnixTimeSeconds(imageSent).UtcDateTime : null, Id), ct)),
