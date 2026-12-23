@@ -24,7 +24,7 @@ Unit and integration suite the same day: 6,972 passed, 22 skipped, 0 failed.
 | H3 | "zero 321…" by voice saves the phone without its leading 0 | 3 of 3 runs |
 | H4 | `nahi 2 kar do` on the slip is refused with "Yeh detail zaroori hai" | 3 of 3 |
 | H5 | Promised in `command-dictionary.md`, not delivered: `sab se mehnga product`, `sab se zyada kya bika` (last month's account), `export orders 30 days` (a list, no Excel) | 0 of 3, 1 of 3, 3 runs of 3 |
-| H6 | A 429 from OpenAI is retried once, then "AI is waqt kaam nahi kar raha". Calls average 14,000 tokens, so 2M tokens a minute is about 140 calls a minute for all sellers together | under load |
+| H6 | A 429 from OpenAI is retried once, then "AI is waqt kaam nahi kar raha". Calls average about 7,200 tokens (pictures far more), so 2M tokens a minute is about 280 calls a minute for all sellers together | under load |
 
 ## Smaller
 
