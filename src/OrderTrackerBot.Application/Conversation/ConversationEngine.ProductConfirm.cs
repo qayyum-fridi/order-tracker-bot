@@ -212,10 +212,20 @@ public partial class ConversationEngine
             }
             // A line whose name is shared by several variants and names none is not saved blindly: the variants are offered as choices first.
             if (await TryAskVariantChoiceAsync(seller, ctx, pending, ct)) return true;
-            var batch = pending.Count > 1 ? new List<string>() : null;
-            foreach (var line in pending)
-                await HandleAddProductAsync(seller, new ParsedCommand { Kind = CommandKind.AddProduct, Text = line.Name, Amount = line.Price, Product = line }, ct, batch);
-            if (batch is { Count: > 0 }) await ReplyAsync(seller, MessageTemplates.Get("commands.018", batch.Count, string.Join("\n", batch), Industry(seller).SimpleProduct), ct);
+            var batch = new List<SavedListing>();
+            var notes = await HoldRepliesAsync(async () =>
+            {
+                foreach (var line in pending)
+                    await HandleAddProductAsync(seller, new ParsedCommand { Kind = CommandKind.AddProduct, Text = line.Name, Amount = line.Price, Product = line }, ct, batch);
+            });
+            // Different products are one list; one product (alone or in several variants) has its own confirmation.
+            if (batch.Count > 1 && (batch.Any(b => b.Existing is not null) || batch.Select(b => ListingGroup(b.Product)).Distinct().Count() > 1))
+            {
+                notes.Insert(0, MessageTemplates.Get("commands.018", batch.Count, string.Join("\n", batch.Select(b => b.Row)), Industry(seller).SimpleProduct));
+                if (CounterTip(seller, batch) is { } tip) notes.Add(tip);
+                await ReplyAsync(seller, string.Join("\n\n", notes.Distinct()), ct);
+            }
+            else await SendSavedListingsAsync(seller, batch, ct, after: notes.Distinct());
             // Products are being added after "Add product": the next plain line is the next product, until the seller sends something else.
             if (ctx.ProductChain)
             {

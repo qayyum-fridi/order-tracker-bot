@@ -180,7 +180,7 @@ public partial class ConversationEngine
         var paidWarning = wasPaid && order.Total != previousTotal
             ? MessageTemplates.Get("order-edit.018", Formatters.Money(previousTotal))
             : "";
-        await ReplyAsync(seller, MessageTemplates.Get("order-edit.005", result, paidWarning, OrderEditSummary(order)), ct);
+        await ReplyAsync(seller, _orderEditBatch ? $"✅ {result}{paidWarning}" : MessageTemplates.Get("order-edit.005", result, paidWarning, OrderEditSummary(order)), ct);
     }
 
     private static void EndOrderEdit(ConversationSession session, SessionContextData ctx)

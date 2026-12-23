@@ -1182,7 +1182,7 @@ public partial class ConversationEngine
     /// <summary>This message's save was answered with the confirmation and its next-step buttons, so no other follow-up is sent.</summary>
     private bool _productSavedWithButtons;
 
-    private async Task HandleAddProductAsync(Seller seller, ParsedCommand cmd, CancellationToken ct, List<string>? batch = null, bool offerNext = true)
+    private async Task HandleAddProductAsync(Seller seller, ParsedCommand cmd, CancellationToken ct, List<SavedListing>? batch = null)
     {
         var line = cmd.Product ?? new ProductLine(cmd.Text!, cmd.Amount!.Value, "piece", 1);
         if (line.Extras?.Category is { } wantedCategory && !await CategoryKnownAsync(seller, wantedCategory, ct))
@@ -1210,35 +1210,19 @@ public partial class ConversationEngine
                 : hasDetails ? $"✅ {label} pehle se catalog mein hai (price wohi: {Formatters.Money(product.Price)}) — details update:{ProductDetailsText(product)}"
                 : $"ℹ️ {label} pehle se catalog mein hai ({Formatters.Money(product.Price)}) — koi tabdeeli nahi.\nPrice badalna ho to naya price likhein, e.g. {product.Name} - {Formatters.Money(product.Price + 100).Replace("Rs.", "").Replace(",", "")}";
         }
-        // Several lines saved on one YES are listed in one message by the caller; a note per line would bury it.
-        if (batch is not null)
-            batch.Add(existingReply ?? $"• {label} - {Formatters.Money(product.Price)}{ProductDetailsText(product)}{(updated ? " (updated)" : "")}");
-        else if (offerNext && !updated && existingReply is null && SavedProductButtonBody(seller, product, label) is { } body)
-        {
-            // One message: what was saved, what to do next, and the taps. Being interactive, it also keeps the shortcut bar away.
-            _productSavedWithButtons = true;
-            _lastReply = body;
-            await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, body, new[] { "🛍️ Add product", "📋 Catalog", MenuLabel(seller.PreferredLanguage) }, ct);
-        }
-        else await ReplyAsync(seller,
-            existingReply is not null ? existingReply
-            : updated ? MessageTemplates.Get("commands.033", label, Formatters.Money(product.Price), ProductDetailsText(product))
-            : MessageTemplates.Get("product.saved", label, SavedProductRows(product)), ct);
-        // A shop that sells only at the counter: a new product is saved to the catalog, and a sale is written with "walkin" (no product question on the way).
-        // Once per product, not once per variant: a later colour / size listing of the same product (variants.Count > 0) does not repeat it.
-        if (!updated && existingReply is null && variants.Count == 0 && seller.SalesMode == "counter" && !IsOutOfMvp(CommandKind.WalkInSale))
-            await ReplyAsync(seller, MessageTemplates.Get("counter-tip.001", product.Name), ct);
-        // A new variant of a product the catalog already has: name its siblings, so the seller sees the listings were kept apart.
-        if (batch is null && !updated && variants.Count > 0)
-            await ReplyAsync(seller, MessageTemplates.Get("variants.004", string.Join(", ", variants.Select(Formatters.ProductMatchLabel))), ct);
+        existingReply ??= updated ? MessageTemplates.Get("commands.033", label, Formatters.Money(product.Price), ProductDetailsText(product)) : null;
+        var listing = new SavedListing(product, existingReply ?? $"• {label} - {Formatters.Money(product.Price)}{ProductDetailsText(product)}", existingReply, variants);
+        // Several listings saved on one YES are answered in one message by the caller.
+        if (batch is not null) batch.Add(listing);
+        else await SendSavedListingsAsync(seller, new[] { listing }, ct);
     }
 
     // Null where the shortcut bar would not show either (setup, an open question, buttons off), or when the text is too long for a button message.
-    private string? SavedProductButtonBody(Seller seller, Product product, string label)
+    private string? SavedProductButtonBody(Seller seller, string text)
     {
         if (!_features.ShortcutButtons || _batchReplies is not null) return null;
         if (seller is not { OnboardingComplete: true, Session.State: ConversationState.Idle } || _turnCtx is not { ShortcutsOff: false }) return null;
-        var body = MessageTemplates.Get("product.saved", label, SavedProductRows(product)) + "\n\n" + MessageTemplates.Get("product.saved.next");
+        var body = text + "\n\n" + MessageTemplates.Get("product.saved.next");
         return body.Length <= MaxButtonBodyLength ? body : null;
     }
 
@@ -1396,7 +1380,7 @@ public partial class ConversationEngine
             await SendPricePromptAsync(seller, reply.TrimEnd(), ct);
         else if (reply.Trim().Length > 0) await ReplyAsync(seller, reply.TrimEnd(), ct);
         if (toConfirm.Count > 0) await AskProductConfirmationAsync(seller, ctx, toConfirm, ct);
-        foreach (var note in unsplitStock) await ReplyAsync(seller, note, ct);
+        if (unsplitStock.Count > 0) await ReplyAsync(seller, string.Join("\n\n", unsplitStock), ct);
     }
 
     // The price question carries its own ❌ Cancel. When other notes make it too long for a button message, the text goes first.
@@ -1901,6 +1885,12 @@ public partial class ConversationEngine
             reply += MessageTemplates.Get("commands.status.label", order.Id);
 
         var askCodCollected = newStatus == OrderStatus.Delivered && order.PaymentMethod == OrderPaymentMethod.Cod && order.PaymentStatus == PaymentStatus.Unpaid;
+        // In a batch the cash question comes once, after all the orders (RunStatusBatchAsync).
+        if (askCodCollected && _batchCodDelivered is not null)
+        {
+            _batchCodDelivered.Add(order);
+            askCodCollected = false;
+        }
         if (askCodCollected)
         {
             reply += MessageTemplates.Get("commands.status.cod");
