@@ -26,7 +26,7 @@ public static class ResetConfirmation
     public static async Task<bool> TryClaimAsync(IAppDbContext db, int sessionId, string generationId, CancellationToken ct)
     {
         var claimed = await db.Sessions
-            .Where(s => s.Id == sessionId && s.State == ConversationState.AwaitingResetConfirmation && s.ContextJson.Contains(generationId))
+            .Where(s => s.Id == sessionId && s.State == ConversationState.AwaitingResetConfirmation && s.ContextJson!.Contains(generationId))
             .ExecuteUpdateAsync(u => u.SetProperty(s => s.State, ConversationState.Idle), ct);
         return claimed == 1;
     }

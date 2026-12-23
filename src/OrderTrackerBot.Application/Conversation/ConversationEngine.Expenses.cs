@@ -125,7 +125,7 @@ public partial class ConversationEngine
         if (cmd.Amount is { } amount) expense.Amount = amount;
         if (hasNote)
         {
-            expense.Note = cmd.Text.Trim();
+            expense.Note = cmd.Text!.Trim();
             expense.Category = ExpenseCategoryOf(expense.Note);
         }
         await _db.SaveChangesAsync(ct);

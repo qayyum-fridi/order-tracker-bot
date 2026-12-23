@@ -91,7 +91,7 @@ public class CrossFlowRegressionTests : IDisposable
 
         ModelReadsPictureAs(new TurnAction { Action = TurnAction.RegisterPage });
         await engine.HandleImageMessageAsync(Phone, "ledger-photo", null, default);
-        Assert.Equal(new[] { "ledger-photo" }, Ctx(db).PendingPictureMediaIds);
+        Assert.Equal(new[] { "ledger-photo" }, Ctx(db).PendingPictureMediaIds!);
 
         ModelReadsPictureAs(ProductPicture("Khaddar Shawl Premium", 8990));
         await engine.HandleImageMessageAsync(Phone, "product", null, default);

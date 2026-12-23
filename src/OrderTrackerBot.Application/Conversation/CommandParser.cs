@@ -1713,7 +1713,7 @@ public static class CommandParser
     }
 
     // Eastern Arabic-Indic (٠-٩) and Extended (۰-۹) digits that Urdu keyboards produce -> ASCII, so "آرڈر ۳ شپ ہو گیا" parses.
-    private static string NormalizeDigits(string text)
+    internal static string NormalizeDigits(string text)
     {
         if (!text.Any(c => c is >= '\u0660' and <= '\u0669' or >= '\u06F0' and <= '\u06F9')) return text;
         return string.Create(text.Length, text, (span, src) =>

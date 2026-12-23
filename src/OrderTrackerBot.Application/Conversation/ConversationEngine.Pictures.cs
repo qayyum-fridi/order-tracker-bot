@@ -201,7 +201,7 @@ public partial class ConversationEngine
         // Register (roznamcha) reading is off for MVP: a ledger label, typed or tapped, saves and reads nothing.
         if (kind == PictureLabels.Ledger && !_features.LedgerOcr)
         {
-            await ReplyAsync(seller, MessageTemplates.Get("ledger.off"), ct);
+            await RefusePictureAsync(seller, ctx, MessageTemplates.Get("ledger.off"), ct);
             return true;
         }
         if (kind == PictureLabels.Other)

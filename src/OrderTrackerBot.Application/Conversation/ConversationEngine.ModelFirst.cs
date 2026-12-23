@@ -135,6 +135,7 @@ public partial class ConversationEngine
             await AskLedgerPictureAsync(seller, ctx, mediaId ?? "", ct);
             return true;
         }
+        if (image is null && seller.OnboardingComplete && session.State == ConversationState.Idle) action = CompoundExpenses.Check(action, message);
         if (action is not null) VerifyOrderReferences(action, message, context.OrderIds);
         if (action is not null && image is null)
         {
@@ -1424,6 +1425,9 @@ public partial class ConversationEngine
         foreach (var item in action.Orders.SelectMany(o => o.Items)) item.StatedUnitPrice = Meant(item.StatedUnitPrice);
     }
 
+    // "naye orders ki delivery 300 kar do" beside a new order is the shop's own charge, not that order's.
+    private static readonly System.Text.RegularExpressions.Regex EveryOrderWords = new(@"\b(?:orders|har\s+order|sab|sabhi|hamesha|default|always|every|all)\b|آرڈرز|ہر\s+آرڈر|سب|ہمیشہ", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
     /// <summary>
     /// "ek suit 3500, delivery mila ke": the model sometimes puts the one amount said in both the price and the delivery charge, which doubles the total.
     /// An amount said once is the price only.
@@ -1434,6 +1438,18 @@ public partial class ConversationEngine
             if (order.DeliveryCharge is > 0 and var charge && order.Items.Any(i => i.StatedUnitPrice == charge || i.StatedUnitPrice * i.Quantity == charge)
                 && SpokenNumbers.TimesSaid(message, (long)charge) == 1)
                 order.DeliveryCharge = null;
+
+        // The same words can also come back as a separate set_delivery beside the new order. That order is not saved yet, so there is no charge to change:
+        // a charge the seller really said goes on the order, anything else ("delivery mila ke") is dropped, so the order itself still runs.
+        if (action.Action != TurnAction.CreateOrder || action.Orders.Count != 1) return;
+        var draft = action.Orders[0];
+        foreach (var extra in action.Also.Where(a => a.Action == TurnAction.SetDelivery && a.OrderId is null && !EveryOrderWords.IsMatch(message)
+                     && (string.IsNullOrWhiteSpace(a.CustomerName) || SaidName(a.CustomerName, draft.CustomerName ?? ""))).ToList())
+        {
+            action.Also.Remove(extra);
+            var isPrice = draft.Items.Any(i => i.StatedUnitPrice == extra.Amount || i.StatedUnitPrice * i.Quantity == extra.Amount) && SpokenNumbers.TimesSaid(message, (long)(extra.Amount ?? 0)) == 1;
+            if (extra.Amount is > 0 && !isPrice && SaidDelivery(extra, message)) draft.DeliveryCharge ??= extra.Amount;
+        }
     }
 
     /// <summary>

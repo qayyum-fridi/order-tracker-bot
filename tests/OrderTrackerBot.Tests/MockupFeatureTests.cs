@@ -2338,7 +2338,7 @@ public class MockupFeatureTests : IDisposable
         await voice.HandleAudioMessageAsync(Phone, "voice-ctx");
 
         var session = await db.Sessions.FirstAsync();
-        Assert.Equal(new[] { "cancel 1" }, SessionContextData.FromJson(session.ContextJson).PendingVoiceSteps);
+        Assert.Equal(new[] { "cancel 1" }, SessionContextData.FromJson(session.ContextJson).PendingVoiceSteps!);
     }
 
     [Fact]
@@ -2356,7 +2356,7 @@ public class MockupFeatureTests : IDisposable
 
         var session = await db.Sessions.FirstAsync();
         Assert.Equal(ConversationState.AwaitingVoiceConfirmation, session.State);
-        Assert.Equal(new[] { "cancel 1" }, SessionContextData.FromJson(session.ContextJson).PendingVoiceSteps);
+        Assert.Equal(new[] { "cancel 1" }, SessionContextData.FromJson(session.ContextJson).PendingVoiceSteps!);
         Assert.Equal(1, await db.Orders.CountAsync(o => o.Status == OrderStatus.Pending));
     }
 

@@ -124,7 +124,7 @@ public class LargeAccountPerfTests : IDisposable
 
         // ---- 2. Search latency + accuracy through the real engine ------------------------------
         // Each command is sent twice on fresh contexts: the 1st call is cold (JIT, plan cache), the 2nd is what a warm server does.
-        async Task<(double cold, double warm, string reply)> Ask(string text)
+        (double cold, double warm, string reply) Ask(string text)
         {
             double Time(out string reply)
             {
@@ -142,24 +142,24 @@ public class LargeAccountPerfTests : IDisposable
         }
 
         var results = new List<(string cmd, double cold, double warm, bool ok, string note)>();
-        async Task Check(string cmd, Func<string, bool> accurate, string note = "")
+        void Check(string cmd, Func<string, bool> accurate, string note = "")
         {
-            var (cold, warm, reply) = await Ask(cmd);
+            var (cold, warm, reply) = Ask(cmd);
             if (_aiCalls.Contains(cmd)) note = "!! NOT A DETERMINISTIC COMMAND: went to the AI. " + note;
             results.Add((cmd, cold, warm, accurate(reply), note));
         }
 
         string Money(decimal v) => v.ToString("N0");
 
-        await Check($"order {oldestOrderId}", r => r.Contains($"Order #{oldestOrderId}") && r.Contains(oldestCustomer) && r.Contains(Money(oldestTotal)), "5-year-old order by id");
-        await Check("order 99999999", r => r.Contains("nahi mila"), "missing order");
-        await Check($"{oldestCustomer} ka order", r => r.Contains(oldestCustomer), "customer's LATEST order (not the old one)");
-        await Check($"customer {oldestCustomer}", r => r.Contains(oldestCustomer), "customer detail by name");
-        await Check($"customer Customer{CustomerCount:D5}", r => r.Contains($"Customer{CustomerCount:D5}"), "customer detail, last-created customer");
-        await Check("customer list", r => r.Contains($"{CustomerCount} total"), "customer list (page 1)");
-        await Check("orders today", r => r.Length > 0, "orders today");
-        await Check("today's summary", r => r.Length > 0, "daily summary");
-        await Check("profit", r => r.Length > 0, "profit 30 days");
+        Check($"order {oldestOrderId}", r => r.Contains($"Order #{oldestOrderId}") && r.Contains(oldestCustomer) && r.Contains(Money(oldestTotal)), "5-year-old order by id");
+        Check("order 99999999", r => r.Contains("nahi mila"), "missing order");
+        Check($"{oldestCustomer} ka order", r => r.Contains(oldestCustomer), "customer's LATEST order (not the old one)");
+        Check($"customer {oldestCustomer}", r => r.Contains(oldestCustomer), "customer detail by name");
+        Check($"customer Customer{CustomerCount:D5}", r => r.Contains($"Customer{CustomerCount:D5}"), "customer detail, last-created customer");
+        Check("customer list", r => r.Contains($"{CustomerCount} total"), "customer list (page 1)");
+        Check("orders today", r => r.Length > 0, "orders today");
+        Check("today's summary", r => r.Length > 0, "daily summary");
+        Check("profit", r => r.Length > 0, "profit 30 days");
 
         _out.WriteLine($"{"command",-36} {"cold ms",8} {"warm ms",8}  accurate");
         foreach (var (cmd, cold, warm, ok, note) in results)

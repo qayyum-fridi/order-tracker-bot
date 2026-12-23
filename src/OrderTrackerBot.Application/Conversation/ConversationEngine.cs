@@ -616,7 +616,7 @@ public partial class ConversationEngine
         var stateBefore = session.State;
         var contextBefore = ctx.ToJson();
         _guidedThisTurn = false;
-        await RouteToStateHandlerAsync(seller, session, ctx, message, rawMessage, ct);
+        await RouteToStateHandlerAsync(seller, session, ctx, message, rawMessage!, ct);
         await NoteQuestionProgressAsync(seller, session, ctx, stateBefore, contextBefore, ct);
 
         await PersistAsync(session, ctx, ct);

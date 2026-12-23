@@ -183,7 +183,7 @@ public class CatalogViewTests : IDisposable
     [Fact]
     public async Task Search_ShowsOnlyMatches_PagedAndKeptUntilReset()
     {
-        await SetupAsync(Enumerable.Range(1, 30).Select(i => (i % 2 == 0 ? $"Chini {i:00}" : $"Atta {i:00}", i % 2 == 0 ? "Rashan" : "Flour")).ToArray());
+        await SetupAsync(Enumerable.Range(1, 30).Select(i => ((string, string?))(i % 2 == 0 ? $"Chini {i:00}" : $"Atta {i:00}", i % 2 == 0 ? "Rashan" : "Flour")).ToArray());
         var r = await AskAsync("catalog search chini");
         Assert.Contains("Talash: \"chini\" — 15 nateeje (30 mein se)", r);
         Assert.Contains("Dikh rahe hain 1–10 / 15 · Page 1/2", r);

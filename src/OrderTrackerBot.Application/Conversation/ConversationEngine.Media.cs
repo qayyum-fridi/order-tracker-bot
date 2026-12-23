@@ -1750,11 +1750,7 @@ public partial class ConversationEngine
         // MVP: no register taps. The picture is answered like an ordinary product / order photo, and nothing is kept for a ledger read.
         if (!_features.LedgerOcr)
         {
-            // The rejected page is over: nothing about it (or an older picture) may catch the tap that follows. See PhotoButtonCommand.
-            ForgetPictures(ctx);
-            var off = MessageTemplates.Get("ledger.off");
-            _lastReply = off;
-            await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, off, PhotoIdleButtons, ct);
+            await RefusePictureAsync(seller, ctx, MessageTemplates.Get("ledger.off"), ct);
             return;
         }
         if (!string.IsNullOrEmpty(mediaId))
@@ -1765,6 +1761,14 @@ public partial class ConversationEngine
         var body = MessageTemplates.Get("voice-confirm.060");
         _lastReply = body;
         await _sender.SendButtonsMessageAsync(seller.WhatsAppPhoneNumber, body, offerOrder ? LedgerPhotoButtons : LedgerPhotoButtons[..2], ct);
+    }
+
+    /// <summary>A kind of picture the MVP does not read: say what works, with those jobs as buttons. Nothing about it (or an older picture) may
+    /// catch the tap that follows, so the tap opens its job at once. See PhotoButtonCommand.</summary>
+    private async Task RefusePictureAsync(Seller seller, SessionContextData ctx, string body, CancellationToken ct)
+    {
+        ForgetPictures(ctx);
+        await SendPhotoIdleButtonsAsync(seller.WhatsAppPhoneNumber, body, ct);
     }
 
     private async Task SendPhotoIdleButtonsAsync(string phone, string body, CancellationToken ct)
@@ -1783,7 +1787,7 @@ public partial class ConversationEngine
         // MVP cut: payments are not read from a receipt screenshot.
         if (_features.MvpOnly)
         {
-            await ReplyAsync(seller, MessageTemplates.Get("mvp.001"), ct);
+            await RefusePictureAsync(seller, ctx, MessageTemplates.Get("receipt.off"), ct);
             return;
         }
         var unpaid = await _db.Orders.Include(o => o.Customer)
@@ -1816,7 +1820,7 @@ public partial class ConversationEngine
         {
             ClearReceipt(ctx);
             SetState(session, ConversationState.Idle);
-            await ReplyAsync(seller, MessageTemplates.Get("mvp.001"), ct);
+            await RefusePictureAsync(seller, ctx, MessageTemplates.Get("receipt.off"), ct);
             return;
         }
         var ids = ctx.ReceiptCandidateOrderIds ?? new List<int>();

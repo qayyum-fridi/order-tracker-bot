@@ -82,7 +82,7 @@ public class NewOrderRequestTests
     public void NounWithDetails_IsNotTheHelpRule(string text)
     {
         var parsed = CommandParser.TryParse(text);
-        Assert.False(parsed is { Kind: CommandKind.HowTo, Text: var t } && t.StartsWith("change-", StringComparison.Ordinal), $"unexpected change help for: {text}");
+        Assert.False(parsed is { Kind: CommandKind.HowTo, Text: var t } && t!.StartsWith("change-", StringComparison.Ordinal), $"unexpected change help for: {text}");
     }
 
     [Fact]

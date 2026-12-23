@@ -13,5 +13,8 @@
   "button.orders.today": "📦 Aaj ke orders",
   "button.delivery": "🚚 Delivery {0}",
   "button.delivery.free": "🆓 Free delivery",
-  "button.discount.ten": "🏷️ Discount 10%"
+  "button.discount.ten": "🏷️ Discount 10%",
+  "button.photo.product": "📦 Naya product",
+  "button.photo.order": "🧾 Order mein",
+  "button.photo.expense": "💸 Kharcha"
 }

@@ -452,6 +452,13 @@ public static class SpokenNumbers
     /// <summary>Amounts (100..999,999) written as 3-6 digit numbers ("3500", "3,500", Urdu digits).</summary>
     public static IReadOnlySet<long> DigitAmounts(string text) => DigitSpans(Tokens(text)).Select(s => s.Value).ToHashSet();
 
+    /// <summary>The one amount said in words, with the text around it; null when there is none or more than one.</summary>
+    public static (long Value, string Around)? OnlyWordAmount(string text)
+    {
+        var tokens = Tokens(text);
+        return WordSpans(tokens) is [var span] ? (span.Value, string.Join(" ", tokens.Where((_, i) => i < span.Start || i > span.End))) : null;
+    }
+
     /// <summary>How many times an amount is said, in digits or words.</summary>
     public static int TimesSaid(string text, long amount)
     {

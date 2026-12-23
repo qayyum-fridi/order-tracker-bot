@@ -57,7 +57,7 @@ public class VoiceNoteTests
     }
 
     private static OpenAiAudioTranscriber Transcriber(HttpMessageHandler handler, string apiKey = "k", string model = "whisper-1") =>
-        new(new HttpClient(handler), Options.Create(new OpenAiOptions { ApiKey = apiKey, TranscriptionModel = model }), NullLogger<OpenAiAudioTranscriber>.Instance);
+        new(new HttpClient(handler), Options.Create(new OpenAiOptions { ApiKey = apiKey, TranscriptionModel = model, TranscriptionUrduModel = "gpt-4o-transcribe" }), NullLogger<OpenAiAudioTranscriber>.Instance);
 
     private sealed class ScriptedApi(params string[] texts) : HttpMessageHandler
     {

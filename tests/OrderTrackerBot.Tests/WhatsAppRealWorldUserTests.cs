@@ -263,6 +263,29 @@ public class WhatsAppRealWorldUserTests
         Assert.Equal(delivery, (int?)action.Orders[0].DeliveryCharge);
     }
 
+    /// <summary>The model may send the delivery words as a second action beside the new order. The order must still be asked and saved, not answered with a how-to.</summary>
+    [Theory]
+    [InlineData("Bilal ka order likhein, 1 khaddar suit 3500, delivery mila ke", 3500, 3500)]
+    [InlineData("Bilal ka order likhein, 1 khaddar suit 3500, delivery mila ke", null, 3500)]
+    [InlineData("Bilal ka order likhein, 1 khaddar suit 3500, delivery mila ke", 0, 3500)]
+    [InlineData("Bilal ka order likhein, 1 khaddar suit 3500, delivery 250", 250, 3750)]
+    public async Task DeliverySentAsASecondAction_BelongsToTheNewOrder(string message, int? charge, int total)
+    {
+        foreach (var spoken in new[] { false, true })
+        {
+            await using var chat = await ShopAsync(("Khaddar Suit", 3500));
+            var action = NewOrder("Bilal", null, new AiOrderItemDraft { ProductName = "Khaddar Suit", Quantity = 1, StatedUnitPrice = 3500 });
+            action.Also.Add(new TurnAction { Action = TurnAction.SetDelivery, Amount = charge });
+            chat.Model[message] = action;
+
+            var said = spoken ? await chat.SpeakAsync(message) : await chat.SayAsync(message);
+            for (var i = 0; i < 4 && !await chat.QueryAsync(db => db.Orders.AnyAsync()); i++) said += "\n>> " + await chat.SayAsync((await chat.SessionAsync()).Ctx.PendingMissingField is null ? "yes" : "skip");
+
+            Assert.True(await chat.QueryAsync(db => db.Orders.AnyAsync()), said);
+            Assert.Equal(total, await chat.QueryAsync(async db => (int)(await db.Orders.SingleAsync()).Total));
+        }
+    }
+
     [Theory]
     [InlineData("1 suit 3500 delivery mila ke", false)]
     [InlineData("1 suit 3500, 250 delivery", true)]
@@ -448,6 +471,109 @@ public class WhatsAppRealWorldUserTests
         Assert.Equal("0|0|2|0", await chat.RecordsAsync());
     }
 
+    /// <summary>Every picture the MVP does not read, in every language, with an older picture still waiting: each button then opens its own job at once.</summary>
+    [Theory]
+    [InlineData("roman_urdu", "page", "product")]
+    [InlineData("roman_urdu", "page", "order")]
+    [InlineData("roman_urdu", "page", "expense")]
+    [InlineData("roman_urdu", "slip", "product")]
+    [InlineData("roman_urdu", "slip", "order")]
+    [InlineData("roman_urdu", "slip", "expense")]
+    [InlineData("english", "page", "product")]
+    [InlineData("english", "slip", "order")]
+    [InlineData("english", "slip", "expense")]
+    [InlineData("urdu_script", "page", "order")]
+    [InlineData("urdu_script", "slip", "product")]
+    [InlineData("urdu_script", "slip", "expense")]
+    public async Task PictureNotRead_SaysWhatWorks_AndEachButtonOpensItsJob(string language, string picture, string job)
+    {
+        await using var chat = await ShopAsync(("Lawn Suit", 4500));
+        await chat.QueryAsync(async db => { (await db.Sellers.SingleAsync()).PreferredLanguage = language; return await db.SaveChangesAsync(); });
+        chat.Pictures["page"] = new TurnAction { Action = TurnAction.RegisterPage, LedgerRows = 12 };
+        chat.PictureAnalysis["slip"] = Receipt;
+        await chat.SendPhotoAsync("blur"); // the bot asks what it is and keeps it
+
+        var refusal = await chat.SendPhotoAsync(picture);
+
+        Assert.StartsWith("🙂", chat.LastTurn.Single());
+        Assert.DoesNotContain("🤖", refusal);
+        Assert.Null((await chat.SessionAsync()).Ctx.PendingPictureMediaIds);
+        var labels = new Dictionary<string, string[]>
+        {
+            ["roman_urdu"] = new[] { "📦 Naya product", "🧾 Order mein", "💸 Kharcha" },
+            ["english"] = new[] { "📦 New product", "🧾 New order", "💸 Expense" },
+            ["urdu_script"] = new[] { "📦 نیا پروڈکٹ", "🧾 نیا آرڈر", "💸 خرچہ" },
+        }[language];
+        Assert.Contains($"[{string.Join(" | ", labels)}]", refusal);
+
+        var index = Array.IndexOf(new[] { "product", "order", "expense" }, job);
+        var calls = chat.ModelCalls.Count;
+        var opened = await chat.TapAsync(labels[index]);
+
+        Assert.Equal(calls, chat.ModelCalls.Count);
+        var asks = new Dictionary<string, string[]>
+        {
+            ["product"] = new[] { "Ab product ki details", "product details", "پروڈکٹ کی تفصیل" },
+            ["order"] = new[] { "order", "آرڈر" },
+            ["expense"] = new[] { "kharcha", "expense", "خرچ" },
+        }[job];
+        Assert.True(asks.Any(w => opened.Contains(w, StringComparison.OrdinalIgnoreCase)), opened);
+        Assert.Null((await chat.SessionAsync()).Ctx.ClarificationOptions);
+        Assert.Equal("0|0|1|0", await chat.RecordsAsync());
+    }
+
+    // ---- several costs in one sentence ----
+
+    /// <summary>However the model reads the sentence (right, merged, one missed, "not clear", or no answer at all), each cost is saved once with its own name and amount.</summary>
+    [Theory]
+    [InlineData("Aaj 450 petrol aur 1200 packing bags ka kharcha hua", "petrol 450|packing bags 1200")]
+    [InlineData("aaj petrol pe 450 aur packing bags pe 1,200 kharcha hua", "petrol 450|packing bags 1200")]
+    [InlineData("kharcha: chai 300, rickshaw 800 aur bijli ka bill 3500", "chai 300|rickshaw 800|bijli ka bill 3500")]
+    [InlineData("آج 450 پیٹرول اور 1200 پیکنگ بیگ کا خرچہ ہوا", "پیٹرول 450|پیکنگ بیگ 1200")]
+    [InlineData("آج ۳۰۰ چائے، ۸۰۰ رکشہ کا خرچہ ہوا", "چائے 300|رکشہ 800")]
+    [InlineData("Spent 450 on petrol and 1200 on packing bags today", "petrol 450|packing bags 1200")]
+    [InlineData("today I spent Rs 600 on lunch, 250 on tape and 1500 on courier", "lunch 600|tape 250|courier 1500")]
+    [InlineData("aaj paanch sau chai aur do hazar petrol ka kharcha hua", "chai 500|petrol 2000")]
+    public async Task SeveralCostsInOneSentence_AreEachSavedOnce(string text, string expected)
+    {
+        var costs = expected.Split('|').Select(c => (Note: c[..c.LastIndexOf(' ')], Amount: decimal.Parse(c[(c.LastIndexOf(' ') + 1)..]))).ToList();
+        TurnAction Cost(string note, decimal amount) => new() { Action = TurnAction.RecordExpense, Value = note, Amount = amount };
+        var right = Cost(costs[0].Note, costs[0].Amount);
+        right.Also.AddRange(costs.Skip(1).Select(c => Cost(c.Note, c.Amount)));
+        var readings = new[]
+        {
+            right, Cost(costs[0].Note, costs[0].Amount), Cost("kharcha", costs.Sum(c => c.Amount)), new TurnAction { Action = TurnAction.Clarify },
+            new TurnAction { Action = TurnAction.HelpOrChat }, null,
+        };
+        foreach (var reading in readings)
+        {
+            await using var chat = await ShopAsync();
+            if (reading is not null) chat.Model[text] = reading;
+            await chat.SayAsync(text);
+            for (var i = 0; i < costs.Count; i++) await chat.SayAsync("yes");
+
+            var saved = await chat.QueryAsync(db => db.Expenses.OrderBy(e => e.Id).ToListAsync());
+            Assert.Equal(costs.Select(c => $"{c.Note} {c.Amount:0} {c.Note.Split(' ')[0]}"), saved.Select(e => $"{e.Note} {e.Amount:0} {e.Category}"));
+        }
+    }
+
+    [Theory]
+    [InlineData("petrol 450 ka kharcha")]                               // one cost: the usual path
+    [InlineData("chai aur biscuit 200 ka kharcha")]                     // one amount for two things
+    [InlineData("Sara ka order 2 suit 4500 aur kharcha 500 petrol")]    // an order in the sentence
+    [InlineData("har mahine 5000 internet aur 15000 kiraya ka kharcha")] // monthly costs
+    [InlineData("is hafte petrol 450 aur chai 300 ka kharcha kitna hua?")]
+    [InlineData("petrol 450 nahi 500 aur chai 300 ka kharcha")]         // an amount taken back
+    [InlineData("Lawn suit 2500 aur kurta 1800")]                       // no word of spending
+    public void NotAListOfCosts_IsLeftToTheModel(string text) => Assert.Empty(CompoundExpenses.Read(text));
+
+    [Fact]
+    public void AnotherActionOfTheModel_IsNeverReplacedByCosts()
+    {
+        var order = new TurnAction { Action = TurnAction.CreateOrder };
+        Assert.Same(order, CompoundExpenses.Check(order, "Aaj 450 petrol aur 1200 packing bags ka kharcha hua"));
+    }
+
     [Theory]
     [InlineData("Price 2400", false)]
     [InlineData("2400", false)]
@@ -513,7 +639,7 @@ public class WhatsAppRealWorldUserTests
 
         var reply = await chat.SendPhotoAsync("slip");
 
-        Assert.Contains("available nahi", reply);
+        Assert.Contains("raseed", reply);
         Assert.Null((await chat.SessionAsync()).Ctx.PendingProductJson);
         Assert.Equal("1|1|0|0", await chat.RecordsAsync());
     }

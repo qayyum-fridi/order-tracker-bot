@@ -5,8 +5,9 @@
 **Update, same day:** B1 to B4, H2 and "skip" at the address question are fixed, each with an offline test. The case tables below are the results before the fixes and were not re-run as a whole.
 After the fixes, `LiveShopkeeperEndToEndTests` (real OpenAI, one shop's whole day, 17 steps) passed in Roman Urdu (4 of 5 runs), English (1 of 1) and Urdu (1 of 1).
 The one failed Roman Urdu run answered "Aaj 450 petrol aur 1200 packing bags ka kharcha hua" with "samajh nahi aayi"; that request, taken from passing runs and replayed 100 times, was read correctly, so the cause is not known.
-Still not covered: real WhatsApp delivery (no token, phone number id or test phone here), real people's voice notes (the clip is text-to-speech) and a handwritten register page (the picture is typeset).
-Payment-receipt pictures are answered "feature abhi available nahi" in the MVP cut (`Features:MvpOnly`); with it off, the Rs.6,600 receipt settles the balance.
+Real WhatsApp (Cloud API to a test phone, real OpenAI, one message per 6.2 s): Roman Urdu 17 of 17, English 17 of 17, Urdu 17 of 17, no message refused. Two earlier runs found the delivery double charge (fixed) and Meta's limit for one phone (now retried).
+Still not covered: a voice note or picture downloaded from Meta (the seller's messages are posted to the webhook, media from a file), real people's voice notes (the clip is text-to-speech) and a handwritten register page (the picture is typeset).
+Payment-receipt pictures are answered with what the bot can do and three buttons in the MVP cut (`Features:MvpOnly`); with it off, the Rs.6,600 receipt settles the balance.
 
 Real bot, real OpenAI, fake WhatsApp server that enforces Meta's message limits, plus a phone-size chat page clicked in Chromium. Product code was not changed.
 Unit and integration suite the same day: 6,972 passed, 22 skipped, 0 failed.

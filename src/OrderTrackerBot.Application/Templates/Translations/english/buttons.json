@@ -13,5 +13,8 @@
   "button.orders.today": "📦 Today's orders",
   "button.delivery": "🚚 Delivery {0}",
   "button.delivery.free": "🆓 Free delivery",
-  "button.discount.ten": "🏷️ Discount 10%"
+  "button.discount.ten": "🏷️ Discount 10%",
+  "button.photo.product": "📦 New product",
+  "button.photo.order": "🧾 New order",
+  "button.photo.expense": "💸 Expense"
 }

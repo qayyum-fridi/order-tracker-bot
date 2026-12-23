@@ -344,6 +344,55 @@ public class WhatsAppSender : IWhatsAppSender
         }
     }
 
+    /// <summary>
+    /// Waits before a message refused by a rate limit is sent again. Meta takes about one message per 6 seconds to the same phone once a burst is used up.
+    /// Kept short: the seller's later messages (and the others in the same worker lane) wait meanwhile.
+    /// </summary>
+    internal static TimeSpan[] RateLimitDelays = { TimeSpan.FromSeconds(6.5), TimeSpan.FromSeconds(13) };
+
+    // One message at a time per phone, so a message waiting for its retry is not overtaken by a later one (a scheduled report, say). Shared: the sender is transient.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim> RecipientLocks = new();
+
+    /// <summary>Sends one message, again after a rate limit. Body is null when Meta took it, else its last refusal.</summary>
+    private async Task<(System.Net.HttpStatusCode Status, string? Body)> PostInOrderAsync(string url, string toPhoneNumber, object payload, CancellationToken cancellationToken)
+    {
+        var turn = RecipientLocks.GetOrAdd(toPhoneNumber, _ => new SemaphoreSlim(1, 1));
+        await turn.WaitAsync(cancellationToken);
+        try
+        {
+            for (var attempt = 0; ; attempt++)
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(payload, payload.GetType()) };
+                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _options.AccessToken);
+                using var response = await _httpClient.SendAsync(request, cancellationToken);
+                if (response.IsSuccessStatusCode) return (response.StatusCode, null);
+
+                var body = await response.Content.ReadAsStringAsync(cancellationToken);
+                if (attempt >= RateLimitDelays.Length || response.StatusCode != System.Net.HttpStatusCode.TooManyRequests && !IsRateLimited(body))
+                    return (response.StatusCode, body);
+
+                // Up to 10% on top, so sellers held up together do not all try again at the same moment.
+                var wait = RateLimitDelays[attempt] * (1 + Random.Shared.NextDouble() * 0.1);
+                _logger.LogWarning("WhatsApp rate limit for {Phone}; trying again in {Seconds:0.0} s", toPhoneNumber, wait.TotalSeconds);
+                await Task.Delay(wait, cancellationToken);
+            }
+        }
+        finally { turn.Release(); }
+    }
+
+    /// <summary>131056 = too many messages to this phone, 130429 = too many from this business number. Meta did not send the message, so sending it again makes no copy.</summary>
+    private static bool IsRateLimited(string body)
+    {
+        try
+        {
+            return System.Text.Json.Nodes.JsonNode.Parse(body)?["error"]?["code"]?.GetValue<int>() is 131056 or 130429;
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidOperationException or FormatException)
+        {
+            return false;
+        }
+    }
+
     private async Task<bool> PostAsync(string toPhoneNumber, string logText, object payload, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(_options.AccessToken))
@@ -353,25 +402,17 @@ public class WhatsAppSender : IWhatsAppSender
         }
 
         var url = $"{_options.GraphApiBaseUrl.TrimEnd('/')}/{_options.PhoneNumberId}/messages";
-        var request = new HttpRequestMessage(HttpMethod.Post, url)
-        {
-            Content = JsonContent.Create(payload, payload.GetType())
-        };
-        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _options.AccessToken);
-
         try
         {
-            var response = await _httpClient.SendAsync(request, cancellationToken);
-            if (!response.IsSuccessStatusCode)
-            {
-                var body = await response.Content.ReadAsStringAsync(cancellationToken);
-                _logger.LogError("WhatsApp send failed ({Status}) to {Phone}: {Body}", response.StatusCode, toPhoneNumber, body);
-                var tokenRejected = response.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden;
-                await _issues.ReportAsync(tokenRejected ? IssueCodes.WhatsAppTokenRejected : IssueCodes.WhatsAppSendRejected,
-                    toPhoneNumber, $"HTTP {(int)response.StatusCode}: {body}", null, cancellationToken);
-                return false;
-            }
-            return true;
+            var (status, body) = await PostInOrderAsync(url, toPhoneNumber, payload, cancellationToken);
+            if (body is null) return true;
+
+            // Reported after the recipient's lock is released: an alert may itself be a WhatsApp message.
+            _logger.LogError("WhatsApp send failed ({Status}) to {Phone}: {Body}", status, toPhoneNumber, body);
+            var tokenRejected = status is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden;
+            await _issues.ReportAsync(tokenRejected ? IssueCodes.WhatsAppTokenRejected : IssueCodes.WhatsAppSendRejected,
+                toPhoneNumber, $"HTTP {(int)status}: {body}", null, cancellationToken);
+            return false;
         }
         catch (Exception ex)
         {

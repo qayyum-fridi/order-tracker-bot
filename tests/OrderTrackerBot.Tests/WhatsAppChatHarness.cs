@@ -32,7 +32,10 @@ namespace OrderTrackerBot.Tests;
 /// </summary>
 internal sealed class WhatsAppChatHarness : IAsyncDisposable
 {
-    public const string Phone = "923001234567";
+    private static int _phones;
+
+    /// <summary>A number of its own: the per-sender lock is shared by the whole process, so another test class on the same number would look like an earlier message.</summary>
+    public readonly string Phone = $"92300{7_000_000 + Interlocked.Increment(ref _phones)}";
 
     private readonly string _dbFile = Path.Combine(Path.GetTempPath(), $"otb-chat-{Guid.NewGuid():N}.db");
     private readonly ServiceProvider _services;

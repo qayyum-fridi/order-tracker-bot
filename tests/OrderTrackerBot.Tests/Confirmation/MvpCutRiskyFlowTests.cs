@@ -69,7 +69,7 @@ public class MvpCutRiskyFlowTests : IDisposable
         await HighRisk.SendReceiptAsync(_h, 500m);
         await _h.SendAsync("Order #1 - Sara");
 
-        Assert.True(Said(MessageTemplates.Get("mvp.001")));
+        Assert.True(Said(MessageTemplates.Get("receipt.off")));
         using var db = _h.NewDb();
         Assert.NotEqual(PaymentStatus.Paid, (await db.Orders.SingleAsync()).PaymentStatus);
     }
