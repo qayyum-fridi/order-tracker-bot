@@ -3133,6 +3133,39 @@ public class MockupFeatureTests : IDisposable
         Assert.Contains(_sent, m => m.Contains("Bilal wapas active ho gaya"));
     }
 
+    // The purge of customers deleted over 30 days ago runs with the next confirmed delete. An order row of another seller that points at
+    // the purged customer (bad data) must never be deleted with it.
+    [Fact]
+    public async Task DeleteCustomer_PurgeOfExpiredCustomers_NeverDeletesAnotherSellersOrder()
+    {
+        using var db = _dbFactory.CreateContext();
+        var engine = await OnboardAsync(db);
+        int ownOrderId, otherOrderId, expiredId;
+        using (var seed = _dbFactory.CreateContext())
+        {
+            // The foreign key would reject removing the customer while the other seller's order still points at it; off here so only the query's filter protects that order.
+            await seed.Database.ExecuteSqlRawAsync("PRAGMA foreign_keys = OFF");
+            var sellerId = (await seed.Sellers.SingleAsync(s => s.WhatsAppPhoneNumber == Phone)).Id;
+            var other = new Seller { WhatsAppPhoneNumber = "923009999999", BusinessName = "Other Shop" };
+            var expired = new Customer { SellerId = sellerId, Name = "Purana", DeletedAt = DateTime.UtcNow.AddDays(-40) };
+            seed.AddRange(other, expired, new Customer { SellerId = sellerId, Name = "Bilal" });
+            await seed.SaveChangesAsync();
+            var ownOrder = new Order { SellerId = sellerId, CustomerId = expired.Id };
+            var otherOrder = new Order { SellerId = other.Id, CustomerId = expired.Id };
+            seed.AddRange(ownOrder, otherOrder);
+            await seed.SaveChangesAsync();
+            (ownOrderId, otherOrderId, expiredId) = (ownOrder.Id, otherOrder.Id, expired.Id);
+        }
+
+        await engine.HandleIncomingMessageAsync(Phone, "delete customer bilal", default);
+        await engine.HandleIncomingMessageAsync(Phone, "yes", default);
+
+        using var check = _dbFactory.CreateContext();
+        Assert.False(await check.Customers.AnyAsync(c => c.Id == expiredId));
+        Assert.False(await check.Orders.AnyAsync(o => o.Id == ownOrderId));
+        Assert.True(await check.Orders.AnyAsync(o => o.Id == otherOrderId));
+    }
+
     [Fact]
     public async Task LoyaltyThreshold_OffersDiscount_AndYesAppliesIt()
     {
