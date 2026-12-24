@@ -1,5 +1,7 @@
 # MVP launch audit: ready for the first customer? (2026-12-15)
 
+> Snapshot of 2026-12-15. Current status and next steps: `docs/post-audit-roadmap.md`.
+
 Scope: `main` at `581d16c`, run locally on Windows. Everything marked **measured** was run today; **read** means I read the code or config and ran nothing; **not checked** means no evidence either way.
 
 ## Verdict
